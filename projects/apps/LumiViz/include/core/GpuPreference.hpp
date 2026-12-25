@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
  * @file   GpuPreference.hpp
- * @brief  Persistente GPU-Auswahl ueber die Windows-GpuPreference-Registrierung
+ * @brief  Persistent GPU selection via the Windows GpuPreference registration
  *
  * @author Patrik Neunteufel
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Zur Laufzeit laesst sich die GPU in OpenGL nicht umschalten. Der verlaessliche
- * Weg fuer eine einstellbare Praeferenz ist der Windows-Eintrag pro Anwendung —
- * dasselbe, was die Windows-Oberflaeche unter "Grafikeinstellungen" schreibt:
+ * The GPU cannot be switched at runtime in OpenGL. The reliable
+ * way to get an adjustable preference is the Windows entry per application —
+ * the same that the Windows user interface writes under "Graphics settings":
  *
  *   HKCU\Software\Microsoft\DirectX\UserGpuPreferences
- *     Wertname = voller Exe-Pfad (native Separatoren)
- *     Daten    = "GpuPreference=N;"   N: 0=Automatisch, 1=Energiesparen,
- *                                        2=Hohe Leistung
+ *     Value name = full exe path (native separators)
+ *     Data       = "GpuPreference=N;"   N: 0=Automatic, 1=Power saving,
+ *                                          2=High performance
  *
- * Der Eintrag greift beim NAECHSTEN Prozessstart — eine Aenderung braucht also
- * einen Neustart der App (SettingsPanel loest ihn sofort aus, Entscheid S61).
- * Diese Registrierung ist die EINZIGE Steuerung (SSOT); die frueheren
- * Export-Flags (NvOptimusEnablement u. a.) sind entfernt — Windows ueberstimmt
- * sie ohnehin, sobald ein UserGpuPreferences-Eintrag existiert.
+ * The entry takes effect at the NEXT process start — so a change needs
+ * a restart of the app (SettingsPanel triggers it at once, decision S61).
+ * This registration is the ONLY control (SSOT); the former
+ * export flags (NvOptimusEnablement among others) have been removed — Windows overrides
+ * them anyway as soon as a UserGpuPreferences entry exists.
  *
- * Die Token-Logik (parseToken/upsertToken) ist pur und ohne Registry testbar;
- * fremde Tokens im Wert (z. B. "SwapEffectUpgradeEnable=1;") bleiben erhalten.
+ * The token logic (parseToken/upsertToken) is pure and testable without a registry;
+ * foreign tokens in the value (e.g. "SwapEffectUpgradeEnable=1;") are preserved.
  *
- * @see GpuPreference.md fuer die Modul-Doku
+ * @see GpuPreference.md for the module documentation
  ****************************************************************************************
  */
 
@@ -37,68 +37,68 @@
 
 /**
  * @class GpuPreference
- * @brief Liest und schreibt die per-Anwendung-GPU-Praeferenz von Windows.
+ * @brief Reads and writes the per-application GPU preference of Windows.
  */
 class GpuPreference
 {
 public:
     /**
      * @enum Mode
-     * @brief Die drei Windows-Praeferenzstufen (Zahlenwerte = Registry-Werte).
+     * @brief The three Windows preference levels (numeric values = registry values).
      */
     enum class Mode
     {
-        Automatic       = 0,  ///< Windows entscheidet
-        PowerSaving     = 1,  ///< integrierte GPU bevorzugen
-        HighPerformance = 2   ///< dedizierte GPU bevorzugen
+        Automatic       = 0,  ///< Windows decides
+        PowerSaving     = 1,  ///< prefer the integrated GPU
+        HighPerformance = 2   ///< prefer the dedicated GPU
     };
 
     // =========================================================================
-    // Token-Logik (pur — ohne Registry testbar)
+    // Token logic (pure — testable without a registry)
     // =========================================================================
 
     /**
-     * @brief Liest den GpuPreference-Token aus einem Registry-Datenwert.
+     * @brief Reads the GpuPreference token from a registry data value.
      *
-     * @param value Datenwert, z. B. "GpuPreference=2;" oder mit fremden Tokens
-     * @return Modus, oder nullopt wenn kein (oder ein unbekannter) Token
+     * @param value Data value, e.g. "GpuPreference=2;" or with foreign tokens
+     * @return Mode, or nullopt if there is no token (or an unknown one)
      */
     [[nodiscard]] static std::optional<Mode> parseToken(const std::string& value);
 
     /**
-     * @brief Setzt oder ersetzt den GpuPreference-Token in einem Datenwert.
+     * @brief Sets or replaces the GpuPreference token in a data value.
      *
-     * Fremde Tokens bleiben unveraendert an ihrer Position; fehlt der Token,
-     * wird er angehaengt. Ergebnis endet immer mit ';'.
+     * Foreign tokens stay unchanged at their position; if the token is missing,
+     * it is appended. The result always ends with ';'.
      *
-     * @param value bisheriger Datenwert (darf leer sein)
-     * @param mode  gewuenschter Modus
-     * @return neuer Datenwert
+     * @param value previous data value (may be empty)
+     * @param mode  requested mode
+     * @return new data value
      */
     [[nodiscard]] static std::string upsertToken(const std::string& value, Mode mode);
 
-    /** @brief Lesbarer Name eines Modus (fuers Log). */
+    /** @brief Readable name of a mode (for the log). */
     [[nodiscard]] static const char* modeToString(Mode mode);
 
     // =========================================================================
-    // Registry (Windows; auf anderen Plattformen No-op)
+    // Registry (Windows; no-op on other platforms)
     // =========================================================================
 
     /**
-     * @brief Liest die gespeicherte Praeferenz fuer eine Exe.
+     * @brief Reads the saved preference for an exe.
      *
-     * @param exePath voller Pfad mit nativen Separatoren (Backslashes)
-     * @return Modus, oder nullopt wenn kein Eintrag existiert
+     * @param exePath full path with native separators (backslashes)
+     * @return Mode, or nullopt if no entry exists
      */
     [[nodiscard]] static std::optional<Mode> readForExecutable(
         const std::wstring& exePath);
 
     /**
-     * @brief Schreibt die Praeferenz fuer eine Exe (legt den Schluessel an).
+     * @brief Writes the preference for an exe (creates the key).
      *
-     * @param exePath voller Pfad mit nativen Separatoren (Backslashes)
-     * @param mode    gewuenschter Modus
-     * @return true bei Erfolg
+     * @param exePath full path with native separators (backslashes)
+     * @param mode    requested mode
+     * @return true on success
      */
     [[nodiscard]] static bool writeForExecutable(const std::wstring& exePath,
                                                  Mode mode);

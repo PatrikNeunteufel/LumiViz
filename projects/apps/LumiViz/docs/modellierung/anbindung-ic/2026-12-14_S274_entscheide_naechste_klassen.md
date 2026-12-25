@@ -113,7 +113,7 @@ Werkbank-Berichte über ihren Kopf hinaus, die Session-Reports außer S202.
 
 - **Stufe:** keine (`rohrblatt-rohr/README.md:3–4`). Teilt `gemeinsam/` Rohr und Rohrschleife mit 7 und 9
   (`harvest/…/README.md:35`; `modellierung/rohr/README.md`). Klasse 7 hat in 34m `gemeinsam/Rohr`, `Rohrschleife`,
-  `Wellenschleife`, `Modalresonator`, `Abschluss::Unbeflanscht` in LumiViz gebaut (Steckbrief S247, S269) — ob 8 sie
+  `WaveLoop`, `Modalresonator`, `Termination::Unflanged` in LumiViz gebaut (Steckbrief S247, S269) — ob 8 sie
   nutzt, ist nirgends entschieden.
 - `rohrblatt-rohr/ic/offene-fragen.md:12–24`, **F-1 a** (Patrik 2026-10-29, über T8): „Zuerst die Klarinette …, dann
   das Altsaxophon …, dann Oboe und Fagott, sobald eine Geometrie vorliegt“; nichts zurückstellen.

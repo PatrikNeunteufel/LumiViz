@@ -2,10 +2,10 @@
 # Source.cmake for projects/libs/InstrumentModels/src/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# InstrumentModels (Instrumente_IC_Konzept.md BK1 a, Stufe 34d): die Rechenkerne
-# der Instrumentklassen ueber InstrumentCore — je Klasse ein Unterordner mit
-# eigener Source.cmake (hammer/: der Fluegel). STATIC, Schalter nach E1 a in
-# Solution.json (PRIVATE): gerechnet wird in den .cpp-Dateien.
+# InstrumentModels (Instrumente_IC_Konzept.md BK1 a, stage 34d): the computing cores
+# of the instrument families on top of InstrumentCore — one subfolder per family with
+# its own Source.cmake (hammer/: the grand piano). STATIC, switches after E1 a in
+# Solution.json (PRIVATE): the computing happens in the .cpp files.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -13,10 +13,10 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Kerne.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Cores.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentModels/Kerne.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentModels/Cores.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)
@@ -58,12 +58,12 @@ unset(_local_impl)
 unset(_local_modules)
 unset(_local_includes)
 
-# geteilte Bausteine, dann je Klasse ein Unterordner
-include("${CMAKE_CURRENT_LIST_DIR}/gemeinsam/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/blech/Source.cmake")
+# shared building blocks, then one subfolder per family
+include("${CMAKE_CURRENT_LIST_DIR}/common/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/brass/Source.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/hammer/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/saite/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/stab/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/trommel/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/zunge/Source.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/zupf/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/struckstring/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/tonebar/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/drum/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/reed/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/pluck/Source.cmake")

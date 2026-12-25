@@ -1,50 +1,50 @@
 # -*- coding: utf-8 -*-
-"""Prüfstand: liefert JEDE ns-eel2-Funktion in LumiViz denselben Wert wie in MilkDrop? (S74)
+"""Test bench: does EVERY ns-eel2 function return the same value in LumiViz as in MilkDrop? (S74)
 
-Aufruf:
-  python make_eelprobe_milk.py <zielordner>
+Usage:
+  python make_eelprobe_milk.py <target folder>
 
-Danach je Probe EIN Prozess auf beiden Seiten (Presets erben sonst das Bild des
-Vorgängers — Kalibrier-Plan §0.1):
+Then ONE process per probe on both sides (otherwise presets inherit the image of
+their predecessor — calibration plan §0.1):
 
   MilkdropStandalone <probe.milk> --auto --frames 30 --size 320x240 --out <lumi>
   MilkdropRef        <probe.milk> --frames 30 --size 320x240 --out <ref>
 
-Gegenstück zu `asset/calibration/avs/make_eelprobe_avs.py` für den AVS-Zweig.
+Counterpart of `asset/calibration/avs/make_eelprobe_avs.py` for the AVS branch.
 
-Warum die Bauform anders ist als bei AVS
-----------------------------------------
-Bei AVS trägt ein SuperScope den Wert über 320 Abtaststellen ins Bild. MilkDrop
-hat kein Gegenstück dazu: der Per-Pixel-Code steuert die Verzerrung, nicht die
-Farbe. Was hier bleibt, sind die **Rahmenfarben** (`ob_*` außen, `ib_*` innen) —
-zwei solide Flächen, deren Farbe der Per-Frame-Code setzt.
+Why it is built differently from the AVS one
+--------------------------------------------
+In AVS a SuperScope carries the value into the image over 320 sampling points. MilkDrop
+has no counterpart to that: the per-pixel code controls the distortion, not the
+color. What remains here are the **border colors** (`ob_*` outer, `ib_*` inner) —
+two solid areas whose color is set by the per-frame code.
 
-Daraus folgt: **drei Abtaststellen je Datei** (die drei Kanäle des äußeren
-Rahmens), 8 Bit je Kanal. Je Funktion werden deshalb ZWEI Dateien erzeugt
-(`_a` und `_b`) — zusammen sechs Stellen. Grob genug, um einen falschen
-Funktionswert zu finden; zu grob, um Rundungsfragen zu klären. Für Letzteres
-ist der AVS-Zweig da — die Funktionen sind dieselben Bibliotheksaufrufe.
+It follows: **three sampling points per file** (the three channels of the outer
+border), 8 bits per channel. TWO files are therefore created per function
+(`_a` and `_b`) — six points together. Coarse enough to find a wrong
+function value; too coarse to settle rounding questions. For the latter
+there is the AVS branch — the functions are the same library calls.
 
-**Nur der ÄUSSERE Rahmen wird benutzt** (`ob_size = 0.5`, füllt die Fläche).
-Der innere war der erste Versuch und ist als Messmittel durchgefallen: die
-Referenz füllt den Bereich mit einem konstanten Rot (0,78/0/0), das bei
-verschiedenen Presets gleich bleibt und damit kein berechneter Wert ist
-(gemessen S74). Der äußere Rahmen dagegen stimmt auf 8-Bit-Rundung genau —
-Regel 1: nur mit dem abgenommenen Teil messen.
+**Only the OUTER border is used** (`ob_size = 0.5`, fills the area).
+The inner one was the first attempt and failed as a means of measurement: the
+reference fills the area with a constant red (0.78/0/0) that stays the same
+for different presets and thus is not a computed value
+(measured S74). The outer border, by contrast, is exact to 8-bit rounding —
+rule 1: measure only with the part that passed acceptance.
 
-Zeitunabhängig gebaut (feste Argumente, kein `time`): `MilkdropRef` misst die
-WANDUHR, ein zeitabhängiger Wert wäre zwischen den Seiten nie vergleichbar
-(§9 der MilkDrop-Notizen).
+Built time-independent (fixed arguments, no `time`): `MilkdropRef` measures the
+WALL CLOCK, a time-dependent value would never be comparable between the sides
+(§9 of the MilkDrop notes).
 
-Neutral gestellt sind Gamma, Brighten/Darken, Solarize, Invert, Echo und
-Wellen — der Rahmen soll unverfälscht durchkommen.
+Gamma, brighten/darken, solarize, invert, echo and
+waves are set to neutral — the border is to come through unaltered.
 """
 import argparse
 from pathlib import Path
 
-# Je Eintrag: (Ausdruck mit `a` als Argument, Normierung auf 0..1, Bemerkung)
-# Sechs Argumente a1..a6 tasten den Definitionsbereich ab.
-PROBEN = {
+# Per entry: (expression with `a` as argument, normalization to 0..1, remark)
+# Six arguments a1..a6 sample the domain.
+PROBES = {
     "sin":     ("sin(a)",        "(r+1)/2",             ""),
     "cos":     ("cos(a)",        "(r+1)/2",             ""),
     "tan":     ("tan(a*0.4)",    "(r+2)/4",             "Pole gemieden"),
@@ -77,7 +77,7 @@ PROBEN = {
                 "Speicher: vorher beschrieben, s. Vorbereitung"),
     "gmegabuf": ("gmegabuf(8)",  "r",
                  "globaler Speicher"),
-    # ns-eel2-eigen, in AVS-EEL nicht vorhanden
+    # specific to ns-eel2, not present in AVS EEL
     "while":   ("q1",            "r/8",
                 "NUR ns-eel2 — Schleife bis Bedingung 0"),
     "memset":  ("megabuf(20)",   "r",  "NUR ns-eel2"),
@@ -86,12 +86,12 @@ PROBEN = {
                  "NUR ns-eel2 — nach freembuf(0) muss der Wert noch stehen"),
 }
 
-# Sechs Abtaststellen, bewusst asymmetrisch (Vorzeichenfehler sollen auffallen),
-# aufgeteilt auf zwei Dateien zu je drei Kanaelen
-ARGUMENTE_A = [-2.5, -0.75, -0.1]
-ARGUMENTE_B = [0.3, 1.4, 2.8]
+# Six sampling points, deliberately asymmetric (sign errors should stand out),
+# split over two files of three channels each
+ARGUMENTS_A = [-2.5, -0.75, -0.1]
+ARGUMENTS_B = [0.3, 1.4, 2.8]
 
-KOPF = """MILKDROP_PRESET_VERSION=201
+HEADER = """MILKDROP_PRESET_VERSION=201
 PSVERSION=2
 PSVERSION_WARP=2
 PSVERSION_COMP=2
@@ -158,62 +158,62 @@ mv_a=0.000
 """
 
 
-def probe_text(ausdruck: str, norm: str, argumente) -> str:
-    """Per-Frame-Code, der die Funktion an drei Stellen auswertet.
+def probe_text(expression: str, norm: str, arguments) -> str:
+    """Per-frame code that evaluates the function at three points.
 
-    Die drei Werte landen in den Kanaelen des aeusseren Rahmens, der die
-    ganze Flaeche fuellt. Klemmung auf 0..1, damit ein Ausreisser nicht als
-    schwarz/weiss verschwindet, sondern an der Grenze sichtbar bleibt.
+    The three values end up in the channels of the outer border, which fills the
+    whole area. Clamped to 0..1 so that an outlier does not vanish as
+    black/white but stays visible at the limit.
     """
-    zeilen = []
+    rows = []
     n = 1
 
     def add(code: str):
         nonlocal n
-        zeilen.append(f"per_frame_{n}={code}")
+        rows.append(f"per_frame_{n}={code}")
         n += 1
 
-    # Speicher vorbereiten, damit megabuf/gmegabuf/memset/memcpy etwas vorfinden
+    # Prepare memory so that megabuf/gmegabuf/memset/memcpy find something there
     add("megabuf(8) = 0.375;")
     add("gmegabuf(8) = 0.625;")
     add("megabuf(9) = 0.375;")
     add("memset(20, 0.5, 4);")
     add("memcpy(28, 8, 4);")
-    # KEIN Nachsetzen von megabuf(28)! Im ersten Anlauf stand hier
-    # `megabuf(31) = megabuf(8)` — damit las die memcpy-Probe einen Wert, den
-    # sie sich selbst hingelegt hatte, und meldete faelschlich OK (S74).
-    # while-Zaehler (nur ns-eel2)
+    # NO re-setting of megabuf(28)! In the first attempt
+    # `megabuf(31) = megabuf(8)` stood here — the memcpy probe then read a value
+    # it had placed there itself and wrongly reported OK (S74).
+    # while counter (ns-eel2 only)
     add("freembuf(0);")
     add("q1 = 0;")
     add("while( exec2( q1 = q1 + 1, below(q1, 5) ) );")
 
-    ziele = ["ob_r", "ob_g", "ob_b"]
-    for ziel, a in zip(ziele, argumente):
+    targets = ["ob_r", "ob_g", "ob_b"]
+    for target, a in zip(targets, arguments):
         add(f"a = {a};")
-        add(f"r = {ausdruck};")
+        add(f"r = {expression};")
         add(f"v = {norm};")
         add("v = if(below(v,0), 0, if(above(v,1), 1, v));")
-        add(f"{ziel} = v;")
-    return "\n".join(zeilen) + "\n"
+        add(f"{target} = v;")
+    return "\n".join(rows) + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
+    ap.add_argument("target", type=Path)
     args = ap.parse_args()
-    args.ziel.mkdir(parents=True, exist_ok=True)
+    args.target.mkdir(parents=True, exist_ok=True)
 
-    zahl = 0
-    for name, (ausdruck, norm, bemerkung) in sorted(PROBEN.items()):
-        for suffix, argumente in (("a", ARGUMENTE_A), ("b", ARGUMENTE_B)):
-            text = KOPF + probe_text(ausdruck, norm, argumente)
-            (args.ziel / f"eel_{name}_{suffix}.milk").write_text(text, encoding="ascii")
-            zahl += 1
-        if bemerkung:
-            print(f"  eel_{name:<10} {bemerkung}")
-    print(f"{zahl} Funktions-Proben ({len(PROBEN)} Funktionen x 2) -> {args.ziel}")
-    print("WICHTIG: ein Prozess je Preset — MilkDrop-Presets erben sonst das "
-          "Bild des Vorgaengers (Kalibrier-Plan §0.1).")
+    count = 0
+    for name, (expression, norm, remark) in sorted(PROBES.items()):
+        for suffix, arguments in (("a", ARGUMENTS_A), ("b", ARGUMENTS_B)):
+            text = HEADER + probe_text(expression, norm, arguments)
+            (args.target / f"eel_{name}_{suffix}.milk").write_text(text, encoding="ascii")
+            count += 1
+        if remark:
+            print(f"  eel_{name:<10} {remark}")
+    print(f"{count} function probes ({len(PROBES)} functions x 2) -> {args.target}")
+    print("IMPORTANT: one process per preset — otherwise MilkDrop presets inherit the "
+          "image of the previous one (calibration plan §0.1).")
     return 0
 
 

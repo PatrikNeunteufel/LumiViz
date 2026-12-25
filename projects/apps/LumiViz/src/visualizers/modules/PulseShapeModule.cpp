@@ -89,7 +89,7 @@ void PulseShapeModule::reset()
 }
 
 // =============================================================================
-// Parameter Interface (Phase 4 Schritt 5.2)
+// Parameter Interface (Phase 4 step 5.2)
 // =============================================================================
 
 std::vector<ModuleParamDesc> PulseShapeModule::paramDescs() const
@@ -389,9 +389,9 @@ std::vector<ShapeVertex> PulseShapeModule::generateVertices(int segments) const
             std::vector<ShapeVertex> allVertices;
             for (int w = 0; w < m_waveCount; ++w)
             {
-                // TODO(Phase 4, Migration Pulsing): generateRing() ignoriert die
-                // Wellen-Phase — alle Ringe fallen zusammen. Echtes Multi-Ring
-                // braucht Radien aus m_state.phase + w/m_waveCount.
+                // TODO(Phase 4, migration of Pulsing): generateRing() ignores the
+                // wave phase — all rings coincide. True multi-ring
+                // needs radii from m_state.phase + w/m_waveCount.
                 auto ring = generateRing(segments);
                 allVertices.insert(allVertices.end(), ring.begin(), ring.end());
             }

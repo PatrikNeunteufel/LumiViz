@@ -26,28 +26,30 @@
 
 #include "pch.h"
 #include "Application.hpp"
-#include "AppInfo.hpp"  // Name/Version aus Solution.json (S73)
+#include "AppInfo.hpp"  // Name/version from Solution.json (S73)
 #include "UI/MainWindow.hpp"
-#include "UI/StartDatei.hpp"       // `LumiViz.exe <datei>` (S101)
-#include "core/EinzelInstanz.hpp"  // eine laufende App je Exe (S101)
-#include "sichttest/Anbindung.hpp"  // Composer-Naht N20: `--testing` bei laufender App
+#include "UI/StartupFile.hpp"       // `LumiViz.exe <file>` (S101)
+#include "core/SingleInstance.hpp"  // one running app per exe (S101)
+#include "sichttest/Connection.hpp"  // Composer seam N20: `--testing` while the app is running
 #include "core/GpuInfo.hpp"
+#include "core/Language.hpp"
 #include "core/GpuPreference.hpp"
-#include "services/LiveVideoFeed.hpp"    // Feed-Stopp nach GL-Abbau (S70)
-#include "services/VideoFrameCache.hpp"  // Decoder-Thread-Abbau (S71)
+#include "core/SettingNames.hpp"
+#include "services/LiveVideoFeed.hpp"    // Feed stop after GL teardown (S70)
+#include "services/VideoFrameCache.hpp"  // Decoder thread teardown (S71)
 #include "visualizers/modules/ColorGradientModule.hpp"
 #include "visualizers/modules/processing/SmoothingModule.hpp"
 #include "visualizers/modules/source/AudioSourceModule.hpp"
 
 // Qt includes
 #include <QApplication>
-#include <QLockFile>    // Composer-Naht N20
-#include <QMessageBox>  // Composer-Naht N20
-#include <QSettings>  // Uebernahme der MyViz-Einstellungen (S73)
+#include <QLockFile>    // Composer seam N20
+#include <QMessageBox>  // Composer seam N20
+#include <QSettings>  // Migration of the MyViz settings (S73)
 #include <QDir>
 #include <QStandardPaths>
 
-#include "visualizers/MultiEffectVisualizer.hpp"  // Ablage der Karaoke-Ebene (KE2)
+#include "visualizers/MultiEffectVisualizer.hpp"  // Store of the karaoke layer (KE2)
 #include <QTimer>
 
 // BasicLogger - Logging for GUI Applications
@@ -82,35 +84,35 @@ const char* frameModeToString(FrameMode mode)
 }
 
 /**
- * @brief Uebernimmt die Einstellungen aus der MyViz-Zeit (S73, einmalig).
+ * @brief Migrates the settings from the MyViz era (S73, one-time).
  *
- * Vor der Umbenennung lagen sie unter Organisation „MyViz Project" /
- * Anwendung „MyViz"; jetzt unter „LumiViz Project" / „LumiViz". Ohne
- * Uebernahme waere alles scheinbar verloren: Fensteranordnung, Hotkeys,
- * GPU-Wahl, zuletzt geladenes Preset.
+ * Before the renaming they were stored under organization "MyViz Project" /
+ * application "MyViz"; now under "LumiViz Project" / "LumiViz". Without the
+ * migration everything would seem lost: window layout, hotkeys,
+ * GPU choice, most recently loaded preset.
  *
- * Kopiert wird NUR, wenn am neuen Ort noch nichts steht — ein zweiter Lauf
- * darf spaetere Aenderungen nicht mit alten Werten ueberschreiben. Die alten
- * Werte bleiben liegen (kein Loeschen): faellt jemand auf eine aeltere
- * Fassung zurueck, findet er sie unveraendert vor.
+ * Copying happens ONLY if there is nothing at the new place yet — a second run
+ * must not overwrite later changes with old values. The old
+ * values stay in place (no deletion): anyone who falls back to an older
+ * version finds them unchanged.
  */
-void migriereAlteEinstellungen()
+void migrateOldSettings()
 {
-    QSettings neu;
-    if (!neu.allKeys().isEmpty()) return;  // schon eingerichtet — nichts tun
+    QSettings fresh;
+    if (!fresh.allKeys().isEmpty()) return;  // already set up — nothing to do
 
-    QSettings alt(QStringLiteral("MyViz Project"), QStringLiteral("MyViz"));
-    const QStringList schluessel = alt.allKeys();
-    if (schluessel.isEmpty()) return;  // Neuinstallation — nichts zu holen
+    QSettings old(QStringLiteral("MyViz Project"), QStringLiteral("MyViz"));
+    const QStringList key = old.allKeys();
+    if (key.isEmpty()) return;  // new installation — nothing to fetch
 
-    for (const QString& k : schluessel)
+    for (const QString& k : key)
     {
-        neu.setValue(k, alt.value(k));
+        fresh.setValue(k, old.value(k));
     }
-    neu.sync();
+    fresh.sync();
 
-    BasicLogger::logInfo("Einstellungen aus der MyViz-Zeit uebernommen: " +
-                         std::to_string(schluessel.size()) + " Schluessel");
+    BasicLogger::logInfo("Settings from the MyViz days taken over: " +
+                         std::to_string(key.size()) + " keys");
 }
 
 } // anonymous namespace
@@ -124,9 +126,9 @@ struct Application::Impl
     // -------------------------------------------------------------------------
     // Application Metadata
     // -------------------------------------------------------------------------
-    // Name und Version kommen aus Solution.json (S73) — siehe AppInfo.hpp.
-    // NICHT wieder hart eintragen: genau hier stand vorher eine zweite,
-    // nie nachgezogene Version.
+    // Name and version come from Solution.json (S73) — see AppInfo.hpp.
+    // Do NOT hard-code them again: this very spot used to hold a second
+    // version that was never kept up to date.
     std::string name{lumi::appName().toStdString()};
     std::string version{lumi::appVersion().toStdString()};
     std::vector<std::string> args;
@@ -137,9 +139,9 @@ struct Application::Impl
     std::unique_ptr<QApplication> pQtApp;
     std::unique_ptr<MainWindow> pMainWindow;
     QTimer* pFrameTimer{nullptr};  // Owned by QApplication (parent-child)
-    /// S101: Sperre und Kanal der einen laufenden App; leer mit `--new-instance`
-    std::unique_ptr<lumi::core::EinzelInstanz> pInstanz;
-    bool handedOver{false};  ///< S101: dieser Start hat an die laufende App abgegeben
+    /// S101: lock and channel of the one running app; empty with `--new-instance`
+    std::unique_ptr<lumi::core::SingleInstance> pInstance;
+    bool handedOver{false};  ///< S101: this start has handed over to the running app
 
     // -------------------------------------------------------------------------
     // GPU Selection
@@ -347,31 +349,34 @@ bool Application::init(int argc, char* argv[])
     m_impl->pQtApp->setApplicationVersion(QString::fromStdString(m_impl->version));
     m_impl->pQtApp->setOrganizationName(QStringLiteral("LumiViz Project"));
 
+    // The language before the first text: messages of the start use it, too.
+    (void)lumi::core::language::load(*m_impl->pQtApp, lumi::core::language::stored());
+
     // -------------------------------------------------------------------------
-    // Eine laufende App je Exe (S101, Entscheide Patrik X1: a, X1b: a)
+    // One running app per exe (S101, decisions Patrik X1: a, X1b: a)
     // -------------------------------------------------------------------------
-    // Laeuft diese Exe schon, bekommt sie die Datei dieses Starts (etwa vom
-    // Doppelklick im Explorer) und holt ihr Fenster nach vorn; dieser Start
-    // endet hier. VOR allem, was Einstellungen, Ton oder das Fenster anfasst.
-    // `--new-instance` startet bewusst eine weitere App.
+    // If this exe is already running, it receives the file of this start (from a
+    // double-click in Explorer, for instance) and brings its window to the front; this start
+    // ends here. BEFORE anything that touches settings, audio or the window.
+    // `--new-instance` deliberately starts another app.
     {
-        const QStringList argumente = QCoreApplication::arguments();
-        if (lumi::core::EinzelInstanz::neueInstanzVerlangt(argumente))
+        const QStringList arguments = QCoreApplication::arguments();
+        if (lumi::core::SingleInstance::newInstanceRequested(arguments))
         {
             BasicLogger::logInfo("Single instance: --new-instance given, starting a further app");
         }
         else
         {
             const QString name =
-                lumi::core::EinzelInstanz::nameFuer(QCoreApplication::applicationFilePath());
-            // Composer-Naht N20 (docs/ui/Composer_Konzept.md §12.2; Entscheid
-            // Patrik LV-5: a): mit `--testing` gibt dieser Start nichts an eine
-            // laufende App ab — sie haette die Sichttest-Steuerung nicht
-            // geladen. Er sagt es und endet mit Rueckgabe 1.
-            if (lumi::sichttest::verlangt(argumente))
+                lumi::core::SingleInstance::nameFor(QCoreApplication::applicationFilePath());
+            // Composer seam N20 (docs/ui/Composer_Konzept.md §12.2; decision
+            // Patrik LV-5: a): with `--testing` this start hands nothing over to a
+            // running app — that app would not have loaded the sichttest
+            // controller. It says so and ends with return code 1.
+            if (lumi::sichttest::requested(arguments))
             {
-                QLockFile probe(lumi::core::EinzelInstanz::sperrDatei(name));
-                probe.setStaleLockTime(0);  // verwaist = der Prozess lebt nicht mehr
+                QLockFile probe(lumi::core::SingleInstance::lockFile(name));
+                probe.setStaleLockTime(0);  // orphaned = the process is no longer alive
                 if (!probe.tryLock(0))
                 {
                     BasicLogger::logWarning("Sichttest: --testing given, but LumiViz is already "
@@ -383,35 +388,42 @@ bool Application::init(int argc, char* argv[])
                 }
                 probe.unlock();
             }
-            m_impl->pInstanz = std::make_unique<lumi::core::EinzelInstanz>();
-            const QString datei = lumi::ui::startdatei::ausArgumenten(argumente);
-            switch (m_impl->pInstanz->starte(name, datei))
+            m_impl->pInstance = std::make_unique<lumi::core::SingleInstance>();
+            const QString file = lumi::ui::startupfile::fromArguments(arguments);
+            switch (m_impl->pInstance->start(name, file))
             {
-                case lumi::core::EinzelInstanz::Rolle::Uebergeben:
+                case lumi::core::SingleInstance::Role::HandedOver:
                     BasicLogger::logInfo("Single instance: LumiViz is already running — handed over" +
-                                         (datei.isEmpty() ? std::string(" (no file)")
-                                                          : ": " + datei.toStdString()));
-                    m_impl->pInstanz.reset();
+                                         (file.isEmpty() ? std::string(" (no file)")
+                                                          : ": " + file.toStdString()));
+                    m_impl->pInstance.reset();
                     m_impl->handedOver = true;
                     return false;
-                case lumi::core::EinzelInstanz::Rolle::Allein:
+                case lumi::core::SingleInstance::Role::Alone:
                     BasicLogger::logWarning("Single instance: another LumiViz holds the lock but did "
                                             "not answer — starting on its own");
                     break;
-                case lumi::core::EinzelInstanz::Rolle::Erste:
+                case lumi::core::SingleInstance::Role::First:
                     break;
             }
         }
     }
 
-    // Einstellungen aus der MyViz-Zeit uebernehmen (S73, einmalig).
+    // Migrate settings from the MyViz era (S73, one-time).
     //
-    // Organisation und Anwendungsname bilden den QSettings-Pfad. Mit der
-    // Umbenennung MyViz -> LumiViz zeigt er woandershin, und ohne diesen
-    // Schritt stuende jeder bestehende Nutzer vor einer nackten App:
-    // Fensteranordnung, Hotkeys, GPU-Wahl, zuletzt geladenes Preset — alles
-    // scheinbar weg, obwohl es nur nebenan liegt.
-    migriereAlteEinstellungen();
+    // Organization and application name form the QSettings path. With the
+    // renaming MyViz -> LumiViz it points elsewhere, and without this
+    // step every existing user would face a bare app:
+    // window layout, hotkeys, GPU choice, most recently loaded preset — all
+    // seemingly gone, although it is just next door.
+    migrateOldSettings();
+
+    // Keys that were German take their values along to the English names, once.
+    {
+        QSettings settings;
+        if (const int taken = lumi::core::renameOldSettings(settings); taken > 0)
+            BasicLogger::logInfo("Settings: " + std::to_string(taken) + " values taken over to their new names");
+    }
 
     // -------------------------------------------------------------------------
     // Initialize User Presets Directory
@@ -432,12 +444,12 @@ bool Application::init(int argc, char* argv[])
     lumi::modules::AudioSourceModule::setUserPresetsDirectory(audioPresetsDir);
     BasicLogger::logInfo("Audio presets directory: " + audioPresetsDir);
 
-    // Karaoke-Ebene (KE2): die laufende Ebene des Benutzers; benannte
-    // Karaoke-Presets (.lvkar) liegen im selben Ordner
-    MultiEffectVisualizer::setKaraokeAblage(appData + QStringLiteral("/karaoke/current.lvkar"));
-    // Mischart/Staerke der Ebene aus den Einstellungen bis S88 einmal in die
-    // Ablage uebernehmen — VOR dem Fenster, dessen Visualizer sie laedt
-    if (MultiEffectVisualizer::uebernehmeAlteKaraokeMischung())
+    // Karaoke layer (KE2): the user's running layer; named
+    // karaoke presets (.lvkar) are in the same folder
+    MultiEffectVisualizer::setKaraokeStore(appData + QStringLiteral("/karaoke/current.lvkar"));
+    // Move blend mode/strength of the layer from the settings used until S88 into the
+    // store once — BEFORE the window whose visualizer loads it
+    if (MultiEffectVisualizer::applyOldKaraokeMix())
         BasicLogger::logInfo("Karaoke: blend settings moved into the karaoke layer file");
 
     // -------------------------------------------------------------------------
@@ -449,10 +461,10 @@ bool Application::init(int argc, char* argv[])
     m_impl->pMainWindow = std::make_unique<MainWindow>();
     m_impl->pMainWindow->show();
 
-    // S101: gibt ein weiterer Start seine Datei ab, oeffnet sie das Hauptfenster
-    if (m_impl->pInstanz != nullptr)
-        QObject::connect(m_impl->pInstanz.get(), &lumi::core::EinzelInstanz::dateiUebergeben,
-                         m_impl->pMainWindow.get(), &MainWindow::oeffneUebergebeneDatei);
+    // S101: if another start hands over its file, the main window opens it
+    if (m_impl->pInstance != nullptr)
+        QObject::connect(m_impl->pInstance.get(), &lumi::core::SingleInstance::fileHandedOver,
+                         m_impl->pMainWindow.get(), &MainWindow::openHandedOverFile);
 
     // -------------------------------------------------------------------------
     // GPU Mismatch Check
@@ -570,30 +582,30 @@ void Application::shutdown()
     BasicLogger::logDebug("Destroying MainWindow...");
     m_impl->pMainWindow.reset();
 
-    // Kamera-/Video-Feeds ERST NACH dem Fenster-/GL-Abbau stoppen (S70):
-    // eine sterbende MF-/D3D-Pipeline waehrend des GL-Teardowns verklemmt
-    // den GPU-Kanal (Haupt-Thread hing in nvoglv64). Der Riegel gegen
-    // Neustarts sitzt seit aboutToQuit; hier stirbt die Pipeline geordnet,
-    // BEVOR ~QApplication die Event-Queue entsorgt (Zombie-Befunde S70).
-    // Beide Multimedia-Dienste werden HIER explizit abgebaut, nicht per
-    // aboutToQuit-Lambda: die Abbau-Position muss festliegen und darf nicht
-    // davon abhaengen, wann ein lazy Singleton zufaellig zuerst gebraucht
-    // wurde (Lebenszyklus-Vertrag 6.1, docs/core-services/Bootstrap_Integration.md).
+    // Stop camera/video feeds only AFTER the window/GL teardown (S70):
+    // an MF/D3D pipeline dying during the GL teardown jams
+    // the GPU channel (the main thread hung in nvoglv64). The latch against
+    // restarts is set since aboutToQuit; here the pipeline dies in an orderly way,
+    // BEFORE ~QApplication disposes of the event queue (zombie findings S70).
+    // Both multimedia services are torn down explicitly HERE, not via an
+    // aboutToQuit lambda: the teardown position must be fixed and must not
+    // depend on when a lazy singleton happened to be needed first
+    // (lifecycle contract 6.1, docs/core-services/Bootstrap_Integration.md).
     BasicLogger::logDebug("Stopping video feeds...");
     auto& videoFeeds = lumi::services::LiveVideoFeed::instance();
-    videoFeeds.herunterfahren();
-    lumi::services::VideoFrameCache::instance().herunterfahren();
+    videoFeeds.shutDown();
+    lumi::services::VideoFrameCache::instance().shutDown();
 
-    // KEIN _Exit-NOTAUSGANG MEHR (Befund S71): `std::_Exit(0)` hat den
-    // Prozess NICHT beendet — am Pruefstand reproduziert. ExitProcess muss
-    // alle Threads abraeumen; steckt einer im Grafiktreiber, blockiert auch
-    // das. Deshalb erschien im Log seit S70 zwar „erzwungenes Prozessende",
-    // und die App hing trotzdem weiter (Sichttest Patrik). Die Ursache liegt
-    // woanders und ist behoben: ein eigener Thread fuer die Multimedia-Seite
-    // verhinderte das Prozessende — der LiveVideoFeed arbeitet jetzt per
-    // Vorgabe auf dem Main-Thread (s. dort, sowie Lebenszyklus-Vertrag 6.6).
+    // NO _Exit EMERGENCY EXIT ANYMORE (finding S71): `std::_Exit(0)` did
+    // NOT end the process — reproduced on the test bench. ExitProcess has to
+    // clear away all threads; if one is stuck in the graphics driver, that blocks
+    // too. This is why the log had shown "forced process exit" since S70
+    // and yet the app kept hanging (visual test by Patrik). The cause lies
+    // elsewhere and is fixed: a separate thread for the multimedia side
+    // prevented the process from ending — the LiveVideoFeed now works on the main thread
+    // by default (see there, and lifecycle contract 6.6).
 
-    m_impl->pInstanz.reset();  // S101: Sperre frei, Kanal zu — vor der QApplication
+    m_impl->pInstance.reset();  // S101: release the lock, close the channel — before the QApplication
 
     BasicLogger::logDebug("Destroying QApplication...");
     m_impl->pQtApp.reset();

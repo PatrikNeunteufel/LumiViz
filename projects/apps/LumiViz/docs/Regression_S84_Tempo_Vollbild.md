@@ -159,7 +159,7 @@ CMakeCraft) — F2 steckt also auch in ihnen.
 
 **Schritt 3 — Messung A: Bildvergleich zwischen Builds** (Treue/Tempo,
 deterministisch). In **jedem** Worktree mit **identischen** Argumenten
-(nur normales Python, `LUMIVIZ_REF_BILDSCHIRM=DISPLAY2`):
+(nur normales Python, `LUMIVIZ_REF_SCREEN=DISPLAY2`):
 
 ```
 …\Python312\python.exe asset/calibration/milkdrop/compare_milkref.py --presets <Liste/Ordner> --zufall-lumiviz --out out/regress_s84

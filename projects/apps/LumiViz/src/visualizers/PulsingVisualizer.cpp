@@ -298,7 +298,7 @@ void generateStarVerts(std::vector<Vertex>& vertices, int points)
 }
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.2)
+// Legacy key migration (phase 4 step 5.2)
 // =============================================================================
 
 /**
@@ -350,8 +350,8 @@ void registerLegacyKeyAliases()
 PulsingVisualizer::PulsingVisualizer()
     : VisualizerBase(
           QStringLiteral("pulsing"),
-          QObject::tr("Pulsing"),
-          QObject::tr("Audio-reactive pulsing effect"))
+          QStringLiteral("Pulsing"),
+          QStringLiteral("Audio-reactive pulsing effect"))
     , m_startTime(std::chrono::steady_clock::now())
 {
     BasicLogger::logDebug("PulsingVisualizer: Constructor called");

@@ -43,7 +43,7 @@ voll reproduzierbar.
   (testerzwungen).
 - `updateFragment(userForce)` — Integrations-Pass; injiziert das optionale
   Kraftfeld hinter `#line 1` (Treiberfehler = Nutzer-Zeilen). Vertrag:
-  `vec2 kraft(vec2 pos, vec2 vel, float alter)` = Zusatz-Beschleunigung in
+  `vec2 force(vec2 pos, vec2 vel, float alter)` = Zusatz-Beschleunigung in
   UV/s²; leer = Null-Kraft. `uReset` initialisiert (Erststart/Anzahl-Wechsel).
 - `renderVertex()` / `renderFragment()` — instanzierter Sprite-Draw: Größe
   `uSize→uSize·uSizeEnd` übers Alter, Farbverlauf `uColorStart→uColorEnd`,
@@ -61,7 +61,7 @@ beschreiben, aktuellen lesen, Swap. Render: `bindActive()`, Blend additiv
 (`SRC_ALPHA, ONE`) oder Alpha, `glDrawArraysInstanced` über den geteilten
 Quad-VAO, danach Blend aus. Kompilierfehler im geteilten `stError` →
 `shadertoyError(nodeId)` (Panel-Anzeige + Apply-Poll). Parameter-Skript
-(Strang D): `spawnx spawny spread speed dir fan gravx gravy drag life size`, seit S79 auch `colorstart_r/_g/_b`, `colorend_r/_g/_b` (Block B), `sizeendfactor`, `lifejitter` (Block D). Dazu jedes Uniform, das das Kraftfeld **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `EigeneUniforms.hpp`.
+(Strang D): `spawnx spawny spread speed dir fan gravx gravy drag life size`, seit S79 auch `colorstart_r/_g/_b`, `colorend_r/_g/_b` (Block B), `sizeendfactor`, `lifejitter` (Block D). Dazu jedes Uniform, das das Kraftfeld **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `OwnUniforms.hpp`.
 
 ## 4. Tests
 

@@ -15,6 +15,7 @@
 #include "services/IEventBus.hpp"
 #include "services/ServiceContainer.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 #include <BasicLogger.h>
 
@@ -29,9 +30,11 @@
 #include <QSettings>
 #include <QTextEdit>
 
+using lumi::core::language::trTable;
+
 namespace {
 
-/// Kanonische Textform — dieselbe Schreibweise wie die Registry-Vorbelegungen.
+/// Canonical text form — the same notation as the registry defaults.
 QString canonical(const QKeySequence& seq)
 {
     return seq.toString(QKeySequence::PortableText);
@@ -55,8 +58,8 @@ ShortcutManager::ShortcutManager(ServiceContainer& services, QObject* parent)
     loadOverrides();
     if (qApp != nullptr) qApp->installEventFilter(this);
 
-    // Aktive Belegung ins Log — ohne das ist ein "der Hotkey geht nicht" nicht
-    // von "der Manager existiert nicht" zu unterscheiden.
+    // Active assignment to the log — without it, "the hotkey does not work" cannot
+    // be told apart from "the manager does not exist".
     std::string bindings;
     for (auto it = m_sequences.constBegin(); it != m_sequences.constEnd(); ++it)
     {
@@ -82,8 +85,8 @@ void ShortcutManager::loadOverrides()
     {
         const QString id = QString::fromUtf8(action.id.data(),
                                              static_cast<int>(action.id.size()));
-        // Fehlende Einstellung = Vorbelegung (bewusst NICHT beim ersten Start
-        // ausgeschrieben, damit eine neue Vorbelegung noch greifen kann).
+        // Missing setting = default (deliberately NOT written out on the first start,
+        // so that a new default can still take effect).
         const QVariant stored = settings.value(settingsKey(id));
         m_sequences.insert(id, stored.isValid()
                                    ? QKeySequence(stored.toString(),
@@ -128,19 +131,19 @@ QString ShortcutManager::setSequence(const QString& actionId,
 
     if (!sequence.isEmpty())
     {
-        // Kollision: kein stilles Ueberschreiben — wer tauschen will, macht die
-        // andere Zuweisung zuerst frei (Konzept §6).
+        // Collision: no silent overwriting — whoever wants to swap frees the
+        // other assignment first (concept §6).
         const QString holder = actionForSequence(sequence);
         if (!holder.isEmpty() && holder != actionId)
         {
             const auto* other = lumi::services::shortcutAction(holder.toStdString());
             return QObject::tr("Already assigned to \"%1\"")
                 .arg(other != nullptr
-                         ? QString::fromUtf8(other->label.data(),
-                                             static_cast<int>(other->label.size()))
+                         ? trTable(QString::fromUtf8(other->label.data(),
+                                                     static_cast<int>(other->label.size())))
                          : holder);
         }
-        // Reservierung: Transporttasten gehoeren dem Player (§2).
+        // Reservation: transport keys belong to the player (§2).
         if (lumi::services::shortcutSequenceReservedFor(
                 canonical(sequence).toStdString(), actionId.toStdString()))
         {
@@ -152,7 +155,7 @@ QString ShortcutManager::setSequence(const QString& actionId,
     QSettings settings;
     if (sequence == defaultSequenceFor(actionId))
     {
-        settings.remove(settingsKey(actionId));  // nur Abweichungen speichern
+        settings.remove(settingsKey(actionId));  // save only deviations
     }
     else
     {
@@ -199,19 +202,19 @@ bool ShortcutManager::acceptsTextInput(const QWidget* widget)
     if (qobject_cast<const QAbstractSpinBox*>(widget) != nullptr) return true;
     if (const auto* combo = qobject_cast<const QComboBox*>(widget))
         return combo->isEditable();
-    // Das Aufnahmefeld des Editors muss JEDE Taste bekommen, auch Ctrl-Kombis.
+    // The capture field of the editor must receive EVERY key, including Ctrl combinations.
     if (qobject_cast<const QKeySequenceEdit*>(widget) != nullptr) return true;
     return false;
 }
 
-bool ShortcutManager::gehoertDemTextfeld(const QKeySequence& sequence, bool notWhileTyping,
-                                         bool aufnahmeFeld)
+bool ShortcutManager::belongsToTextField(const QKeySequence& sequence, bool notWhileTyping,
+                                         bool captureField)
 {
-    // Im Textfeld bleibt nur Platz fuer modifizierte Kombinationen — eine
-    // unmodifizierte Taste (oder Shift+Taste) gehoert dort dem Text.
-    // Ausnahmen: das Aufnahmefeld schluckt grundsaetzlich alles, und eine
-    // Aktion mit `notWhileTyping` ruht dort auch als Ctrl-Kombination (S92).
-    if (aufnahmeFeld || notWhileTyping) return true;
+    // In a text field there is only room for modified combinations — an
+    // unmodified key (or Shift+key) belongs to the text there.
+    // Exceptions: the capture field always swallows everything, and an
+    // action with `notWhileTyping` rests there even as a Ctrl combination (S92).
+    if (captureField || notWhileTyping) return true;
     if (sequence.isEmpty()) return true;
     const int key = sequence[0].toCombined();
     const int mods = key & static_cast<int>(Qt::KeyboardModifierMask);
@@ -225,16 +228,16 @@ bool ShortcutManager::shouldIgnoreWhileTyping(const QKeySequence& sequence,
     if (qApp == nullptr) return false;
     const QWidget* focus = QApplication::focusWidget();
     if (!acceptsTextInput(focus)) return false;
-    // Im Vollbild rendert ein eigenes QWindow, das KEIN Widget-Fokus setzt —
-    // focusWidget() liefert dann noch das zuletzt fokussierte Feld des
-    // Hauptfensters (z. B. das Suchfeld des Browsers). Waere das der Maßstab,
-    // wuerden die Hotkeys genau dort versagen, wo sie am meisten gebraucht
-    // werden. Der Schutz gilt deshalb nur, wenn das Feld wirklich sichtbar ist
-    // UND in dem Fenster liegt, das die Tasten bekommt.
+    // In fullscreen a QWindow of its own renders, which sets NO widget focus —
+    // focusWidget() then still returns the most recently focused field of the
+    // main window (e.g. the search field of the browser). If that were the criterion,
+    // the hotkeys would fail exactly where they are needed
+    // most. The protection therefore only applies if the field is really visible
+    // AND lies in the window that receives the keys.
     if (!focus->isVisible()) return false;
     const QWidget* window = focus->window();
     if (window != nullptr && !window->isActiveWindow()) return false;
-    return gehoertDemTextfeld(sequence, notWhileTyping,
+    return belongsToTextField(sequence, notWhileTyping,
                               qobject_cast<const QKeySequenceEdit*>(focus) != nullptr);
 }
 
@@ -243,7 +246,7 @@ bool ShortcutManager::eventFilter(QObject* watched, QEvent* event)
     if (event->type() != QEvent::KeyPress) return QObject::eventFilter(watched, event);
 
     auto* keyEvent = static_cast<QKeyEvent*>(event);
-    // Reine Modifikator-Druecke ergeben keine Sequenz.
+    // Mere modifier presses do not form a sequence.
     switch (keyEvent->key())
     {
         case Qt::Key_Shift:
@@ -262,8 +265,8 @@ bool ShortcutManager::eventFilter(QObject* watched, QEvent* event)
     const auto* action = lumi::services::shortcutAction(actionId.toStdString());
     if (action == nullptr || !action->wired)
     {
-        // Registriert und reserviert, aber ohne Wirkung (Stufe 2): die Taste
-        // wird NICHT verschluckt, damit sie sich normal verhaelt.
+        // Registered and reserved, but without effect (stage 2): the key
+        // is NOT swallowed, so that it behaves normally.
         return QObject::eventFilter(watched, event);
     }
     if (shouldIgnoreWhileTyping(pressed, action->notWhileTyping))
@@ -271,7 +274,7 @@ bool ShortcutManager::eventFilter(QObject* watched, QEvent* event)
 
     dispatch(actionId);
     event->accept();
-    return true;  // verbraucht
+    return true;  // consumed
 }
 
 void ShortcutManager::dispatch(const QString& actionId)
@@ -280,8 +283,8 @@ void ShortcutManager::dispatch(const QString& actionId)
     if (bus == nullptr) return;
 
     using Transport = TransportCommandEvent::Action;
-    // Tabelle statt Kette: eine neue Transport-Aktion ist damit eine Zeile hier
-    // und eine Zeile in der Registry.
+    // Table instead of an if-chain: a new transport action is thus one line here
+    // and one line in the registry.
     static const QHash<QString, Transport> kTransport = {
         {QStringLiteral("transport.playPause"), Transport::PlayPause},
         {QStringLiteral("transport.next"), Transport::Next},
@@ -312,8 +315,8 @@ void ShortcutManager::dispatch(const QString& actionId)
     }
     else if (actionId == QStringLiteral("view.fullscreen"))
     {
-        // Ohne Quelle — wie aus dem Menue: das Hauptfenster waehlt den
-        // Visualizer bzw. verlaesst das laufende Vollbild (S129, §9.5)
+        // Without a source — as from the menu: the main window selects the
+        // visualizer or leaves the running fullscreen (S129, §9.5)
         BasicLogger::logDebug("ShortcutManager: view.fullscreen");
         bus->publish(ToggleFullscreenEvent{});
     }

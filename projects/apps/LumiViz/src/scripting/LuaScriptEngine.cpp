@@ -100,10 +100,10 @@ int lBitOr(lua_State* L)
     return 1;
 }
 
-// EEL % (nseel_asm_mod, S48 zeilengenau): Divisor = FPU-round(max(b, 1))
-// (der |b-1|+b+1-Trick klemmt auf >= 1 — div0-sicher), Zaehler FPU-gerundet,
-// Rest per UNSIGNED 32-bit-Division — negative Zaehler wickeln ueber 2^32
-// (Neon-Coaster-Befund: mf = getosc(..)*200%4 mit negativem getosc).
+// EEL % (nseel_asm_mod, S48 line by line): divisor = FPU-round(max(b, 1))
+// (the |b-1|+b+1 trick clamps to >= 1 — div0-safe), numerator FPU-rounded,
+// remainder via UNSIGNED 32-bit division — negative numerators wrap around at 2^32
+// (Neon Coaster finding: mf = getosc(..)*200%4 with negative getosc).
 int lMod(lua_State* L)
 {
     const double a = luaL_checknumber(L, 1);
@@ -122,10 +122,10 @@ int lToInt(lua_State* L)
     return 1;
 }
 
-// EEL / (S67): Nenner 0 ⇒ 0 — Referenz-Vertrag, per Sonden gegen MilkdropRef
-// gemessen (sonde2_div0/maxnan: 0.2/0 und 0/0 sind dort 0, kein inf/NaN).
-// IEEE-inf/NaN aus x/0 loeste NaN-Kaskaden aus (pixies-Kamera-Matrix stirbt
-// in Frame 0 an cal=0 -> 0.2/0 -> cos(inf)).
+// EEL / (S67): denominator 0 ⇒ 0 — reference contract, measured with probes against MilkdropRef
+// (sonde2_div0/maxnan: 0.2/0 and 0/0 are 0 there, no inf/NaN).
+// IEEE inf/NaN from x/0 triggered NaN cascades (the pixies camera matrix dies
+// in frame 0 at cal=0 -> 0.2/0 -> cos(inf)).
 int lDiv(lua_State* L)
 {
     const double a = luaL_checknumber(L, 1);
@@ -186,18 +186,18 @@ std::int64_t bufIndex(double i)
 int LuaScriptEngine::lRand(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
-    // MilkDrop-Dialekt (S80): ns-eel2 wuerfelt anders als AVS — MT19937 mit
-    // festem Startwert und KOMMAZAHL in [0, floor(max(x,1))] (NseelZufall.hpp).
-    // Der Host schaltet das je Preset am geteilten Kontext ein.
+    // MilkDrop dialect (S80): ns-eel2 draws random numbers differently from AVS — MT19937 with
+    // a fixed seed and a DECIMAL in [0, floor(max(x,1))] (NseelRandom.hpp).
+    // The host switches this on per preset on the shared context.
     if (!self->m_ownRandom && self->m_context != nullptr && self->m_context->milkdropRand())
     {
         lua_pushnumber(L, self->m_context->nextMilkRand(luaL_optnumber(L, 1, 0.0)));
         return 1;
     }
-    // EEL rand(x) = rand()%max(x,1) (nseel-cfunc.c:54) — der Strom liegt im
-    // geteilten ScriptContext, damit alle Skripte eines Presets DENSELBEN
-    // MSVC-Strom teilen wie im Original (S49). seedRandom() schaltet auf den
-    // lokalen Generator um (Tests/Nicht-AVS-Nutzer).
+    // EEL rand(x) = rand()%max(x,1) (nseel-cfunc.c:54) — the stream is in the
+    // shared ScriptContext so that all scripts of a preset share the SAME
+    // MSVC stream as in the original (S49). seedRandom() switches to the
+    // local generator (tests/non-AVS users).
     auto range = static_cast<std::int64_t>(luaL_optnumber(L, 1, 0.0));  // truncation
     if (range < 1) range = 1;
     const std::int64_t value =
@@ -232,71 +232,71 @@ int LuaScriptEngine::lMbWrite(lua_State* L)
     return 1;
 }
 
-/// ns-eel2 `memset(ziel, wert, laenge)` (`nseel-ram.c:222`).
+/// ns-eel2 `memset(target, value, length)` (`nseel-ram.c:222`).
 ///
-/// Vorne beschneiden statt abweisen: ein negativer Zielindex verkuerzt die
-/// Laenge und beginnt bei 0 — genau wie das Original. Rueckgabe ist der
-/// urspruengliche Zielindex, nicht die Anzahl geschriebener Zellen.
+/// Clip at the front instead of rejecting: a negative target index shortens the
+/// length and starts at 0 — exactly like the original. The return value is the
+/// original target index, not the number of cells written.
 int LuaScriptEngine::lMemset(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
-    const double zielRoh = luaL_checknumber(L, 1);
-    const double wert = luaL_checknumber(L, 2);
-    auto ziel = static_cast<std::int64_t>(std::floor(zielRoh + 0.0001));
-    auto laenge = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
-    if (ziel < 0)
+    const double rawTarget = luaL_checknumber(L, 1);
+    const double value = luaL_checknumber(L, 2);
+    auto target = static_cast<std::int64_t>(std::floor(rawTarget + 0.0001));
+    auto length = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
+    if (target < 0)
     {
-        laenge += ziel;
-        ziel = 0;
+        length += target;
+        target = 0;
     }
-    if (ziel + laenge > kBufCapacity) laenge = kBufCapacity - ziel;
-    for (std::int64_t k = 0; k < laenge && ziel < kBufCapacity; ++k, ++ziel)
+    if (target + length > kBufCapacity) length = kBufCapacity - target;
+    for (std::int64_t k = 0; k < length && target < kBufCapacity; ++k, ++target)
     {
-        self->m_megabuf[ziel] = wert;
+        self->m_megabuf[target] = value;
     }
-    lua_pushnumber(L, zielRoh);
+    lua_pushnumber(L, rawTarget);
     return 1;
 }
 
-/// ns-eel2 `memcpy(ziel, quelle, laenge)` (`nseel-ram.c:175`).
+/// ns-eel2 `memcpy(target, source, length)` (`nseel-ram.c:175`).
 ///
-/// Ueber eine Zwischenkopie: Ziel- und Quellbereich duerfen sich ueberlappen,
-/// und ohne Puffer wuerde eine vorwaerts laufende Schleife bei ziel > quelle
-/// den noch zu lesenden Bereich ueberschreiben.
+/// Via an intermediate copy: target and source ranges may overlap,
+/// and without a buffer a forward loop with target > source would
+/// overwrite the range still to be read.
 int LuaScriptEngine::lMemcpy(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
-    const double zielRoh = luaL_checknumber(L, 1);
-    auto ziel = static_cast<std::int64_t>(std::floor(zielRoh + 0.0001));
-    auto quelle = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 2) + 0.0001));
-    auto laenge = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
-    if (quelle < 0)
+    const double rawTarget = luaL_checknumber(L, 1);
+    auto target = static_cast<std::int64_t>(std::floor(rawTarget + 0.0001));
+    auto source = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 2) + 0.0001));
+    auto length = static_cast<std::int64_t>(std::floor(luaL_checknumber(L, 3) + 0.0001));
+    if (source < 0)
     {
-        laenge += quelle;
-        ziel -= quelle;
-        quelle = 0;
+        length += source;
+        target -= source;
+        source = 0;
     }
-    if (ziel < 0)
+    if (target < 0)
     {
-        laenge += ziel;
-        quelle -= ziel;
-        ziel = 0;
+        length += target;
+        source -= target;
+        target = 0;
     }
-    laenge = std::min({laenge, kBufCapacity - ziel, kBufCapacity - quelle});
-    if (laenge > 0)
+    length = std::min({length, kBufCapacity - target, kBufCapacity - source});
+    if (length > 0)
     {
-        std::vector<double> zwischen(static_cast<std::size_t>(laenge), 0.0);
-        for (std::int64_t k = 0; k < laenge; ++k)
+        std::vector<double> buffer(static_cast<std::size_t>(length), 0.0);
+        for (std::int64_t k = 0; k < length; ++k)
         {
-            const auto it = self->m_megabuf.find(quelle + k);
-            if (it != self->m_megabuf.end()) zwischen[static_cast<std::size_t>(k)] = it->second;
+            const auto it = self->m_megabuf.find(source + k);
+            if (it != self->m_megabuf.end()) buffer[static_cast<std::size_t>(k)] = it->second;
         }
-        for (std::int64_t k = 0; k < laenge; ++k)
+        for (std::int64_t k = 0; k < length; ++k)
         {
-            self->m_megabuf[ziel + k] = zwischen[static_cast<std::size_t>(k)];
+            self->m_megabuf[target + k] = buffer[static_cast<std::size_t>(k)];
         }
     }
-    lua_pushnumber(L, zielRoh);
+    lua_pushnumber(L, rawTarget);
     return 1;
 }
 
@@ -358,11 +358,11 @@ int LuaScriptEngine::lGetSpec(lua_State* L)
     return 1;
 }
 
-// getspecdb (S67, Idee Patrik): getspec-Signatur, aber WebAudio-dB-Skala —
-// dieselbe Spanne wie die Shadertoy-Audio-Textur (20·log10 auf [-100,-30] dB
-// ⇒ 0..1). Leise Spektral-Ausläufer, die linear im Rauschboden verschwinden
-// (0,001 ⇒ linear ~0), liegen hier gut nutzbar bei ~0,57. Ohne Glättung —
-// Skripte glätten selbst (EEL-Idiom x = x*a + neu*(1-a)).
+// getspecdb (S67, idea by Patrik): getspec signature, but WebAudio dB scale —
+// the same span as the Shadertoy audio texture (20·log10 to [-100,-30] dB
+// ⇒ 0..1). Soft spectral tails that vanish in the noise floor on a linear scale
+// (0.001 ⇒ linear ~0) are well usable here at ~0.57. Without smoothing —
+// scripts smooth themselves (EEL idiom x = x*a + new*(1-a)).
 int LuaScriptEngine::lGetSpecDb(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
@@ -389,9 +389,9 @@ int LuaScriptEngine::lGetTime(lua_State* L)
 {
     auto* self = static_cast<LuaScriptEngine*>(lua_touserdata(L, lua_upvalueindex(1)));
     const double sc = luaL_optnumber(L, 1, 0.0);
-    // AVS: `GetTickCount()/1000.0 - sc` — die Uhr tickt in GANZEN
-    // Millisekunden. Dieselbe Koernung hier, sonst rechnet ein Preset auf
-    // gettime-Differenzen mit anderer Aufloesung als die Referenz (S59).
+    // AVS: `GetTickCount()/1000.0 - sc` — the clock ticks in WHOLE
+    // milliseconds. The same granularity here, otherwise a preset computes on
+    // gettime differences with a resolution different from the reference (S59).
     lua_pushnumber(L, std::floor(self->m_scriptTime * 1000.0) / 1000.0 - sc);
     return 1;
 }
@@ -429,12 +429,12 @@ LuaScriptEngine::LuaScriptEngine(std::shared_ptr<ScriptContext> context)
     : m_context(context != nullptr ? std::move(context)
                                    : std::make_shared<ScriptContext>())
 {
-    // S14: AVS' rand() ist ein GLOBALER Strom — verschiedene Effekte ziehen
-    // daraus VERSCHIEDENE Werte. Ein identischer Default-Seed je Engine liess
-    // alle Instanzen dieselbe "Zufalls"-Folge ziehen (Beleg Session 45: Egos
-    // Doppel-Scope randomisiert af/bf identisch -> Subtract loescht exakt
-    // schwarz). Darum je Instanz ein eigener, aber weiterhin deterministischer
-    // Seed (Erzeugungsreihenfolge); explizites seedRandom() gilt unveraendert.
+    // S14: AVS' rand() is a GLOBAL stream — different effects draw
+    // DIFFERENT values from it. An identical default seed per engine made
+    // all instances draw the same "random" sequence (evidence session 45: Ego's
+    // double scope randomizes af/bf identically -> Subtract erases to exactly
+    // black). Hence an own, but still deterministic, seed per instance
+    // (creation order); an explicit seedRandom() applies unchanged.
     static std::atomic<std::uint64_t> s_instanceNonce{0};
     m_rng.seed(0x4141f00dULL ^
                (s_instanceNonce.fetch_add(1, std::memory_order_relaxed) *
@@ -493,13 +493,13 @@ void LuaScriptEngine::buildSandbox()
     lua_pop(L, 1);  // math
 
     // --- constants ---
-    // Abweichung vom Original, bewusst: AVS registriert `pi` NIRGENDS als
-    // Variable (ns-eel kennt nur die `$PI`/`$E`/`$PHI`-Ersetzung), dort ist
-    // nacktes `pi` also 0. Im Korpus (3586 .avs) lesen ZWEI Presets `pi` ohne
-    // es zu setzen; an einem davon gemessen (S54, Bright Light District)
-    // aendert die Vorbelegung an der Abweichung nichts — MAE 0,230 mit wie
-    // ohne. Sie bleibt, weil eigene Presets sie erwarten —
-    // ein Preset, das `pi` selbst setzt, ueberschreibt sie ohnehin.
+    // Deliberate deviation from the original: AVS registers `pi` NOWHERE as a
+    // variable (ns-eel only knows the `$PI`/`$E`/`$PHI` substitution), so a
+    // bare `pi` is 0 there. In the corpus (3586 .avs) TWO presets read `pi` without
+    // setting it; measured on one of them (S54, Bright Light District)
+    // the preset value changes nothing in the deviation — MAE 0.230 with as well as
+    // without. It stays because the user's own presets expect it —
+    // a preset that sets `pi` itself overwrites it anyway.
     lua_pushnumber(L, 3.14159265358979323846);
     lua_setfield(L, -2, "pi");
     lua_pushnumber(L, 6.28318530717958647692);
@@ -624,8 +624,8 @@ bool LuaScriptEngine::has(Slot slot) const
 // =============================================================================
 
 namespace {
-std::atomic<std::uint64_t> g_songRuns{0};  // Test-Zaehler Song-Slot (S82)
-std::atomic<std::uint64_t> g_slotRuns{0};  // Test-Zaehler uebrige Slots (S83)
+std::atomic<std::uint64_t> g_songRuns{0};  // Test counter song slot (S82)
+std::atomic<std::uint64_t> g_slotRuns{0};  // Test counter other slots (S83)
 }  // namespace
 
 std::uint64_t LuaScriptEngine::songRunCount() { return g_songRuns.load(); }
@@ -654,7 +654,7 @@ bool LuaScriptEngine::run(Slot slot)
 // Environment variables
 // =============================================================================
 
-// Test-Sonde (setNameProbe). Im Betrieb nullptr — kostet einen Vergleich.
+// Test probe (setNameProbe). nullptr in operation — costs one comparison.
 namespace {
 std::set<std::string>* g_nameProbe = nullptr;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 }  // namespace

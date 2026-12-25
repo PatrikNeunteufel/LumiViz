@@ -19,7 +19,7 @@
 #include "services/VisualizerRegistry.hpp"
 #include "services/IEventBus.hpp"
 #include "services/events/UIEvents.hpp"
-#include "UI/widgets/AudioDateien.hpp"
+#include "UI/widgets/AudioFiles.hpp"
 
 // Qt
 #include <QDragEnterEvent>
@@ -48,7 +48,7 @@ VisualizerWidget::VisualizerWidget(ServiceContainer& services, QWidget* parent)
     BasicLogger::logDebug("VisualizerWidget constructor (render thread facade)");
 
     // -------------------------------------------------------------------------
-    // GL window + context + render thread (Entwurf §1)
+    // GL window + context + render thread (design §1)
     // -------------------------------------------------------------------------
 
     m_glWindow = new VisualizerGLWindow();
@@ -80,7 +80,7 @@ VisualizerWidget::VisualizerWidget(ServiceContainer& services, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(container);
 
-    // Audiodatei / Playlist-Eintrag aufs Bild ziehen = abspielen (S84)
+    // Drag an audio file / playlist entry onto the image = play (S84)
     setAcceptDrops(true);
 
     // -------------------------------------------------------------------------
@@ -236,16 +236,16 @@ bool VisualizerWidget::setVisualizer(const QString& id)
     return true;
 }
 
-// Composer-Naht R3
-void VisualizerWidget::setBildquelle(std::unique_ptr<IVisualizer> quelle)
+// Composer seam R3
+void VisualizerWidget::setImageSource(std::unique_ptr<IVisualizer> source)
 {
     if (m_thread == nullptr)
     {
         return;
     }
-    std::unique_ptr<IVisualizer> alt = std::move(m_bildquelle);
-    m_bildquelle = std::move(quelle);
-    m_thread->setBildquelle(m_bildquelle.get(), std::move(alt));
+    std::unique_ptr<IVisualizer> old = std::move(m_imageSource);
+    m_imageSource = std::move(source);
+    m_thread->setImageSource(m_imageSource.get(), std::move(old));
 }
 
 QString VisualizerWidget::currentVisualizerName() const
@@ -323,7 +323,7 @@ void VisualizerWidget::keyPressEvent(QKeyEvent* event)
 }
 
 // =============================================================================
-// Drop = abspielen (S84) — gleiche Regeln wie im Player-Panel
+// Drop = play (S84) — same rules as in the player panel
 // =============================================================================
 
 void VisualizerWidget::dragEnterEvent(QDragEnterEvent* event)
@@ -333,12 +333,12 @@ void VisualizerWidget::dragEnterEvent(QDragEnterEvent* event)
 
 void VisualizerWidget::dragMoveEvent(QDragMoveEvent* event)
 {
-    lumi::ui::nimmAbspielbaresAn(event, services());
+    lumi::ui::acceptPlayable(event, services());
 }
 
 void VisualizerWidget::dropEvent(QDropEvent* event)
 {
-    lumi::ui::legeAbspielbaresAb(event, services());
+    lumi::ui::dropPlayable(event, services());
 }
 
 // =============================================================================

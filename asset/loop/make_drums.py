@@ -1,201 +1,201 @@
-"""Erzeugt die sechs gerechneten Drum-Instrumente neben dem Kit (S117, Stufe 11f;
-Entscheid Patrik K1 a, S115).
+"""Creates the six computed drum instruments beside the kit (S117, stage 11f;
+decision Patrik K1 a, S115).
 
     python asset/loop/make_drums.py
 
-Schreibt nach `asset/loop/instruments/drum_*.lvinst` (Fassung 6: Rauschen, Pitch
-sweep, Art des Filters; **Kick und Clap seit S118, Stufe 16e, in Fassung 7** mit
-der Reihe `path` — Signal path). Kein Zufall: zwei Laeufe ergeben dieselben
-Dateien. Massgebend sind die Dateien im Repo, nicht ein neuer Lauf.
+Writes to `asset/loop/instruments/drum_*.lvinst` (version 6: noise, pitch
+sweep, kind of filter; **kick and clap since S118, stage 16e, in version 7** with
+the chain `path` — Signal path). No randomness: two runs give the same
+files. The files in the repo are authoritative, not a new run.
 
-Vorbild sind die sechs Klaenge des Kits (`kit/make_kit.py`); gebaut sind sie nur
-aus dem, was eine Schicht des Instrument-Creators kann. Die Einstellungen sind
-nach Rechnung gesetzt und gegen das Kit gemessen, nicht nach Gehoer.
+The model is the six sounds of the kit (`kit/make_kit.py`); they are built only
+from what one layer of the Instrument Creator can do. The settings are
+set by calculation and measured against the kit, not set by ear.
 
-**Alle sechs sind fuer die Note C2 gebaut** — die Note, die eine Drum-Spur einem
-Instrument der Art Drums vorbelegt. Wohin der Schlag gehoert, steht als
-Transpose in der Schicht: der Filter einer Schicht folgt der Tonhoehe (Cutoff ist
-ein Vielfaches des Tons), und bei C2 selbst reichte er nur bis 4,2 kHz.
+**All six are built for the note C2** — the note a drum track presets for an
+instrument of the kind Drums. Where the strike belongs is given as
+Transpose in the layer: the filter of a layer follows the pitch (Cutoff is
+a multiple of the tone), and at C2 itself it would reach only up to 4.2 kHz.
 
-    Kick     Sinus bei F#1 (46 Hz), faellt aus 22 Halbtoenen, Drive HINTER der Envelope;
-             ein Klick aus Rauschen
-    Tom      Sinus bei A2 (110 Hz), faellt aus 10 Halbtoenen; ein Klick aus Rauschen
-    Snare    Sinus bei 185 Hz, ein zweiter bei 165 Hz mit seinem zweiten Teilton
-             (330 Hz), Rauschen ueber 1,8 kHz
-    Clap     vier Schichten Rauschen durch Hochpass (520 Hz) und Bandpass (1,2 kHz),
-             je 10 ms spaeter, die letzte klingt aus
-    Hi-Hats  Rauschen ueber 5,8 kHz, kurz und lang
+    Kick     sine at F#1 (46 Hz), falls from 22 semitones, Drive AFTER the Envelope;
+             a click of noise
+    Tom      sine at A2 (110 Hz), falls from 10 semitones; a click of noise
+    Snare    sine at 185 Hz, a second one at 165 Hz with its second partial
+             (330 Hz), noise above 1.8 kHz
+    Clap     four layers of noise through a high-pass (520 Hz) and a band-pass (1.2 kHz),
+             each 10 ms later, the last one rings out
+    Hi-hats  noise above 5.8 kHz, short and long
 
-Anders als das Kit, weil eine Schicht es nicht kann: die 330 Hz der Snare kommen
-als Teilton eines Sinus bei 165 Hz, der mitklingt (Transpose reicht bis +24, also
-bis 262 Hz); die Hi-Hats sind Rauschen allein, ohne die sechs Rechtecke; der Klick
-von Kick und Tom dauert 10 ms (kuerzer stellt der Regler nicht). Die Werte sind aus
-Reihen gewaehlt, die das Programm gerechnet und
-`.claude/handover/hoerproben_11f/vergleich.py` gegen das Kit gemessen hat (S117) —
-Zahlen, kein Ohr.
+Different from the kit because one layer cannot do it: the 330 Hz of the snare come
+as a partial of a sine at 165 Hz, which sounds along (Transpose reaches up to +24, that is
+up to 262 Hz); the hi-hats are noise alone, without the six square waves; the click
+of kick and tom lasts 10 ms (the control does not go shorter). The values are chosen from
+series that the program computed and
+`.claude/handover/hoerproben_11f/vergleich.py` measured against the kit (S117) —
+numbers, no ear.
 
-Seit Stufe 16e (S118) nutzen Kick und Clap, was die Reihe einer Schicht kann: beim
-Kick steht Drive hinter der Envelope (er laesst mit dem Ton nach, wie das `tanh`
-des Kits), der Clap hat zwei Filter hintereinander (Hochpass, dann Bandpass, wie
-das Kit). Wieder aus Reihen gewaehlt (Kick 42 Varianten, Clap 173) und gegen das
-Kit gemessen: Kick 0,9 / 1,6 dB in den Baendern (vorher 4,9 / 15,2), Clap
-1,1 / 3,5 dB (vorher 4,7 / 12,5).
+Since stage 16e (S118) kick and clap use what the chain of a layer can do: in the
+kick Drive sits after the Envelope (it fades with the tone, like the `tanh`
+of the kit), the clap has two filters in series (high-pass, then band-pass, like
+the kit). Again chosen from series (kick 42 variants, clap 173) and measured against
+the kit: kick 0.9 / 1.6 dB in the bands (before 4.9 / 15.2), clap
+1.1 / 3.5 dB (before 4.7 / 12.5).
 
-Leiser als das Kit: eine Schicht bei vollem Level hat eine Spitze um 0,55, ein
-Klang des Kits 0,9.
+Softer than the kit: a layer at full level has a peak around 0.55, a
+sound of the kit 0.9.
 """
 
 from pathlib import Path
 
-from make_examples import als_text, schicht
+from make_examples import as_text, layer
 
-HIER = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
 
 
-def schlag(name, waveform, decay, release, **werte):
-    """Eine Schicht ohne Anstieg und ohne Halten; dazu die Felder seit Fassung 5 und 6."""
-    neu = {"pitchStart": 0, "pitchTime": 100, "filterType": "lowpass", "filterResonance": 0}
-    extra = {k: werte.pop(k) for k in list(werte) if k in neu}
-    s = schicht(name, waveform, attack=0, decay=decay, sustain=0, release=release, **werte)
-    s.update(neu)
+def strike(name, waveform, decay, release, **value_list):
+    """A layer without attack and without hold; plus the fields since versions 5 and 6."""
+    fresh = {"pitchStart": 0, "pitchTime": 100, "filterType": "lowpass", "filterResonance": 0}
+    extra = {k: value_list.pop(k) for k in list(value_list) if k in fresh}
+    s = layer(name, waveform, attack=0, decay=decay, sustain=0, release=release, **value_list)
+    s.update(fresh)
     s.update(extra)
     return s
 
 
-def instrument(titel, level, *schichten, fassung=6):
-    return {"format": "lumiviz-instrument", "version": fassung, "title": titel, "level": level, "layers": list(schichten)}
+def instrument(title, level, *layers, revision=6):
+    return {"format": "lumiviz-instrument", "version": revision, "title": title, "level": level, "layers": list(layers)}
 
 
-# --- die Reihe einer Schicht (Fassung 7, Signal path): Filter und Drive beliebig oft, Envelope einmal
+# --- the chain of a layer (version 7, Signal path): Filter and Drive any number of times, Envelope once
 
-HUELLE = {"type": "envelope"}
+ENVELOPE = {"type": "envelope"}
 
 
-def filt(art, cutoff, resonance=0.0):
-    return {"type": "filter", "filterType": art, "cutoff": cutoff, "envelope": 0, "resonance": resonance}
+def filt(kind, cutoff, resonance=0.0):
+    return {"type": "filter", "filterType": kind, "cutoff": cutoff, "envelope": 0, "resonance": resonance}
 
 
 def drive(amount):
     return {"type": "drive", "amount": amount}
 
 
-def schlag_mit_reihe(name, waveform, decay, release, reihe, **werte):
-    """Wie `schlag`, in Fassung 7: statt der flachen Felder fuer Filter und Drive die Liste `path`."""
-    s = schlag(name, waveform, decay, release, **werte)
-    for feld in ("drive", "filterCutoff", "filterEnvelope", "filterType", "filterResonance"):
-        del s[feld]
-    s["path"] = list(reihe)
+def strike_with_chain(name, waveform, decay, release, series, **value_list):
+    """Like `strike`, in version 7: the list `path` instead of the flat fields for filter and drive."""
+    s = strike(name, waveform, decay, release, **value_list)
+    for field in ("drive", "filterCutoff", "filterEnvelope", "filterType", "filterResonance"):
+        del s[field]
+    s["path"] = list(series)
     return s
 
 
-def clap_schichten():
-    # Hochpass, dann Bandpass — wie das Kit (600 Hz, dann 1,2 kHz mit Guete 1,2); von C4 aus sind das
-    # die Vielfachen 2,0 und 4,6. Drive hinter der Envelope hebt den Pegel: durch den Bandpass kommt
-    # wenig Rauschen. Der Ausklang ist mit 190 ms etwas kuerzer als im Kit (210): Drive haelt ihn laenger.
-    reihe = [filt("highpass", 2.0), filt("bandpass", 4.6, 0.19), HUELLE, drive(0.4)]
-    return [schlag_mit_reihe(name, "noise", decay, 200, reihe, transpose=24, startOffset=start)
+def clap_layers():
+    # High-pass, then band-pass — like the kit (600 Hz, then 1.2 kHz with Q 1.2); seen from C4 these are
+    # the multiples 2.0 and 4.6. Drive after the Envelope raises the level: little noise gets through the
+    # band-pass. The release tail at 190 ms is a little shorter than in the kit (210): Drive holds it longer.
+    series = [filt("highpass", 2.0), filt("bandpass", 4.6, 0.19), ENVELOPE, drive(0.4)]
+    return [strike_with_chain(name, "noise", decay, 200, series, transpose=24, startOffset=start)
             for name, start, decay in (("Hit 1", 0, 10), ("Hit 2", 10, 10), ("Hit 3", 20, 10), ("Tail", 30, 190))]
 
 
-def schicht_ohne_anschlag(name, waveform, attack, decay, release, **werte):
-    """Wie `schlag`, aber mit Anstieg: ein Klang, der anschwillt (der Besen, der kreist)."""
-    s = schlag(name, waveform, decay, release, **werte)
+def layer_without_onset(name, waveform, attack, decay, release, **value_list):
+    """Like `strike`, but with an attack: a sound that swells (the brush that circles)."""
+    s = strike(name, waveform, decay, release, **value_list)
     s["attack"] = attack
     return s
 
 
-# Release ist bei den langen Schlaegen gross: eine Drum-Spur spielt die Note 250 ms (Length),
-# danach soll der Schlag ausklingen wie sein Decay, nicht abbrechen.
-INSTRUMENTE = {
-    # Drive hinter der Envelope: er verzerrt den lauten Anschlag und laesst mit dem Ton nach (das Kit:
-    # tanh(1,5 * Ton), also Drive 0,19). Sweep time 105 ms: das Dreifache der 35 ms des Kits.
+# Release is large for the long strikes: a drum track plays the note for 250 ms (Length),
+# after that the strike should ring out like its decay, not break off.
+INSTRUMENTS = {
+    # Drive after the Envelope: it distorts the loud onset and fades with the tone (the kit:
+    # tanh(1.5 * tone), that is Drive 0.19). Sweep time 105 ms: three times the 35 ms of the kit.
     "drum_kick": instrument(
         "Kick", 1.0,
-        schlag_mit_reihe("Body", "sine", 480, 1000, [HUELLE, drive(0.19)], transpose=-6, pitchStart=22, pitchTime=105),
-        schlag_mit_reihe("Click", "noise", 10, 30, [HUELLE], level=0.25),
-        fassung=7),
+        strike_with_chain("Body", "sine", 480, 1000, [ENVELOPE, drive(0.19)], transpose=-6, pitchStart=22, pitchTime=105),
+        strike_with_chain("Click", "noise", 10, 30, [ENVELOPE], level=0.25),
+        revision=7),
     "drum_tom": instrument(
         "Tom", 1.0,
-        schlag("Body", "sine", 420, 700, transpose=9, pitchStart=10, pitchTime=120),
-        schlag("Click", "noise", 10, 30, level=0.15)),
-    # Level 0.6: drei Schichten zusammen waeren sonst fast doppelt so laut wie die anderen fuenf
+        strike("Body", "sine", 420, 700, transpose=9, pitchStart=10, pitchTime=120),
+        strike("Click", "noise", 10, 30, level=0.15)),
+    # Level 0.6: three layers together would otherwise be almost twice as loud as the other five
     "drum_snare": instrument(
         "Snare", 0.6,
-        schlag("Drum", "sine", 180, 200, transpose=18, level=0.6),
-        schlag("Ring", "sine", 110, 120, transpose=16, level=0.2, harmonics=[1.0]),
-        schlag("Wires", "noise", 250, 250, transpose=18, level=0.9, filterType="highpass", filterCutoff=9.7)),
-    "drum_clap": instrument("Clap", 1.0, *clap_schichten(), fassung=7),
+        strike("Drum", "sine", 180, 200, transpose=18, level=0.6),
+        strike("Ring", "sine", 110, 120, transpose=16, level=0.2, harmonics=[1.0]),
+        strike("Wires", "noise", 250, 250, transpose=18, level=0.9, filterType="highpass", filterCutoff=9.7)),
+    "drum_clap": instrument("Clap", 1.0, *clap_layers(), revision=7),
     "drum_hat_closed": instrument(
         "Hi-Hat Closed", 1.0,
-        schlag("Noise", "noise", 70, 60, transpose=24, filterType="highpass", filterCutoff=22)),
+        strike("Noise", "noise", 70, 60, transpose=24, filterType="highpass", filterCutoff=22)),
     "drum_hat_open": instrument(
         "Hi-Hat Open", 1.0,
-        schlag("Noise", "noise", 450, 1000, transpose=24, filterType="highpass", filterCutoff=22)),
-    # --- S123: sechs weitere, fuer die Kits (Entscheid 3 a); nach Rechnung, nicht gegen eine Vorlage gemessen
-    # Die 808-Kick: tiefer und laenger als Kick, die Tonhoehe faellt schneller, mehr Drive
+        strike("Noise", "noise", 450, 1000, transpose=24, filterType="highpass", filterCutoff=22)),
+    # --- S123: six more, for the kits (decision 3 a); by calculation, not measured against a template
+    # The 808 kick: lower and longer than Kick, the pitch falls faster, more drive
     "drum_kick_808": instrument(
         "808 Kick", 1.0,
-        schlag_mit_reihe("Body", "sine", 900, 1300, [HUELLE, drive(0.3)], transpose=-5, pitchStart=12, pitchTime=60),
-        schlag_mit_reihe("Click", "noise", 10, 30, [HUELLE], level=0.15),
-        fassung=7),
+        strike_with_chain("Body", "sine", 900, 1300, [ENVELOPE, drive(0.3)], transpose=-5, pitchStart=12, pitchTime=60),
+        strike_with_chain("Click", "noise", 10, 30, [ENVELOPE], level=0.15),
+        revision=7),
     "drum_tom_low": instrument(
         "Low Tom", 1.0,
-        schlag("Body", "sine", 520, 800, transpose=3, pitchStart=8, pitchTime=150),
-        schlag("Click", "noise", 10, 30, level=0.12)),
+        strike("Body", "sine", 520, 800, transpose=3, pitchStart=8, pitchTime=150),
+        strike("Click", "noise", 10, 30, level=0.12)),
     "drum_tom_high": instrument(
         "High Tom", 1.0,
-        schlag("Body", "sine", 340, 600, transpose=14, pitchStart=8, pitchTime=100),
-        schlag("Click", "noise", 10, 30, level=0.12)),
-    # zwei kurze Stoesse Rauschen, der zweite 25 ms spaeter: das Korn rutscht nach
+        strike("Body", "sine", 340, 600, transpose=14, pitchStart=8, pitchTime=100),
+        strike("Click", "noise", 10, 30, level=0.12)),
+    # two short bursts of noise, the second 25 ms later: the grain slides after
     "drum_shaker": instrument(
         "Shaker", 1.0,
-        schlag("Shake", "noise", 90, 80, transpose=24, filterType="highpass", filterCutoff=12),
-        schlag("Grain", "noise", 60, 60, transpose=24, startOffset=25, level=0.6, filterType="highpass", filterCutoff=12)),
-    # Ride: langes, hohes Rauschen und zwei Rechtecke im Abstand einer Quarte darueber als Glocke
+        strike("Shake", "noise", 90, 80, transpose=24, filterType="highpass", filterCutoff=12),
+        strike("Grain", "noise", 60, 60, transpose=24, startOffset=25, level=0.6, filterType="highpass", filterCutoff=12)),
+    # Ride: long, high noise and two square waves a fourth apart above it as the bell
     "drum_ride": instrument(
         "Ride", 0.8,
-        schlag("Wash", "noise", 1400, 1500, transpose=24, level=0.5, filterType="highpass", filterCutoff=16),
-        schlag("Bell", "square", 1200, 1200, transpose=24, level=0.25, filterType="highpass", filterCutoff=8),
-        schlag("Bell 2", "square", 900, 900, transpose=19, level=0.15, filterType="highpass", filterCutoff=10)),
+        strike("Wash", "noise", 1400, 1500, transpose=24, level=0.5, filterType="highpass", filterCutoff=16),
+        strike("Bell", "square", 1200, 1200, transpose=24, level=0.25, filterType="highpass", filterCutoff=8),
+        strike("Bell 2", "square", 900, 900, transpose=19, level=0.15, filterType="highpass", filterCutoff=10)),
     "drum_crash": instrument(
         "Crash", 0.8,
-        schlag("Wash", "noise", 1800, 1800, transpose=24, filterType="highpass", filterCutoff=8),
-        schlag("Sizzle", "noise", 900, 900, transpose=24, level=0.5, filterType="highpass", filterCutoff=20)),
-    # --- S124, Stufe 21d: drei Besen fuer das Kit Jazz Brushes (Entscheid K6c a); nach Rechnung, nicht gehoert.
-    # Ein Besen ist Rauschen ohne harten Anschlag: viele Draehte, die das Fell streifen. Der Filter folgt der
-    # Tonhoehe — bei Transpose 24 (C4, 262 Hz) liegt Cutoff 11 bei 2,9 kHz, 6 bei 1,6 kHz.
-    # Tap: ein kurzer Schlag auf die Snare — Rauschen ueber 1,6 kHz, Bandpass um 2,9 kHz darauf, ein Hauch
-    # Fell darunter. Nur der Bandpass war 7,5 dB leiser als die anderen Snares (gemessen S124).
+        strike("Wash", "noise", 1800, 1800, transpose=24, filterType="highpass", filterCutoff=8),
+        strike("Sizzle", "noise", 900, 900, transpose=24, level=0.5, filterType="highpass", filterCutoff=20)),
+    # --- S124, stage 21d: three brushes for the kit Jazz Brushes (decision K6c a); by calculation, not listened to.
+    # A brush is noise without a hard onset: many wires brushing the membrane. The filter follows the
+    # pitch — at Transpose 24 (C4, 262 Hz) Cutoff 11 lies at 2.9 kHz, 6 at 1.6 kHz.
+    # Tap: a short stroke on the snare — noise above 1.6 kHz, a band-pass around 2.9 kHz on it, a touch of
+    # membrane below. The band-pass alone was 7.5 dB softer than the other snares (measured S124).
     "drum_brush_tap": instrument(
         "Brush Tap", 1.0,
-        schlag("Wires", "noise", 110, 140, transpose=24, filterType="highpass", filterCutoff=6),
-        schlag("Bristle", "noise", 80, 100, transpose=24, level=0.7, filterType="bandpass", filterCutoff=11,
+        strike("Wires", "noise", 110, 140, transpose=24, filterType="highpass", filterCutoff=6),
+        strike("Bristle", "noise", 80, 100, transpose=24, level=0.7, filterType="bandpass", filterCutoff=11,
                filterResonance=0.1),
-        schlag("Head", "sine", 70, 80, transpose=18, level=0.2)),
-    # Slap: der Akzent — lauter, heller, mit mehr Fell und einem kurzen Klick
+        strike("Head", "sine", 70, 80, transpose=18, level=0.2)),
+    # Slap: the accent — louder, brighter, with more membrane and a short click
     "drum_brush_slap": instrument(
         "Brush Slap", 1.0,
-        schlag("Wires", "noise", 220, 250, transpose=24, filterType="highpass", filterCutoff=8),
-        schlag("Head", "sine", 120, 140, transpose=18, level=0.35),
-        schlag("Click", "noise", 15, 20, transpose=24, level=0.3, filterType="highpass", filterCutoff=20)),
-    # Sweep: der Besen kreist auf dem Fell — Rauschen schwillt an und ab, ohne Anschlag; in einer
-    # Drum-Spur mit langer Length (das Kit setzt 500 ms) klingt es einen halben Takt
+        strike("Wires", "noise", 220, 250, transpose=24, filterType="highpass", filterCutoff=8),
+        strike("Head", "sine", 120, 140, transpose=18, level=0.35),
+        strike("Click", "noise", 15, 20, transpose=24, level=0.3, filterType="highpass", filterCutoff=20)),
+    # Sweep: the brush circles on the membrane — noise swells and fades, without an onset; in a
+    # drum track with a long Length (the kit sets 500 ms) it sounds for half a bar
     "drum_brush_sweep": instrument(
         "Brush Sweep", 1.0,
-        schicht_ohne_anschlag("Swish", "noise", 180, 420, 500, transpose=24, filterType="bandpass", filterCutoff=6,
+        layer_without_onset("Swish", "noise", 180, 420, 500, transpose=24, filterType="bandpass", filterCutoff=6,
                               filterResonance=0.05),
-        schicht_ohne_anschlag("Air", "noise", 260, 380, 450, transpose=24, level=0.4, filterType="highpass",
+        layer_without_onset("Air", "noise", 260, 380, 450, transpose=24, level=0.4, filterType="highpass",
                               filterCutoff=14)),
 }
 
 
 def main():
-    from instrument_katalog import ergaenze, genres_aus_loops
-    genres = genres_aus_loops()
-    for name, daten in INSTRUMENTE.items():
-        (HIER / "instruments" / (name + ".lvinst")).write_text(als_text(ergaenze(name, daten, genres)),
+    from instrument_catalog import complete, genres_from_loops
+    genres = genres_from_loops()
+    for name, data in INSTRUMENTS.items():
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
-    print(len(INSTRUMENTE), "Drum-Instrumente")
+    print(len(INSTRUMENTS), "drum instruments")
 
 
 if __name__ == "__main__":

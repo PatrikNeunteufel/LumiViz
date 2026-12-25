@@ -1,35 +1,35 @@
 /**
  ****************************************************************************************
  * @file   test_LoopAutotune.cpp
- * @brief  Loop, Stufe 15i: die Spur Autotune rechnen (docs/audio/Loop_Konzept.md §4p;
- *         Entscheide Patrik WV4 a, WV9 a)
+ * @brief  Loop, stage 15i: computing the lane Autotune (docs/audio/Loop_Konzept.md §4p;
+ *         decisions Patrik WV4 a, WV9 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung.
- * - Die Korrektur je Rahmen an einem gebauten Verlauf: Strength, Speed (95 % nach Speed), ein
- *   stummer Rahmen haelt, ausserhalb klingt sie aus.
- * - *Detect notes*: Tonart, Hysterese gegen Vibrato, kurze Luecke gehoert zur Note, kurze Noten
- *   fallen weg, eine Stimme erkannt.
- * - Ersetzen im Bereich, Teilen, Verbinden.
- * - Der Name des Klangs: Abschnitte darin, genau zurueckgelesen; ohne Abschnitte wie vorher.
- * - Gerechnet: ein gesungener Ton 30 Cent zu hoch landet auf dem Zielton — mit *General* und
- *   *Voice*, mit der Spur Pitch dazu; und ueber den Tonauftrag wie im Programm.
+ * Without sound, without engine, without a Qt application.
+ * - The correction per frame on a constructed contour: Strength, Speed (95 % after Speed), an
+ *   unvoiced frame holds, outside it dies away.
+ * - *Detect notes*: key, hysteresis against vibrato, a short gap belongs to the note, short notes
+ *   are dropped, one voice detected.
+ * - Replacing in the range, splitting, joining.
+ * - The name of the sound: sections in it, read back exactly; without sections as before.
+ * - Computed: a sung tone 30 cents too high lands on the target tone — with *General* and
+ *   *Voice*, with the lane Pitch added; and through the tone job as in the program.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
 #include "loop/Autotune.hpp"
-#include "loop/Bearbeiten.hpp"  // musterIn
+#include "loop/Editing.hpp"  // patternIn
 #include "loop/Loop.hpp"
 #include "loop/PYin.hpp"
-#include "loop/Tonauftrag.hpp"
-#include "loop/Tonspeicher.hpp"
-#include "loop/WaveKlang.hpp"
-#include "TonhoehenOrdner.hpp"
+#include "loop/ToneJob.hpp"
+#include "loop/ToneCache.hpp"
+#include "loop/WaveSound.hpp"
+#include "PitchFolder.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -48,33 +48,33 @@ namespace
 
 constexpr int kRate = 44100;
 
-/// Ein gebauter Verlauf: je Rahmen (256 bei 44,1 kHz) die Frequenz aus `hz(t)`, 0 = stumm.
+/// A constructed contour: per frame (256 at 44.1 kHz) the frequency from `hz(t)`, 0 = unvoiced.
 template <typename F>
-Tonhoehenverlauf verlaufAus(double sekunden, F hz)
+PitchContour contourFrom(double seconds, F hz)
 {
-    Tonhoehenverlauf v;
+    PitchContour v;
     v.rate = kRate;
-    v.schritt = 256;
-    const auto rahmen = static_cast<std::size_t>(sekunden * kRate / 256.0);
-    for (std::size_t k = 0; k < rahmen; ++k)
+    v.step = 256;
+    const auto frame = static_cast<std::size_t>(seconds * kRate / 256.0);
+    for (std::size_t k = 0; k < frame; ++k)
     {
-        const double f = hz(v.zeitS(k));
+        const double f = hz(v.timeS(k));
         v.hz.push_back(static_cast<float>(f));
-        v.stimmhaft.push_back(f > 0.0 ? 0.9f : 0.0f);
+        v.voiced.push_back(f > 0.0 ? 0.9f : 0.0f);
     }
     return v;
 }
 
-double hzVon(double midi)
+double hzOf(double midi)
 {
     return 440.0 * std::pow(2.0, (midi - 69.0) / 12.0);
 }
 
-/// Ein gesungener Ton mit Obertoenen (1 / k bis 5 kHz), `hz(t)`, Stereo.
+/// A sung tone with overtones (1 / k up to 5 kHz), `hz(t)`, stereo.
 template <typename F>
-std::vector<float> ton(double sekunden, F hz)
+std::vector<float> tone(double seconds, F hz)
 {
-    const auto n = static_cast<std::int64_t>(sekunden * kRate);
+    const auto n = static_cast<std::int64_t>(seconds * kRate);
     std::vector<float> d(static_cast<std::size_t>(2 * n));
     double phase = 0.0;
     for (std::int64_t i = 0; i < n; ++i)
@@ -88,38 +88,38 @@ std::vector<float> ton(double sekunden, F hz)
     return d;
 }
 
-/// Der Grundton in der Mitte eines Klangs (pYIN, Median der gesungenen Rahmen).
-double grundton(const std::vector<float>& d, double von, double bis)
+/// The fundamental in the middle of a sound (pYIN, median of the sung frames).
+double rootNote(const std::vector<float>& d, double from, double to)
 {
-    const std::vector<float> stueck(d.begin() + static_cast<std::ptrdiff_t>(2 * std::llround(von * kRate)),
-                                    d.begin() + static_cast<std::ptrdiff_t>(2 * std::llround(bis * kRate)));
+    const std::vector<float> piece(d.begin() + static_cast<std::ptrdiff_t>(2 * std::llround(from * kRate)),
+                                    d.begin() + static_cast<std::ptrdiff_t>(2 * std::llround(to * kRate)));
     std::vector<float> hz;
-    for (const float f : messeTonhoehenverlauf(stueck, kRate).hz)
+    for (const float f : measurePitchContour(piece, kRate).hz)
         if (f > 0.0f) hz.push_back(f);
     if (hz.empty()) return 0.0;
     std::nth_element(hz.begin(), hz.begin() + static_cast<std::ptrdiff_t>(hz.size() / 2), hz.end());
     return hz[hz.size() / 2];
 }
 
-double cent(double ist, double soll)
+double cent(double actual, double target)
 {
-    return 1200.0 * std::log2(ist / soll);
+    return 1200.0 * std::log2(actual / target);
 }
 
-/// Ein Loop mit einem Wave-Muster ueber die ganze Datei (2 s = ein Takt bei 120 BPM, 4/4).
-Loop waveLoop(const QString& datei, const std::vector<AutotuneAbschnitt>& abschnitte)
+/// A loop with a wave pattern over the whole file (2 s = one bar at 120 BPM, 4/4).
+Loop waveLoop(const QString& file, const std::vector<AutotuneSection>& sections)
 {
     Loop loop;
     loop.bpm = 120.0;
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Voc");
-    m.art = MusterArt::Wave;
-    m.takte = 1;
-    m.wave.datei = datei;
-    m.wave.autotune.abschnitte = abschnitte;
-    loop.muster = {m};
-    loop.kanaele = {{QStringLiteral("Vocals"), true, {{QStringLiteral("Voc"), 0, 1}}}};
-    loop.richte();
+    m.kind = PatternKind::Wave;
+    m.bars = 1;
+    m.wave.file = file;
+    m.wave.autotune.sections = sections;
+    loop.pattern = {m};
+    loop.channels = {{QStringLiteral("Vocals"), true, {{QStringLiteral("Voc"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
@@ -127,206 +127,206 @@ Loop waveLoop(const QString& datei, const std::vector<AutotuneAbschnitt>& abschn
 
 TEST_SUITE("LoopAutotune")
 {
-    TEST_CASE("Loop Autotune 15i Korrektur: Strength, Speed, stumme Rahmen, Ausklingen")
+    TEST_CASE("Loop Autotune 15i Correction: Strength; Speed; silent frames; release")
     {
-        // A4 30 Cent zu hoch, 2 s; von 0,5 s bis 0,6 s stumm
-        const Tonhoehenverlauf v = verlaufAus(2.0, [](double t) { return t >= 0.5 && t < 0.6 ? 0.0 : hzVon(69.3); });
-        const auto rahmenBei = [&v](double t) { return static_cast<std::size_t>(t * v.rate / v.schritt); };
-        SUBCASE("Speed 0, Strength 1: genau auf den Zielton, ausserhalb 0")
+        // A4 30 cents too high, 2 s; unvoiced from 0.5 s to 0.6 s
+        const PitchContour v = contourFrom(2.0, [](double t) { return t >= 0.5 && t < 0.6 ? 0.0 : hzOf(69.3); });
+        const auto frameAt = [&v](double t) { return static_cast<std::size_t>(t * v.rate / v.step); };
+        SUBCASE("Speed 0 and Strength 1: exactly to the target tone and 0 outside")
         {
-            const std::vector<double> k = autotuneKorrektur({{0.2, 1.5, 69, 0, 1.0, 0.0}}, v);
+            const std::vector<double> k = autotuneCorrection({{0.2, 1.5, 69, 0, 1.0, 0.0}}, v);
             REQUIRE(k.size() == v.hz.size());
-            CHECK(k[rahmenBei(0.1)] == 0.0);
-            CHECK(k[rahmenBei(0.3)] == doctest::Approx(-0.3));
-            CHECK(k[rahmenBei(0.55)] == doctest::Approx(-0.3));  // stumm: gehalten
-            CHECK(k[rahmenBei(1.6)] == 0.0);
-            CHECK(autotuneBei(k, v, 0.3) == doctest::Approx(-0.3));
-            CHECK(autotuneBei(k, v, 5.0) == 0.0);
+            CHECK(k[frameAt(0.1)] == 0.0);
+            CHECK(k[frameAt(0.3)] == doctest::Approx(-0.3));
+            CHECK(k[frameAt(0.55)] == doctest::Approx(-0.3));  // unvoiced: held
+            CHECK(k[frameAt(1.6)] == 0.0);
+            CHECK(autotuneAt(k, v, 0.3) == doctest::Approx(-0.3));
+            CHECK(autotuneAt(k, v, 5.0) == 0.0);
         }
-        SUBCASE("Strength 0,5 und ein Zielton mit Cent")
+        SUBCASE("Strength 0.5 and a target tone with cents")
         {
-            const std::vector<double> k = autotuneKorrektur({{0.2, 1.5, 69, 10, 0.5, 0.0}}, v);
-            CHECK(k[rahmenBei(0.3)] == doctest::Approx(0.5 * (69.1 - 69.3)));
+            const std::vector<double> k = autotuneCorrection({{0.2, 1.5, 69, 10, 0.5, 0.0}}, v);
+            CHECK(k[frameAt(0.3)] == doctest::Approx(0.5 * (69.1 - 69.3)));
         }
-        SUBCASE("Speed 120 ms: nach 120 ms 95 % des Wegs, danach ausgeklungen")
+        SUBCASE("Speed 120 ms: after 120 ms 95 % of the way and then decayed")
         {
-            const std::vector<double> k = autotuneKorrektur({{0.2, 1.0, 69, 0, 1.0, 120.0}}, v);
-            const std::size_t anfang = rahmenBei(0.2) + 1;  // der erste Rahmen im Abschnitt
-            const std::size_t nach = anfang + static_cast<std::size_t>(std::lround(0.12 * v.rate / v.schritt));
-            CHECK(std::abs(k[nach]) == doctest::Approx(0.3 * 0.95).epsilon(0.03));
-            CHECK(std::abs(k[anfang]) < 0.3 * 0.2);
-            CHECK(std::abs(k[rahmenBei(1.0) + 1]) > 0.2);  // klingt aus (τ 40 ms), springt nicht
-            CHECK(std::abs(k[rahmenBei(1.5)]) < 0.001);
+            const std::vector<double> k = autotuneCorrection({{0.2, 1.0, 69, 0, 1.0, 120.0}}, v);
+            const std::size_t start = frameAt(0.2) + 1;  // the first frame in the section
+            const std::size_t to = start + static_cast<std::size_t>(std::lround(0.12 * v.rate / v.step));
+            CHECK(std::abs(k[to]) == doctest::Approx(0.3 * 0.95).epsilon(0.03));
+            CHECK(std::abs(k[start]) < 0.3 * 0.2);
+            CHECK(std::abs(k[frameAt(1.0) + 1]) > 0.2);  // dies away (τ 40 ms), does not jump
+            CHECK(std::abs(k[frameAt(1.5)]) < 0.001);
         }
     }
 
-    TEST_CASE("Loop Autotune 15i Detect notes: Tonart, Hysterese, Luecken, kurze Noten, eine Stimme")
+    TEST_CASE("Loop Autotune 15i Detect notes: key; hysteresis; gaps; short notes; one voice")
     {
-        Autotune vorgaben;
-        vorgaben.staerke = 0.8;
-        vorgaben.speedMs = 30.0;
-        // 0–0,5 C4 +20 Cent; 30 ms stumm; 0,53–1,0 C4 −10; 0,2 s stumm; 1,2–1,8 E4 mit Vibrato ±60 Cent
-        // (ueber die Mitte zu Es und F — die Hysterese haelt E);
-        // dazwischen 1,5–1,55 ein F4 (zu kurz); 1,9–2,4 C#4 +10
-        const Tonhoehenverlauf v = verlaufAus(2.5, [](double t) {
-            if (t < 0.5) return hzVon(60.2);
+        Autotune defaults;
+        defaults.strength = 0.8;
+        defaults.speedMs = 30.0;
+        // 0–0.5 C4 +20 cents; 30 ms unvoiced; 0.53–1.0 C4 −10; 0.2 s unvoiced; 1.2–1.8 E4 with vibrato ±60 cents
+        // (past the middle to E♭ and F — the hysteresis holds E);
+        // in between 1.5–1.55 an F4 (too short); 1.9–2.4 C#4 +10
+        const PitchContour v = contourFrom(2.5, [](double t) {
+            if (t < 0.5) return hzOf(60.2);
             if (t < 0.53) return 0.0;
-            if (t < 1.0) return hzVon(59.9);
+            if (t < 1.0) return hzOf(59.9);
             if (t < 1.2) return 0.0;
-            if (t >= 1.5 && t < 1.55) return hzVon(65.0);
-            if (t < 1.8) return hzVon(64.0 + 0.6 * std::sin(2.0 * std::numbers::pi * 5.5 * t));
+            if (t >= 1.5 && t < 1.55) return hzOf(65.0);
+            if (t < 1.8) return hzOf(64.0 + 0.6 * std::sin(2.0 * std::numbers::pi * 5.5 * t));
             if (t < 1.9) return 0.0;
-            return hzVon(61.1);
+            return hzOf(61.1);
         });
-        SUBCASE("chromatisch")
+        SUBCASE("chromatic")
         {
-            const NotenErkennung n = erkenneNoten(v, vorgaben, 0.0, 2.5);
-            REQUIRE(n.abschnitte.size() == 4);
-            CHECK(n.abschnitte[0].zielHoehe == 60);  // die kurze Luecke gehoert zur Note
-            CHECK(n.abschnitte[0].anfang == doctest::Approx(0.0).epsilon(0.01));
-            CHECK(n.abschnitte[0].ende == doctest::Approx(1.0).epsilon(0.01));
-            CHECK(n.abschnitte[0].staerke == 0.8);
-            CHECK(n.abschnitte[0].speedMs == 30.0);
-            CHECK(n.abschnitte[1].zielHoehe == 64);  // Vibrato bleibt E4
-            CHECK(n.abschnitte[1].anfang == doctest::Approx(1.2).epsilon(0.01));
-            CHECK(n.abschnitte[2].zielHoehe == 64);  // das kurze F4 fiel weg, E4 laeuft weiter
-            CHECK(n.abschnitte[3].zielHoehe == 61);
-            CHECK(n.eineStimme);
+            const NoteDetection n = detectNotes(v, defaults, 0.0, 2.5);
+            REQUIRE(n.sections.size() == 4);
+            CHECK(n.sections[0].targetPitch == 60);  // the short gap belongs to the note
+            CHECK(n.sections[0].start == doctest::Approx(0.0).epsilon(0.01));
+            CHECK(n.sections[0].end == doctest::Approx(1.0).epsilon(0.01));
+            CHECK(n.sections[0].strength == 0.8);
+            CHECK(n.sections[0].speedMs == 30.0);
+            CHECK(n.sections[1].targetPitch == 64);  // vibrato stays E4
+            CHECK(n.sections[1].start == doctest::Approx(1.2).epsilon(0.01));
+            CHECK(n.sections[2].targetPitch == 64);  // the short F4 was dropped, E4 continues
+            CHECK(n.sections[3].targetPitch == 61);
+            CHECK(n.singleVoice);
         }
-        SUBCASE("C-Dur: C#4 +10 geht nach D4")
+        SUBCASE("C major: C#4 +10 goes to D4")
         {
-            vorgaben.skala = Skala::Dur;
-            const NotenErkennung n = erkenneNoten(v, vorgaben, 1.85, 2.5);
-            REQUIRE(n.abschnitte.size() == 1);
-            CHECK(n.abschnitte[0].zielHoehe == 62);
+            defaults.scale = Scale::Dur;
+            const NoteDetection n = detectNotes(v, defaults, 1.85, 2.5);
+            REQUIRE(n.sections.size() == 1);
+            CHECK(n.sections[0].targetPitch == 62);
         }
-        SUBCASE("nur im Bereich")
+        SUBCASE("only within the range")
         {
-            const NotenErkennung n = erkenneNoten(v, vorgaben, 0.2, 0.4);
-            REQUIRE(n.abschnitte.size() == 1);
-            CHECK(n.abschnitte[0].anfang == doctest::Approx(0.2).epsilon(0.02));
-            CHECK(n.abschnitte[0].ende == doctest::Approx(0.4).epsilon(0.02));
+            const NoteDetection n = detectNotes(v, defaults, 0.2, 0.4);
+            REQUIRE(n.sections.size() == 1);
+            CHECK(n.sections[0].start == doctest::Approx(0.2).epsilon(0.02));
+            CHECK(n.sections[0].end == doctest::Approx(0.4).epsilon(0.02));
         }
-        SUBCASE("Stille ist keine Stimme")
+        SUBCASE("silence is not a voice")
         {
-            const NotenErkennung n = erkenneNoten(verlaufAus(1.0, [](double) { return 0.0; }), vorgaben, 0.0, 1.0);
-            CHECK(n.abschnitte.empty());
-            CHECK_FALSE(n.eineStimme);
+            const NoteDetection n = detectNotes(contourFrom(1.0, [](double) { return 0.0; }), defaults, 0.0, 1.0);
+            CHECK(n.sections.empty());
+            CHECK_FALSE(n.singleVoice);
         }
-        CHECK(naechsterTon(61.1, 0, Skala::Moll) == 62);  // C-Moll: C, D, Es … — D liegt 0,9 entfernt, C 1,1
-        CHECK(inTonart(70, 0, Skala::Moll));               // B
-        CHECK_FALSE(inTonart(71, 0, Skala::Moll));         // H
-        CHECK(inTonart(66, 7, Skala::Dur));                // G-Dur: Fis
+        CHECK(nearestTone(61.1, 0, Scale::Minor) == 62);  // C minor: C, D, E♭ … — D is 0.9 away, C 1.1
+        CHECK(inKey(70, 0, Scale::Minor));               // B
+        CHECK_FALSE(inKey(71, 0, Scale::Minor));         // H
+        CHECK(inKey(66, 7, Scale::Dur));                // G-Dur: Fis
     }
 
-    TEST_CASE("Loop Autotune 15i Bearbeiten: ersetzen im Bereich, teilen, verbinden")
+    TEST_CASE("Loop Autotune 15i Editing: replace in the range; split; connect")
     {
         Autotune at;
-        at.abschnitte = {{0.0, 1.0, 60, 0, 1.0, 0.0}, {1.0, 2.0, 62, 0, 0.5, 10.0}, {2.0, 3.0, 64, 0, 1.0, 0.0}};
+        at.sections = {{0.0, 1.0, 60, 0, 1.0, 0.0}, {1.0, 2.0, 62, 0, 0.5, 10.0}, {2.0, 3.0, 64, 0, 1.0, 0.0}};
         Autotune a = at;
-        ersetzeAbschnitte(a, {{1.2, 1.8, 67, 0, 1.0, 0.0}}, 0.5, 2.5);
-        REQUIRE(a.abschnitte.size() == 3);
-        CHECK(a.abschnitte[0] == AutotuneAbschnitt{0.0, 0.5, 60, 0, 1.0, 0.0});
-        CHECK(a.abschnitte[1] == AutotuneAbschnitt{1.2, 1.8, 67, 0, 1.0, 0.0});
-        CHECK(a.abschnitte[2] == AutotuneAbschnitt{2.5, 3.0, 64, 0, 1.0, 0.0});
+        replaceSections(a, {{1.2, 1.8, 67, 0, 1.0, 0.0}}, 0.5, 2.5);
+        REQUIRE(a.sections.size() == 3);
+        CHECK(a.sections[0] == AutotuneSection{0.0, 0.5, 60, 0, 1.0, 0.0});
+        CHECK(a.sections[1] == AutotuneSection{1.2, 1.8, 67, 0, 1.0, 0.0});
+        CHECK(a.sections[2] == AutotuneSection{2.5, 3.0, 64, 0, 1.0, 0.0});
 
         Autotune t = at;
-        CHECK(teileAbschnitt(t, 1.5));
-        REQUIRE(t.abschnitte.size() == 4);
-        CHECK(t.abschnitte[1].ende == 1.5);
-        CHECK(t.abschnitte[2] == AutotuneAbschnitt{1.5, 2.0, 62, 0, 0.5, 10.0});
-        CHECK_FALSE(teileAbschnitt(t, 1.51));  // zu nah am Rand
-        CHECK_FALSE(teileAbschnitt(t, 5.0));   // dort keiner
-        CHECK(verbindeAbschnitte(t, 1));
-        CHECK(t.abschnitte == at.abschnitte);
-        CHECK_FALSE(verbindeAbschnitte(t, 2));
+        CHECK(splitSection(t, 1.5));
+        REQUIRE(t.sections.size() == 4);
+        CHECK(t.sections[1].end == 1.5);
+        CHECK(t.sections[2] == AutotuneSection{1.5, 2.0, 62, 0, 0.5, 10.0});
+        CHECK_FALSE(splitSection(t, 1.51));  // too close to the edge
+        CHECK_FALSE(splitSection(t, 5.0));   // none there
+        CHECK(joinSections(t, 1));
+        CHECK(t.sections == at.sections);
+        CHECK_FALSE(joinSections(t, 2));
     }
 
-    TEST_CASE("Loop Autotune 15i Name: die Abschnitte genau zurueck, ohne sie wie vorher")
+    TEST_CASE("Loop Autotune 15i Name: the sections come back exactly; without them as before")
     {
-        const Loop ohne = waveLoop(QStringLiteral("C:/x/voc.wav"), {});
-        const Loop mit = waveLoop(QStringLiteral("C:/x/voc.wav"), {{0.25, 1.125, 57, -12, 0.75, 33.5}, {1.5, 1.75, 60, 0, 0.0, 0.0}});
-        const QString nameOhne = ohne.klangNamen().front();
-        const QString nameMit = mit.klangNamen().front();
-        CHECK_FALSE(nameOhne.contains(QStringLiteral(";at:")));
-        CHECK(nameMit.contains(QStringLiteral(";at:0.25:1.125:57:-12:0.75:33.5")));
-        CHECK_FALSE(nameMit.contains(QStringLiteral(":60:0:0:0")));  // Strength 0 tut nichts, steht nicht da
-        WaveKlang w;
-        REQUIRE(zerlegeWaveKlang(nameMit, w));
+        const Loop without = waveLoop(QStringLiteral("C:/x/voc.wav"), {});
+        const Loop with = waveLoop(QStringLiteral("C:/x/voc.wav"), {{0.25, 1.125, 57, -12, 0.75, 33.5}, {1.5, 1.75, 60, 0, 0.0, 0.0}});
+        const QString nameWithout = without.soundNames().front();
+        const QString nameWith = with.soundNames().front();
+        CHECK_FALSE(nameWithout.contains(QStringLiteral(";at:")));
+        CHECK(nameWith.contains(QStringLiteral(";at:0.25:1.125:57:-12:0.75:33.5")));
+        CHECK_FALSE(nameWith.contains(QStringLiteral(":60:0:0:0")));  // Strength 0 does nothing, is not written
+        WaveSound w;
+        REQUIRE(parseWaveSound(nameWith, w));
         REQUIRE(w.autotune.size() == 1);
-        CHECK(w.autotune[0] == AutotuneAbschnitt{0.25, 1.125, 57, -12, 0.75, 33.5});
-        CHECK(waveKlangName(w) == nameMit);
-        // mit Voice
-        Loop stimme = mit;
-        musterIn(stimme, QStringLiteral("Voc"))->wave.tonhoehenArt = TonhoehenArt::Stimme;
-        CHECK(stimme.klangNamen().front().endsWith(QStringLiteral(";voice|C:/x/voc.wav")));
-        WaveKlang s;
-        REQUIRE(zerlegeWaveKlang(stimme.klangNamen().front(), s));
-        CHECK(s.stimme);
-        CHECK_FALSE(zerlegeWaveKlang(QStringLiteral("wave:0,0,0,1000,0,0,0;at:1:2:3|C:/x"), w));
+        CHECK(w.autotune[0] == AutotuneSection{0.25, 1.125, 57, -12, 0.75, 33.5});
+        CHECK(waveSoundName(w) == nameWith);
+        // with Voice
+        Loop voice = with;
+        patternIn(voice, QStringLiteral("Voc"))->wave.pitchKind = PitchKind::Voice;
+        CHECK(voice.soundNames().front().endsWith(QStringLiteral(";voice|C:/x/voc.wav")));
+        WaveSound s;
+        REQUIRE(parseWaveSound(voice.soundNames().front(), s));
+        CHECK(s.voice);
+        CHECK_FALSE(parseWaveSound(QStringLiteral("wave:0,0,0,1000,0,0,0;at:1:2:3|C:/x"), w));
     }
 
-    TEST_CASE("Loop Autotune 15i gerechnet: der gesungene Ton landet auf dem Zielton")
+    TEST_CASE("Loop Autotune 15i Computed: the sung tone lands on the target tone")
     {
-        // A3 30 Cent zu hoch, 2 s
-        const std::vector<float> datei = ton(2.0, [](double) { return hzVon(57.3); });
-        const Tonhoehenverlauf verlauf = messeTonhoehenverlauf(datei, kRate);
-        for (const bool stimme : {false, true})
+        // A3 30 cents too high, 2 s
+        const std::vector<float> file = tone(2.0, [](double) { return hzOf(57.3); });
+        const PitchContour contour = measurePitchContour(file, kRate);
+        for (const bool voice : {false, true})
         {
-            CAPTURE(stimme);
-            WaveKlang w;
-            w.laengeMs = 2000.0;
+            CAPTURE(voice);
+            WaveSound w;
+            w.lengthMs = 2000.0;
             w.autotune = {{0.0, 2.0, 57, 0, 1.0, 0.0}};
-            w.stimme = stimme;
-            const Klang klang = rechneWave(w, datei, kRate, &verlauf);
-            REQUIRE(klang.frames() == 2 * kRate);
-            CHECK(std::abs(cent(grundton(klang.daten, 0.5, 1.5), hzVon(57.0))) < 3.0);
-            // ohne Verlauf wirkt Autotune nicht
-            CHECK(rechneWave(w, datei, kRate).daten == datei);
-            // mit der Spur Pitch dazu: +2 Halbtoene auf den Zielton
-            w.tonhoehe = {{0.0, 2.0}};
-            const Klang hoeher = rechneWave(w, datei, kRate, &verlauf);
-            CHECK(std::abs(cent(grundton(hoeher.daten, 0.5, 1.5), hzVon(59.0))) < 3.0);
-            // Strength 0,5: halb hin
-            w.tonhoehe.clear();
-            w.autotune[0].staerke = 0.5;
-            const Klang halb = rechneWave(w, datei, kRate, &verlauf);
-            CHECK(cent(grundton(halb.daten, 0.5, 1.5), hzVon(57.0)) == doctest::Approx(15.0).epsilon(0.2));
+            w.voice = voice;
+            const Sound sound = computeWave(w, file, kRate, &contour);
+            REQUIRE(sound.frames() == 2 * kRate);
+            CHECK(std::abs(cent(rootNote(sound.data, 0.5, 1.5), hzOf(57.0))) < 3.0);
+            // without a contour Autotune has no effect
+            CHECK(computeWave(w, file, kRate).data == file);
+            // with the lane Pitch added: +2 semitones on the target tone
+            w.pitch = {{0.0, 2.0}};
+            const Sound higher = computeWave(w, file, kRate, &contour);
+            CHECK(std::abs(cent(rootNote(higher.data, 0.5, 1.5), hzOf(59.0))) < 3.0);
+            // Strength 0.5: halfway there
+            w.pitch.clear();
+            w.autotune[0].strength = 0.5;
+            const Sound half = computeWave(w, file, kRate, &contour);
+            CHECK(cent(rootNote(half.data, 0.5, 1.5), hzOf(57.0)) == doctest::Approx(15.0).epsilon(0.2));
         }
     }
 
-    TEST_CASE("Loop Autotune 15i Tonauftrag: misst die Datei, merkt den Verlauf, rechnet wie rechneWave")
+    TEST_CASE("Loop Autotune 15i Tone job: measures the file; remembers the contour; computes like computeWave")
     {
-        TonhoehenOrdner tonhoehe;
-        tonspeicher().leere();
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        const QString pfad = QDir(ordner.path()).filePath(QStringLiteral("voc.wav"));
+        PitchFolder pitch;
+        toneCache().clear();
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        const QString filePath = QDir(folder.path()).filePath(QStringLiteral("voc.wav"));
         {
-            QFile f(pfad);
-            REQUIRE(f.open(QIODevice::WriteOnly));  // gelesen wird ueber den Dekodierer
+            QFile f(filePath);
+            REQUIRE(f.open(QIODevice::WriteOnly));  // reading goes through the decoder
             f.write("autotune");
         }
-        const std::vector<float> datei = ton(2.0, [](double) { return hzVon(57.3); });
-        int mal = 0;
-        const Dekodierer dekodierer = [&](const QString&, int rate, double) {
-            ++mal;
+        const std::vector<float> file = tone(2.0, [](double) { return hzOf(57.3); });
+        int times = 0;
+        const Decoder decoder = [&](const QString&, int rate, double) {
+            ++times;
             REQUIRE(rate == kRate);
-            return datei;
+            return file;
         };
-        const Loop loop = waveLoop(pfad, {{0.0, 2.0, 57, 0, 1.0, 0.0}});
-        Tonauftrag auftrag(loop.klangNamen(), kRate, dekodierer);
-        auftrag.rechneHier();
-        CHECK(auftrag.bericht().isEmpty());
-        REQUIRE(auftrag.klaenge().size() == 1);
-        REQUIRE(auftrag.klaenge()[0] != nullptr);
-        WaveKlang w;
-        REQUIRE(zerlegeWaveKlang(loop.klangNamen().front(), w));
-        const Tonhoehenverlauf verlauf = messeTonhoehenverlauf(datei, kRate);
-        CHECK(auftrag.klaenge()[0]->daten == rechneWave(w, datei, kRate, &verlauf).daten);
-        CHECK(mal == 2);  // einmal der Ausschnitt, einmal die ganze Datei fuer pYIN
-        // der Verlauf liegt im Ordner `pitch`
-        CHECK(QDir(tonhoehe.ordner.path()).entryList({QStringLiteral("*.lvpitch")}, QDir::Files).size() == 1);
-        tonspeicher().leere();
+        const Loop loop = waveLoop(filePath, {{0.0, 2.0, 57, 0, 1.0, 0.0}});
+        ToneJob job(loop.soundNames(), kRate, decoder);
+        job.computeHere();
+        CHECK(job.report().isEmpty());
+        REQUIRE(job.sounds().size() == 1);
+        REQUIRE(job.sounds()[0] != nullptr);
+        WaveSound w;
+        REQUIRE(parseWaveSound(loop.soundNames().front(), w));
+        const PitchContour contour = measurePitchContour(file, kRate);
+        CHECK(job.sounds()[0]->data == computeWave(w, file, kRate, &contour).data);
+        CHECK(times == 2);  // once the excerpt, once the whole file for pYIN
+        // the contour lies in the folder `pitch`
+        CHECK(QDir(pitch.folder.path()).entryList({QStringLiteral("*.lvpitch")}, QDir::Files).size() == 1);
+        toneCache().clear();
     }
 }

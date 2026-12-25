@@ -1,29 +1,29 @@
 /**
  ****************************************************************************************
  * @file   FieldBindings.hpp
- * @brief  Feldtabelle: jedes skalare Knotenfeld mit Skriptname, Art, Bereich, Klasse
+ * @brief  Field table: every scalar node field with script name, kind, range, class
  *
  * @details
- * Block F, Stufe F1 (docs/visuals/Feldsteuerung_Konzept.md): die EINE
- * Adressierung der skalaren Felder (Zahl, Schalter, Aufzaehlung, Farbe) aller
- * `…Params`-Structs — Grundlage fuer den generischen Skript-Laeufer (F2), die
- * Modulation ohne Formel (F4), Referenz/Highlighter (F5) und spaeter MIDI/OSC.
+ * Block F, stage F1 (docs/visuals/Feldsteuerung_Konzept.md): the ONE way of
+ * addressing the scalar fields (number, switch, enumeration, color) of all
+ * `…Params` structs — basis for the generic script runner (F2), the
+ * modulation without a formula (F4), reference/highlighter (F5) and later MIDI/OSC.
  *
- * Die Tabelle wird **erzeugt** (`FieldBindings.cpp`), nicht von Hand gepflegt:
+ * The table is **generated** (`FieldBindings.cpp`), not maintained by hand:
  *
  * @code
  * python asset/calibration/fields/harvest_field_docs.py
  * @endcode
  *
- * Quelle sind Inventar (welche Felder), Panel (Art, Bereich) und eine kleine
- * Klassen-/Alias-Liste im Ernter. Jeder Eintrag greift ueber
- * `std::get<XParams>(p).feld` zu — ein umbenanntes oder geloeschtes Feld ist
- * damit ein **Compilerfehler**, kein stilles Loch.
+ * Its sources are the inventory (which fields), the panel (kind, range) and a small
+ * class/alias list in the harvester. Every entry accesses the field through
+ * `std::get<XParams>(p).field` — so a renamed or deleted field is
+ * a **compiler error**, not a silent hole.
  *
- * Namen (Entscheid E2a): `name` = JSON-Feldname klein (wie in den
- * Preset-Dateien); Farben als `<name>_r/_g/_b` (0..1, der Laeufer zerlegt).
- * Bisherige abweichende Skriptnamen (`cx`, `rot`, `n`, `life` …) bleiben als
- * `alias` gueltig — mit eigener Skala, wo der alte Name anders skaliert war
+ * Names (decision E2a): `name` = JSON field name in lowercase (as in the
+ * preset files); colors as `<name>_r/_g/_b` (0..1, the runner splits them).
+ * Previous script names that deviate (`cx`, `rot`, `n`, `life` …) stay valid as
+ * `alias` — with a scale of their own where the old name was scaled differently
  * (`alphain` = `inAdjustAlpha / 255`).
  ****************************************************************************************
  */
@@ -41,121 +41,121 @@
 #include <type_traits>
 #include <vector>
 
-namespace lumi::multieffect::feldtabelle
+namespace lumi::multieffect::fieldtable
 {
 
-/// Art des Feldes — bestimmt die Typpflege beim Zurueckschreiben (F2).
-enum class Art : std::uint8_t
+/// Kind of the field — determines the type handling on writing back (F2).
+enum class Kind : std::uint8_t
 {
-    Ganzzahl,     ///< gerundet
-    Kommazahl,
-    Schalter,     ///< >= 0.5 = an
-    Aufzaehlung,  ///< gerundet, geklemmt auf lo..hi
-    Farbe         ///< 0x00RRGGBB; im Skript als <name>_r/_g/_b
+    Integer,     ///< rounded
+    Decimal,
+    Switch,     ///< >= 0.5 = an
+    Enumeration,  ///< rounded, clamped to lo..hi
+    Color         ///< 0x00RRGGBB; in the script as <name>_r/_g/_b
 };
 
-/// Wie teuer eine Aenderung ist (Entscheid E3a, S84 um den Beat-Slot erweitert).
-enum class Klasse : std::uint8_t
+/// How expensive a change is (decision E3a, extended by the Beat slot in S84).
+enum class FieldClass : std::uint8_t
 {
-    Live,      ///< jeden Frame lesbar, keine Folgekosten
-    Struktur,  ///< Aenderung baut neu auf (Puffer, Mesh, Raster) — nicht aus dem Frame-Slot
-    Zustand    ///< Aenderung setzt Laufzeitzustand neu (Startwert) — billig, aber sichtbar
+    Live,      ///< readable every frame, no follow-up cost
+    Structure,  ///< A change rebuilds (buffer, mesh, grid) — not from the Frame slot
+    State    ///< A change resets runtime state (start value) — cheap, but visible
 };
 
-/// Wer das Parameter-Skript des Knotens heute faehrt.
-enum class Traeger : std::uint8_t
+/// Who runs the node's parameter script today.
+enum class Carrier : std::uint8_t
 {
-    ParamSkript,  ///< `runParamScript` im Renderer (Strang D) — F2 uebernimmt
-    EigenerHost,  ///< eigener Skript-Host (Fraktale, 3D …) — Stufe F2b
-    Keiner        ///< kein Parameter-Skript
+    ParamScript,  ///< `runParamScript` in the renderer (strand D) — F2 takes over
+    OwnHost,  ///< own script host (fractals, 3D …) — stage F2b
+    None        ///< no parameter script
 };
 
-struct Feld
+struct Field
 {
-    std::string_view feld;   ///< JSON-Feldname (wie im Inventar/Preset)
-    std::string_view name;   ///< Skriptname (klein)
-    std::string_view alias;  ///< bisheriger abweichender Skriptname, "" = keiner
-    double aliasSkala;       ///< Skriptwert unter `alias` = Feldwert * aliasSkala
-    Art art;
-    Klasse klasse;
-    double lo;               ///< Bereich aus dem Panel; NaN = keiner bekannt
+    std::string_view field;   ///< JSON field name (as in the inventory/preset)
+    std::string_view name;   ///< Script name (lowercase)
+    std::string_view alias;  ///< previous deviating script name, "" = none
+    double aliasScale;       ///< Script value under `alias` = field value * aliasScale
+    Kind kind;
+    FieldClass fieldClass;
+    double lo;               ///< Range from the panel; NaN = none known
     double hi;
-    double (*lesen)(const EffectParams&);
-    void (*schreiben)(EffectParams&, double);
+    double (*read)(const EffectParams&);
+    void (*write)(EffectParams&, double);
 };
 
-struct Typ
+struct Type
 {
-    std::string_view typKey;  ///< wie `effectTypeKey()`
-    Traeger traeger;
-    std::vector<Feld> felder;
+    std::string_view typeKey;  ///< like `effectTypeKey()`
+    Carrier carrier;
+    std::vector<Field> fields;
 };
 
-/// Tabelle des Knotentyps mit Varianten-Index `index`; nullptr = kein Eintrag.
-[[nodiscard]] const Typ* typ(std::size_t index);
+/// Table of the node type with variant index `index`; nullptr = no entry.
+[[nodiscard]] const Type* type(std::size_t index);
 
-/// Tabelle des Typs, den `p` gerade traegt; nullptr = kein Eintrag.
-[[nodiscard]] inline const Typ* typ(const EffectParams& p) { return typ(p.index()); }
+/// Table of the type that `p` currently holds; nullptr = no entry.
+[[nodiscard]] inline const Type* type(const EffectParams& p) { return type(p.index()); }
 
-/// Alle Typen mit Eintraegen (fuer Tests, Referenz).
-[[nodiscard]] const std::vector<const Typ*>& alle();
+/// All types with entries (for tests, reference).
+[[nodiscard]] const std::vector<const Type*>& all();
 
-/// Block F (F2b, S85): Skriptnamen eines Tabellenfelds, die in einem EIGENEN
-/// Skript-Host dem Renderer gehoeren — Punkt-Ausgaben, die wie ein Feld
-/// heissen (SuperScope 3D `size` je Punkt), oder Eingaben, die der Renderer
-/// vor dem Skript festlegt (Terrain 3D `res`/`resolution`: Raster und
-/// megabuf-Spiegel entstehen vor dem Lauf). Die Tabelle speist sie nicht ein,
-/// liest sie nicht zurueck, und die Referenz fuehrt sie nicht als Feld.
-[[nodiscard]] inline bool rendererEigen(std::string_view typKey, std::string_view name)
+/// Block F (F2b, S85): script names of a table field that belong to the renderer
+/// in a script host of its OWN — point outputs that are named like a field
+/// (SuperScope 3D `size` per point), or inputs that the renderer
+/// fixes before the script (Terrain 3D `res`/`resolution`: grid and
+/// megabuf mirror are created before the run). The table does not feed them in
+/// and does not read them back, and the reference does not list them as a field.
+[[nodiscard]] inline bool rendererOwned(std::string_view typeKey, std::string_view name)
 {
-    // dynamicMovement (S86): das Gitter steht vor dem Skript (`xres`/`yres`),
-    // und `blend` fuehren 18 Presets der Sammlung als eigene Variable.
-    return (typKey == "superScope3d" && name == "size") ||
-           (typKey == "terrain3d" && (name == "res" || name == "resolution")) ||
-           (typKey == "dynamicMovement" &&
+    // dynamicMovement (S86): the grid is fixed before the script (`xres`/`yres`),
+    // and 18 presets of the collection use `blend` as a variable of their own.
+    return (typeKey == "superScope3d" && name == "size") ||
+           (typeKey == "terrain3d" && (name == "res" || name == "resolution")) ||
+           (typeKey == "dynamicMovement" &&
             (name == "xres" || name == "yres" || name == "blend"));
 }
 
-/// Block F, F4c (S86, Entscheid 1c a): Typen OHNE Skripttraeger, deren Renderer
-/// trotzdem auf der Frame-Kopie laeuft — je Typ einzeln geoeffnet, sobald der
-/// Bildvergleich ohne Modulation bitgleich ist. Zu bleiben hostSwitcher
-/// (laeuft vor dem Frame in `runHostSwitchers`, nicht ueber `renderNode`) und
-/// renderScale (`divisor` wird vor dem Frame aus der Kette gelesen und baut
-/// die Puffer um); movement hat kein Live-Zahlfeld.
-[[nodiscard]] inline bool modulationOhneTraeger(std::string_view typKey)
+/// Block F, F4c (S86, decision 1c a): types WITHOUT a script carrier whose renderer
+/// nevertheless runs on the frame copy — each type opened individually, as soon as the
+/// image comparison without modulation is bit-identical. Still closed are hostSwitcher
+/// (runs before the frame in `runHostSwitchers`, not through `renderNode`) and
+/// renderScale (`divisor` is read from the chain before the frame and rebuilds
+/// the buffers); movement has no live number field.
+[[nodiscard]] inline bool modulationWithoutCarrier(std::string_view typeKey)
 {
-    // SuperScope, Effect List, Dynamic Movement, Host-Gruppe, Host Switcher,
-    // Text und AVI tragen seit S86 einen Skripttraeger und brauchen diese
-    // Ausnahme nicht mehr.
-    return typKey == "debugBars";
+    // SuperScope, Effect List, Dynamic Movement, host group, Host Switcher,
+    // Text and AVI have had a script carrier since S86 and no longer need this
+    // exception.
+    return typeKey == "debugBars";
 }
 
-/// Block F, F4 (S85, Entscheid 1a/1b): modulierbar sind die Live-Zahlfelder
-/// (Kommazahl, Ganzzahl) der Typen mit Parameter-Skript oder eigenem Host,
-/// seit F4c auch der geoeffneten Typen ohne Traeger (`modulationOhneTraeger`) —
-/// seit F4b (S86) auch die Live-Farbfelder (Helligkeit, Farbton oder ein
-/// Kanal, `ModZiel`) — keine Schalter, Aufzaehlungen, Strukturfelder, keine
-/// Renderer-eigenen Namen. SSOT fuer Laufzeit, „~"-Knopf und Tests.
-[[nodiscard]] inline bool modulierbar(const Typ& t, const Feld& f)
+/// Block F, F4 (S85, decision 1a/1b): what can be modulated are the live number fields
+/// (decimal, integer) of the types with a parameter script or a host of their own,
+/// since F4c also of the opened types without a carrier (`modulationWithoutCarrier`) —
+/// since F4b (S86) also the live color fields (brightness, hue or one
+/// channel, `ModTarget`) — no switches, enumerations, structure fields, no
+/// names owned by the renderer. SSOT for runtime, "~" button and tests.
+[[nodiscard]] inline bool canModulate(const Type& t, const Field& f)
 {
-    return (t.traeger != Traeger::Keiner || modulationOhneTraeger(t.typKey)) &&
-           f.klasse == Klasse::Live &&
-           (f.art == Art::Kommazahl || f.art == Art::Ganzzahl || f.art == Art::Farbe) &&
-           !rendererEigen(t.typKey, f.name);
+    return (t.carrier != Carrier::None || modulationWithoutCarrier(t.typeKey)) &&
+           f.fieldClass == FieldClass::Live &&
+           (f.kind == Kind::Decimal || f.kind == Kind::Integer || f.kind == Kind::Color) &&
+           !rendererOwned(t.typeKey, f.name);
 }
 
-/// Feld eines Typs nach seinem JSON-Namen (wie in der Datei); nullptr = keins.
-[[nodiscard]] inline const Feld* feldNachJson(const Typ& t, std::string_view json)
+/// Field of a type by its JSON name (as in the file); nullptr = none.
+[[nodiscard]] inline const Field* fieldByJson(const Type& t, std::string_view json)
 {
-    for (const Feld& f : t.felder)
-        if (f.feld == json) return &f;
+    for (const Field& f : t.fields)
+        if (f.field == json) return &f;
     return nullptr;
 }
 
-// --- Typpflege: Feldwert <-> double ------------------------------------------
+// --- Type handling: field value <-> double ----------------------------------
 
 template <typename F>
-[[nodiscard]] double lese(const F& x)
+[[nodiscard]] double read(const F& x)
 {
     if constexpr (std::is_enum_v<F>)
         return static_cast<double>(static_cast<std::underlying_type_t<F>>(x));
@@ -163,11 +163,11 @@ template <typename F>
         return static_cast<double>(x);
 }
 
-/// Ganzzahl aus einem Skriptwert: ABGESCHNITTEN Richtung 0, wie `(int)` in
-/// EEL/AVS und wie die Renderer vor der F2-Migration (Entscheid Patrik S85).
-/// Nicht-endliche Werte lassen das Feld stehen; zu grosse werden begrenzt.
+/// Integer from a script value: TRUNCATED toward 0, like `(int)` in
+/// EEL/AVS and like the renderers before the F2 migration (decision Patrik S85).
+/// Non-finite values leave the field as it is; values that are too large are limited.
 template <typename I>
-[[nodiscard]] bool ganzzahl(double v, I& out)
+[[nodiscard]] bool integer(double v, I& out)
 {
     if (!std::isfinite(v)) return false;
     const double lo = static_cast<double>(std::numeric_limits<I>::lowest());
@@ -177,7 +177,7 @@ template <typename I>
 }
 
 template <typename F>
-void setze(F& x, double v)
+void set(F& x, double v)
 {
     if constexpr (std::is_same_v<F, bool>)
     {
@@ -186,12 +186,12 @@ void setze(F& x, double v)
     else if constexpr (std::is_enum_v<F>)
     {
         std::underlying_type_t<F> u{};
-        if (ganzzahl(v, u)) x = static_cast<F>(u);
+        if (integer(v, u)) x = static_cast<F>(u);
     }
     else if constexpr (std::is_integral_v<F>)
     {
         F u{};
-        if (ganzzahl(v, u)) x = u;
+        if (integer(v, u)) x = u;
     }
     else
     {
@@ -199,4 +199,4 @@ void setze(F& x, double v)
     }
 }
 
-}  // namespace lumi::multieffect::feldtabelle
+}  // namespace lumi::multieffect::fieldtable

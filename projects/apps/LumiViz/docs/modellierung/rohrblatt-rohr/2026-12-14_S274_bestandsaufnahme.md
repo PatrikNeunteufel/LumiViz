@@ -22,8 +22,8 @@ Nichts wurde gebaut oder ausgeführt; alle Zahlen zum Verhalten der Vorlage stam
 | Fagott | 34–75 | — | **nein**, Gerüst ohne Bohrung | — | H/Vorgaben.cpp:207–210 |
 
 **Griffe und Tonlöcher:** es gibt **keine** Tonlöcher und keine Grifftabelle. Je Note eine **wirksame Länge** der Bohrung
-mit offenem Ende, durch das Modell gestimmt (`stimme`, H/Rohrblatt.cpp:250–363; Kopf H/Rohrblatt.hpp:16–20). Hinter der
-wirksamen Länge ersetzt ein „Gitter offener Tonlöcher“ als Abschluss die übrigen Löcher (`gitterGrenzeHz` 1500 Hz für alle
+mit offenem Ende, durch das Modell gestimmt (`voice`, H/Rohrblatt.cpp:250–363; Kopf H/Rohrblatt.hpp:16–20). Hinter der
+wirksamen Länge ersetzt ein „Gitter offener Tonlöcher“ als Abschluss die übrigen Löcher (`latticeLimitHz` 1500 Hz für alle
 Instrumente, H/Rohrblatt.hpp:64, H/Rohrblatt.cpp:78–79). Das zweite Register entsteht nicht aus einem Registerloch, sondern
 indem die erste Mode mit 0,1 multipliziert wird (H/Rohrblatt.cpp:92, Wert H/Rohrblatt.hpp:60, „offen“). Gabelgriffe,
 halbgedeckte Löcher, Triller: nicht vorhanden. Die gestimmten Kurven (Länge, Schwelle, Obergrenze je Note) liegen in
@@ -63,22 +63,22 @@ H/Stimmung.inc für Klarinette, Sopran, Tenor, Alt; beim Tenor fehlen den Noten 
 
 - Eingangsimpedanz aus Übertragungsmatrizen, Kegelstümpfe als Treppe von Zylindern ≤ 1 mm (HG/Rohr.cpp:5–7), Wandverluste
   erster Ordnung „aus dem Gedächtnis, offen“ (HG/Rohr.hpp:7–14). In LumiViz wortgleich übernommen (IM/gemeinsam/Rohr.hpp:7–36;
-  `kStufeM` 1 mm, `projects/libs/InstrumentModels/src/gemeinsam/Rohr.cpp:21`).
+  `kStepM` 1 mm, `projects/libs/InstrumentModels/src/common/Tube.cpp:21`).
 - **Mundstück** der Saxophone und der Oboe: ein Volumen parallel zum Eingang, 1/(iωC + 1/Z) (H/Rohrblatt.cpp:39–47). Die
   Klarinette: das Mundstück als Zylinder 14,8 mm bis 89 mm (Annahme, H/Vorgaben.cpp:81–82).
-- **Rohr im Zeitbereich:** die IC-Fassung von `RohrKern` — je Spitze von |Z| eine Mode zweiter Ordnung, Höhe = Spitze, Güte
+- **Rohr im Zeitbereich:** die IC-Fassung von `TubeCore` — je Spitze von |Z| eine Mode zweiter Ordnung, Höhe = Spitze, Güte
   aus der Halbwertsbreite (HG/Rohr.hpp:16–19, `grifModen` H/Rohrblatt.cpp:83–94, Raster 20–9000 Hz, Schritt 2 Hz, 16 Moden).
   Spitzen mit Q < 5 werden verworfen (H/Rohrblatt.cpp:21, 89–91), weil ihre Flanken gerade Teiltöne +10 dB über H1 gaben.
 - **Legato:** Moden des neuen Griffs in 10 ms überblendet (Maestre 2018; H/Rohrblatt.cpp:143–147).
 - Zylindrisch (Klarinette) gegen konisch (Saxophone): nur über das Profil, ein Rechenweg. Die Probe 1 : 3 : 5 gegen 1 : 2 : 3
   prüft der Test (H/test_rohrblatt.cpp:55–65).
 - **Register/Überblasen:** statisch je Note über `registerAb`; das Modell ist mehrstabil, darum wird je Note ein
-  **Druckfenster** gesucht (`stimme`, H/Rohrblatt.cpp:276–343) und der Druck auf dessen Obergrenze geklemmt
+  **Druckfenster** gesucht (`voice`, H/Rohrblatt.cpp:276–343) und der Druck auf dessen Obergrenze geklemmt
   (H/Rohrblatt.cpp:128–129).
 
 ### 2.3 Abschluss
 
-`Abschluss::Offen` (Levine–Schwinger, kleine ka, „offen“, HG/Rohr.hpp:13–14), mit dem Tonlochgitter als Überblendung
+`Termination::Open` (Levine–Schwinger, kleine ka, „offen“, HG/Rohr.hpp:13–14), mit dem Tonlochgitter als Überblendung
 Z_L → Z_c mit x⁸/(1 + x⁸), x = f/1500 Hz (HG/Rohr.cpp:113–118; Form des Übergangs „offen“, Benade aus dem Gedächtnis,
 IC/offen.md:14). Beim längsten Griff ohne Gitter (H/Rohrblatt.cpp:78–79).
 
@@ -87,7 +87,7 @@ IC/offen.md:14). Beim längsten Griff ohne Gitter (H/Rohrblatt.cpp:78–79).
 Monopol iωρ/(4π)·U_Ende je Mode als komplexes Gewicht aus der Kettenmatrix (H/Rohrblatt.cpp:49–61), **ohne** das Gitter
 (H/Rohrblatt.cpp:113–117) — „die Abstrahlung durch die offenen Löcher oberhalb der Grenze ist damit unterschätzt“ (ebd.,
 IC/offen.md:15). Abgestrahlt wird am Ende der wirksamen Länge, nicht an Löchern und Becher getrennt. Pegel über
-`ausgangBezug` aus einer Note in der Mitte (H/Vorgaben.cpp:28–41). Atemgeräusch: Rauschen × Spalt, „nicht physikalisch“,
+`outputReference` aus einer Note in der Mitte (H/Vorgaben.cpp:28–41). Atemgeräusch: Rauschen × Spalt, „nicht physikalisch“,
 Pegel 10⁻⁵ offen (H/Rohrblatt.cpp:199–204).
 
 ### 2.5 Vorgaben mit Belegkraft (Zusammenfassung aus IC/modell.md:36–49)
@@ -152,7 +152,7 @@ Die Vorlage trägt **keine** Spuren:
 - Register und Druckgrenze gelten für die erste Note der Kette (`n0`, H/Rohrblatt.cpp:126–129); eine Kette über die
   Registergrenze nimmt Schwelle und Obergrenze der ersten Note.
 
-Klasse 7 hat dafür in 34m-8 Spuren in Frames (`expressionVerlauf`, `pitchVerlauf`, `vibratoVerlauf`,
+Klasse 7 hat dafür in 34m-8 Spuren in Frames (`expressionContour`, `pitchContour`, `vibratoContour`,
 IM/blech/Blech.hpp:201–204), Stufe → Stärke je Taste (IM/gemeinsam/Dynamik.hpp) und Schalter-Spuren; diese Muster fehlen in
 der Vorlage ganz.
 
@@ -160,17 +160,17 @@ der Vorlage ganz.
 
 | Baustein | Pfad | Urteil | Begründung |
 |---|---|---|---|
-| `Rohr` (Luft, Abschnitt, Bohrung, Kettenmatrix, Eingangsimpedanz, Abschlüsse) | IM/gemeinsam/Rohr.hpp, src/gemeinsam/Rohr.cpp | **passt, braucht Erweiterung** | Kegelstümpfe als Treppe tragen Klarinette und Kegel; `Abschluss::Unbeflanscht` nach Silva u. a. 2009 (an der Quelle nachgelesen S253, IM/gemeinsam/Rohr.hpp:71–78) ersetzt Levine–Schwinger kleiner ka; `gitterGrenzeHz` ist schon da (:91–94). **Fehlt:** ein Seitenloch als Glied der Kette (Keefe 1982 / Dalmont, offen und geschlossen, mit Kamin), damit Griffe aus einer Bohrung mit Löchern entstehen statt aus einer wirksamen Länge; ein Registerloch als solches. Die Wandverluste und die Luftwerte bleiben „aus dem Gedächtnis“ (:7–14, :47–48). |
-| `RohrKern`, `impedanzModen`/`modenAusBetrag` | IM/gemeinsam/Rohr.hpp:122–165 | **passt nicht als Rechenweg** | genau der Weg der Vorlage; an der Klasse 7 gemessen: Höhen aus den Spitzen +9 … +98 %, −3 … −7 Cent (LR/2026-12-07_S250_herleitung.md:288–297), Güten aus der Halbwertsbreite ab ~1 kHz falsch (IM/gemeinsam/Modalresonator.hpp:9–11). Das Verwerfen der Moden mit Q < 5 in der Vorlage ist sehr wahrscheinlich dasselbe Symptom (Vermutung). Nur noch als Prüfgröße. |
-| `Rohrschleife` (`SchleifenFilter`, `firFest`, `abstrahlFaktor`, `schleifenFilterFestJe`) | IM/gemeinsam/Rohrschleife.hpp | **passt für die Klarinette, mit Erweiterung**; Kegel: **passt nicht direkt** | Reflexion und Abstrahlung des Rests hinter einem Zylinder als FIR (2048 / 512 Takte); der Rest wäre Becher plus offene Löcher je Griff. `abstrahlFaktor` (Leistung über alle Richtungen, LR26 a) passt für das Ende; Abstrahlung **aus mehreren Löchern** fehlt. Für Kegel ist der Bezug „Zylinder mit Z_c“ nicht gegeben (Kugelwellen, Impedanz am Kegelstumpf frequenzabhängig) — Vermutung, nicht gerechnet. |
-| `Wellenschleife` (Eingangsglied, Zylinder als Verzögerung, zwei Sätze gemischt) | IM/gemeinsam/Wellenschleife.hpp | **passt für die Klarinette, mit Erweiterung** | Mundstück als Eingangsglied, Zylinder als Verzögerung, Rest je Griff; die Schnittstelle vorher/durchgriff/nachher ist unabhängig vom Erreger (:14–17), ein nach innen schlagendes Blatt kann sie lösen. **Fehlt:** mehr als zwei/vier Sätze (je Griff ein Satz und Überblenden beim Griffwechsel — heute linear zwischen zwei Sätzen nach Zug/Hand, :37–45); `setzeZylinderLaenge` gibt es (:47). Schmettern (β) ist für Holz nicht nötig (β = 0). Für Kegel: passt nicht (eine Verzögerung ebener Wellen bildet den Kegel nicht ab; die Reflexionsfunktion eines Kegelstumpfs ist nicht kurz — Vermutung nach Lehrbuch, nicht gerechnet). |
-| `Modalresonator` (Pole aus der Übertragung, komplexe Residuen, passiv, Ausgang Bank + FIR) | IM/gemeinsam/Modalresonator.hpp | **passt für Kegel (Saxophone, Oboe, Fagott), braucht Erweiterung** | der Weg von Maestre 2018 in der gemessenen Fassung der Klasse 7 (32 Pole, Spitzen ≤ 1,4 Cent, passiv, :13–16). **Fehlt:** viele Griffe je Instrument (je Taste ein Satz Pole/Residuen, Überblenden beim Griffwechsel wie `blendeAuf`), die Rechenzeit beim Vorbereiten (Alphorn: eine Bohrung 1,16 s auf Threads, LR24 a, Steckbrief CLAUDE.md) mal ~30 Griffe — Ladezeit, Speicher oder Ablage in Datei sind offen; ein Mundstückvolumen bzw. die Nachgiebigkeit des Blatts in der Anpassung. |
-| `Polbank`, `Skalarprodukt`, `Avx` | IM/gemeinsam/Polbank.hpp, Skalarprodukt.hpp, Avx.hpp | **passt so** | erregerunabhängig, bitgleich skalar/AVX. |
-| `Dynamik` (Stufe → Stärke je Taste, Rest als Pegel) | IM/gemeinsam/Dynamik.hpp | **passt so** | für jeden Kern mit dauernder Anregung gebaut (:5–12). Eine zweite Achse (Lippe neben Druck) wäre eine Erweiterung, falls die Expression ein Weg in (Druck, Lippe) wird. |
-| `blech/Blech` (Spiel, Lippe, Tasten, Spuren, Vokaltrakt, Growl, Dämpfer) | IM/blech/Blech.hpp, src/blech/Blech.cpp | **Muster passt, Erreger passt nicht** | Lippe nach außen schlagend (:14–16) gegen Blatt nach innen mit Bahn und Zunge — der Erreger ist neu. Übernehmbar als Muster: `Taste` mit Griff (:76–84), Spuren in Frames (:201–204), Vokaltrakt in Reihe (:157–159, 206), Einschwingen LR16 a, Nachklang `releaseTime`. Dämpfer, Zug, Schmettern entfallen. |
+| `Tube` (Luft, Abschnitt, Bohrung, Kettenmatrix, Eingangsimpedanz, Abschlüsse) | IM/gemeinsam/Rohr.hpp, src/gemeinsam/Rohr.cpp | **passt, braucht Erweiterung** | Kegelstümpfe als Treppe tragen Klarinette und Kegel; `Termination::Unflanged` nach Silva u. a. 2009 (an der Quelle nachgelesen S253, IM/gemeinsam/Rohr.hpp:71–78) ersetzt Levine–Schwinger kleiner ka; `latticeLimitHz` ist schon da (:91–94). **Fehlt:** ein Seitenloch als Glied der Kette (Keefe 1982 / Dalmont, offen und geschlossen, mit Kamin), damit Griffe aus einer Bohrung mit Löchern entstehen statt aus einer wirksamen Länge; ein Registerloch als solches. Die Wandverluste und die Luftwerte bleiben „aus dem Gedächtnis“ (:7–14, :47–48). |
+| `TubeCore`, `impedanceModes`/`modesFromMagnitude` | IM/gemeinsam/Rohr.hpp:122–165 | **passt nicht als Rechenweg** | genau der Weg der Vorlage; an der Klasse 7 gemessen: Höhen aus den Spitzen +9 … +98 %, −3 … −7 Cent (LR/2026-12-07_S250_herleitung.md:288–297), Güten aus der Halbwertsbreite ab ~1 kHz falsch (IM/gemeinsam/Modalresonator.hpp:9–11). Das Verwerfen der Moden mit Q < 5 in der Vorlage ist sehr wahrscheinlich dasselbe Symptom (Vermutung). Nur noch als Prüfgröße. |
+| `Rohrschleife` (`LoopFilter`, `fixedFir`, `radiationFactor`, `fixedLoopFiltersPerLength`) | IM/gemeinsam/Rohrschleife.hpp | **passt für die Klarinette, mit Erweiterung**; Kegel: **passt nicht direkt** | Reflexion und Abstrahlung des Rests hinter einem Zylinder als FIR (2048 / 512 Takte); der Rest wäre Becher plus offene Löcher je Griff. `radiationFactor` (Leistung über alle Richtungen, LR26 a) passt für das Ende; Abstrahlung **aus mehreren Löchern** fehlt. Für Kegel ist der Bezug „Zylinder mit Z_c“ nicht gegeben (Kugelwellen, Impedanz am Kegelstumpf frequenzabhängig) — Vermutung, nicht gerechnet. |
+| `WaveLoop` (Eingangsglied, Zylinder als Verzögerung, zwei Sätze gemischt) | IM/gemeinsam/Wellenschleife.hpp | **passt für die Klarinette, mit Erweiterung** | Mundstück als Eingangsglied, Zylinder als Verzögerung, Rest je Griff; die Schnittstelle vorher/durchgriff/nachher ist unabhängig vom Erreger (:14–17), ein nach innen schlagendes Blatt kann sie lösen. **Fehlt:** mehr als zwei/vier Sätze (je Griff ein Satz und Überblenden beim Griffwechsel — heute linear zwischen zwei Sätzen nach Zug/Hand, :37–45); `setCylinderLength` gibt es (:47). Schmettern (β) ist für Holz nicht nötig (β = 0). Für Kegel: passt nicht (eine Verzögerung ebener Wellen bildet den Kegel nicht ab; die Reflexionsfunktion eines Kegelstumpfs ist nicht kurz — Vermutung nach Lehrbuch, nicht gerechnet). |
+| `Modalresonator` (Pole aus der Übertragung, komplexe Residuen, passiv, Ausgang Bank + FIR) | IM/gemeinsam/Modalresonator.hpp | **passt für Kegel (Saxophone, Oboe, Fagott), braucht Erweiterung** | der Weg von Maestre 2018 in der gemessenen Fassung der Klasse 7 (32 Pole, Spitzen ≤ 1,4 Cent, passiv, :13–16). **Fehlt:** viele Griffe je Instrument (je Taste ein Satz Pole/Residuen, Überblenden beim Griffwechsel wie `fadeTo`), die Rechenzeit beim Vorbereiten (Alphorn: eine Bohrung 1,16 s auf Threads, LR24 a, Steckbrief CLAUDE.md) mal ~30 Griffe — Ladezeit, Speicher oder Ablage in Datei sind offen; ein Mundstückvolumen bzw. die Nachgiebigkeit des Blatts in der Anpassung. |
+| `PoleBank`, `Skalarprodukt`, `Avx` | IM/gemeinsam/Polbank.hpp, Skalarprodukt.hpp, Avx.hpp | **passt so** | erregerunabhängig, bitgleich skalar/AVX. |
+| `Dynamics` (Stufe → Stärke je Taste, Rest als Pegel) | IM/gemeinsam/Dynamik.hpp | **passt so** | für jeden Kern mit dauernder Anregung gebaut (:5–12). Eine zweite Achse (Lippe neben Druck) wäre eine Erweiterung, falls die Expression ein Weg in (Druck, Lippe) wird. |
+| `blech/Blech` (Spiel, Lippe, Tasten, Spuren, Vokaltrakt, Growl, Dämpfer) | IM/blech/Blech.hpp, src/blech/Blech.cpp | **Muster passt, Erreger passt nicht** | Lippe nach außen schlagend (:14–16) gegen Blatt nach innen mit Bahn und Zunge — der Erreger ist neu. Übernehmbar als Muster: `Key` mit Griff (:76–84), Spuren in Frames (:201–204), Vokaltrakt in Reihe (:157–159, 206), Einschwingen LR16 a, Nachklang `releaseTime`. Dämpfer, Zug, Schmettern entfallen. |
 | `blech/BlechKern` (Tafel, Werte ↔ Spiel, Adapter) | IM/blech/BlechKern.hpp | **Muster passt** | Gruppen *Bore*, *Mouthpiece*, *Blowing*, *Tunable*, gestimmte Kurven je Note; für Klasse 8 kämen *Reed*, *Fingering* (Löcher je Griff) dazu. |
 | `blech/Bohrungen` | IM/blech/Bohrungen.hpp | **Muster passt** | vermessene Bohrungen mit Fundstelle je Punkt; für Klasse 8 neu zu belegen. |
-| Stimmer `BlechStimmen`, Messkette `BlechMessung`, `Anblasschwelle`, `Dynamik` (Measure) | `projects/libs/InstrumentMeasure/include/InstrumentMeasure/` | **Muster passt, Analyse braucht Anpassung** | die lineare Stabilitätsanalyse (Anblasschwelle.hpp:5–12) ist für die Lippe hergeleitet (G mit ω_L, nach außen); für das Blatt ändern sich Vorzeichen und die Flussgleichung (Blattfluss S_r·ẏ) — eine eigene Herleitung, keine Übernahme. Messkette und Wächter „jede Taste spricht an“ übertragbar (nicht im Einzelnen gelesen). |
+| Stimmer `BlechStimmen`, Messkette `BlechMessung`, `Anblasschwelle`, `Dynamics` (Measure) | `projects/libs/InstrumentMeasure/include/InstrumentMeasure/` | **Muster passt, Analyse braucht Anpassung** | die lineare Stabilitätsanalyse (Anblasschwelle.hpp:5–12) ist für die Lippe hergeleitet (G mit ω_L, nach außen); für das Blatt ändern sich Vorzeichen und die Flussgleichung (Blattfluss S_r·ẏ) — eine eigene Herleitung, keine Übernahme. Messkette und Wächter „jede Taste spricht an“ übertragbar (nicht im Einzelnen gelesen). |
 
 ## 6. Quellen
 

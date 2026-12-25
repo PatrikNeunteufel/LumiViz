@@ -111,13 +111,13 @@ enum class SuperscopePreset
  */
 struct SuperscopePoint
 {
-    /// X/Y in NDC (-1..1) als DOUBLE — wie in AVS. Der Zielpixel entsteht dort
-    /// aus `(int)((x+1)*w*0.5)`, und das ist ein Kantenfall: `x=1-2/w` ergibt in
-    /// double exakt `w-1`, ueber float gerundet aber `w-1-eps` und damit `w-2`.
-    /// Wir schrieben die Skriptwerte frueher als float weg und verloren die
-    /// letzte Spalte (Befund S58: bei "The Real Impressionist" faengt ein
-    /// Movement genau diese Spalte ein und zieht sie ueber das ganze Bild).
-    /// Die Vertex-Puffer bekommen weiterhin float — dort ist es GL-Genauigkeit.
+    /// X/Y in NDC (-1..1) as DOUBLE — as in AVS. There the target pixel results
+    /// from `(int)((x+1)*w*0.5)`, and that is an edge case: `x=1-2/w` gives
+    /// exactly `w-1` in double, but rounded through float `w-1-eps` and thus `w-2`.
+    /// We used to write the script values away as float and lost the
+    /// last column (finding S58: in "The Real Impressionist" a
+    /// Movement catches exactly this column and pulls it across the whole image).
+    /// The vertex buffers still get float — there it is GL precision.
     double x = 0.0;         ///< X coordinate (-1 to 1)
     double y = 0.0;         ///< Y coordinate (-1 to 1)
     float r = 1.0f;         ///< Red (0 to 1)
@@ -125,23 +125,23 @@ struct SuperscopePoint
     float b = 1.0f;         ///< Blue (0 to 1)
     float a = 1.0f;         ///< Alpha (0 to 1)
     bool skip = false;      ///< Skip this point (break line)
-    /// Reiner Strip-Trenner OHNE Ankerfunktion (Motion Vectors, Stereo-Wave):
-    /// `skip` folgt der AVS-Semantik — der Punkt unterdrueckt nur das in ihm
-    /// ENDENDE Segment und bleibt Anker des naechsten (S58). Ein Dummy-Punkt
-    /// mit skip allein zieht darum eine Geisterlinie aus seiner (0,0)-Position
-    /// zum Folgepunkt (Befund S64: infinity-2-Weissflut, 3071 Center-Quads je
-    /// Frame). breakStrip-Punkte werden nirgends gezeichnet UND ankern nicht.
+    /// Pure strip separator WITHOUT an anchor function (Motion Vectors, stereo wave):
+    /// `skip` follows the AVS semantics — the point suppresses only the segment ENDING
+    /// in it and stays the anchor of the next one (S58). A dummy point
+    /// with skip alone therefore draws a ghost line from its (0,0) position
+    /// to the following point (finding S64: infinity-2 white flood, 3071 center quads per
+    /// frame). breakStrip points are not drawn anywhere AND do not anchor.
     bool breakStrip = false;
     /// Per-point drawmode (r_sscope EEL var, only meaningful when the point
     /// code mentions `drawmode`): true = line segment to this point, false =
     /// dot. Hosts without per-point support ignore it.
     bool drawLines = true;
-    /// Per-point Strichbreite (r_sscope EEL `linesize`, nur gesetzt wenn der
-    /// PUNKT-Code sie erwaehnt; 0 = nicht geskriptet, Host-Breite gilt). AVS
-    /// wertet sie je Punkt aus: "linesize=dt*ls" mit dt=1/z ergibt die
-    /// perspektivische Strichstaerke, aus der etwa Santas Bart besteht
-    /// (Befund S50 — wir lasen sie einmal je Frame und zeichneten deshalb
-    /// alles in der Breite des LETZTEN Punktes).
+    /// Line width per point (r_sscope EEL `linesize`, only set if the
+    /// POINT code mentions it; 0 = not scripted, the host's width applies). AVS
+    /// evaluates it per point: "linesize=dt*ls" with dt=1/z gives the
+    /// perspective line thickness that makes up, for example, Santa's beard
+    /// (finding S50 — we read it once per frame and therefore drew
+    /// everything in the width of the LAST point).
     float lineSize = 0.0f;
 };
 
@@ -168,30 +168,30 @@ class SuperscopeModule
 {
 public:
     /**
-     * @brief Obergrenze der Punktzahl — dieselbe wie im Original
+     * @brief Upper limit of the number of points — the same as in the original
      *
-     * `r_sscope.cpp:282` klemmt `n` auf `128*1024`. Bis Session 74 stand hier
-     * 4096; jedes Preset mit mehr Punkten rendert dann abgeschnitten, ohne
-     * dass es auffaellt (das Bild sieht vollstaendig aus, es endet nur
-     * frueher). Nachgemessen an einer Gitter-Reihe gegen `AvsRef`: bis 4096
-     * Punkte null Abweichung, ab 5184 waechst sie proportional zum
-     * abgeschnittenen Anteil.
+     * `r_sscope.cpp:282` clamps `n` to `128*1024`. Up to Session 74 it was
+     * 4096 here; every preset with more points then renders truncated, without
+     * anyone noticing (the image looks complete, it only ends
+     * earlier). Verified by measurement on a lattice series against `AvsRef`: up to 4096
+     * points zero deviation, from 5184 on it grows in proportion to the
+     * truncated share.
      *
-     * Keine Puffergrenze dahinter — Punkt- und Vertex-Listen wachsen
-     * dynamisch (`ScopeRenderer` reserviert nach `points.size()`).
+     * No buffer limit behind it — point and vertex lists grow
+     * dynamically (`ScopeRenderer` reserves by `points.size()`).
      */
     static constexpr int kMaxPointCount = 128 * 1024;
 
     /**
-     * @param context Geteilter Skript-Kontext (reg00..reg99, gmegabuf) — im
-     *        Import-Pfad der ScriptContext der Kette, damit ein Scope die
-     *        Register liest und schreibt, die andere Effekte setzen. AVS haelt
-     *        diese Register GLOBAL; ohne den Kontext bekommt der Scope einen
-     *        eigenen, isolierten Satz und liest ueberall 0 (Befund S50: in
-     *        "Mister Santa" holen sich alle Scopes die Kamera-Matrix aus
-     *        reg00..reg11 einer Dynamic Movement — ohne Kontext blieb der
-     *        komplette Vordergrund unsichtbar). Leer = eigener Kontext, so
-     *        bleiben die eigenstaendigen LumiViz-Scopes unter sich.
+     * @param context Shared script context (reg00..reg99, gmegabuf) — in the
+     *        import path the ScriptContext of the chain, so that a scope reads and
+     *        writes the registers that other effects set. AVS keeps
+     *        these registers GLOBAL; without the context the scope gets its
+     *        own isolated set and reads 0 everywhere (finding S50: in
+     *        "Mister Santa" all scopes fetch the camera matrix from
+     *        reg00..reg11 of a Dynamic Movement — without the context the
+     *        complete foreground stayed invisible). Empty = own context, so
+     *        the standalone LumiViz scopes stay among themselves.
      */
     explicit SuperscopeModule(std::shared_ptr<scripting::ScriptContext> context = {});
     ~SuperscopeModule();  // out-of-line: unique_ptr<ScriptSlotHost> member
@@ -211,26 +211,26 @@ public:
 
     void setPointCode(const std::string& code);
     [[nodiscard]] const std::string& pointCode() const { return m_pointCode; }
-    /// Song-Slot (S82, Lua-Modus): laeuft beim naechsten execute() nach songWechsel()
+    /// Song slot (S82, Lua mode): runs on the next execute() after songChange()
     void setSongCode(const std::string& code);
-    /// Songwechsel melden — Song-Slot im naechsten execute() VOR dem Frame-Slot
-    void songWechsel() { m_songPending = true; }
+    /// Report a song change — song slot in the next execute() BEFORE the Frame slot
+    void songChange() { m_songPending = true; }
 
-    /// Block F (S86, Lua-Modus): Einhaenge-Punkte des Hosts fuer die
-    /// Feldtabelle. `vor` laeuft unmittelbar VOR dem Init-Slot (`fresh` = true)
-    /// und in jedem Frame vor Song/Frame/Beat; `nach` unmittelbar NACH dem
-    /// Beat-Slot, bevor `n` gelesen und die Punkte gerechnet werden (`fresh` =
-    /// true im ersten Frame nach dem Kompilieren). Der Host setzt sie vor
-    /// jedem execute() und raeumt sie danach wieder ab.
-    using FeldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
-    void setFeldHooks(FeldHook vor, FeldHook nach)
+    /// Block F (S86, Lua mode): hook points of the host for the
+    /// field table. `before` runs immediately BEFORE the Init slot (`fresh` = true)
+    /// and in every frame before Song/Frame/Beat; `to` immediately AFTER the
+    /// Beat slot, before `n` is read and the points are computed (`fresh` =
+    /// true in the first frame after compiling). The host sets them before
+    /// every execute() and removes them again afterwards.
+    using FieldHook = std::function<void(scripting::LuaScriptEngine&, bool fresh)>;
+    void setFieldHooks(FieldHook before, FieldHook to)
     {
-        m_feldVor = std::move(vor);
-        m_feldNach = std::move(nach);
+        m_fieldBefore = std::move(before);
+        m_fieldAfter = std::move(to);
     }
 
     // =========================================================================
-    // Lua Script Mode (Import-Phase Roadmap 1 — Keimzelle)
+    // Lua Script Mode (import phase roadmap 1 — nucleus)
     // =========================================================================
 
     /**
@@ -299,9 +299,9 @@ public:
     /// True when the POINT code itself switches drawmode — the host must then
     /// split the point list into per-mode runs (SuperscopePoint::drawLines).
     [[nodiscard]] bool pointDrawModeActive() const { return m_scriptSetsDrawModePoint; }
-    /// True when the POINT code sets `linesize` — dann traegt jeder Punkt seine
-    /// eigene Breite (SuperscopePoint::lineSize) und der Host muss in Laeufe
-    /// gleicher Breite zerlegen, genau wie beim Punkt-drawmode.
+    /// True when the POINT code sets `linesize` — then every point carries its
+    /// own width (SuperscopePoint::lineSize) and the host must split into runs of
+    /// equal width, exactly as with the per-point drawmode.
     [[nodiscard]] bool pointLineSizeActive() const { return m_scriptSetsLineSizePoint; }
     [[nodiscard]] bool scriptLineSizeActive() const { return m_scriptSetsLineSize; }
     [[nodiscard]] float scriptLineSize() const
@@ -450,10 +450,10 @@ private:
                         const float* spectrumL, const float* spectrumR, int sampleCount) const;
 
     /**
-     * @brief AVS-treues v aus den visdata-Bytes (r_sscope.cpp:284-289):
-     *        Quelle/Kanal-Auswahl auf den 576er-Blöcken, linear interpoliert,
-     *        Byte^xorv, /128-1 — Spektrum ist damit -1 bei Stille (Original).
-     *        Nur im Lua-/Chain-Pfad aktiv (m_visBytes gesetzt).
+     * @brief v faithful to AVS from the visdata bytes (r_sscope.cpp:284-289):
+     *        source/channel selection on the blocks of 576, linearly interpolated,
+     *        byte^xorv, /128-1 — so the spectrum is -1 at silence (original).
+     *        Active only in the Lua/chain path (m_visBytes set).
      */
     [[nodiscard]] float visdataValue(int point, int count) const;
 
@@ -485,9 +485,9 @@ private:
     std::string m_pointCode;
     std::string m_songCode;
     bool m_songPending = false;
-    FeldHook m_feldVor;         ///< Block F (S86), s. setFeldHooks
-    FeldHook m_feldNach;
-    bool m_feldFresh = false;   ///< Init lief seit dem letzten `nach` neu
+    FieldHook m_fieldBefore;         ///< Block F (S86), see setFieldHooks
+    FieldHook m_fieldAfter;
+    bool m_fieldFresh = false;   ///< Init has run again since the last `to`
 
     // =========================================================================
     // Preset
@@ -509,8 +509,8 @@ private:
     bool m_scriptSetsDrawModePoint = false;  ///< point code switches drawmode
     bool m_scriptSetsLineSizePoint = false;  ///< point code sets linesize
     bool m_scriptSetsLineSize = false;
-    /// Init/Frame/Beat erwaehnt red/green/blue — dann gehoert die Farbe dem
-    /// Skript und der Punkt-Lauf setzt sie nicht neu (r_sscope:264-266).
+    /// Init/Frame/Beat mentions red/green/blue — then the color belongs to the
+    /// script and the point run does not set it again (r_sscope:264-266).
     bool m_scriptSetsColorOutsidePoint = false;
     double m_scriptDrawMode = 0.0;
     double m_scriptLineSize = 1.0;
@@ -531,10 +531,10 @@ private:
 
     SuperscopeAudioSource m_audioSource = SuperscopeAudioSource::Waveform;
     SuperscopeAudioChannel m_audioChannel = SuperscopeAudioChannel::Mono;
-    /// AVS-visdata-Bytes des Hosts (nur Lua-/Chain-Pfad; Frame-Lebensdauer —
-    /// der Host hält den Puffer über den Render-Aufruf am Leben)
+    /// AVS visdata bytes of the host (Lua/chain path only; frame lifetime —
+    /// the host keeps the buffer alive across the render call)
     const unsigned char* m_visBytes = nullptr;
-    /// gettime()-Uhr zum gepufferten visdata (Nachfüttern beim Erst-Compile)
+    /// gettime() clock for the buffered visdata (fed in afterwards at the first compile)
     double m_visTime = 0.0;
 
     // =========================================================================
@@ -603,7 +603,7 @@ private:
     // =========================================================================
 
     bool m_luaMode = false;
-    /// Geteilter reg/gmegabuf-Raum der Kette (leer = eigener) — s. Konstruktor.
+    /// Shared reg/gmegabuf space of the chain (empty = own) — see the constructor.
     std::shared_ptr<scripting::ScriptContext> m_context;
     std::unique_ptr<scripting::ScriptSlotHost> m_script;  ///< EEL quartet + Engine
     std::string m_lastScriptError;

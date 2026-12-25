@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   ImportBrowserPanel.hpp
- * @brief  Directory browser for AVS/MilkDrop/LumiViz presets („Effect Browser")
+ * @brief  Directory browser for AVS/MilkDrop/LumiViz presets ("Effect Browser")
  *
  * @author Patrik Neunteufel
  * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * ## ImportBrowserPanel — Titel „Effect Browser" (seit S82)
+ * ## ImportBrowserPanel — title "Effect Browser" (since S82)
  *
- * Sichtbar heisst das Panel seit S82 „Effect Browser": es laedt nebst .avs und
- * .milk auch die eigenen .lvfx (geladene .avs/.milk speichern als .lvfx). Klasse
- * und Panel-id `import_browser` bleiben — an der id haengen Dock-Layout und
- * gespeicherter Ordner.
+ * Since S82 the visible name of the panel is "Effect Browser": besides .avs and
+ * .milk it also loads our own .lvfx (loaded .avs/.milk are saved as .lvfx). The class
+ * and the panel id `import_browser` stay — the dock layout and the
+ * saved folder depend on the id.
  *
  * A file-browser panel (styled like the Playlist) for quickly checking imports:
  * - Shows the contents of a folder, filtered to `*.avs` / `*.milk` / `*.lvfx` / all.
  * - Double-click a folder to descend, ".." or the Up button to ascend.
  * - Double-click a preset to import it into the Multi Effect host.
  * - Drag a preset into the Effect Chain (S84): it travels as a file URL
- *   (`UI/widgets/DateiListe.hpp`) and becomes a preset reference there. Copy
+ *   (`UI/widgets/FileList.hpp`) and becomes a preset reference there. Copy
  *   only — dragging into Explorer never moves the file; folders don't drag.
  *
  * ## Integration
@@ -69,17 +69,17 @@ public:
 
     [[nodiscard]] int preferredArea() const override;
 
-    /// Das laufende Preset, wie das Hauptfenster es gemeldet hat (leer = keins).
-    [[nodiscard]] const QString& aktivesPreset() const { return m_lastPreset; }
-    /// Ordner, den der Browser gerade zeigt.
-    [[nodiscard]] QString ordner() const { return m_dir.absolutePath(); }
-    /// In den Ordner des laufenden Presets wechseln und es markieren (S93,
-    /// Knopf ◎). Loest dafuer die Ansicht „★ Favorites", einen Typfilter oder
-    /// Suchtext, wenn sie es verdecken. false = nichts laeuft / Datei fehlt.
-    bool springeZumAktivenPreset();
+    /// The running preset as reported by the main window (empty = none).
+    [[nodiscard]] const QString& activePreset() const { return m_lastPreset; }
+    /// Folder the browser is currently showing.
+    [[nodiscard]] QString folder() const { return m_dir.absolutePath(); }
+    /// Change to the folder of the running preset and mark it (S93,
+    /// button ◎). Leaves the view "★ Favorites", a type filter or a
+    /// search text for that if they hide it. false = nothing is running / file missing.
+    bool jumpToActivePreset();
 
-    /// Per-item role Qt::UserRole+1 — what a double-click should do. Oeffentlich,
-    /// weil es der Eingabe-Vertrag von nextPresetRow() ist.
+    /// Per-item role Qt::UserRole+1 — what a double-click should do. Public,
+    /// because it is the input contract of nextPresetRow().
     enum EntryType
     {
         Type_Up = 0,
@@ -87,48 +87,48 @@ public:
         Type_Avs = 2,
         Type_Milk = 3,
         Type_Lvfx = 4,
-        /// S89: Karaoke-Preset (.lvkar) — laedt in die Karaoke-Ebene, nicht in
-        /// die Kette. Kein „Preset" im Sinn von nextPresetRow()/Zuletzt-geladen
-        /// und nicht in die Kette ziehbar.
+        /// S89: karaoke preset (.lvkar) — loads into the karaoke layer, not into
+        /// the chain. Not a "preset" in the sense of nextPresetRow()/most recently loaded
+        /// and not draggable into the chain.
         Type_Karaoke = 5,
-        /// Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S100): eine
-        /// Komposition (.lvcomp) — ein Doppelklick oeffnet sie im Composer.
-        /// Kein Preset: nicht im Blaettern, nicht bei den Favoriten, nicht in
-        /// die Kette ziehbar.
-        Type_Komposition = 6
+        /// Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S100): a
+        /// composition (.lvcomp) — a double-click opens it in the Composer.
+        /// Not a preset: not in the browsing, not among the favorites, not
+        /// draggable into the chain.
+        Type_Composition = 6
     };
 
     /**
-     * @brief Nachbar-Zeile, die ein Preset traegt — der Kern der
-     *        Hotkey-Navigation (docs/ui/Hotkey_Konzept.md, Stufe 1).
+     * @brief Neighboring row that holds a preset — the core of the
+     *        hotkey navigation (docs/ui/Hotkey_Konzept.md, stage 1).
      *
-     * @param types  EntryType je Zeile in Anzeigereihenfolge
-     * @param from   aktuelle Zeile, oder -1 fuer "keine Auswahl"
-     * @param delta  Vorzeichen entscheidet die Richtung
-     * @return Zeilenindex, oder -1 wenn es kein anderes Preset gibt
+     * @param types  EntryType per row in display order
+     * @param from   current row, or -1 for "no selection"
+     * @param delta  the sign decides the direction
+     * @return row index, or -1 if there is no other preset
      *
-     * Ordner und ".." werden uebersprungen (keine Rekursion, §9.2). Am Ende
-     * des Verzeichnisses laeuft es um — nach dem letzten Preset kommt das
-     * erste, vor dem ersten das letzte (Entscheid Patrik S60, §9.3; gebaut
-     * S129). Ist das aktuelle das einzige Preset, kommt -1 statt desselben.
-     * Frei von Qt-Widgets, damit die Regel pruefbar ist.
+     * Folders and ".." are skipped (no recursion, §9.2). At the end
+     * of the directory it wraps around — after the last preset comes the
+     * first, before the first the last (decision Patrik S60, §9.3; built
+     * S129). If the current one is the only preset, -1 is returned instead of the same one.
+     * Free of Qt widgets so that the rule is checkable.
      */
     [[nodiscard]] static int nextPresetRow(const QList<int>& types, int from,
                                           int delta);
 
     /**
-     * @brief S91 (Entscheid F1 a): Favorit setzen oder nehmen, ohne das Preset
-     *        zu laden — der Rechtsklick in der Liste ruft das.
+     * @brief S91 (decision F1 a): set or unset a favorite without loading
+     *        the preset — the right-click in the list calls this.
      *
-     * Dieselben Listen wie der Stern der Preset-Zeile (`PresetListen`): Ketten-
-     * Presets und Karaoke-Presets (.lvkar) getrennt. Meldet die Aenderung als
-     * PresetListsChangedEvent. Ordner und ".." tun nichts (false).
+     * The same lists as the star of the preset row (`PresetLists`): chain
+     * presets and karaoke presets (.lvkar) separately. Reports the change as
+     * PresetListsChangedEvent. Folders and ".." do nothing (false).
      */
-    bool schalteFavorit(int reihe);
+    bool toggleFavorite(int series);
 
-    /// Die Ansicht „★ Favorites" ein- oder ausschalten (aus = Filter „All").
-    void setFavoritenAnsicht(bool an);
-    [[nodiscard]] bool favoritenAnsicht() const { return m_filter == Filter::Favoriten; }
+    /// Switch the view "★ Favorites" on or off (off = filter "All").
+    void setFavoritesView(bool on);
+    [[nodiscard]] bool favoritesView() const { return m_filter == Filter::Favorites; }
 
 protected:
     void onActivate() override;
@@ -152,12 +152,12 @@ private:
         Milk = 1,
         Lvfx = 2,   ///< native LumiViz effect chains
         All = 3,
-        /// S91: keine Ordneransicht — alle Favoriten (Kette und Karaoke) aus
-        /// allen Ordnern als eine Liste; Pfadzeile, Up und Browse ruhen.
-        Favoriten = 4
+        /// S91: no folder view — all favorites (chain and karaoke) from
+        /// all folders as one list; path line, Up and Browse are inactive.
+        Favorites = 4
     };
-    void refreshFavoriten();  ///< die Liste der Ansicht „★ Favorites" aufbauen
-    void zeigeKontextMenue(const QPoint& stelle);
+    void refreshFavorites();  ///< build the list of the view "★ Favorites"
+    void showContextMenu(const QPoint& position);
 
     void setupUI();
     void setupConnections();
@@ -176,24 +176,24 @@ private:
     /// Settings panel.
     void resetStoredDir();
 
-    /// Das laufende Preset des Hauptfensters uebernehmen (S93) — merken und,
-    /// wenn die Liste es zeigt, markieren. Leer = nichts laeuft unter einem
-    /// Namen. Gesichert und beim Start geladen wird es NICHT hier
-    /// (UI/StartPreset.hpp); der Ordner des Browsers bleibt, wo er ist.
-    void merkeLaufendesPreset(const QString& pfad);
-    void aktualisiereSprungKnopf();
+    /// Adopt the running preset of the main window (S93) — remember it and,
+    /// if the list shows it, mark it. Empty = nothing is running under a
+    /// name. It is NOT saved, nor loaded at startup, here
+    /// (UI/StartPreset.hpp); the folder of the browser stays where it is.
+    void rememberRunningPreset(const QString& filePath);
+    void updateJumpButton();
 
-    /// Gemeinsamer Weg "Eintrag oeffnen" fuer Doppelklick und
-    /// Blaettern-Hotkey.
+    /// Shared path "open entry" for double-click and
+    /// browsing hotkey.
     void openEntry(int type, const QString& path);
 
-    /// Das laufende Preset in der Liste markieren, ohne es zu laden.
+    /// Mark the running preset in the list without loading it.
     void selectLastPresetInList();
 
     // UI Elements
     QLineEdit* m_pPathEdit = nullptr;
     QPushButton* m_pUpButton = nullptr;
-    QPushButton* m_pJumpButton = nullptr;  ///< ◎ zum aktiven Preset (S93)
+    QPushButton* m_pJumpButton = nullptr;  ///< ◎ to the active preset (S93)
     QPushButton* m_pBrowseButton = nullptr;
     QComboBox* m_pFilterCombo = nullptr;
     QLineEdit* m_pSearchEdit = nullptr;
@@ -204,18 +204,18 @@ private:
     QDir m_dir;
     Filter m_filter = Filter::All;
 
-    /// Zuletzt GELADENES Preset (absoluter Pfad, leer = keins). Wird beim
-    /// Doppelklick bzw. beim Blaettern gesetzt — also genau dann, wenn ein
-    /// Preset wirklich zur Anzeige kam, nicht schon beim blossen Anklicken.
+    /// Most recently LOADED preset (absolute path, empty = none). Set on
+    /// double-click or when browsing — i.e. exactly when a
+    /// preset was really displayed, not already on a mere click.
     QString m_lastPreset;
 
     /// Lives for the whole panel lifetime (NOT cleared in onDeactivate) — the
     /// Settings-panel reset must reach this panel even while it is hidden.
     IEventBus::SubscriberHandle m_resetSubscription;
-    /// Permanent wie m_resetSubscription: der Hotkey wirkt auch, wenn dieses
-    /// Panel nicht sichtbar ist.
+    /// Permanent like m_resetSubscription: the hotkey also works when this
+    /// panel is not visible.
     IEventBus::SubscriberHandle m_stepSubscription;
-    /// Permanent: das laufende Preset wird auch gemerkt, wenn dieses Panel
-    /// nie sichtbar war (S93).
-    IEventBus::SubscriberHandle m_laufendSubscription;
+    /// Permanent: the running preset is remembered even if this panel
+    /// was never visible (S93).
+    IEventBus::SubscriberHandle m_runningSubscription;
 };

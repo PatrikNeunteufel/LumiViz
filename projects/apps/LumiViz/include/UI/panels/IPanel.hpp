@@ -10,11 +10,11 @@
  * @details
  * ## Qt6 Tutorial: Panel Interface
  *
- * Alle Panels implementieren dieses Interface für konsistentes Verhalten:
- *   - Eindeutige ID für Persistenz
- *   - Titel für DockWidget
- *   - Lifecycle-Methoden (activate, deactivate)
- *   - State-Persistenz (saveState, restoreState)
+ * All panels implement this interface for consistent behavior:
+ *   - Unique ID for persistence
+ *   - Title for the dock widget
+ *   - Lifecycle methods (activate, deactivate)
+ *   - State persistence (saveState, restoreState)
  ****************************************************************************************
  */
 

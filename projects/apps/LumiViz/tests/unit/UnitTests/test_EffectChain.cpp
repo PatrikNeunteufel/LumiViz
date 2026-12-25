@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_EffectChain.cpp
- * @brief  Tests fuer das GL-freie Ketten-Datenmodell des Multieffekt-Hosts
- *         (Import-Phase Roadmap 5.1) — Baumaufbau, Compile-Pass, Zaehlung
+ * @brief  Tests for the GL-free chain data model of the multi-effect host
+ *         (import phase roadmap 5.1) — tree construction, compile pass, counting
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -36,7 +36,7 @@ ChainNode makeLeaf(EffectParams params)
 
 TEST_SUITE("EffectChain")
 {
-    TEST_CASE("leerer Listen-Root compiliert ok ohne Warnungen")
+    TEST_CASE("empty list root compiles ok without warnings")
     {
         ChainNode root = makeList();
         const CompileResult result = compileChain(root);
@@ -46,7 +46,7 @@ TEST_SUITE("EffectChain")
         CHECK(root.isList());
     }
 
-    TEST_CASE("Nicht-Listen-Root wird abgelehnt (ok=false)")
+    TEST_CASE("non-list root is rejected (ok=false)")
     {
         ChainNode root = makeLeaf(InvertParams{});
         const CompileResult result = compileChain(root);
@@ -55,7 +55,7 @@ TEST_SUITE("EffectChain")
         CHECK(result.warnings[0].path == "root");
     }
 
-    TEST_CASE("Compile-Pass fuellt leere displayNames aus dem Typ")
+    TEST_CASE("compile pass fills empty displayNames from the type")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(ClearParams{}));
@@ -69,7 +69,7 @@ TEST_SUITE("EffectChain")
         CHECK(root.children[2].displayName == "Debug Bars");
     }
 
-    TEST_CASE("gesetzte displayNames bleiben unangetastet")
+    TEST_CASE("set displayNames stay untouched")
     {
         ChainNode root = makeList();
         ChainNode leaf = makeLeaf(InvertParams{});
@@ -80,7 +80,7 @@ TEST_SUITE("EffectChain")
         CHECK(root.children[0].displayName == "Mein Invert");
     }
 
-    TEST_CASE("Kinder an einem Blatt-Knoten ergeben pfad-praefixierte Warnung")
+    TEST_CASE("children on a leaf node yield a path-prefixed warning")
     {
         ChainNode root = makeList();
         ChainNode leaf = makeLeaf(InvertParams{});
@@ -89,13 +89,13 @@ TEST_SUITE("EffectChain")
         root.children.push_back(std::move(leaf));
 
         const CompileResult result = compileChain(root);
-        CHECK(result.ok);  // Warnung, kein Hard-Fail (AVS-Philosophie)
+        CHECK(result.ok);  // warning, no hard fail (AVS philosophy)
         REQUIRE(result.warnings.size() == 1);
         CHECK(result.warnings[0].path == "root/1");
         CHECK(result.warnings[0].text.find("Invert") != std::string::npos);
     }
 
-    TEST_CASE("fadeLen wird auf den AVS-Bereich 0..92 geklammert")
+    TEST_CASE("fadeLen is clamped to the AVS range 0..92")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(FadeoutParams{500, 0}));
@@ -106,7 +106,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::get<FadeoutParams>(root.children[1].params).fadeLen == 0);
     }
 
-    TEST_CASE("nodeCount zaehlt rekursiv ohne Root (AvsParser-Regel)")
+    TEST_CASE("nodeCount counts recursively without the root (AvsParser rule)")
     {
         ChainNode root = makeList();
         ChainNode inner = makeList();
@@ -116,10 +116,10 @@ TEST_SUITE("EffectChain")
         root.children.push_back(makeLeaf(ClearParams{}));
 
         REQUIRE(compileChain(root).ok);
-        CHECK(nodeCount(root) == 4);  // Liste + 2 Kinder + Clear
+        CHECK(nodeCount(root) == 4);  // list + 2 children + Clear
     }
 
-    TEST_CASE("verschachtelte Warnungspfade sind korrekt")
+    TEST_CASE("nested warning paths are correct")
     {
         ChainNode root = makeList();
         ChainNode inner = makeList();
@@ -134,7 +134,7 @@ TEST_SUITE("EffectChain")
         CHECK(result.warnings[0].path == "root/0/0");
     }
 
-    TEST_CASE("Passthrough konserviert Quell-ID und Notiz")
+    TEST_CASE("Passthrough preserves source id and note")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(PassthroughParams{42, "Effekt 42 fehlt"}));
@@ -147,7 +147,7 @@ TEST_SUITE("EffectChain")
 
     // --- 5.2: Blend-Modi, nodeId, OnBeat/Adjustable-Clamps -------------------
 
-    TEST_CASE("Alle 14 AVS-Blend-Modi gelten als implementiert (Batch 2)")
+    TEST_CASE("All 14 AVS blend modes count as implemented (Batch 2)")
     {
         CHECK(isBlendModeImplemented(BlendMode::Ignore));
         CHECK(isBlendModeImplemented(BlendMode::Replace));
@@ -165,7 +165,7 @@ TEST_SUITE("EffectChain")
         CHECK(isBlendModeImplemented(BlendMode::Minimum));
     }
 
-    TEST_CASE("Enum-Wert entspricht der AVS-Reihenfolge (Shader-uMode)")
+    TEST_CASE("Enum value matches the AVS order (shader uMode)")
     {
         CHECK(static_cast<int>(BlendMode::Replace) == 1);
         CHECK(static_cast<int>(BlendMode::Additive) == 4);
@@ -173,10 +173,10 @@ TEST_SUITE("EffectChain")
         CHECK(static_cast<int>(BlendMode::Minimum) == 13);
     }
 
-    TEST_CASE("Das vollstaendige Blend-Set kompiliert warnungsfrei")
+    TEST_CASE("The complete blend set compiles without warnings")
     {
-        // Batch 2: jeder frueher exotische Modus wird jetzt gerendert -> keine
-        // Fallback-Warnung mehr, egal ob als In- oder Out-Blend.
+        // Batch 2: every formerly exotic mode is now rendered -> no
+        // fallback warning any more, whether as in or out blend.
         for (int m = 0; m <= 13; ++m)
         {
             ChainNode root = makeList();
@@ -192,7 +192,7 @@ TEST_SUITE("EffectChain")
         }
     }
 
-    TEST_CASE("Adjustable-Alpha und OnBeat-Frames werden geklammert")
+    TEST_CASE("Adjustable alpha and OnBeat frames are clamped")
     {
         ChainNode root = makeList();
         ChainNode list = makeList();
@@ -209,7 +209,7 @@ TEST_SUITE("EffectChain")
         CHECK(out.onBeatFrames == 1);
     }
 
-    TEST_CASE("Fractal-2D-Parameter werden auf gueltige Bereiche geklammert")
+    TEST_CASE("Fractal 2D parameters are clamped to valid ranges")
     {
         ChainNode root = makeList();
         ChainNode leaf;
@@ -234,7 +234,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::string(effectTypeName(EffectParams{Fractal2DParams{}})) == "Fractal 2D");
     }
 
-    TEST_CASE("Domain-Warp-Parameter werden auf gueltige Bereiche geklammert")
+    TEST_CASE("Domain Warp parameters are clamped to valid ranges")
     {
         ChainNode root = makeList();
         ChainNode leaf;
@@ -251,7 +251,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::string(effectTypeName(EffectParams{DomainWarpParams{}})) == "Domain Warp");
     }
 
-    TEST_CASE("Batch-H Restmodule liefern Anzeigenamen + Bereichsklemmen")
+    TEST_CASE("Batch H remaining modules return display names + range clamps")
     {
         CHECK(std::string(effectTypeName(EffectParams{Fractal3DParams{}})) == "Fractal 3D");
         CHECK(std::string(effectTypeName(EffectParams{LyapunovParams{}})) == "Lyapunov");
@@ -283,9 +283,9 @@ TEST_SUITE("EffectChain")
         CHECK(ofl.variation == 4);
     }
 
-    // --- 5.3: neue Transform-Effekte -----------------------------------------
+    // --- 5.3: new transform effects ------------------------------------------
 
-    TEST_CASE("neue Effekt-Typen liefern korrekte Anzeigenamen")
+    TEST_CASE("new effect types return correct display names")
     {
         CHECK(std::string(effectTypeName(EffectParams{BrightnessParams{}})) == "Brightness");
         CHECK(std::string(effectTypeName(EffectParams{FastBrightnessParams{}})) == "Fast Brightness");
@@ -295,7 +295,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::string(effectTypeName(EffectParams{ColorfadeParams{}})) == "Colorfade");
     }
 
-    TEST_CASE("Brightness-Parameter werden auf AVS-Bereiche geklammert")
+    TEST_CASE("Brightness parameters are clamped to AVS ranges")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(BrightnessParams{9000, -9000, 0, false, 0, 900}));
@@ -307,7 +307,7 @@ TEST_SUITE("EffectChain")
         CHECK(b.distance == 255);
     }
 
-    TEST_CASE("Fast Brightness dir und Blur strength werden geklammert")
+    TEST_CASE("Fast Brightness dir and Blur strength are clamped")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(FastBrightnessParams{7}));
@@ -320,7 +320,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::get<BlurParams>(root.children[2].params).strength == 1);
     }
 
-    TEST_CASE("Colorfade-Fader und OnBeat-Clear-N werden geklammert")
+    TEST_CASE("Colorfade fader and OnBeat Clear N are clamped")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(ColorfadeParams{99, -99, 0, 0, 0, 0, 0}));
@@ -334,9 +334,9 @@ TEST_SUITE("EffectChain")
         CHECK(std::get<OnBeatClearParams>(root.children[1].params).everyNBeats == 1);
     }
 
-    // --- 5.4: Skript-Modul-Effekte -------------------------------------------
+    // --- 5.4: script module effects ------------------------------------------
 
-    TEST_CASE("5.4-Effekt-Typen liefern korrekte Anzeigenamen")
+    TEST_CASE("5.4 effect types return correct display names")
     {
         CHECK(std::string(effectTypeName(EffectParams{ColorModifierParams{}})) == "Color Modifier");
         CHECK(std::string(effectTypeName(EffectParams{MovementParams{}})) == "Movement");
@@ -344,18 +344,18 @@ TEST_SUITE("EffectChain")
         CHECK(std::string(effectTypeName(EffectParams{CustomBpmParams{}})) == "Custom BPM");
     }
 
-    TEST_CASE("Dynamic-Movement-Gitter wird auf Modul-Grenzen geklammert")
+    TEST_CASE("Dynamic Movement grid is clamped to module limits")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(DynamicMovementParams{"", "", "", "", 999, 0, false, false}));
 
         REQUIRE(compileChain(root).ok);
         const auto& d = std::get<DynamicMovementParams>(root.children[0].params);
-        CHECK(d.xres == 256);  // AVS-Grenze (r_dmove.cpp:235-238), S49
+        CHECK(d.xres == 256);  // AVS limit (r_dmove.cpp:235-238), S49
         CHECK(d.yres == 2);
     }
 
-    TEST_CASE("Custom-BPM-Parameter werden geklammert")
+    TEST_CASE("Custom BPM parameters are clamped")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(CustomBpmParams{true, 0, true, 0, false}));
@@ -366,7 +366,7 @@ TEST_SUITE("EffectChain")
         CHECK(b.skipCount == 1);
     }
 
-    TEST_CASE("Feedback-/Buffer-Effekt-Typen liefern korrekte Anzeigenamen")
+    TEST_CASE("Feedback/buffer effect types return correct display names")
     {
         CHECK(std::string(effectTypeName(EffectParams{BlitterFeedbackParams{}})) == "Blitter Feedback");
         CHECK(std::string(effectTypeName(EffectParams{RotoBlitterParams{}})) == "Roto Blitter");
@@ -390,7 +390,7 @@ TEST_SUITE("EffectChain")
         CHECK(std::string(effectTypeName(EffectParams{MultiDelayParams{}})) == "Multi Delay");
     }
 
-    TEST_CASE("Buffer-Save-Slot/Alpha werden geklammert (Restore-Blend jetzt implementiert)")
+    TEST_CASE("Buffer Save slot/alpha are clamped (Restore blend is now implemented)")
     {
         ChainNode root = makeList();
         root.children.push_back(makeLeaf(BufferSaveParams{99, 1, BlendMode::Xor, 999}));
@@ -400,10 +400,10 @@ TEST_SUITE("EffectChain")
         const auto& s = std::get<BufferSaveParams>(root.children[0].params);
         CHECK(s.slot == 7);
         CHECK(s.adjustAlpha == 255);
-        CHECK(result.warnings.empty());  // XOR ist seit Batch 2 implementiert
+        CHECK(result.warnings.empty());  // XOR has been implemented since batch 2
     }
 
-    TEST_CASE("SuperScope: Anzeigename + Parameter-Clamps")
+    TEST_CASE("SuperScope: display name + parameter clamps")
     {
         CHECK(std::string(effectTypeName(EffectParams{SuperScopeParams{}})) == "SuperScope");
 
@@ -421,11 +421,11 @@ TEST_SUITE("EffectChain")
         CHECK(s.pointCount == 4096);
         CHECK(s.renderMode == 2);
         CHECK(s.audioChannel == 4);
-        CHECK(s.lineWidth == doctest::Approx(100.0f));  // clamp jetzt 1..255 (AVS linesize)
+        CHECK(s.lineWidth == doctest::Approx(100.0f));  // clamp now 1..255 (AVS linesize)
         CHECK(s.dotSize == doctest::Approx(1.0f));
     }
 
-    TEST_CASE("compileChain vergibt eindeutige, stabile nodeIds")
+    TEST_CASE("compileChain assigns unique and stable nodeIds")
     {
         ChainNode root = makeList();
         ChainNode inner = makeList();
@@ -447,12 +447,12 @@ TEST_SUITE("EffectChain")
         CHECK(innerId != invertId);
         CHECK(invertId != clearId);
 
-        // Bestehende IDs bleiben ueber einen erneuten Compile stabil ...
+        // Existing ids stay stable across another compile ...
         compileChain(root);
         CHECK(root.nodeId == rootId);
         CHECK(root.children[0].nodeId == innerId);
 
-        // ... und ein neuer Knoten bekommt eine frische, kollisionsfreie ID.
+        // ... and a new node gets a fresh, collision-free id.
         root.children.push_back(makeLeaf(FadeoutParams{}));
         REQUIRE(compileChain(root).ok);
         const uint64_t freshId = root.children[2].nodeId;

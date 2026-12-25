@@ -1,31 +1,31 @@
 /**
  * @file Instrument.hpp
- * @brief Loop: gerechnete Instrumente — aus einem Satz Einstellungen und einer
- *        Tonhoehe wird ein Ton (docs/audio/Loop_Konzept.md §4f, Stufe 9,
- *        Entscheid I1 c)
+ * @brief Loop: computed instruments — a set of settings and a pitch
+ *        become a tone (docs/audio/Loop_Konzept.md §4f, stage 9,
+ *        decision I1 c)
  *
- * Ein Instrument besteht aus einer bis vier Schichten (Stufe 10c); jede ist
- * ein Satz Einstellungen fuer einen Klangerzeuger:
- * Schwingung (der Funktionsgenerator), Huellkurve, Filter, Vibrato,
- * Verstimmung — dazu die gezupfte Saite als eigene Art. `rendereTon` rechnet
- * daraus einen Ton von gegebener Dauer **vorab** in einen `Klang`; der
- * Rechenkern spielt ihn wie den Schlag eines Drumkits. So bleibt der Kern
- * ohne Gedaechtnis, obwohl Filter und Saite eines haben.
+ * An instrument consists of one to four layers (stage 10c); each is
+ * a set of settings for a sound generator:
+ * oscillation (the function generator), envelope, filter, vibrato,
+ * detune — plus the plucked string as a kind of its own. `renderTone` computes
+ * from this a tone of a given duration **ahead** into a `Sound`; the
+ * compute core plays it like the strike of a drum kit. So the compute core stays
+ * without memory, although filter and string have one.
  *
- * Derselbe Aufruf ergibt dieselben Werte: kein Zufall von aussen (das
- * Rauschen der Saite kommt aus einer festen Folge je Tonhoehe).
+ * The same call yields the same values: no randomness from outside (the
+ * white noise of the string comes from a fixed sequence per pitch).
  *
- * Kein Qt-Widget, keine Audio-Engine.
+ * No Qt widget, no audio engine.
  */
 #pragma once
 
-#include "loop/Bausteine.hpp"
-#include "loop/Rechenkern.hpp"
-#include "loop/Tastatur.hpp"
+#include "loop/EffectBlocks.hpp"
+#include "loop/ComputeCore.hpp"
+#include "loop/Keyboard.hpp"
 
-#include "InstrumentCore/Handweg.hpp"  // die Grenzen der Slide time (ZG3 b: der Weg der Hand liegt im Core)
-#include "InstrumentCore/Tonkern.hpp"  // Kern-Schicht (34d): Werte, Tonkern
-#include "loop/Auskunft.hpp"  // InstrumentVon (HT5 a); bringt Saiten.hpp mit
+#include "InstrumentCore/HandPath.hpp"  // the limits of the Slide time (ZG3 b: the path of the hand lives in the core)
+#include "InstrumentCore/ToneCore.hpp"  // core layer (34d): values, tone core
+#include "loop/Info.hpp"  // InstrumentLookup (HT5 a); brings StringSets.hpp along
 
 #include <QColor>
 #include <QJsonObject>
@@ -44,841 +44,848 @@
 namespace lumi::loop
 {
 
-/// Die Schwingung eines Instruments. Die vier ersten sind ein Wellenzug ohne
-/// Teiltoene ueber der halben Abtastrate; die Saite ist eine gezupfte Saite
-/// (Karplus-Strong), die von selbst ausklingt. Das Sample ist eine Aufnahme,
-/// je Note schneller oder langsamer abgespielt (Stufe 11a). Das Rauschen hat
-/// keine Tonhoehe: eine feste Folge, bei jeder Note dieselbe (Stufe 11d).
-/// Die Form ist die Bewegung eines Stifts um eine gezeichnete Kontur
-/// (`shape/Tonform.hpp`; Stufe 19c, docs/audio/Shape_Konzept.md §5).
-enum class Schwingung : int
+/// The oscillation of an instrument. The first four are a waveform cycle without
+/// partials above half the sample rate; the string is a plucked string
+/// (Karplus-Strong) that decays by itself. The sample is a recording,
+/// played faster or slower per note (stage 11a). The white noise has
+/// no pitch: a fixed sequence, the same for every note (stage 11d).
+/// The shape is the movement of a pen around a drawn contour
+/// (`shape/ToneShape.hpp`; stage 19c, docs/audio/Shape_Konzept.md §5).
+enum class Oscillation : int
 {
-    Sinus = 0,
-    Dreieck,
-    Saege,
-    Rechteck,
-    Saite,
+    Sine = 0,
+    Triangle,
+    Sawtooth,
+    Square,
+    String,
     Sample,
-    Rauschen,
-    Form,
+    WhiteNoise,
+    Shape,
 };
 
-/// Das Verfahren einer Saite (Stufe 23c; Entscheide Patrik S132: S-K1 a + b,
-/// S-K2 b). *Classic* ist die Saite bis Stufe 22, unberuehrt (Damping);
-/// *Extended KS* das erweiterte Karplus-Strong nach Jaffe und Smith mit den
-/// Reglern nach der Physik (S-K3 a). Der Waveguide kommt mit Stufe 23d.
-enum class SaitenModell : int
+/// The method of a string (stage 23c; decisions Patrik S132: S-K1 a + b,
+/// S-K2 b). *Classic* is the string up to stage 22, untouched (Damping);
+/// *Extended KS* the extended Karplus-Strong after Jaffe and Smith with the
+/// controls following the physics (S-K3 a). The Waveguide comes with stage 23d.
+enum class StringModel : int
 {
-    Klassisch = 0,
-    ErweiterterKs = 1,
-    /// Waveguide (Stufe 23d, S-K1 a): die Saite als zwei gegenlaeufige Wellen
-    /// zwischen Sattel und Steg — man kann sie an jeder Stelle abnehmen.
-    Wellenleiter = 2,
-    // Modal (Hammer + Modal, Stufe 31a bis S174) ist seit Stufe 34d der Kern `hammerString` einer Kern-Schicht
-    // (`Schicht::kernName`, InstrumentModels/hammer/HammerKern.hpp).
+    Classic = 0,
+    ExtendedKs = 1,
+    /// Waveguide (stage 23d, S-K1 a): the string as two waves travelling in opposite directions
+    /// between nut and bridge — it can be picked up at any position.
+    Waveguide = 2,
+    // Modal (Hammer + Modal, stage 31a to S174) is since stage 34d the core `hammerString` of a core layer
+    // (`Layer::coreName`, InstrumentModels/hammer/HammerCore.hpp).
 };
 
-/// Die Bauart eines Tonabnehmers (Stufe 23d, S-K5 a).
-enum class AbnehmerArt : int
+/// The type of a pickup (stage 23d, S-K5 a).
+enum class PickupKind : int
 {
-    Keiner = 0,     ///< None (acoustic): kein Tonabnehmer an diesem Platz
-    SingleCoil = 1, ///< eine Spule: tastet an einer Stelle ab
-    Humbucker = 2,  ///< zwei Spulen, `kHumbuckerAbstandMm` auseinander
-    Piezo = 3,      ///< unter dem Steg: nimmt die Kraft am Steg ab
+    None = 0,     ///< None (acoustic): no pickup at this slot
+    SingleCoil = 1, ///< one coil: senses at one position
+    Humbucker = 2,  ///< two coils, `kHumbuckerDistanceMm` apart
+    Piezo = 3,      ///< under the bridge: picks up the force at the bridge
 };
 
-/// Pickup select: welcher Tonabnehmer klingt.
-enum class AbnehmerWahl : int
+/// Pickup select: which pickup sounds.
+enum class PickupSelection : int
 {
-    Hals = 0,   ///< Neck
-    Beide = 1,  ///< Both
-    Steg = 2,   ///< Bridge
+    Neck = 0,   ///< Neck
+    Both = 1,  ///< Both
+    Bridge = 2,   ///< Bridge
 };
 
-/// Der Abstand der beiden Spulen eines Humbuckers (S-U3 a; Zollner, *Physics
-/// of the Electric Guitar* 5.4.4: Gibson-Humbucker 18 bis 19 mm).
-inline constexpr double kHumbuckerAbstandMm = 18.0;
+/// The distance between the two coils of a humbucker (S-U3 a; Zollner, *Physics
+/// of the Electric Guitar* 5.4.4: Gibson humbucker 18 to 19 mm).
+inline constexpr double kHumbuckerDistanceMm = 18.0;
 
-/// Wie die Bauart in einer Datei steht: `none`, `singleCoil`, `humbucker`, `piezo`.
-[[nodiscard]] inline QLatin1String abnehmerArtName(AbnehmerArt art)
+/// How the type is written in a file: `none`, `singleCoil`, `humbucker`, `piezo`.
+[[nodiscard]] inline QLatin1String pickupKindName(PickupKind kind)
 {
-    switch (art)
+    switch (kind)
     {
-    case AbnehmerArt::SingleCoil: return QLatin1String("singleCoil");
-    case AbnehmerArt::Humbucker: return QLatin1String("humbucker");
-    case AbnehmerArt::Piezo: return QLatin1String("piezo");
-    case AbnehmerArt::Keiner: break;
+    case PickupKind::SingleCoil: return QLatin1String("singleCoil");
+    case PickupKind::Humbucker: return QLatin1String("humbucker");
+    case PickupKind::Piezo: return QLatin1String("piezo");
+    case PickupKind::None: break;
     }
     return QLatin1String("none");
 }
-/// Fehlt die Bauart oder ist sie unbekannt: keiner.
-[[nodiscard]] inline AbnehmerArt abnehmerArtAusName(const QString& name)
+/// If the type is missing or unknown: none.
+[[nodiscard]] inline PickupKind pickupKindFromName(const QString& name)
 {
-    if (name == QLatin1String("singleCoil")) return AbnehmerArt::SingleCoil;
-    if (name == QLatin1String("humbucker")) return AbnehmerArt::Humbucker;
-    if (name == QLatin1String("piezo")) return AbnehmerArt::Piezo;
-    return AbnehmerArt::Keiner;
+    if (name == QLatin1String("singleCoil")) return PickupKind::SingleCoil;
+    if (name == QLatin1String("humbucker")) return PickupKind::Humbucker;
+    if (name == QLatin1String("piezo")) return PickupKind::Piezo;
+    return PickupKind::None;
 }
 
-/// Body: der Korpus hinter dem Steg (Stufe 23c/23d; Entscheide S-K4 a,
-/// S-K7 a, S-K8 a). Nur Korpusse, deren Werte belegt sind
+/// Body: the body behind the bridge (stage 23c/23d; decisions S-K4 a,
+/// S-K7 a, S-K8 a). Only bodies whose values are sourced
 /// (docs/audio/Saiten_Konzept.md §6, §6b).
-enum class KorpusArt : int
+enum class BodyKind : int
 {
-    Keiner = 0,  ///< None: die Saite allein
-    /// Acoustic guitar (Parlor): das gekoppelte Modell aus Decke und Luft nach
-    /// Christensen und Vistisen mit den Werten aus D. P. Hess, „Frequency
-    /// Response Evaluation of Acoustic Guitar Modifications“, *Savart
-    /// Journal* 1(3), 2013, Tab. 1 (eine Loar LH-200).
+    None = 0,  ///< None: the string alone
+    /// Acoustic guitar (Parlor): the coupled model of top plate and air after
+    /// Christensen and Vistisen with the values from D. P. Hess, "Frequency
+    /// Response Evaluation of Acoustic Guitar Modifications", *Savart
+    /// Journal* 1(3), 2013, Tab. 1 (a Loar LH-200).
     Parlor = 1,
-    /// Classical guitar: dasselbe Modell mit elf Moden aus Decke und Boden nach
+    /// Classical guitar: the same model with eleven modes of top plate and back plate after
     /// H. Wright, *The Acoustics and Psychoacoustics of the Guitar*, Diss.
-    /// Cardiff 1996, Satz TOP26 (S. 138–140, Tab. 7.1; Entscheid S-K10 a).
-    Klassik = 2,
+    /// Cardiff 1996, set TOP26 (p. 138–140, Tab. 7.1; decision S-K10 a).
+    Classical = 2,
 };
 
-/// Die Impulsantwort eines Korpus (fuer Tests und Bilder): was er abstrahlt,
-/// wenn am Steg ein einzelner Kraftstoss angreift — `frames` Abtastwerte,
-/// auf den groessten Betrag 1 bemessen. Leer = kein Korpus.
-[[nodiscard]] std::vector<double> korpusImpulsantwort(KorpusArt art, int rate, int frames);
+/// The impulse response of a body (for tests and images): what it radiates
+/// when a single force impulse acts at the bridge — `frames` samples,
+/// scaled to the largest magnitude 1. Empty = no body.
+[[nodiscard]] std::vector<double> bodyImpulseResponse(BodyKind kind, int rate, int frames);
 
-/// Cable: die Kapazitaet von Kabel und Last, in pF (Stufe 23d; Zollner,
-/// *Physics of the Electric Guitar* 9.4: ueblich 300 bis 600 pF).
-inline constexpr double kKabelMinPf = 100.0;
-inline constexpr double kKabelMaxPf = 2000.0;
-inline constexpr double kKabelVorgabePf = 500.0;
+/// Cable: the capacitance of cable and load, in pF (stage 23d; Zollner,
+/// *Physics of the Electric Guitar* 9.4: usually 300 to 600 pF).
+inline constexpr double kCableMinPf = 100.0;
+inline constexpr double kCableMaxPf = 2000.0;
+inline constexpr double kCableDefaultPf = 500.0;
 
-/// Die Resonanz eines magnetischen Tonabnehmers mit Kabel und Last
-/// (S-K5 a, S-K7 a): gemessen je Bauart bei einer Bezugskapazitaet und mit
-/// der Kapazitaet umgerechnet, f ∝ 1/√C (ein Schwingkreis aus Spule und
-/// Kapazitaet); die Guete bleibt. Belege in docs/audio/Saiten_Konzept.md §6b:
-/// - Single coil: 3,5 kHz bei 600 pF und 111 kOhm, Ueberhoehung +4 dB, also
-///   Q ≈ 1,58 nach 20·lg Q (Zollner 5.5.4, Abb. 5.5.9 — abgelesen);
-/// - Humbucker: ≈ 3 kHz bei 450 pF und 333 kOhm (Abb. abgelesen), Q = 1,83
-///   (Zollner/Zwicker, „Factoring in the Q“, GITEC 2019, S. 6 — wörtlich).
-struct Resonanz
+/// The resonance of a magnetic pickup with cable and load
+/// (S-K5 a, S-K7 a): measured per type at a reference capacitance and
+/// converted with the capacitance, f ∝ 1/√C (a resonant circuit of coil and
+/// capacitance); the Q factor stays. Evidence in docs/audio/Saiten_Konzept.md §6b:
+/// - Single coil: 3.5 kHz at 600 pF and 111 kOhm, resonance peak +4 dB, so
+///   Q ≈ 1.58 after 20·lg Q (Zollner 5.5.4, fig. 5.5.9 — read off);
+/// - Humbucker: ≈ 3 kHz at 450 pF and 333 kOhm (figure read off), Q = 1.83
+///   (Zollner/Zwicker, "Factoring in the Q", GITEC 2019, p. 6 — verbatim).
+struct Resonance
 {
-    double hz = 0.0;     ///< 0 = keine (kein magnetischer Tonabnehmer)
-    double guete = 0.0;
+    double hz = 0.0;     ///< 0 = none (not a magnetic pickup)
+    double qFactor = 0.0;
 };
-[[nodiscard]] Resonanz abnehmerResonanz(AbnehmerArt art, double kabelPf);
+[[nodiscard]] Resonance pickupResonance(PickupKind kind, double cablePf);
 
-/// Ein Tonabnehmer an seinem Platz (Neck oder Bridge).
-struct Abnehmer
+/// A pickup in its slot (Neck or Bridge).
+struct Pickup
 {
-    AbnehmerArt art = AbnehmerArt::Keiner;
-    /// Position: so weit vom Steg, in mm (bei Piezo zaehlt sie nicht).
-    double mmVomSteg = 0.0;
+    PickupKind kind = PickupKind::None;
+    /// Position: this far from the bridge, in mm (does not count for Piezo).
+    double mmFromBridge = 0.0;
 
-    [[nodiscard]] bool operator==(const Abnehmer&) const = default;
+    [[nodiscard]] bool operator==(const Pickup&) const = default;
 };
 
-/// Die Grenzen der Regler der neuen Saite (Stufe 23c).
-inline constexpr double kAnschlagOrtMin = 0.02;  ///< Pluck position: nah am Steg
-inline constexpr double kAnschlagOrtMax = 0.5;   ///< die Mitte der Saite
-inline constexpr double kKlingSekundenMin = 0.1;
-inline constexpr double kKlingSekundenMax = 30.0;
+/// The limits of the controls of the new string (stage 23c).
+inline constexpr double kPluckPositionMin = 0.02;  ///< Pluck position: close to the bridge
+inline constexpr double kPluckPositionMax = 0.5;   ///< the middle of the string
+inline constexpr double kRingSecondsMin = 0.1;
+inline constexpr double kRingSecondsMax = 30.0;
 
-/// Die Grenzen der Shape-Schicht (Stufe 19c): Harmonics und der Betrag, um den
-/// die Huellkurve sie hebt oder senkt.
-inline constexpr double kFormHarmonischeMax = 512.0;
-inline constexpr double kFormHuelleMax = 128.0;
+/// The limits of the shape layer (stage 19c): Harmonics and the amount by which
+/// the envelope raises or lowers them.
+inline constexpr double kShapeHarmonicsMax = 512.0;
+inline constexpr double kShapeEnvelopeMax = 128.0;
 
-/// Pitch sweep (Stufe 11d, Entscheid N1): so weit neben ihrer Tonhoehe darf
-/// eine Note beginnen, in Halbtoenen — darueber (sie faellt) oder darunter
-/// (sie steigt) — und so lang darf der Weg dauern.
-inline constexpr double kTonhoeheStartMin = -24.0;
-inline constexpr double kTonhoeheStartMax = 48.0;
-inline constexpr double kTonhoeheZeitMaxMs = 2000.0;
+/// Pitch sweep (stage 11d, decision N1): how far beside its pitch a note
+/// may start, in semitones — above (it falls) or below
+/// (it rises) — and how long the path may last.
+inline constexpr double kPitchStartMin = -24.0;
+inline constexpr double kPitchStartMax = 48.0;
+inline constexpr double kPitchTimeMaxMs = 2000.0;
 
-// --- der Weg des Tons einer Schicht (Stufe 16a; Entscheide Patrik S117:
-// K1 a eine Reihe, K2 a die Bausteine, K4 a hoechstens acht) ---------------
-// Zwischen dem, was den Ton erzeugt (Source: Schwingung, Stimmen, Sample,
-// Pitch sweep, Vibrato), und der Lautstaerke der Schicht (Level) steht eine
-// Reihe von Bausteinen: Filter und Drive beliebig oft, Envelope genau einmal.
+// --- the path of a layer's tone (stage 16a; decisions Patrik S117:
+// K1 a a chain, K2 a the effect blocks, K4 a at most eight) ---------------
+// Between what creates the tone (Source: oscillation, voices, sample,
+// Pitch sweep, vibrato) and the volume of the layer (Level) stands a
+// chain of effect blocks: Filter and Drive any number of times, Envelope exactly once.
 
-/// Filter: folgt der Tonhoehe. Art und Resonanz seit Stufe 11e (Entscheid
+/// Filter: follows the pitch. Kind and resonance since stage 11e (decision
 /// H1 b, Patrik S116).
-struct SchichtFilter
+struct LayerFilter
 {
-    FilterArt art = FilterArt::Tiefpass;
-    double teilton = 0.0;  ///< Cutoff: die Grenze als Vielfaches des Grundtons, 0…64; 0 = offen
-    double huelle = 0.0;   ///< Filter envelope: so viele Vielfache oeffnet die Huellkurve der Schicht dazu
-    /// Resonance, 0…1: die Betonung an der Grenze; beim Bandpass die Breite
-    /// (mehr = schmaler). Ein Tiefpass mit 0 ist der Filter bis Stufe 11d,
-    /// unveraendert — darueber rechnet er wie Hochpass und Bandpass.
-    double resonanz = 0.0;
+    FilterKind kind = FilterKind::LowPass;
+    double partial = 0.0;  ///< Cutoff: the limit as a multiple of the fundamental, 0…64; 0 = open
+    double envelope = 0.0;   ///< Filter envelope: the envelope of the layer opens it by this many multiples more
+    /// Resonance, 0…1: the emphasis at the cutoff; with the band-pass the width
+    /// (more = narrower). A low-pass with 0 is the filter up to stage 11d,
+    /// unchanged — above that it computes like high-pass and band-pass.
+    double resonance = 0.0;
 
-    [[nodiscard]] bool operator==(const SchichtFilter&) const = default;
+    [[nodiscard]] bool operator==(const LayerFilter&) const = default;
 };
 
-/// Drive: der Verzerrer je Ton (Entscheid E1 a).
-struct SchichtDrive
+/// Drive: the distortion per tone (decision E1 a).
+struct LayerDrive
 {
-    double wert = 0.0;  ///< 0…1, 0 = aus
+    double value = 0.0;  ///< 0…1, 0 = off
 
-    [[nodiscard]] bool operator==(const SchichtDrive&) const = default;
+    [[nodiscard]] bool operator==(const LayerDrive&) const = default;
 };
 
-/// Envelope: die Stelle, an der die Huellkurve den Ton formt. Ihre Werte
-/// (Attack, Decay, Sustain, Release) stehen an der Schicht — es gibt sie genau
-/// einmal, und die Filter envelope jedes Filters folgt ihr.
-struct SchichtHuelle
+/// Envelope: the position at which the envelope shapes the tone. Its values
+/// (Attack, Decay, Sustain, Release) are on the layer — it exists exactly
+/// once, and the Filter envelope of every filter follows it.
+struct LayerEnvelope
 {
-    [[nodiscard]] bool operator==(const SchichtHuelle&) const = default;
+    [[nodiscard]] bool operator==(const LayerEnvelope&) const = default;
 };
 
-using SchichtBaustein = std::variant<SchichtFilter, SchichtDrive, SchichtHuelle>;
+using LayerEffectBlock = std::variant<LayerFilter, LayerDrive, LayerEnvelope>;
 
-/// Eine Reihe richten: genau eine Envelope (fehlt sie, kommt sie ans Ende;
-/// von mehreren bleibt die erste), hoechstens `kBausteineMax` — was dahinter
-/// steht, faellt weg, die Envelope nie —, jeder Wert in seinen Grenzen.
-void richteReihe(std::vector<SchichtBaustein>& reihe);
+/// Sanitize a chain: exactly one Envelope (if missing, it goes to the end;
+/// of several the first stays), at most `kEffectBlocksMax` — what stands behind
+/// that is dropped, the Envelope never —, every value within its limits.
+void sanitizeChain(std::vector<LayerEffectBlock>& series);
 
-/// Slide time (Stufe 25c, S-L10 a): Vorgabe und Grenzen, ms je Halbton.
-/// *Pitch range* einer Schicht (Stufe 28c-1b, SK3 a): die Vorgabe wie das Pitch-Rad
-/// eines Keyboards, die Grenze die groesste Spanne der Spur Pitch.
-inline constexpr double kPitchRangeVorgabe = 2.0;
+/// Slide time (stage 25c, S-L10 a): default and limits, ms per semitone.
+/// *Pitch range* of a layer (stage 28c-1b, SK3 a): the default like the pitch wheel
+/// of a keyboard, the limit the largest span of the Pitch lane.
+inline constexpr double kPitchRangeDefault = 2.0;
 inline constexpr double kPitchRangeMax = 24.0;
-/// Die Rate der Spur Vibrato an einer Schicht ohne eigene Rate (SK10 a: der haeufigste
-/// Wert der mitgelieferten Instrumente, gezaehlt S140).
-inline constexpr double kVibratoHzVorgabe = 5.5;
-inline constexpr double kGleitMsVorgabe = 20.0;
-inline constexpr double kGleitMsMin = kern::kGleitMsMin;  // ZG3 b: aus dem Core
-inline constexpr double kGleitMsMax = kern::kGleitMsMax;
-/// Legato level (Stufe 25c, S-L11 a): bemessen am Messfall (Achtel bei 100 BPM,
-/// Hammer-on und Pull-off ueber 1 bis 3 Halbtoene auf A3): Sprung im Median +3 dB —
-/// 0,375 bei Extended KS, 0,374 bei Waveguide (test_LoopSpielweiseKlang „25c Legato“).
-inline constexpr double kLegatoLautVorgabe = 0.38;
+/// The rate of the Vibrato lane on a layer without a rate of its own (SK10 a: the most frequent
+/// value of the bundled instruments, counted S140).
+inline constexpr double kVibratoHzDefault = 5.5;
+inline constexpr double kGlideMsDefault = 20.0;
+inline constexpr double kGlideMsMin = core_models::kGlideMsMin;  // ZG3 b: from the core
+inline constexpr double kGlideMsMax = core_models::kGlideMsMax;
+/// Legato level (stage 25c, S-L11 a): dimensioned on the measurement case (eighths at 100 BPM,
+/// Hammer-on and Pull-off over 1 to 3 semitones on A3): jump of +3 dB in the median —
+/// 0.375 for Extended KS, 0.374 for Waveguide (test_LoopArticulationSound "25c: Legato").
+inline constexpr double kLegatoLevelDefault = 0.38;
 
-/// Eine Schicht eines Instruments: ein voller Satz Einstellungen fuer den
-/// Klangerzeuger, dazu was nur die Schicht betrifft (Stufe 10c; Skizze
-/// gebilligt, Patrik S111). Die Schichten eines Instruments werden beim
-/// Rechnen eines Tons addiert.
-struct Schicht
+/// A layer of an instrument: a full set of settings for the
+/// sound generator, plus what concerns only the layer (stage 10c; sketch
+/// approved, Patrik S111). The layers of an instrument are added
+/// when a tone is computed.
+struct Layer
 {
-    QString name;                ///< wie sie in der Liste steht; leer = „Layer n"
-    bool an = true;              ///< aus = stumm, bleibt aber im Instrument
-    int versatzHalbtoene = 0;    ///< -24…24: so weit liegt die Schicht neben der Note
-    double einsatzMs = 0.0;      ///< 0…1000: so lange nach dem Anschlag setzt sie ein (kein Echo)
-    /// In a legato (Stufe 25c-4, S-L12 a, S-L13 a): false = *Own note* — jede Note einer
-    /// Kette (Hammer-on, Pull-off, Slide) spielt die Schicht als eigenen Ton, ein Bend biegt
-    /// sie nicht; true = *Follow string* — sie folgt dem Verlauf der Saite als ein Ton, mit
-    /// Spruengen, Gleiten und Biegung. Eine Saite *Extended KS* oder *Waveguide* folgt
-    /// immer (`folgtDerSaite`).
-    bool folgtSaite = false;
+    QString name;                ///< as it appears in the list; empty = "Layer n"
+    bool on = true;              ///< off = muted, but stays in the instrument
+    int offsetSemitones = 0;    ///< -24…24: how far the layer lies beside the note
+    double onsetMs = 0.0;      ///< 0…1000: how long after the onset it sets in (not an echo)
+    /// In a legato (stage 25c-4, S-L12 a, S-L13 a): false = *Own note* — the layer plays every note of a
+    /// chain (Hammer-on, Pull-off, Slide) as a tone of its own, a bend does not
+    /// bend it; true = *Follow string* — it follows the contour of the string as one tone, with
+    /// jumps, glides and bends. An *Extended KS* or *Waveguide* string always
+    /// follows (`layerFollowsString`).
+    bool followsString = false;
 
-    /// Der Weg des Tons zwischen Source und Level, von vorn nach hinten. Eine
-    /// neue Schicht hat nur die Envelope; eine Datei bis Fassung 6 liest sich
-    /// als Filter, Drive, Envelope — so wurde bis dahin fest gerechnet.
-    std::vector<SchichtBaustein> reihe = {SchichtHuelle{}};
+    /// The path of the tone between Source and Level, from front to back. A
+    /// new layer has only the Envelope; a file up to version 6 reads
+    /// as Filter, Drive, Envelope — that was the fixed computation until then.
+    std::vector<LayerEffectBlock> series = {LayerEnvelope{}};
 
-    Schwingung schwingung = Schwingung::Sinus;
-    /// Nur Sinus: die Anteile des 2., 3., … Teiltons (der Grundton zaehlt 1).
-    std::vector<double> obertoene;
-    int stimmen = 1;               ///< 1…3 gleiche Schwingungen uebereinander
-    double verstimmungCent = 0.0;  ///< so weit liegen die aeusseren Stimmen neben dem Ton
+    Oscillation oscillation = Oscillation::Sine;
+    /// Sine only: the shares of the 2nd, 3rd, … partial (the fundamental counts 1).
+    std::vector<double> overtones;
+    int voices = 1;               ///< 1…3 identical oscillations on top of each other
+    double detuneCent = 0.0;  ///< how far the outer voices lie beside the tone
 
-    // --- Huellkurve ---
-    double anstiegMs = 5.0;    ///< bis zur vollen Lautstaerke
-    double abfallMs = 200.0;   ///< danach bis auf `halten`
-    double halten = 0.7;       ///< 0…1, solange die Note dauert
-    double ausklangMs = 150.0; ///< nach dem Ende der Note
+    // --- envelope ---
+    double attackMs = 5.0;    ///< until full volume
+    double decayMs = 200.0;   ///< after that down to `hold`
+    double hold = 0.7;       ///< 0…1, as long as the note lasts
+    double releaseMs = 150.0; ///< after the end of the note
 
     // --- Vibrato ---
     double vibratoHz = 0.0;
     double vibratoCent = 0.0;
-    double vibratoEinsatzMs = 0.0;  ///< so lange waechst es an
-    /// *Pitch range* (Stufe 28c-1b, SK3 a): so weit folgt die Schicht der Spur Pitch, in
-    /// Halbtoenen nach oben und unten (0 … `kPitchRangeMax`); was darueber hinaus geht,
-    /// wird beim Rechnen gekappt. In der Datei `pitchRange` (seit Fassung 14, immer).
-    double pitchRangeHt = kPitchRangeVorgabe;
+    double vibratoOnsetMs = 0.0;  ///< how long it takes to grow
+    /// *Pitch range* (stage 28c-1b, SK3 a): how far the layer follows the Pitch lane, in
+    /// semitones up and down (0 … `kPitchRangeMax`); whatever goes beyond that
+    /// is clamped when computing. In the file `pitchRange` (since version 14, always).
+    double pitchRangeHt = kPitchRangeDefault;
 
-    double saiteDaempfung = 0.996;  ///< nur Saite *Classic*: 0.9…0.9999, groesser klingt laenger
+    double stringDamping = 0.996;  ///< *Classic* string only: 0.9…0.9999, larger sounds longer
 
-    // --- nur Saite, Verfahren und Regler nach der Physik (Stufe 23c, S-K3 a) ---
-    /// Model: eine Datei bis Fassung 9 (und ohne das Feld) ist *Classic*.
-    SaitenModell saitenModell = SaitenModell::Klassisch;
-    /// Pluck position: wo angeschlagen wird, als Anteil der Saite vom Steg aus
-    /// (`kAnschlagOrtMin` … `kAnschlagOrtMax`). Bei 1/n fehlt der n-te Teilton.
-    double anschlagOrt = 0.13;
-    /// Pluck: die Form des Anschlags, 0 (weich, Finger) … 1 (hart, Plektrum).
-    double anschlagHaerte = 0.65;
-    /// Ring time: so lange, bis der Grundton um 60 dB gefallen ist, in Sekunden
-    /// — fuer jede Tonhoehe gleich (`kKlingSekundenMin` … `kKlingSekundenMax`).
-    double klingSekunden = 3.2;
-    /// High damping, 0 … 1: um wie viel schneller die Hoehen vergehen.
-    double hoehenDaempfung = 0.3;
-    /// Stiffness, 0 … 1: wie steif die Saite ist — die Obertoene liegen hoeher
-    /// als ein Vielfaches des Grundtons.
-    double steifheit = 0.1;
-    /// String variation, 0 … 1: wie stark sich die Saiten des Instruments
-    /// unterscheiden — eine tiefere Saite ist dicker: dunkler und steifer.
-    /// 0 = alle gleich; ohne Saiten am Instrument wirkt es nicht.
-    double saitenUnterschied = 0.5;
-    // --- nur Waveguide: die Tonabnehmer (Stufe 23d, S-K5 a, S-U3 a) ---
-    /// Neck und Bridge; beide *None* = der Ton wird am Steg abgenommen, wie
-    /// eine akustische Saite. Vorgaben: die Lagen aus Zollner 2.8.2 (16 cm und
-    /// 4 cm vom Steg).
-    Abnehmer abnehmerHals{AbnehmerArt::Keiner, 160.0};
-    Abnehmer abnehmerSteg{AbnehmerArt::Keiner, 40.0};
-    AbnehmerWahl abnehmerWahl = AbnehmerWahl::Beide;
-    /// Cable, in pF (`kKabelMinPf` … `kKabelMaxPf`): fuer beide Tonabnehmer;
-    /// er legt die Resonanz der magnetischen fest (`abnehmerResonanz`).
-    double kabelPf = kKabelVorgabePf;
-    // --- Extended KS und Waveguide: der Korpus (S-K3 a, S-K8 a) ---
-    /// Body: wirkt auf den Ton, der am Steg abgenommen wird — ohne
-    /// Tonabnehmer, und bei Extended KS immer; ein Tonabnehmer nimmt die Saite
-    /// selbst ab, vor dem Korpus.
-    KorpusArt korpus = KorpusArt::Keiner;
-    /// Body amount, 0 … 1: so viel des Tons kommt durch den Korpus, der Rest
-    /// ist die Saite allein.
-    double korpusAnteil = 0.6;
-    double laut = 1.0;              ///< die Lautstaerke der Schicht
-    /// Pan, -1 (links) … 1 (rechts); 0 = Mitte (Stufe 18, Entscheid Z3 a).
-    /// Dasselbe Gesetz wie an Spur und Muster (Rechenkern): links
-    /// `min(1, 1 - pan)`, rechts `min(1, 1 + pan)` — in der Mitte beide
-    /// Seiten voll, zur Seite hin wird die andere leiser. Gemischt wird
-    /// nichts: jede Seite wird mit ihrem Faktor genommen.
+    // --- string only, method and controls following the physics (stage 23c, S-K3 a) ---
+    /// Model: a file up to version 9 (and without the field) is *Classic*.
+    StringModel stringModel = StringModel::Classic;
+    /// Pluck position: where the string is plucked, as a share of the string from the bridge
+    /// (`kPluckPositionMin` … `kPluckPositionMax`). At 1/n the n-th partial is missing.
+    double pluckPosition = 0.13;
+    /// Pluck: the shape of the stroke, 0 (soft, finger) … 1 (hard, plectrum).
+    double pluckHardness = 0.65;
+    /// Ring time: the time until the fundamental has fallen by 60 dB, in seconds
+    /// — the same for every pitch (`kRingSecondsMin` … `kRingSecondsMax`).
+    double ringSeconds = 3.2;
+    /// High damping, 0 … 1: how much faster the highs decay.
+    double highDamping = 0.3;
+    /// Stiffness, 0 … 1: how stiff the string is — the overtones lie higher
+    /// than a multiple of the fundamental.
+    double stiffness = 0.1;
+    /// String variation, 0 … 1: how strongly the strings of the instrument
+    /// differ — a lower string is thicker: darker and stiffer.
+    /// 0 = all the same; without strings on the instrument it has no effect.
+    double stringVariation = 0.5;
+    // --- Waveguide only: the pickups (stage 23d, S-K5 a, S-U3 a) ---
+    /// Neck and Bridge; both *None* = the tone is picked up at the bridge, like
+    /// an acoustic string. Defaults: the placements from Zollner 2.8.2 (16 cm and
+    /// 4 cm from the bridge).
+    Pickup pickupNeck{PickupKind::None, 160.0};
+    Pickup pickupBridge{PickupKind::None, 40.0};
+    PickupSelection pickupSelection = PickupSelection::Both;
+    /// Cable, in pF (`kCableMinPf` … `kCableMaxPf`): for both pickups;
+    /// it determines the resonance of the magnetic ones (`pickupResonance`).
+    double cablePf = kCableDefaultPf;
+    // --- Extended KS and Waveguide: the body (S-K3 a, S-K8 a) ---
+    /// Body: acts on the tone picked up at the bridge — without a
+    /// pickup, and with Extended KS always; a pickup picks up the string
+    /// itself, before the body.
+    BodyKind body = BodyKind::None;
+    /// Body amount, 0 … 1: how much of the tone comes through the body, the rest
+    /// is the string alone.
+    double bodyAmount = 0.6;
+    double loudness = 1.0;              ///< the volume of the layer
+    /// Pan, -1 (left) … 1 (right); 0 = center (stage 18, decision Z3 a).
+    /// The same law as on lane and pattern (compute core): left
+    /// `min(1, 1 - pan)`, right `min(1, 1 + pan)` — in the center both
+    /// sides are full, towards one side the other becomes softer. Nothing is
+    /// mixed: each side is taken with its factor.
     double pan = 0.0;
 
-    // --- nur Sample (Stufe 11a; Skizze gebilligt, Patrik S115) ---
-    /// Die Aufnahme: ein eigenes Sample (`user:<name>`, Sample.hpp) oder der
-    /// Pfad einer Tondatei; leer = keine, die Schicht schweigt.
+    // --- sample only (stage 11a; sketch approved, Patrik S115) ---
+    /// The recording: an own sample (`user:<name>`, Sample.hpp) or the
+    /// path of a sound file; empty = none, the layer is silent.
     QString sample;
-    int grundton = 60;              ///< Root note: dieser Ton ist die Aufnahme (0…127)
-    double feinCent = 0.0;          ///< Fine tune, -100…100: so weit liegt die Aufnahme ueber dem Grundton
-    double sampleStartMs = 0.0;     ///< Sample start: ab hier in der Aufnahme
-    bool schleife = false;          ///< Sustain loop: ein Stueck wiederholt sich, solange die Note dauert
-    double schleifeVonMs = 0.0;     ///< Loop from, in der Aufnahme
-    double schleifeBisMs = 0.0;     ///< Loop to; nicht groesser als von = keine Schleife
+    int rootNote = 60;              ///< Root note: the recording is this tone (0…127)
+    double fineCent = 0.0;          ///< Fine tune, -100…100: how far the recording lies above the fundamental
+    double sampleStartMs = 0.0;     ///< Sample start: from here in the recording
+    bool loop = false;          ///< Sustain loop: a piece repeats as long as the note lasts
+    double loopFromMs = 0.0;     ///< Loop from, in the recording
+    double loopToMs = 0.0;     ///< Loop to; not larger than from = no loop
 
-    // --- Pitch sweep (Stufe 11d; Entscheide N1 und N2, Patrik S116) ---
-    // Fuer Sinus, Dreieck, Saege, Rechteck und Sample; Saite und Rauschen kennen ihn nicht.
-    /// So viele Halbtoene neben ihrer Tonhoehe beginnt jede Note: groesser als
-    /// null darueber (sie faellt auf den Ton), kleiner darunter (sie steigt);
-    /// 0 = aus. `kTonhoeheStartMin` … `kTonhoeheStartMax`.
-    double tonhoeheStartHt = 0.0;
-    /// Nach dieser Zeit ist die Tonhoehe angekommen (bis auf ein Zwanzigstel
-    /// des Wegs, wie Decay); 0 = kein Weg, die Note beginnt auf ihrem Ton.
-    double tonhoeheZeitMs = 100.0;
+    // --- Pitch sweep (stage 11d; decisions N1 and N2, Patrik S116) ---
+    // For sine, triangle, sawtooth, square and sample; string and white noise do not have it.
+    /// How many semitones beside its pitch every note starts: greater than
+    /// zero above (it falls to the tone), less below (it rises);
+    /// 0 = off. `kPitchStartMin` … `kPitchStartMax`.
+    double pitchStartHt = 0.0;
+    /// After this time the pitch has arrived (to within a twentieth
+    /// of the path, like Decay); 0 = no path, the note starts on its tone.
+    double pitchTimeMs = 100.0;
 
-    // --- nur Form (Stufe 19c; Entscheide Z2 a, Z4 a, G1 a, T1 a, T2 a) ---
-    // Stimmen, Verstimmung, Vibrato und Pitch sweep gelten wie bei Sinus und Saege.
-    /// Die Form: eine mitgelieferte beim Namen (`heart`), eine eigene
-    /// (`user:<name>`) oder der Pfad einer `.lvcontour`; leer oder nicht zu
-    /// finden = die Schicht schweigt.
-    QString form;
-    /// Contour: die Kennung einer Kontur der Datei — oder 0 = alle mit Haken,
-    /// nacheinander in einem Umlauf (All, one path).
-    int formKontur = 0;
-    /// Harmonics, 1 … `kFormHarmonischeMax`, stufenlos: so viele Teiltoene
-    /// zeichnen die Form. Eine hohe Note bekommt von selbst weniger.
-    double harmonische = 24.0;
-    /// Harmonics envelope, −`kFormHuelleMax` … `kFormHuelleMax`: um so viele
-    /// Teiltoene hebt (oder senkt) die Huellkurve der Schicht Harmonics.
-    double harmonischeHuelle = 0.0;
-    /// Angle, 0 … 360 Grad: dreht die Form, bevor der Ton abgenommen wird
-    /// (0 = die x-Bewegung des Stifts, 90 = die y-Bewegung).
-    double winkelGrad = 0.0;
-    double formStartProzent = 0.0;  ///< Start, 0 … 100: hier im Umlauf beginnt jede Note
-    /// Stereo XY: links die x-Bewegung der (gedrehten) Form, rechts ihre
-    /// y-Bewegung; sonst auf beiden Seiten die x-Bewegung.
+    // --- shape only (stage 19c; decisions Z2 a, Z4 a, G1 a, T1 a, T2 a) ---
+    // Voices, detune, vibrato and Pitch sweep apply as with sine and sawtooth.
+    /// The shape: a bundled one by name (`heart`), an own one
+    /// (`user:<name>`) or the path of a `.lvcontour`; empty or not
+    /// found = the layer is silent.
+    QString shape;
+    /// Contour: the id of a contour of the file — or 0 = all checked ones,
+    /// one after another in one round trip (All, one path).
+    int shapeContour = 0;
+    /// Harmonics, 1 … `kShapeHarmonicsMax`, continuous: how many partials
+    /// draw the shape. A high note gets fewer by itself.
+    double harmonics = 24.0;
+    /// Harmonics envelope, −`kShapeEnvelopeMax` … `kShapeEnvelopeMax`: by how many
+    /// partials the envelope of the layer raises (or lowers) Harmonics.
+    double harmonicsEnvelope = 0.0;
+    /// Angle, 0 … 360 degrees: rotates the shape before the tone is taken from it
+    /// (0 = the x movement of the pen, 90 = the y movement).
+    double angleDegrees = 0.0;
+    double shapeStartPercent = 0.0;  ///< Start, 0 … 100: every note starts here in the round trip
+    /// Stereo XY: on the left the x movement of the (rotated) shape, on the right its
+    /// y movement; otherwise the x movement on both sides.
     bool stereoXY = false;
-    bool rueckwaerts = false;  ///< Reverse: der Stift laeuft andersherum
+    bool backward = false;  ///< Reverse: the pen travels the other way round
 
-    /// Die eigene Farbe der Schicht (`#rrggbb`, F1 a, Stufe 20d); leer = die
-    /// abgeleitete (`schichtFarbe`).
-    QString farbe;
+    /// The own color of the layer (`#rrggbb`, F1 a, stage 20d); empty = the
+    /// derived one (`layerColor`).
+    QString color;
 
-    // --- nur Saite Extended KS und Waveguide: Playing (Stufe 24a, S-W6 a) ---
-    // Je Spielweise eine Abweichung der vorhandenen Groessen, jeder Regler
-    // genau eine. Vorgaben seit Stufe 24c hergeleitet (Belege in
+    // --- Extended KS and Waveguide string only: Playing (stage 24a, S-W6 a) ---
+    // Per articulation a deviation of the existing quantities, each control
+    // exactly one. Defaults derived since stage 24c (evidence in
     // docs/audio/Saiten_Konzept.md §5o).
-    /// Up level, 0 … 1: so laut schlaegt die Hand nach oben an wie nach unten
-    /// (das Vorzeichen des Anschlags dreht sich dabei immer um). Vorgabe 1: ein
-    /// Pegelunterschied je Saite ist nicht belegt; dass Up weniger Saiten trifft,
-    /// macht der Akkord, nicht der Pegel.
-    double aufschlagLaut = 1.0;
-    /// Mute, 0 … 1: wie stark der Handballen bei *Palm mute* am Steg daempft — ein
-    /// Punktdaempfer 40 mm vor dem Steg mit rho = Mute² (Vorgabe 0,6: mit Ring time
-    /// 3,2 s klingt A3 rund 0,86 s).
-    double handDaempfung = 0.6;
-    /// Tap level, 0 … 1: so laut ist ein Ton beim *Tapping* (am Bund angeschlagen,
-    /// weich). Vorgabe 0,75: abgeleitet, nicht gemessen.
-    double tappingLaut = 0.75;
-    /// Touch, 0 … 1: wie fest der Finger beim *Harmonic* auf dem Knoten liegt — der
-    /// Widerstand rho = R/Z0 (Pakarinen 2005); 0,3: die Teiltoene ohne Knoten dort
-    /// fallen um rund 5 dB je Umlauf.
-    double knotenDruck = 0.3;
-    /// Slide time, ms je Halbton (Stufe 25c, S-L10 a): so lange gleitet ein *Slide*
-    /// je Halbton Weg — 20 ms gemessen im Zusammenhang (IDMT-SMT-Guitar, Licks).
-    double gleitMsJeHalbton = kGleitMsVorgabe;
-    /// Legato level, 0 … 1 (Stufe 25c, S-L11 a): wie fest der Finger beim Hammer-on
-    /// aufschlaegt oder beim Pull-off zupft. Vorgabe: im Messfall (Achtel, 1 bis 3
-    /// Halbtoene) ein Sprung von +3 dB ueber den abgeklungenen Pegel — eine
-    /// Untergrenze aus einer verdichteten Aufnahme (Saiten_Konzept S-L11 a).
-    double legatoLaut = kLegatoLautVorgabe;
+    /// Up level, 0 … 1: how loud the hand strikes upwards compared with downwards
+    /// (the sign of the stroke is always inverted for it). Default 1: there is no evidence for a
+    /// level difference per string; that Up hits fewer strings
+    /// is the work of the chord, not of the level.
+    double upstrokeLevel = 1.0;
+    /// Mute, 0 … 1: how strongly the heel of the hand damps at the bridge with *Palm mute* — a
+    /// point damper 40 mm in front of the bridge with rho = Mute² (default 0.6: with Ring time
+    /// 3.2 s A3 sounds for about 0.86 s).
+    double handDamping = 0.6;
+    /// Tap level, 0 … 1: how loud a tone is with *Tapping* (struck at the fret,
+    /// soft). Default 0.75: derived, not measured.
+    double tappingLevel = 0.75;
+    /// Touch, 0 … 1: how firmly the finger rests on the node with *Harmonic* — the
+    /// resistance rho = R/Z0 (Pakarinen 2005); 0.3: the partials without a node there
+    /// fall by about 5 dB per round trip.
+    double nodePressure = 0.3;
+    /// Slide time, ms per semitone (stage 25c, S-L10 a): how long a *Slide* glides
+    /// per semitone of travel — 20 ms measured in context (IDMT-SMT-Guitar, licks).
+    double glideMsPerSemitone = kGlideMsDefault;
+    /// Legato level, 0 … 1 (stage 25c, S-L11 a): how firmly the finger strikes with Hammer-on
+    /// or plucks with Pull-off. Default: in the measurement case (eighths, 1 to 3
+    /// semitones) a jump of +3 dB above the decayed level — a
+    /// lower limit from a compressed recording (Saiten_Konzept S-L11 a).
+    double legatoLevel = kLegatoLevelDefault;
 
-    // --- nur eine Kern-Schicht (Stufe 34d, IK2-3 a, IK2-4 a, FU1 a) ---
-    /// Der Kern der Bibliothek InstrumentCore (`core`, ein Name aus `kern::kerne()`); leer = keine Kern-Schicht.
-    /// Eine Kern-Schicht rechnet ihren Ton ganz im Kern — Schwingung, Envelope und die Saitenfelder gelten fuer sie
-    /// nicht.
-    QString kernName;
-    /// Die Werte des Kerns nach seiner Tafel (`coreParams`), gerichtet (`richteSchicht`).
-    kern::Werte kernWerte;
-    /// Der Koerper, durch den die App den Ton faltet (FU1 a, `body`): `lib:<name>` =
-    /// `asset/loop/instrument_bodies/<name>.lvinstbody`; leer = ohne. Fehlt die Datei, klingt der Ton ohne Koerper
-    /// und der Tonauftrag meldet „Body not found“.
-    QString koerper;
+    // --- a core layer only (stage 34d, IK2-3 a, IK2-4 a, FU1 a) ---
+    /// The core of the InstrumentCore library (`core`, a name from `core::cores()`); empty = not a core layer.
+    /// A core layer computes its tone entirely in the core — oscillation, Envelope and the string fields do not
+    /// apply to it.
+    QString coreName;
+    /// The values of the core according to its table (`coreParams`), sanitized (`sanitizeLayer`).
+    core_models::Values coreValues;
+    /// The body with which the app convolves the tone (FU1 a, `body`): `lib:<name>` =
+    /// `asset/loop/instrument_bodies/<name>.lvinstbody`; empty = without. If the file is missing, the tone sounds
+    /// without a body and the tone job reports "Body not found".
+    QString bodyRef;
 
-    [[nodiscard]] bool operator==(const Schicht&) const = default;
+    [[nodiscard]] bool operator==(const Layer&) const = default;
 
-    // --- der erste Filter und der erste Drive ---------------------------
-    // Kurzwege fuer den, der eine Reihe von Hand baut oder nachsieht (Tests):
-    // der erste Filter und der erste Drive, in der alten Folge Filter, Drive,
-    // Envelope. Creator und Klangerzeuger arbeiten seit Stufe 16 mit der
-    // ganzen Reihe.
+    // --- the first filter and the first drive ---------------------------
+    // Shortcuts for whoever builds a chain by hand or inspects one (tests):
+    // the first filter and the first drive, in the old order Filter, Drive,
+    // Envelope. Creator and sound generator have worked with the whole
+    // chain since stage 16.
 
-    /// Der erste Filter der Reihe — oder die Vorgabe (offen), wenn es keinen gibt.
-    [[nodiscard]] SchichtFilter filter() const;
-    /// Der erste Drive der Reihe — oder die Vorgabe (aus).
-    [[nodiscard]] SchichtDrive drive() const;
-    /// Der erste Filter zum Aendern; fehlt er, kommt er vorn dazu.
-    SchichtFilter& holeFilter();
-    /// Der erste Drive zum Aendern; fehlt er, kommt er vor die Envelope.
-    SchichtDrive& holeDrive();
+    /// The first filter of the chain — or the default (open) if there is none.
+    [[nodiscard]] LayerFilter filter() const;
+    /// The first drive of the chain — or the default (off).
+    [[nodiscard]] LayerDrive drive() const;
+    /// The first filter for changing; if missing, it is added at the front.
+    LayerFilter& fetchFilter();
+    /// The first drive for changing; if missing, it goes in front of the Envelope.
+    LayerDrive& fetchDrive();
 };
 
-/// Ist die Schicht eine Kern-Schicht (Stufe 34d) — rechnet ein Kern der Bibliothek ihren Ton?
-[[nodiscard]] inline bool istKernSchicht(const Schicht& schicht)
+/// Is the layer a core layer (stage 34d) — does a core of the library compute its tone?
+[[nodiscard]] inline bool isCoreLayer(const Layer& layer)
 {
-    return !schicht.kernName.isEmpty();
+    return !layer.coreName.isEmpty();
 }
-/// Ist die Schicht eine Saite, die die Spielweisen kennt (*Extended KS*, *Waveguide*)?
-/// Eine Kern-Schicht nicht (der Fluegel ist eine Taste, keine gegriffene Saite, HA2 a).
-[[nodiscard]] inline bool istSaitenSchicht(const Schicht& schicht)
+/// Is the layer a string that knows the articulations (*Extended KS*, *Waveguide*)?
+/// A core layer is not (the grand piano is a key, not a fretted string, HA2 a).
+[[nodiscard]] inline bool isStringLayer(const Layer& layer)
 {
-    return !istKernSchicht(schicht) && schicht.schwingung == Schwingung::Saite &&
-           (schicht.saitenModell == SaitenModell::ErweiterterKs || schicht.saitenModell == SaitenModell::Wellenleiter);
+    return !isCoreLayer(layer) && layer.oscillation == Oscillation::String &&
+           (layer.stringModel == StringModel::ExtendedKs || layer.stringModel == StringModel::Waveguide);
 }
-/// Eine Schicht in ihre Grenzen, soweit es Saite und Kern betrifft: das Verfahren der Saite unter den bekannten; an
-/// einer Kern-Schicht die Werte nach der Tafel (`kern::richteWerte`) und der Koerper ohne Leerraum. Was `richteWerte`
-/// meldet, steht danach in `fehler` (wenn gegeben); ein unbekannter Kern meldet „unknown core“.
-void richteSchicht(Schicht& schicht, std::vector<std::string>* fehler = nullptr);
-/// Seit 34k-8e (ZG2 a): spielt die Kern-Schicht einen Saitensatz — ihr Kern rechnet Ketten (`kern::Rechenweg::Kette`) und
-/// nennt aus ihren Werten einen Satz (`saitensatzAus`; Gitarre, Laute, Oud, nicht Harfe und Cembalo)? Dann ist sie die
-/// Saite des Instruments: sie folgt ihr in Kette und Bend und bekommt die ganze Kette als einen Auftrag.
-[[nodiscard]] bool kernSpieltSaiten(const Schicht& schicht);
-/// Liest der Kern der Schicht diese Spur (`kern::KernAuskunft::spuren`, etwa `kern::spur::kVibrato`)? Eine andere Schicht: nein.
-[[nodiscard]] bool kernLiestSpur(const Schicht& schicht, std::string_view spur);
-/// Folgt die Schicht in einer Kette und beim Bend der Saite (S-L12 a)? Die Saite selbst
-/// immer, seit 34k-8e auch ein Kern, der die Saiten spielt (`kernSpieltSaiten`); jede andere nach *In a legato*.
-[[nodiscard]] inline bool folgtDerSaite(const Schicht& schicht)
+/// Clamp a layer to its limits as far as string and core are concerned: the method of the string among the known ones; on
+/// a core layer the values according to the table (`core::sanitizeValues`) and the body without whitespace. What
+/// `sanitizeValues` reports is then in `errorText` (if given); an unknown core reports "unknown core".
+void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText = nullptr);
+/// Since 34k-8e (ZG2 a): does the core layer play a string set — its core computes chains (`core::ComputePath::Chain`) and
+/// names a set from its values (`stringSetFrom`; guitar, lute, oud, not harp and harpsichord)? Then it is the
+/// string of the instrument: it follows it in chain and bend and gets the whole chain as one job.
+[[nodiscard]] bool corePlaysStrings(const Layer& layer);
+/// Does the core of the layer read this lane (`core::CoreInfo::lanes`, for example `core::lane::kVibrato`)? Any other
+/// layer: no.
+[[nodiscard]] bool coreReadsLane(const Layer& layer, std::string_view lane);
+/// Does the layer follow the string in a chain and with a bend (S-L12 a)? The string itself
+/// always, since 34k-8e also a core that plays the strings (`corePlaysStrings`); any other according to *In a legato*.
+[[nodiscard]] inline bool layerFollowsString(const Layer& layer)
 {
-    return istSaitenSchicht(schicht) || schicht.folgtSaite || kernSpieltSaiten(schicht);
+    return isStringLayer(layer) || layer.followsString || corePlaysStrings(layer);
 }
-/// Nimmt ein Tonabnehmer die Saite ab (nur *Waveguide*)? Dann wirkt Expression an ihr
-/// (Stufe 28c-2b, SF6 a, SK12 a).
-[[nodiscard]] inline bool hatAbnehmer(const Schicht& schicht)
+/// Does a pickup pick up the string (*Waveguide* only)? Then Expression acts on it
+/// (stage 28c-2b, SF6 a, SK12 a).
+[[nodiscard]] inline bool hasPickup(const Layer& layer)
 {
-    return schicht.schwingung == Schwingung::Saite && schicht.saitenModell == SaitenModell::Wellenleiter &&
-           (schicht.abnehmerHals.art != AbnehmerArt::Keiner || schicht.abnehmerSteg.art != AbnehmerArt::Keiner);
+    return layer.oscillation == Oscillation::String && layer.stringModel == StringModel::Waveguide &&
+           (layer.pickupNeck.kind != PickupKind::None || layer.pickupBridge.kind != PickupKind::None);
 }
 
-/// *Tap level* gilt bei dieser Frequenz der schwingenden Saite, wie *Ring time*
+/// *Tap level* applies at this frequency of the vibrating string, like *Ring time*
 /// (S-W18 a, Patrik S136).
-inline constexpr double kTappingBezugHz = 220.0;
-/// Hoechstens so viel lauter als *Tap level* wird ein tiefer getippter Ton
-/// (von Claude gesetzt, S-W18 a: +3,5 dB; ohne Grenze laege E1 bei 1,7).
-inline constexpr double kTappingFaktorMax = 1.5;
-/// Der Faktor auf einen getippten Ton (S-W18 a): Tap level · √(220 Hz / f1), f1
-/// die Frequenz der schwingenden Saite — die Energie des Tippens faellt mit 1/f1
-/// (Herleitung docs/audio/Saiten_Konzept.md §5o), hoechstens `kTappingFaktorMax`.
-[[nodiscard]] double tappingFaktor(double tapLevel, double saiteHz);
+inline constexpr double kTappingReferenceHz = 220.0;
+/// A lower tapped tone gets louder than *Tap level* by this much at most
+/// (set by Claude, S-W18 a: +3.5 dB; without a limit E1 would be at 1.7).
+inline constexpr double kTappingFactorMax = 1.5;
+/// The factor on a tapped tone (S-W18 a): Tap level · √(220 Hz / f1), f1
+/// the frequency of the vibrating string — the energy of the tap falls with 1/f1
+/// (derivation docs/audio/Saiten_Konzept.md §5o), at most `kTappingFactorMax`.
+[[nodiscard]] double tappingFactor(double tapLevel, double stringHz);
 
-/// So viele Schichten traegt ein Instrument hoechstens: jede wird je Ton
-/// einzeln gerechnet. Bis Stufe 17 vier; seit Stufe 18 acht (Entscheid
-/// Patrik S120, davor gemessen: die Rechenzeit waechst gerade mit der Zahl,
-/// test_LoopBausteine.cpp „Loop Instrument Messung") — mit Fassung 8 der
-/// Datei, weil ein aelteres Programm eine laengere Liste still kuerzte.
-inline constexpr int kSchichtenMax = 8;
+/// The maximum number of layers an instrument carries: each is computed separately
+/// per tone. Four up to stage 17; eight since stage 18 (decision
+/// Patrik S120, measured beforehand: the compute time grows linearly with the number,
+/// test_LoopEffectBlocks.cpp "Loop instrument measurement") — with version 8 of the
+/// file, because an older program silently shortened a longer list.
+inline constexpr int kLayersMax = 8;
 
-/// Eine Art von Instrument: so ist das Fenster „Instruments" gegliedert
-/// (Stufe 14, Entscheid P1 a; Skizze gebilligt, Patrik S114).
-struct InstrumentArt
+/// A kind of instrument: this is how the "Instruments" window is organized
+/// (stage 14, decision P1 a; sketch approved, Patrik S114).
+struct InstrumentKind
 {
-    const char* schluessel;  ///< steht in der Datei (`category`)
-    const char* titel;       ///< wie es im Programm steht
+    const char* key;  ///< is in the file (`category`)
+    const char* title;       ///< as shown in the program
 };
 
-/// Die neun Arten in der Reihenfolge des Fensters (seit S115 mit „Drums",
-/// Entscheid K3 a); die letzte ist „Unusual".
-[[nodiscard]] const std::vector<InstrumentArt>& instrumentArten();
-/// Der Schluessel einer Art — oder `unusual`, wenn es `art` nicht gibt (auch leer).
-[[nodiscard]] QString gueltigeArt(const QString& art);
-/// Der Titel einer Art („Pads and strings").
-[[nodiscard]] QString artTitel(const QString& art);
+/// The nine kinds in the order of the window (since S115 with "Drums",
+/// decision K3 a); the last one is "Unusual".
+[[nodiscard]] const std::vector<InstrumentKind>& instrumentKinds();
+/// The key of a kind — or `unusual` if `art` does not exist (also empty).
+[[nodiscard]] QString validKind(const QString& kind);
+/// The title of a kind ("Pads and strings").
+[[nodiscard]] QString kindTitle(const QString& kind);
 
 struct Instrument
 {
-    /// Wie ein Muster es nennt: der Name eines mitgelieferten Instruments
-    /// (`piano` — die Datei `asset/loop/instruments/piano.lvinst`), ein
-    /// eigenes aus dem Benutzerordner (`user:mein_bass`, Entscheid P2 a) oder
-    /// der Pfad einer Datei `.lvinst` an freiem Ort. Steht nicht in der Datei.
+    /// How a pattern names it: the name of a bundled instrument
+    /// (`piano` — the file `asset/loop/instruments/piano.lvinst`), an
+    /// own one from the user folder (`user:mein_bass`, decision P2 a) or
+    /// the path of a `.lvinst` file in any other location. Not in the file.
     QString name;
-    QString titel;      ///< wie es im Programm steht
-    /// Die Lautstaerke des ganzen Instruments, 0 … `kInstrumentLautMax` (seit
-    /// Fassung 13, Stufe 27c, Entscheid LL6 a: auch ueber 1, bis +24 dB). Die
-    /// mitgelieferten stehen damit auf dem Bezug (`kInstrumentBezugLufs`, Pegel.hpp).
-    double laut = 1.0;
-    /// Mindestens eine, hoechstens `kSchichtenMax`.
-    std::vector<Schicht> schichten = {Schicht{}};
-    // --- seit Fassung 3 (Entscheid F3 b): fuer das Fenster „Instruments"
-    /// Die Art (`keys`, `bass`, …). Leer oder unbekannt gilt als `unusual` —
-    /// in der Datei bleibt stehen, was dort stand.
-    QString art;
-    /// Wo es hingehoert („Funk", „Disco"); leer = nur unter „All".
+    QString title;      ///< as shown in the program
+    /// The volume of the whole instrument, 0 … `kInstrumentLoudnessMax` (since
+    /// version 13, stage 27c, decision LL6 a: also above 1, up to +24 dB). The
+    /// bundled ones thereby sit at the reference (`kInstrumentReferenceLufs`, Level.hpp).
+    double loudness = 1.0;
+    /// At least one, at most `kLayersMax`.
+    std::vector<Layer> layers = {Layer{}};
+    // --- since version 3 (decision F3 b): for the "Instruments" window
+    /// The kind (`keys`, `bass`, …). Empty or unknown counts as `unusual` —
+    /// the file keeps what it said.
+    QString kind;
+    /// Where it belongs ("Funk", "Disco"); empty = only under "All".
     QStringList genres;
-    QString beschreibung;  ///< ein Satz
-    /// Die Saiten (seit Fassung 10, Stufe 23a, Entscheid S-M1 a): Stimmung,
-    /// Capo und die Vorgabe der Regel fuer neue Muster. Ohne Saiten
-    /// (`istSaiteninstrument()` = false) ist das Instrument wie bis Stufe 22.
-    /// Die Schichten bleiben der Klang.
-    Saitensatz saiten;
-    /// Keyboard (seit Fassung 16, Stufe 31a, HA2 a, HA4 a): Umfang und Pedale einer Tastatur — neben den Saiten, die
-    /// den gegriffenen bleiben; die Daempfer stehen seit Fassung 21 in der Tafel des Kerns (FU2 a).
-    /// Leer = keine Tastatur (wie bis Stufe 30).
-    std::optional<Tastatur> tastatur;
+    QString description;  ///< one sentence
+    /// The strings (since version 10, stage 23a, decision S-M1 a): tuning,
+    /// Capo and the default of the rule for new patterns. Without strings
+    /// (`isStringInstrument()` = false) the instrument is as up to stage 22.
+    /// The layers remain the sound.
+    StringSet strings;
+    /// Keyboard (since version 16, stage 31a, HA2 a, HA4 a): key range and pedals of a keyboard — beside the strings, which
+    /// remain for the fretted ones; the dampers have been in the table of the core since version 21 (FU2 a).
+    /// Empty = no keyboard (as up to stage 30).
+    std::optional<Keyboard> keyboard;
 
     [[nodiscard]] bool operator==(const Instrument&) const = default;
 };
 
-/// Traegt das Instrument eine eingeschaltete Kern-Schicht, deren Kern die Anschlagstufe im Namen fuehrt
-/// (`kern::KernAuskunft::stufeImNamen`; bis 34d „hat eine Hammer-Saite“)? Dann tragen seine Toene die Stufe der
-/// Anschlagstaerke im Namen (`:a<stufe>`, HK2 a).
-[[nodiscard]] bool stufeImNamen(const Instrument& instrument);
+/// Does the instrument carry an enabled core layer whose core puts the velocity level into the name
+/// (`core::CoreInfo::velocityLevelInName`; up to 34d "has a hammer string")? Then its tones carry the level of the
+/// velocity in the name (`:a<velocityLevel>`, HK2 a).
+[[nodiscard]] bool velocityLevelInName(const Instrument& instrument);
 
-/// Seit 34k-8e (ZG2 a): der Saitensatz, den der Kern einer Kern-Schicht spielt — der ersten Schicht (ein- oder
-/// ausgeschaltet, damit die Planung beim Stummschalten bleibt), deren Kern einen Saitensatz kann
-/// (`kern::KernAuskunft::saitensatz`) und ihn aus seinen Werten nennt (`saitensatzAus`). Leer = keiner: die Saiten stehen
-/// dann in der Datei (Saiten-Schicht), oder das Instrument hat keine.
-[[nodiscard]] kern::KernSaitensatz kernSaitensatz(const Instrument& instrument);
-/// Seit 34m-9 (NT1 a, Konzept §6a „Nicht spielbare Tasten“): die Tasten, auf denen das Instrument klingt, wenn jede
-/// eingeschaltete Schicht eine Kern-Schicht ist und wenigstens ein Kern seine Tasten nennt (`kern::spielbareTasten`) — die
-/// Vereinigung ueber die Schichten, um den Versatz der Schicht verschoben (die Note, die die Schicht auf der Taste des Kerns
-/// spielt); der Naturton der ersten Schicht, die ihn nennt. Leer = keine Einschraenkung (eine andere Schicht klingt ueberall,
-/// oder kein Kern nennt Tasten).
-[[nodiscard]] std::vector<kern::SpielbareTaste> kernSpielbareTasten(const Instrument& instrument);
-/// Klingt die Note auf dem Instrument (`kernSpielbareTasten` leer oder die Note darin)?
-[[nodiscard]] bool tasteKlingt(const std::vector<kern::SpielbareTaste>& tasten, int note);
-/// Traegt das Instrument einen Saitensatz aus seinem Kern (`kernSaitensatz`)?
-[[nodiscard]] bool saitenVomKern(const Instrument& instrument);
-/// Seit 34k-8e (ZG2 a): uebernimmt leere Saiten, Mensur, bundlos und die Grenze der Buende aus dem Kern, der Hebel ist 0;
-/// Capo, Saitenwahl und Strum bleiben. Ohne Saitensatz des Kerns bleiben die Saiten, nur die Grenze der Buende faellt weg
-/// (seit 34k-8f; `buende` 0). Das Laden ruft es (`ladeInstrument`), der Creator bei jeder Aenderung, wer ein Instrument im
-/// Programm baut, ruft es selbst.
-void uebernimmKernSaiten(Instrument& instrument);
-/// Der Auftrag einer Kern-Schicht, deren Kern den Koerper am Steg rechnet (`kern::KernAuskunft::stegImAuftrag`), aus der
-/// Angabe des Tons (34k-7e; seit 34k-8e mit Spielweise und Kette, ZG1 a, ZG3 b). `ton` ist die Note der Schicht (mit ihrem
-/// Versatz; Saite und Bund nur fuer die Note selbst), `ende` das Ende der Note und `einsatz` der Einsatz der Schicht in Frames
-/// bei `rate`; der Auftrag zaehlt in Frames bei `kernRate`. Spielt der Kern die Saiten (`kernSpieltSaiten`), traegt die Note
-/// Richtung, Palm mute, Tapping und Teilton (der Bund eines Flageoletts zaehlt die gegriffene Stelle), jeder Wechsel des
-/// Verlaufs eine gebundene Note (Legato oder Slide) auf derselben Saite, und Bend (Viertelton = 50 Cent) und Vibrato gehen als
-/// Spuren mit, wenn der Kern sie liest. Ohne Angabe eine Note wie `kern::einzelnote`.
-[[nodiscard]] kern::Tonauftrag auftragAmSteg(const Instrument& instrument, const Schicht& schicht, int ton, double hz, const TonAngabe* angabe,
-                                             std::int64_t ende, std::int64_t einsatz, int rate, int kernRate);
+/// Since 34k-8e (ZG2 a): the string set played by the core of a core layer — of the first layer (enabled or
+/// disabled, so that the planning stays when muting) whose core supports a string set
+/// (`core::CoreInfo::stringSet`) and names it from its values (`stringSetFrom`). Empty = none: the strings are
+/// then in the file (string layer), or the instrument has none.
+[[nodiscard]] core_models::CoreStringSet coreStringSet(const Instrument& instrument);
+/// Since 34m-9 (NT1 a, concept §6a "Nicht spielbare Tasten"): the keys on which the instrument sounds if every
+/// enabled layer is a core layer and at least one core names its keys (`core::playableKeys`) — the
+/// union over the layers, shifted by the offset of the layer (the note the layer plays on the key of the
+/// core); the natural tone of the first layer that names it. Empty = no restriction (another layer sounds everywhere,
+/// or no core names keys).
+[[nodiscard]] std::vector<core_models::PlayableKey> corePlayableKeys(const Instrument& instrument);
+/// Does the note sound on the instrument (`corePlayableKeys` empty or the note in it)?
+[[nodiscard]] bool keyIsSounding(const std::vector<core_models::PlayableKey>& keys, int note);
+/// Does the instrument carry a string set from its core (`coreStringSet`)?
+[[nodiscard]] bool stringsFromCore(const Instrument& instrument);
+/// Since 34k-8e (ZG2 a): applies open strings, scale length, fretless and the fret limit from the core, the arm is 0;
+/// Capo, string choice and Strum stay. Without a string set from the core the strings stay, only the fret limit is dropped
+/// (since 34k-8f; `frets` 0). Loading calls it (`loadInstrument`), the Creator at every change; whoever builds an
+/// instrument in the program calls it themselves.
+void adoptCoreStrings(Instrument& instrument);
+/// The job of a core layer whose core computes the body at the bridge (`core::CoreInfo::bridgeInJob`), from the
+/// spec of the tone (34k-7e; since 34k-8e with articulation and chain, ZG1 a, ZG3 b). `tone` is the note of the layer
+/// (with its offset; string and fret only for the note itself), `end` the end of the note and `onset` the onset of the
+/// layer in frames at `rate`; the job counts in frames at `coreRate`. If the core plays the strings
+/// (`corePlaysStrings`), the note carries direction, Palm mute, Tapping and partial (the fret of a flageolet counts the
+/// fretted position), every change of the contour a slurred note (Legato or Slide) on the same string, and bend
+/// (quarter tone = 50 cents) and vibrato go along as lanes if the core reads them. Without a spec a note like
+/// `core::singleNote`.
+[[nodiscard]] core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& layer, int tone, double hz, const ToneSpec* spec,
+                                             std::int64_t end, std::int64_t onset, int rate, int coreRate);
 
-/// Der Kern einer Kern-Schicht, vorbereitet fuer ihre Werte — einmal je Kern und Werte gerechnet und gemerkt (IK2-3 a:
-/// unter dem Abdruck der Werte). `nullptr` fuer eine andere Schicht oder einen unbekannten Kern.
-[[nodiscard]] std::shared_ptr<const kern::Tonkern> tonkernFuer(const Schicht& schicht);
+/// The core of a core layer, prepared for its values — computed once per core and values and remembered (IK2-3 a:
+/// under the fingerprint of the values). `nullptr` for any other layer or an unknown core.
+[[nodiscard]] std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer);
 
-/// Ist die Schicht eine Kern-Schicht, deren Kern dauernd anregt (`kern::KernAuskunft::anregungDauernd`, 34j-7, ZV3 a)?
-/// Dann ist die Expression die Staerke der Anregung: sie geht mit Pitch und Vibrato als Spur in den Auftrag und wirkt
-/// nicht als Pegel hinter dem Ton.
-[[nodiscard]] bool anregungDauernd(const Schicht& schicht);
-/// 34m-10h-3 (BH1 a): spielt der Kern der Schicht gebundene geblasene Noten als einen Ton — Rechenweg Kette, dauernde Anregung
-/// und geblasene Spielweise (heute `lipReed`)? Ihre Glieder stehen in `TonAngabe::verlauf`.
-[[nodiscard]] bool bindetGeblasen(const Schicht& schicht);
-/// Expression (Muster mal Clip), Pitch und Vibrato eines Tons als Spuren des Kerns, in Frames ab dem Einsatz der Schicht
-/// (34j-7): eine Expression allein mit ihren Punkten, beide zusammen als Produkt an den Punkten beider und dazwischen je
-/// Millisekunde; an einem Sprung der Wert davor einen Frame vorher. Vibrato vor dem ersten Punkt der Spur
-/// (`kVibratoDerSchicht`) wird `vibratoDerSchicht` Cent (SV1 a).
-void haengeVerlaeufeAn(const TonAngabe& ton, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag,
-                       double vibratoDerSchicht = 0.0);
-/// S306 (HP7-3 a): der Verlauf des Daempfers eines Tons (`TonAngabe::schalterVerlauf` mit dem Namen `daempferSpur`) als Spur
-/// des Kerns, in Frames ab dem Einsatz der Schicht; ohne ihn (oder mit leerem Namen) bleibt der Auftrag, wie er ist.
-void haengeDaempferAn(const TonAngabe& ton, const std::string& daempferSpur, int rate, std::int64_t einsatz, kern::Tonauftrag& auftrag);
-/// Der Verlauf Vibrato eines Tons mit der Tiefe der Schicht dort, wo die Spur noch keinen Punkt hatte
-/// (`TonPunkt::cent` < 0, `kVibratoDerSchicht`; SV1 a).
-[[nodiscard]] std::vector<TonPunkt> vibratoMitSchicht(const std::vector<TonPunkt>& vibrato, double schichtCent);
+/// Is the layer a core layer whose core excites continuously (`core::CoreInfo::continuousExcitation`, 34j-7, ZV3 a)?
+/// Then the expression is the strength of the excitation: it goes into the job as a lane together with Pitch and
+/// Vibrato and does not act as a level behind the tone.
+[[nodiscard]] bool continuousExcitation(const Layer& layer);
+/// 34m-10h-3 (BH1 a): does the core of the layer play slurred blown notes as one tone — compute path chain, sustained
+/// excitation and blown articulation (today `lipReed`)? Its links are in `ToneSpec::contour`.
+[[nodiscard]] bool slursBlown(const Layer& layer);
+/// Expression (pattern times clip), Pitch and Vibrato of a tone as lanes of the core, in frames from the onset of the layer
+/// (34j-7): a single expression with its points, both together as a product at the points of both and every
+/// millisecond in between; at a jump the value before it one frame earlier. Vibrato before the first point of the lane
+/// (`kVibratoOfLayer`) becomes `layerVibrato` cents (SV1 a).
+void appendContours(const ToneSpec& tone, int rate, std::int64_t onset, core_models::ToneJob& job,
+                       double layerVibrato = 0.0);
+/// S306 (HP7-3 a): the contour of the damper of a tone (`ToneSpec::switchContour` with the name `damperLane`) as a lane
+/// of the core, in frames from the onset of the layer; without it (or with an empty name) the job stays as it is.
+void appendDamper(const ToneSpec& tone, const std::string& damperLane, int rate, std::int64_t onset, core_models::ToneJob& job);
+/// The Vibrato contour of a tone with the depth of the layer where the lane had no point yet
+/// (`TonePoint::cent` < 0, `kVibratoOfLayer`; SV1 a).
+[[nodiscard]] std::vector<TonePoint> vibratoWithLayer(const std::vector<TonePoint>& vibrato, double layerCent);
 
-// --- die Datei `.lvinst` (Entscheide Patrik S110, I2 b und I3 a; S111, F1 a) --
-// Ein Instrument ist eine Datei, abgelegt wie die Klaenge des Kits: die
-// mitgelieferten unter `asset/loop/instruments`, eigene irgendwo. Im Programm
-// steht kein Instrument mehr.
+// --- the `.lvinst` file (decisions Patrik S110, I2 b and I3 a; S111, F1 a) --
+// An instrument is a file, stored like the sounds of the kit: the
+// bundled ones under `asset/loop/instruments`, own ones anywhere. The program
+// itself no longer contains any instrument.
 //
-// Fassung 2 traegt die Schichten als Liste `layers`; Fassung 1 ist flach und
-// wird als Instrument mit einer Schicht gelesen. Fassung 3 (S114, Entscheid
-// F3 b) traegt dazu `category`, `genres` und `description`; alle drei
-// duerfen fehlen. Fassung 4 (S115, Stufe 11a) kennt die Schwingung `sample`
-// mit `sample`, `rootNote`, `fineTune`, `sampleStart`, `sustainLoop`,
-// `loopFrom`, `loopTo` — eine eigene Fassung, weil ein aelteres Programm eine
-// solche Schicht sonst still als Sinus spielte. Fassung 5 (S116, Stufe 11d)
-// kennt die Schwingung `noise` und an jeder Schicht `pitchStart` (Halbtoene)
-// und `pitchTime` (ms) — aus demselben Grund eine eigene Fassung: ein aelteres
-// Programm spielte Rauschen als Sinus und einen fallenden Ton gerade.
-// Fassung 6 (S116, Stufe 11e) kennt an jeder Schicht `filterType` (`lowpass`,
-// `highpass`, `bandpass`) und `filterResonance` — ein aelteres Programm
-// spielte einen Hochpass als Tiefpass. Fassung 7 (S118, Stufe 16a) traegt an
-// jeder Schicht die Reihe `path` — Eintraege mit `type`: `filter` (mit
-// `filterType`, `cutoff`, `envelope`, `resonance`), `drive` (mit `amount`),
-// `envelope` — statt der flachen Felder `drive`, `filterCutoff`,
+// Version 2 carries the layers as the list `layers`; version 1 is flat and
+// is read as an instrument with one layer. Version 3 (S114, decision
+// F3 b) adds `category`, `genres` and `description`; all three
+// may be missing. Version 4 (S115, stage 11a) knows the oscillation `sample`
+// with `sample`, `rootNote`, `fineTune`, `sampleStart`, `sustainLoop`,
+// `loopFrom`, `loopTo` — a version of its own, because an older program would otherwise
+// silently play such a layer as a sine. Version 5 (S116, stage 11d)
+// knows the oscillation `noise` and on every layer `pitchStart` (semitones)
+// and `pitchTime` (ms) — a version of its own for the same reason: an older
+// program played white noise as a sine and a falling tone straight.
+// Version 6 (S116, stage 11e) knows on every layer `filterType` (`lowpass`,
+// `highpass`, `bandpass`) and `filterResonance` — an older program
+// played a high-pass as a low-pass. Version 7 (S118, stage 16a) carries on
+// every layer the chain `path` — entries with `type`: `filter` (with
+// `filterType`, `cutoff`, `envelope`, `resonance`), `drive` (with `amount`),
+// `envelope` — instead of the flat fields `drive`, `filterCutoff`,
 // `filterEnvelope`, `filterType`, `filterResonance`; Attack, Decay, Sustain
-// und Release bleiben an der Schicht. Eine Datei bis Fassung 6 liest sich als
-// Filter, Drive, Envelope; ein Filter mit Cutoff 0 und ein Drive mit 0 werden
-// dabei kein Baustein (K2 a). Fassung 8 (S120, Stufe 18) kennt an jeder
-// Schicht `pan` (-1 … 1) und bis zu acht Schichten statt vier — eine eigene
-// Fassung, weil ein aelteres Programm eine Schicht sonst still in der Mitte
-// spielte und die fuenfte bis achte wegliesse. In einer aelteren Datei
-// fehlt `pan`: die Schicht steht in der Mitte. Fassung 9 (S121, Stufe 19c)
-// kennt die Schwingung `shape` mit `shape` (die Form), `shapeContour`,
+// and Release stay on the layer. A file up to version 6 reads as
+// Filter, Drive, Envelope; a filter with Cutoff 0 and a Drive with 0 do not
+// become an effect block (K2 a). Version 8 (S120, stage 18) knows on every
+// layer `pan` (-1 … 1) and up to eight layers instead of four — a version of
+// its own, because an older program would otherwise silently play a layer in the
+// center and drop the fifth to eighth. In an older file
+// `pan` is missing: the layer is in the center. Version 9 (S121, stage 19c)
+// knows the oscillation `shape` with `shape` (the shape), `shapeContour`,
 // `shapeHarmonics`, `shapeHarmonicsEnvelope`, `shapeAngle`, `shapeStart`,
-// `shapeStereoXY`, `shapeReverse` — eine eigene Fassung, weil ein aelteres
-// Programm eine solche Schicht sonst still als Sinus spielte. (`harmonics`
-// allein ist seit Fassung 1 die Liste der Obertoene des Sinus.) Seit Stufe 20d
-// (S122, Entscheid V1 a) kann eine Schicht `color` tragen, ihre eigene Farbe —
-// ohne neue Fassung: ein aelteres Programm ueberliest das Feld und zeigt die
-// abgeleitete Farbe; der Klang aendert sich nicht. Fassung 10 (S132, Stufe 23a,
-// Entscheid S-M1 a) kennt am Instrument den Block `strings` mit `open` (die
-// Toene der leeren Saiten als MIDI-Nummern), `capo` und `stringChoice`
-// (`perChord`, `followHand`); ein Instrument ohne Saiten traegt ihn nicht.
-// Eine eigene Fassung, weil ein aelteres Programm die Saiten still ueberginge.
-// In derselben Fassung (Stufe 23c, noch nicht ausgeliefert) traegt eine Saite
-// mit `stringModel` `extendedKS` dazu `pluckPosition`, `pluck`, `ringTime`,
-// `highDamping`, `stiffness`, `stringVariation`; ohne `stringModel` ist sie
-// *Classic* und traegt nur `damping` wie bisher. Fassung 11 (S134, Stufe 24a,
-// Entscheide S-W2 a, S-W6 a) kennt unter `strings` den Block `strum` (`spread`,
-// `hand`, `pattern` — die Vorgabe fuer neue Muster, immer, S-W11 a) und an einer Saite *Extended KS* oder *Waveguide* den
-// Block `playing` mit `upLevel`, `mute`, `tapLevel`, `touch`. Eine eigene
-// Fassung, weil ein aelteres Programm die Spielweisen still ueberginge.
-// Fassung 12 (S136, Stufe 25c, Entscheide S-L9 a bis S-L11 a) kennt unter
-// `strings` das Feld `fretless` (immer) und in `playing` dazu `slideTime` (ms je
-// Halbton) und `legatoLevel` — ein aelteres Programm liesse einen bundlosen Slide
-// stufig gleiten. In derselben Fassung (Stufe 25c-4, S-L12 a, noch nicht
-// ausgeliefert) traegt jede Schicht ausser einer Saite *Extended KS* oder
-// *Waveguide* `inALegato` (`ownNote`, `followString`; immer).
-// Fassung 13 (S139, Stufe 27c, Entscheid LL6 a): `level` des ganzen Instruments
-// darf ueber 1 gehen, bis `kInstrumentLautMax` (+24 dB) — ein aelteres Programm
-// schnitte es auf 1 ab und spielte das Instrument zu leise.
-// Fassung 14 (S140, Stufe 28c-1b, Entscheid SK3 a): jede Schicht traegt `pitchRange`
-// (Halbtoene, immer) — ein aelteres Programm folgte der Spur Pitch nicht und kennt
-// das Feld nicht.
-// Fassung 15 (S140, Stufe 28c-2a, Entscheid SK11 a): `strings` traegt den Vibratohebel
-// `tremoloDown` und `tremoloUp` (Halbtoene, immer) — ein aelteres Programm kennte den
-// Hebel nicht.
-// Fassung 16 (S146, Stufe 31a, Entscheide HA1 a bis HA4 a, HK1 a): eine Saite traegt
-// `excitation` (`pluck`, `hammer`; an jeder Saite ausser Classic, immer); die
-// Hammer-Saite hat `stringModel` `modal` und den Block `hammerString` mit je Groesse
-// einer Kurve ueber die Tastatur (`points`, `overrides`) und `soundboard`; am
-// Instrument der Block `keyboard` (`range`, `undampedFrom`, `pedals`), wenn es eine
-// Tastatur hat. Ein aelteres Programm spielte eine Hammer-Saite still als Classic.
-// Fassung 17 (S150, Stufe 31c-7, Entscheid SB1 a): `soundboard` traegt nur `body` — den
-// Verweis auf einen Koerper (`lib:<name>`, immer, leer = ohne Boden); `amount` faellt weg
-// (in Fassung 16 ueberlesen — es wirkte nie). Ein aelteres Programm spielte den Ton ohne Boden.
-// Fassung 18 (S153, Stufe 31d-7, Entscheide P2 a, P3 a, P3-1 a, P7 a): `hammerString` traegt die zweite
-// Schwingungsebene — `polarizationAngle` (γ, Grad), `polarizationDetune` (δ, Cent), `horizontalRatio`
-// (h, σ_H/σ_V), je eine Kurve, immer geschrieben; eine aeltere Datei bekommt fuer sie die Vorgabe wie jede
-// fehlende Kurve. Ein aelteres Programm rechnete jede Saite in einer Ebene.
-// Fassung 19 (S154, Stufe 31d-7 B, Entscheide US2 a, US4 a): `hammerString` traegt den Stoss je Saite —
-// `strikeUnevennessSoft` und `strikeUnevennessLoud` (u, 0 … 1, an Anschlagstufe −16 und −4), je eine Kurve,
-// immer geschrieben; eine aeltere Datei bekommt fuer sie die Vorgabe. Ein aelteres Programm stiess alle
-// Saiten eines Chors gleich.
-// Fassung 20 (S159, HU3-1 c): `hammerString` traegt die Hysterese des Filzes nach Stulov — `hammerHysteresis`
-// (ε, 0 … 0,999) und `hammerRelaxation` (τ in µs), je eine Kurve, immer geschrieben; eine aeltere Datei bekommt
-// fuer sie die Vorgabe (Stulov Gl. 9). Ein aelteres Programm rechnete den Hammer als Feder F = Q0·u^p.
-// Fassung 21 (S175, Stufe 34d, IK2-4 a, FU1 a, FU2 a): eine Kern-Schicht traegt `core` (Name des Kerns, etwa
-// `hammerString`), `coreParams` (die Werte nach seiner Tafel, `loop/KernDatei.hpp`; Kurven mit `evidence` und
-// `source`, alle Werte immer) und `body` (der Koerper, `lib:<name>`, leer = ohne; immer). `excitation` gibt es nur noch
-// als `pluck`, `stringModel` `modal` und der Block `hammerString` fallen weg und werden **nicht mehr gelesen** — eine
-// Schicht der Fassung 16–20 mit `hammerString` liest sich als Saite *Classic* (keine Legacy-Ruecksicht, `grand_piano`
-// ist neu geschrieben). `keyboard` traegt `range`, `pedals` und `bassSustainBelow`; `undampedFrom` steht in der Tafel
-// (wird im Block ueberlesen). Ein aelteres Programm kennte keinen Kern.
-// Fassung 22 (S177, Stufe 34f-1, WZ1 a): jede Kurve in `coreParams` traegt `sources` — die Schluessel ihrer Quellen im
-// Register `asset/loop/instrument_quellen.json`, immer geschrieben (auch leer); der Waechter der Quellen prueft sie.
-// Ein aelteres Programm ueberliest sie.
-// Fassung 23 (S180, QM1 a): eine Kern-Schicht traegt neben `coreParams` den Block `coreSources` — je Wert ohne Kurve
-// (Zahl, Ganzzahl, Schalter, Wahl, Liste als Ganzes) die Schluessel seiner Quellen, immer geschrieben (auch leer);
-// eine aeltere Datei bekommt die Quellen der Tafel. Ein aelteres Programm ueberliest sie.
-// Fassung 24 (S181, KL4 a): der Block `keyboard` traegt keinen Umfang `range` mehr — den traegt die Tafel des Kerns
-// (`noteMin`/`noteMax`, auch am Fluegel); ein `range` einer aelteren Datei wird ueberlesen, einer Kern-Datei des
-// Fluegels bis Fassung 23 fehlen die zwei Werte (unlesbar, IK2-11 a: kein stiller Ersatz).
-// Fassung 25 (S303, GR2 a): der Block `keyboard` traegt `noises` (`none`, `grand`) — die Geraeusche der Mechanik
-// (`loop/Geraeusche.hpp`), immer geschrieben; einer aelteren Datei fehlen sie (keine). Ein aelteres Programm spielte ohne.
-// Geschrieben wird Fassung 25.
+// `shapeStereoXY`, `shapeReverse` — a version of its own, because an older
+// program would otherwise silently play such a layer as a sine. (`harmonics`
+// alone has been the list of the sine's overtones since version 1.) Since stage 20d
+// (S122, decision V1 a) a layer can carry `color`, its own color —
+// without a new version: an older program skips the field and shows the
+// derived color; the sound does not change. Version 10 (S132, stage 23a,
+// decision S-M1 a) knows on the instrument the block `strings` with `open` (the
+// tones of the open strings as MIDI numbers), `capo` and `stringChoice`
+// (`perChord`, `followHand`); an instrument without strings does not carry it.
+// A version of its own, because an older program would silently ignore the strings.
+// In the same version (stage 23c, not yet released) a string
+// with `stringModel` `extendedKS` also carries `pluckPosition`, `pluck`, `ringTime`,
+// `highDamping`, `stiffness`, `stringVariation`; without `stringModel` it is
+// *Classic* and carries only `damping` as before. Version 11 (S134, stage 24a,
+// decisions S-W2 a, S-W6 a) knows under `strings` the block `strum` (`spread`,
+// `hand`, `pattern` — the default for new patterns, always, S-W11 a) and on an *Extended KS* or *Waveguide* string the
+// block `playing` with `upLevel`, `mute`, `tapLevel`, `touch`. A version of
+// its own, because an older program would silently ignore the articulations.
+// Version 12 (S136, stage 25c, decisions S-L9 a to S-L11 a) knows under
+// `strings` the field `fretless` (always) and in `playing` also `slideTime` (ms per
+// semitone) and `legatoLevel` — an older program would let a fretless slide
+// glide in steps. In the same version (stage 25c-4, S-L12 a, not yet
+// released) every layer except an *Extended KS* or
+// *Waveguide* string carries `inALegato` (`ownNote`, `followString`; always).
+// Version 13 (S139, stage 27c, decision LL6 a): `level` of the whole instrument
+// may exceed 1, up to `kInstrumentLoudnessMax` (+24 dB) — an older program
+// would cut it to 1 and play the instrument too softly.
+// Version 14 (S140, stage 28c-1b, decision SK3 a): every layer carries `pitchRange`
+// (semitones, always) — an older program did not follow the Pitch lane and does not know
+// the field.
+// Version 15 (S140, stage 28c-2a, decision SK11 a): `strings` carries the tremolo arm
+// `tremoloDown` and `tremoloUp` (semitones, always) — an older program would not know the
+// arm.
+// Version 16 (S146, stage 31a, decisions HA1 a to HA4 a, HK1 a): a string carries
+// `excitation` (`pluck`, `hammer`; on every string except Classic, always); the
+// hammer string has `stringModel` `modal` and the block `hammerString` with, per quantity,
+// a curve over the keyboard (`points`, `overrides`) and `soundboard`; on the
+// instrument the block `keyboard` (`range`, `undampedFrom`, `pedals`) if it has a
+// keyboard. An older program silently played a hammer string as Classic.
+// Version 17 (S150, stage 31c-7, decision SB1 a): `soundboard` carries only `body` — the
+// reference to a body (`lib:<name>`, always, empty = without a soundboard); `amount` is dropped
+// (skipped in version 16 — it never had an effect). An older program played the tone without a soundboard.
+// Version 18 (S153, stage 31d-7, decisions P2 a, P3 a, P3-1 a, P7 a): `hammerString` carries the second
+// plane of oscillation — `polarizationAngle` (γ, degrees), `polarizationDetune` (δ, cents), `horizontalRatio`
+// (h, σ_H/σ_V), one curve each, always written; an older file gets the default for them like for every
+// missing curve. An older program computed every string in one plane.
+// Version 19 (S154, stage 31d-7 B, decisions US2 a, US4 a): `hammerString` carries the impulse per string —
+// `strikeUnevennessSoft` and `strikeUnevennessLoud` (u, 0 … 1, at velocity levels −16 and −4), one curve each,
+// always written; an older file gets the default for them. An older program struck all
+// strings of a course equally.
+// Version 20 (S159, HU3-1 c): `hammerString` carries the hysteresis of the felt after Stulov — `hammerHysteresis`
+// (ε, 0 … 0.999) and `hammerRelaxation` (τ in µs), one curve each, always written; an older file gets
+// the default for them (Stulov eq. 9). An older program computed the hammer as a spring F = Q0·u^p.
+// Version 21 (S175, stage 34d, IK2-4 a, FU1 a, FU2 a): a core layer carries `core` (name of the core, for example
+// `hammerString`), `coreParams` (the values according to its table, `loop/CoreFile.hpp`; curves with `evidence` and
+// `source`, all values always) and `body` (the body, `lib:<name>`, empty = without; always). `excitation` now exists only
+// as `pluck`, `stringModel` `modal` and the block `hammerString` are dropped and are **no longer read** — a
+// layer of version 16–20 with `hammerString` reads as a *Classic* string (no legacy handling, `grand_piano`
+// has been rewritten). `keyboard` carries `range`, `pedals` and `bassSustainBelow`; `undampedFrom` is in the table
+// (skipped in the block). An older program would not know any core.
+// Version 22 (S177, stage 34f-1, WZ1 a): every curve in `coreParams` carries `sources` — the keys of its sources in the
+// register `asset/loop/instrument_quellen.json`, always written (also empty); the guard of the sources checks them.
+// An older program skips them.
+// Version 23 (S180, QM1 a): a core layer carries beside `coreParams` the block `coreSources` — per value without a curve
+// (number, integer, switch, choice, list as a whole) the keys of its sources, always written (also empty);
+// an older file gets the sources of the table. An older program skips them.
+// Version 24 (S181, KL4 a): the block `keyboard` no longer carries a key range `range` — the table of the core carries it
+// (`noteMin`/`noteMax`, also on the grand piano); a `range` in an older file is skipped, a core file of the
+// grand piano up to version 23 lacks the two values (unreadable, IK2-11 a: no silent fallback).
+// Version 25 (S303, GR2 a): the block `keyboard` carries `noises` (`none`, `grand`) — the mechanical noises
+// (`loop/Noises.hpp`), always written; an older file lacks them (none). An older program played without.
+// Version 25 is written.
 
-/// Die Fassung, die dieses Programm schreibt; eine hoehere liest es nicht.
-inline constexpr int kInstrumentFassung = 25;
+/// The version this program writes; it does not read a higher one.
+inline constexpr int kInstrumentFormatVersion = 25;
 
-/// So laut darf ein ganzes Instrument hoechstens sein: +24 dB (LL6 a, wie der
-/// Fader je Kanal und das Gain im Composer).
-inline constexpr double kInstrumentLautMax = 15.848931924611133;
+/// The maximum volume of a whole instrument: +24 dB (LL6 a, like the
+/// fader per channel and the gain in the Composer).
+inline constexpr double kInstrumentLoudnessMax = 15.848931924611133;
 
-/// Das Instrument als JSON (ohne `name` — der ist, wie das Muster es nennt).
-[[nodiscard]] QJsonObject alsJson(const Instrument& instrument);
-/// Liest ein Instrument, Werte in ihren Grenzen. false = kein Instrument
-/// (falsches Format) oder eine Fassung, die dieses Programm nicht kennt — dann
-/// ist `zuNeu` gesetzt; `instrument` bleibt, wie es war. `name` bleibt.
-bool ausJson(const QJsonObject& wurzel, Instrument& instrument, bool* zuNeu = nullptr);
-bool speichereInstrument(const Instrument& instrument, const QString& pfad);
-/// Liest die Datei; `name` wird der Pfad. Ohne Titel in der Datei gilt ihr Name.
-bool ladeInstrument(const QString& pfad, Instrument& instrument, bool* zuNeu = nullptr);
+/// The instrument as JSON (without `name` — that is how the pattern names it).
+[[nodiscard]] QJsonObject asJson(const Instrument& instrument);
+/// Reads an instrument, values within their limits. false = not an instrument
+/// (wrong format) or a version this program does not know — then
+/// `tooNew` is set; `instrument` stays as it was. `name` stays.
+bool fromJson(const QJsonObject& root, Instrument& instrument, bool* tooNew = nullptr);
+bool saveInstrument(const Instrument& instrument, const QString& filePath);
+/// Reads the file; `name` becomes the path. Without a title in the file its name applies.
+bool loadInstrument(const QString& filePath, Instrument& instrument, bool* tooNew = nullptr);
 
-/// Der Ordner der mitgelieferten Instrumente: `asset/loop/instruments`, neben
-/// dem Kit (`kitOrdner`). Leer = nicht gefunden.
-[[nodiscard]] QString instrumentOrdner();
-/// Die mitgelieferten Instrumente — was im Ordner als `.lvinst` liegt, nach
-/// Titel sortiert; `name` ist der Dateiname ohne Endung. Einmal gelesen und
-/// gemerkt. Leer = der Ordner ist nicht da.
-[[nodiscard]] const std::vector<Instrument>& instrumente();
-/// Traegt das Instrument diese Steuer-Spur (Stufe 28d; SF6 a, SF7 a, Skizze §1a)? Der
-/// Instrument-Editor zeigt nur sie. Ohne Saiten traegt jede Schicht alle fuenf. Mit
-/// Saiten (wie die Planung rechnet, Stufen 28b, 28c-2): die Pedale halten nur Schichten
-/// mit *Own note*; Expression wirkt an jeder Schicht ausser einer Saite ohne Tonabnehmer;
-/// Vibrato an jeder Schicht (an der Saite der Finger); Pitch an jeder Schicht ausser der
-/// Saite, an ihr nur mit Vibratohebel. Ohne Schicht, die an ist, keine.
-[[nodiscard]] bool traegtSpur(const Instrument& instrument, Steuerspur spur);
-/// Wie weit die Spur Pitch an diesem Instrument wirkt, in Halbtoenen nach beiden Seiten:
-/// die groesste *Pitch range* der Schichten ohne Saite, mit Vibratohebel dessen groessere
-/// Grenze (SK3 a, SK11 a). Die Spur zeigt diesen Bereich; 0 = sie wirkt nicht.
-[[nodiscard]] double pitchBereichHt(const Instrument& instrument);
+/// The folder of the bundled instruments: `asset/loop/instruments`, next to
+/// the kit (`kitFolder`). Empty = not found.
+[[nodiscard]] QString instrumentFolder();
+/// The bundled instruments — what lies in the folder as `.lvinst`, sorted by
+/// title; `name` is the file name without extension. Read once and
+/// remembered. Empty = the folder is not there.
+[[nodiscard]] const std::vector<Instrument>& instruments();
+/// Does the instrument carry this control lane (stage 28d; SF6 a, SF7 a, sketch §1a)? The
+/// instrument editor shows only those. Without strings every layer carries all five. With
+/// strings (as the planning computes, stages 28b, 28c-2): the pedals hold only layers
+/// with *Own note*; Expression acts on every layer except a string without a pickup;
+/// Vibrato on every layer (on the string the finger); Pitch on every layer except the
+/// string, on that only with a tremolo arm. Without an enabled layer, none.
+[[nodiscard]] bool carriesLane(const Instrument& instrument, ControlLane lane);
+/// How far the Pitch lane acts on this instrument, in semitones to both sides:
+/// the largest *Pitch range* of the layers without a string, with a tremolo arm its larger
+/// limit (SK3 a, SK11 a). The lane shows this range; 0 = it has no effect.
+[[nodiscard]] double instrumentPitchRangeHt(const Instrument& instrument);
 
-/// Das mitgelieferte Instrument mit diesem Namen; nullptr = keins.
-[[nodiscard]] const Instrument* findeInstrument(const QString& name);
-/// Das Instrument, das ein Muster nennt: ein mitgeliefertes beim Namen, ein
-/// eigenes als `user:<name>` oder eine Datei beim Pfad (`istInstrumentDatei`).
-/// false = nicht gefunden oder nicht lesbar; `zuNeu` = die Datei traegt eine
-/// Fassung, die dieses Programm nicht kennt.
-bool holeInstrument(const QString& nennung, Instrument& instrument, bool* zuNeu = nullptr);
+/// The bundled instrument with this name; nullptr = none.
+[[nodiscard]] const Instrument* findInstrument(const QString& name);
+/// The instrument a pattern names: a bundled one by name, an
+/// own one as `user:<name>` or a file by its path (`isInstrumentFile`).
+/// false = not found or not readable; `tooNew` = the file has a
+/// version this program does not know.
+bool fetchInstrument(const QString& soundRef, Instrument& instrument, bool* tooNew = nullptr);
 
-// --- eigene Instrumente im Benutzerordner (Entscheid P2 a, Patrik S114) -----
-// Ein eigenes Instrument liegt als `<name>.lvinst` im Benutzerordner der App
-// unter `instruments`, und ein Muster nennt es als `user:<name>`. Das ist ein
-// eigener Raum: ein eigenes `piano` verdraengt das mitgelieferte nicht, ein
-// Loop klingt weiter, wie er gespeichert wurde. Eine Datei an freiem Ort
-// steht wie bisher beim Pfad im Muster.
+// --- own instruments in the user folder (decision P2 a, Patrik S114) -----
+// An own instrument lies as `<name>.lvinst` in the user folder of the app
+// under `instruments`, and a pattern names it as `user:<name>`. This is a
+// separate space: an own `piano` does not displace the bundled one, a
+// loop keeps sounding the way it was saved. A file in any other location
+// is in the pattern by its path as before.
 
-inline constexpr const char* kEigenVorsatz = "user:";
+inline constexpr const char* kOwnPrefix = "user:";
 
-/// Nennt `nennung` ein eigenes Instrument (`user:<name>`)?
-[[nodiscard]] bool istEigenesInstrument(const QString& nennung);
-/// Der Ordner der eigenen Instrumente (wird nicht angelegt); leer = Qt nennt
-/// keinen Benutzerordner.
-[[nodiscard]] QString eigenerInstrumentOrdner();
-/// Nur fuer Tests: ein anderer Ordner; leer = wieder der echte.
-void setzeEigenenInstrumentOrdnerFuerTests(const QString& ordner);
-/// Aus einem Titel der Name einer eigenen Datei: klein, `a`–`z`, Ziffern und
-/// `_` („Mein Bass 2" -> `mein_bass_2`). Leer = daraus wird kein Name.
-[[nodiscard]] QString eigenerName(const QString& titel);
-/// Ist `name` ein Name, wie `eigenerName` ihn bildet? Nur solche werden im
-/// Benutzerordner gesucht — ein Muster kann so nichts ausserhalb nennen.
-[[nodiscard]] bool istEigenerName(const QString& name);
-/// Die Datei eines eigenen Instruments; leer = kein gueltiger Name oder kein Ordner.
-[[nodiscard]] QString eigeneDatei(const QString& name);
-/// Die eigenen Instrumente, nach Titel sortiert; `name` ist `user:<name>`.
-/// Jedes Mal neu gelesen — der Ordner aendert sich, waehrend das Programm laeuft.
-[[nodiscard]] std::vector<Instrument> eigeneInstrumente();
-/// Die Titel der eigenen Instrumente, in denen eine Sample-Schicht dieses
-/// Sample nennt (`user:<name>`, `kit:<name>` oder ein Pfad) — nach Titel
-/// sortiert, jedes einmal. Fuer die Rueckfrage, bevor ein Sample ersetzt wird
-/// (Stufe 17, Entscheid M3 a). Loops an freiem Ort kennt sie nicht.
-[[nodiscard]] QStringList eigeneInstrumenteMitSample(const QString& nennung);
-/// Dasselbe fuer eine Form: die Titel der eigenen Instrumente, in denen eine
-/// Shape-Schicht diese Form nennt (Stufe 20a, „Used by" im Fenster Edit shape).
-[[nodiscard]] QStringList eigeneInstrumenteMitForm(const QString& nennung);
+/// Does `soundRef` name an own instrument (`user:<name>`)?
+[[nodiscard]] bool isOwnInstrument(const QString& soundRef);
+/// Title and description as shown: a bundled instrument in the language of the interface,
+/// the user's own one as it was written.
+[[nodiscard]] QString shownTitle(const Instrument& instrument);
+[[nodiscard]] QString shownDescription(const Instrument& instrument);
+/// The folder of the own instruments (is not created); empty = Qt names
+/// no user folder.
+[[nodiscard]] QString ownInstrumentFolder();
+/// For tests only: a different folder; empty = the real one again.
+void setOwnInstrumentFolderForTests(const QString& folder);
+/// From a title the name of an own file: lower case, `a`–`z`, digits and
+/// `_` ("Mein Bass 2" -> `mein_bass_2`). Empty = it does not yield a name.
+[[nodiscard]] QString ownName(const QString& title);
+/// Is `name` a name as `ownName` forms it? Only such names are searched for in the
+/// user folder — so a pattern cannot refer to anything outside.
+[[nodiscard]] bool isOwnName(const QString& name);
+/// The file of an own instrument; empty = not a valid name or no folder.
+[[nodiscard]] QString ownFile(const QString& name);
+/// The own instruments, sorted by title; `name` is `user:<name>`.
+/// Read anew every time — the folder changes while the program is running.
+[[nodiscard]] std::vector<Instrument> ownInstruments();
+/// The titles of the own instruments in which a sample layer names this
+/// sample (`user:<name>`, `kit:<name>` or a path) — sorted by title,
+/// each once. For the confirmation before a sample is replaced
+/// (stage 17, decision M3 a). It does not know loops in other locations.
+[[nodiscard]] QStringList ownInstrumentsWithSample(const QString& soundRef);
+/// The same for a shape: the titles of the own instruments in which a
+/// shape layer names this shape (stage 20a, "Used by" in the Edit shape window).
+[[nodiscard]] QStringList ownInstrumentsWithShape(const QString& soundRef);
 
-/// Die Farbe der Schicht auf `platz` (F1 a, Patrik S122): ihre eigene, sonst
-/// abgeleitet — eine Familie je Waveform in vier Abstufungen (die n-te
-/// Schicht derselben Art bekommt die n-te), eine Shape-Schicht die Farbe ihrer
-/// Kontur aus der Form (bei All, one path die der ersten angehakten; die Form
-/// wird je Fassung der Zeichnungen einmal gelesen). Ungueltig = es gibt den Platz nicht.
-[[nodiscard]] QColor schichtFarbe(const Instrument& instrument, int platz);
-/// Die abgeleitete Farbe allein, ohne die eigene (fuer „Automatic").
-[[nodiscard]] QColor abgeleiteteSchichtFarbe(const Instrument& instrument, int platz);
-/// Ein eigenes Instrument in den Benutzerordner schreiben (legt ihn an).
-/// `instrument.name` wird `user:<name>`. false = kein gueltiger Name oder
-/// nicht zu schreiben.
-bool speichereEigenes(Instrument& instrument, const QString& name);
-/// Ein eigenes Instrument loeschen. false = es gab keins.
-bool loescheEigenes(const QString& name);
-/// Eine `.lvinst` von irgendwo zu den eigenen kopieren (Entscheid E3 a, S117;
-/// Vorbild `nimmZuEigenen` der Samples): sie heisst nach ihrer Datei, bei
-/// einem vergebenen Namen mit einer Zahl dahinter; liegt dieselbe Datei schon
-/// da — auch: sie wurde aus dem Ordner selbst gewaehlt —, wird nichts kopiert.
-/// Zurueck kommt `user:<name>`; leer = nicht zu lesen oder nicht zu schreiben.
-[[nodiscard]] QString nimmZuEigenenInstrumenten(const QString& quelle);
+/// The color of the layer at `slot` (F1 a, Patrik S122): its own, otherwise
+/// derived — one family per waveform in four shades (the n-th
+/// layer of the same kind gets the n-th), a shape layer the color of its
+/// contour from the shape (with All, one path that of the first checked one; the shape
+/// is read once per revision of the drawings). Invalid = the slot does not exist.
+[[nodiscard]] QColor layerColor(const Instrument& instrument, int slot);
+/// The derived color alone, without the own one (for "Automatic").
+[[nodiscard]] QColor derivedLayerColor(const Instrument& instrument, int slot);
+/// Write an own instrument to the user folder (creates it).
+/// `instrument.name` becomes `user:<name>`. false = not a valid name or
+/// not writable.
+bool saveOwn(Instrument& instrument, const QString& name);
+/// Delete an own instrument. false = there was none.
+bool deleteOwn(const QString& name);
+/// Copy a `.lvinst` from anywhere to the own ones (decision E3 a, S117;
+/// modelled on `addToOwn` of the samples): it is named after its file, with
+/// a number appended if the name is taken; if the same file is already
+/// there — also: it was selected from the folder itself —, nothing is copied.
+/// Returns `user:<name>`; empty = not readable or not writable.
+[[nodiscard]] QString addToOwnInstruments(const QString& source);
 
-/// Jedes Genre, das ein mitgeliefertes oder eigenes Instrument traegt — einmal,
-/// nach dem Alphabet. Fuer den Filter im Fenster und die Vorschlaege im Creator.
-[[nodiscard]] QStringList bekannteGenres();
-/// Zaehlt jede gespeicherte Instrument-Datei (`speichereInstrument`): wer
-/// Toene gerechnet hat und sich die Zahl merkt, sieht, ob er neu rechnen muss.
-[[nodiscard]] std::uint64_t instrumentFassung();
-/// Weiterzaehlen, ohne ein Instrument zu schreiben: ein Sample ist dazugekommen,
-/// ersetzt oder geloescht (Sample.hpp) — Toene, die es spielen, sind neu zu rechnen.
-void zaehleInstrumentFassung();
+/// Every genre carried by a bundled or own instrument — once,
+/// in alphabetical order. For the filter in the window and the suggestions in the Creator.
+[[nodiscard]] QStringList knownGenres();
+/// Counts every saved instrument file (`saveInstrument`): whoever has
+/// computed tones and remembers the number can see whether to compute again.
+[[nodiscard]] std::uint64_t instrumentRevision();
+/// Increment without writing an instrument: a sample has been added,
+/// replaced or deleted (Sample.hpp) — tones that play it have to be computed again.
+void countInstrumentRevision();
 
-/// So viele Obertoene traegt ein Instrument hoechstens (der 2. bis 17. Teilton).
-inline constexpr int kObertoeneMax = 16;
+/// The maximum number of overtones an instrument carries (the 2nd to 17th partial).
+inline constexpr int kOvertonesMax = 16;
 
-/// Die Frequenz einer Tonhoehe (MIDI-Nummer): 69 = 440 Hz.
-[[nodiscard]] double tonHz(int hoehe);
-/// Der Name einer Tonhoehe: 60 = „C4", 61 = „C#4".
-[[nodiscard]] QString tonName(int hoehe);
+/// The frequency of a pitch (MIDI number): 69 = 440 Hz.
+[[nodiscard]] double toneHz(int height);
+/// The name of a pitch: 60 = "C4", 61 = "C#4".
+[[nodiscard]] QString toneName(int height);
 
-/// Ein Ton laenger als das wird abgeschnitten (wie ein Sample, `kKlangMaxSekunden`).
-inline constexpr double kTonMaxSekunden = 30.0;
-/// RA1 a (S241): so weit ueber das Ende eines Tons (`TonAngabe::endeMs`) rechnet ein Kern mit dem Koerper am Steg
-/// (`stegImAuftrag`) — die Blende am Ende von `rechneStegTon` (0,05 s) und die Breite des Umsetzers (unter 0,01 s) mit Reserve.
-inline constexpr double kGrenzeNachEndeS = 0.1;
+/// A tone longer than this is cut off (like a sample, `kSoundMaxSeconds`).
+inline constexpr double kToneMaxSeconds = 30.0;
+/// RA1 a (S241): how far beyond the end of a tone (`ToneSpec::endMs`) a core with the body at the bridge
+/// (`bridgeInJob`) computes — the fade at the end of `computeBridgeTone` (0.05 s) and the width of the resampler (under
+/// 0.01 s) with a reserve.
+inline constexpr double kLimitAfterEndS = 0.1;
 
-/// Einen Ton rechnen: `dauerMs` lang gehalten, danach der Ausklang des
-/// Instruments; der Klang endet bei null. Stereo; die Seiten sind gleich,
-/// solange keine Schicht ein Pan neben der Mitte traegt (Stufe 18).
-/// Die eingeschalteten Schichten werden addiert — jede an ihrer Tonhoehe und
-/// ab ihrem Einsatz; der Klang ist so lang wie die laengste. Ist keine an,
-/// ist er still. Leer = `rate` oder `dauerMs` nicht groesser als 0.
-/// Eine Sample-Schicht spielt, was zu ihrer Aufnahme gemerkt ist
-/// (`sampleDaten`, Sample.hpp) — ist nichts gemerkt, schweigt sie. Sind
-/// Sample-Schichten dabei, koennen die beiden Seiten verschieden sein.
-/// Eine Shape-Schicht spielt die Form, die sie nennt (`shape::tonformFuer`) —
-/// gibt es sie nicht, schweigt sie; mit Stereo XY sind die Seiten verschieden.
-[[nodiscard]] Klang rendereTon(const Instrument& instrument, int hoehe, double dauerMs, int rate);
-/// Einen Ton nach seiner Angabe rechnen (Stufe 23b): wie oben; traegt sie ein
-/// Ende (`TonAngabe::endeMs`), ist der Ton dort still — er blendet ueber die
-/// letzten `kAbdaempfenMs` aus (Saitenplan.hpp, Entscheid S-M3 a). Ein Ton,
-/// der vorher von selbst endet, bleibt Bit fuer Bit derselbe. Ein Kern mit dem
-/// Koerper am Steg rechnet nur bis `kGrenzeNachEndeS` hinter das Ende (RA1 a) —
-/// was behalten wird, ist dasselbe wie ohne diese Grenze. Die Saite gibt
-/// einer Schicht *Extended KS* ihre Dicke (String variation, Stufe 23c); ohne
-/// Saite rechnet sie ohne Dicke.
-[[nodiscard]] Klang rendereTon(const Instrument& instrument, const TonAngabe& ton, int rate);
+/// Compute a tone: held for `durationMs`, then the release tail of the
+/// instrument; the sound ends at zero. Stereo; the sides are equal
+/// as long as no layer has a Pan away from the center (stage 18).
+/// The enabled layers are added — each at its pitch and
+/// from its onset; the sound is as long as the longest. If none is on,
+/// it is silent. Empty = `rate` or `durationMs` not greater than 0.
+/// A sample layer plays what is remembered for its recording
+/// (`sampleData`, Sample.hpp) — if nothing is remembered, it is silent. If
+/// sample layers are included, the two sides may differ.
+/// A shape layer plays the shape it names (`shape::toneShapeFor`) —
+/// if it does not exist, it is silent; with Stereo XY the sides differ.
+[[nodiscard]] Sound renderTone(const Instrument& instrument, int height, double durationMs, int rate);
+/// Compute a tone from its spec (stage 23b): as above; if it carries an
+/// end (`ToneSpec::endMs`), the tone is silent there — it fades out over the
+/// last `kDampOutMs` (StringPlan.hpp, decision S-M3 a). A tone that
+/// ends by itself before that stays the same bit for bit. A core with the
+/// body at the bridge computes only up to `kLimitAfterEndS` past the end (RA1 a) —
+/// what is kept is the same as without this limit. The string gives
+/// an *Extended KS* layer its thickness (String variation, stage 23c); without
+/// a string it computes without thickness.
+[[nodiscard]] Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate);
 
-/// Die Auskunft fuer die Planung (Entscheide S-A1 a, HT5 a): die Saiten eines
-/// Instruments beim Namen und ob seine Toene die Anschlagstufe im Namen tragen (`stufeImNamen`), ueber
-/// `holeInstrument` — je Name einmal gelesen und gemerkt, solange die Auskunft
-/// lebt. Ein Instrument, das sich nicht findet, hat weder Saiten noch Hammer.
-[[nodiscard]] InstrumentVon instrumentAuskunft();
-/// Dieselbe Auskunft fuer ein Instrument, das schon da ist (auch ungespeichert).
-[[nodiscard]] InstrumentAuskunft auskunftVon(const Instrument& instrument);
-/// Die Schalter der eingeschalteten Kern-Schichten (GS-5-1, GS12 a; `InstrumentAuskunft::schalter`).
-[[nodiscard]] std::vector<KernSchalter> kernSchalter(const Instrument& instrument);
-/// Seit 34m-10e (AT3-1 a): die Linien der eingeschalteten Kern-Schichten (`InstrumentAuskunft::linien`).
-[[nodiscard]] std::vector<KernLinieAngabe> kernLinien(const Instrument& instrument);
-/// GS-5-3 (GS15 a): das Pedaldiagramm der Tafel (C D E F G A H, −1 … 1), wenn eine eingeschaltete Kern-Schicht eine
-/// Pedalmechanik traegt (`pedalMechanism` = `harp`) und ihr Kern die Pedale als Schalter liest; sonst leer.
-[[nodiscard]] std::optional<std::array<int, 7>> harfenPedale(const Instrument& instrument);
-/// GS-5-5 (GS14 a): dasselbe mit dem Umfang der Saiten (`noteMin`, `noteMax` der Kern-Schicht); sonst leer.
-[[nodiscard]] std::optional<HarfenAuskunft> harfeVon(const Instrument& instrument);
+/// The info for planning (decisions S-A1 a, HT5 a): the strings of an
+/// instrument by name and whether its tones carry the velocity level in the name (`velocityLevelInName`), through
+/// `fetchInstrument` — read once per name and remembered as long as the info
+/// lives. An instrument that is not found has neither strings nor a hammer.
+[[nodiscard]] InstrumentLookup instrumentInfo();
+/// The same info for an instrument that is already there (also unsaved).
+[[nodiscard]] InstrumentInfo infoOf(const Instrument& instrument);
+/// The switches of the enabled core layers (GS-5-1, GS12 a; `InstrumentInfo::switchControl`).
+[[nodiscard]] std::vector<CoreSwitch> coreSwitches(const Instrument& instrument);
+/// Since 34m-10e (AT3-1 a): the lines of the enabled core layers (`InstrumentInfo::lines`).
+[[nodiscard]] std::vector<CoreLineSpec> coreLines(const Instrument& instrument);
+/// GS-5-3 (GS15 a): the pedal diagram of the table (C D E F G A H, −1 … 1) if an enabled core layer has a
+/// pedal mechanism (`pedalMechanism` = `harp`) and its core reads the pedals as switches; otherwise empty.
+[[nodiscard]] std::optional<std::array<int, 7>> harpPedals(const Instrument& instrument);
+/// GS-5-5 (GS14 a): the same with the range of the strings (`noteMin`, `noteMax` of the core layer); otherwise empty.
+[[nodiscard]] std::optional<HarpInfo> harpOf(const Instrument& instrument);
 
 }  // namespace lumi::loop

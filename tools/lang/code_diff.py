@@ -15,6 +15,7 @@ Taken over from UART (tools/lang) and extended for the size of LumiViz.
             path/to/Old.cpp path/to/New.cpp      a file; #include and CMake follow it
             "old text" "new text"                a literal that is exactly this text:
                                                  test names, environment variables
+            f"old piece" f"new piece"            a piece of a Python f-string between its fields
         A line "[pattern ...]" starts a section: its names apply only to files (old path)
         that match a pattern ("*" also matches "/"). The first section with the name wins,
         names above all sections come last.
@@ -44,13 +45,26 @@ from lexer import Token
 
 MODES = ("comments", "names", "wrap")
 _COMPOUND = re.compile(r"[a-z0-9][A-Z]")
-_ENTRY = re.compile(r'("(?:\\.|[^"\\])*"|[^\s"]+)\s+("(?:\\.|[^"\\])*"|[^\s"]+)\s*(?:#.*)?$')
+_TEXT = r""" f?"(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' """.replace(" ", "")
+_ENTRY = re.compile(rf"""({_TEXT}|[^\s"']+)\s+({_TEXT}|[^\s"']+)\s*(?:#.*)?$""")
 _BOM = b"\xef\xbb\xbf"
 
 # A literal alone in one of these calls is the same text with another type.
 _WRAPPERS = {"QStringLiteral", "QLatin1String", "QString", "tr", "QT_TR_NOOP",
              "QT_TRANSLATE_NOOP", "translate"}
 _WITH_CONTEXT = ("QT_TRANSLATE_NOOP", "translate")
+
+
+def is_text(entry: str) -> bool:
+    """A literal in the map, not a name or a file."""
+    return entry[:1] in "\"'" or entry[:2] == 'f"'
+
+
+def as_entry(token: str) -> str:
+    """A literal token the way the map writes it. The pieces of an f-string have no quotes of their own."""
+    if re.match(r"""(?i)[rbut]*["']|u8R?["']|[uUL]R?["']|R"|@["']|\[=*\[""", token):
+        return token
+    return 'f"' + token.replace('"', '\\"') + '"'
 
 
 @dataclass
@@ -79,9 +93,9 @@ class NameMap:
             if not m:
                 raise SystemExit(f"map line {no}: expected 'old new'")
             old, new = m.groups()
-            if (old[0] == '"') != (new[0] == '"'):
+            if is_text(old) != is_text(new):
                 raise SystemExit(f"map line {no}: quotes on one side only")
-            if old[0] == '"':
+            if is_text(old):
                 values: tuple[str, ...] = (new,)
             elif "/" in old:
                 if old in result.paths:
@@ -217,8 +231,8 @@ def compare(name: str, old: str, new: str, mode: str, names: NameMap | None = No
                 return b.text in here[a.text]
             return a.text == b.text
         if a.kind == "string" and mode == "names":
-            if a.text in here:
-                return b.text == here[a.text][0]
+            if as_entry(a.text) in here:
+                return as_entry(b.text) == here[as_entry(a.text)][0]
             if names and names.follows_file(a.text, b.text):
                 return True
             if lang == "powershell":
@@ -258,14 +272,14 @@ def collisions(names: NameMap, base_identifiers: set[str]) -> list[str]:
     """New names that exist already: allowed only when confirmed with '!'."""
     olds = {o for o, _ in names.entries()}
     return [f"map: new name '{n}' (for '{old}') already exists in the base"
-            for old, new in names.entries() if old[0] != '"' for n in new
+            for old, new in names.entries() if not is_text(old) for n in new
             if n in base_identifiers and n not in names.confirmed and n != old and n not in olds]
 
 
 def texts_left(names: NameMap, where: dict[str, set[str]]) -> list[str]:
     """Renamed compound names that a literal still calls by the old name."""
     problems = []
-    for old in sorted({o for o, n in names.entries() if (o,) != n and _COMPOUND.search(o) and o[0] != '"'}):
+    for old in sorted({o for o, n in names.entries() if (o,) != n and _COMPOUND.search(o) and not is_text(o)}):
         text = f'"{old}"'
         rest = sorted(f for f in where.get(text, ()) if text not in names.for_file(f))
         if rest:
@@ -315,7 +329,7 @@ def main() -> int:
         for f in every_base:
             for t in lexer.lex(f, lexer.read_source(f, a.base)):
                 if t.kind in ("ident", "string"):
-                    where[t.text].add(f)
+                    where[t.text if t.kind == "ident" else as_entry(t.text)].add(f)
         problems += collisions(names, set(where)) + texts_left(names, where) + unused(names, where)
 
     pairs: Counter = Counter()

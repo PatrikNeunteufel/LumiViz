@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Ground-Truth-Vergleich: MilkdropRef (Original-Kern) vs. LumiViz-Triage (S63).
+"""Ground-truth comparison: MilkdropRef (original core) vs. LumiViz triage (S63).
 
-Fuer jedes Problem-Preset aus klassen.json (SCHWARZ/MONOCHROM/SCHWACH):
-LumiViz-Screenshot (shots/<stem>_auto.png) gegen Referenz
-(ref_shots/<stem>_ref.bmp) stellen, Metriken beider Seiten messen und urteilen:
+For every problem preset from klassen.json (SCHWARZ/MONOCHROM/SCHWACH):
+put the LumiViz screenshot (shots/<stem>_auto.png) against the reference
+(ref_shots/<stem>_ref.bmp), measure the metrics of both sides and give a verdict:
 
-  PRESET-IST-SO   Referenz zeigt dasselbe Bildverhalten -> kein Port-Bug
-  PORT-BUG        Referenz ist lebendig, LumiViz nicht -> Kalibrier-Befund
-  PRUEFEN         uneindeutig -> Montage ansehen
+  PRESET-IST-SO   the reference shows the same image behaviour -> not a port bug
+  PORT-BUG        the reference is alive, LumiViz is not -> calibration finding
+  PRUEFEN         ambiguous -> look at the montage
 
-Ausgabe: VERGLEICH.md + montage_vergleich_*.png (Paare: links LumiViz,
-rechts Referenz).
+Output: VERGLEICH.md + montage_vergleich_*.png (pairs: LumiViz on the left,
+reference on the right).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 REPO = Path(__file__).resolve().parents[3]
-DIR = REPO / "out/milkdrop_triage"  # Default; --dir zeigt auf einen anderen Lauf
+DIR = REPO / "out/milkdrop_triage"  # Default; --dir points to another run
 THUMB = (256, 192)
 LABEL_H = 14
 PAIRS_PER_ROW = 3
@@ -58,7 +58,7 @@ def is_weak(m: dict) -> bool:
 
 
 def verdict(ours: dict, ref: dict) -> str:
-    """Grobe Automatik — die Montage bleibt das letzte Wort (§9)."""
+    """Coarse automatic rating — the montage has the last word (§9)."""
     ours_dead = is_black(ours) or is_flat(ours) or is_weak(ours)
     ref_dead = is_black(ref) or is_flat(ref) or is_weak(ref)
     if ours_dead and ref_dead:
@@ -72,12 +72,12 @@ def main() -> int:
     global DIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, default=DIR,
-                    help="Triage-Lauf-Ordner (klassen.json + shots/ + ref_shots/)")
+                    help="folder of the triage run (klassen.json + shots/ + ref_shots/)")
     DIR = ap.parse_args().dir
-    klassen = json.loads((DIR / "klassen.json").read_text(encoding="utf-8"))
+    pitch_classes = json.loads((DIR / "klassen.json").read_text(encoding="utf-8"))
     problem: list[tuple[str, str]] = []
     for cls in ("SCHWARZ", "MONOCHROM", "SCHWACH"):
-        problem += [(cls, name) for name in klassen.get(cls, [])]
+        problem += [(cls, name) for name in pitch_classes.get(cls, [])]
 
     rows = []
     pairs: dict[str, list[tuple[str, Path, Path]]] = {"PORT-BUG": [], "PRESET-IST-SO": [],
@@ -96,7 +96,7 @@ def main() -> int:
         rows.append((cls, name, ours, ref, v))
         pairs[v].append((stem, ours_png, ref_bmp))
 
-    # --- Montagen: Paare links LumiViz / rechts Referenz -----------------------------
+    # --- Montages: pairs LumiViz left / reference right ------------------------------
     for v, items in pairs.items():
         if not items or v == "REF-FEHLT":
             continue
@@ -145,7 +145,7 @@ def main() -> int:
         lines.append("")
 
     (DIR / "VERGLEICH.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"[Vergleich] {DIR / 'VERGLEICH.md'}")
+    print(f"[Comparison] {DIR / 'VERGLEICH.md'}")
     for v, n in counts.items():
         print(f"  {v}: {n}")
     return 0

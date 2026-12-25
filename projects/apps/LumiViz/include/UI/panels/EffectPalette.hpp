@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
  * @file   EffectPalette.hpp
- * @brief  Die Effekt-Palette: welche Module sich in eine Kette einfuegen lassen,
- *         mit Kategorie, Herkunft, Rolle und Kurzbeschreibung
+ * @brief  The effect palette: which modules can be inserted into a chain,
+ *         with category, origin, role and short description
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Bis S79 lag die Tabelle anonym in `MultiEffectPanel.cpp` und kannte nur Name,
- * Fabrik und Herkunft — genug fuer eine Combo, zu wenig fuer eine Suche. Seit
- * S79 liest sie ausserdem das Palettenfenster (`EffectPaletteWindow`), und
- * jeder Eintrag traegt Rolle, Kurzbeschreibung und den Originalnamen (AVS/APE),
- * damit man auch nach „Trans / Movement" findet.
+ * Until S79 the table was anonymous in `MultiEffectPanel.cpp` and only knew name,
+ * factory and origin — enough for a combo, too little for a search. Since
+ * S79 the palette window (`EffectPaletteWindow`) reads it as well, and
+ * each entry carries role, short description and the original name (AVS/APE),
+ * so that "Trans / Movement" can be found too.
  *
- * Eintraege mit `make == nullptr` und ohne `milkElement` sind Kategorie-Koepfe.
+ * Entries with `make == nullptr` and without `milkElement` are category headers.
  ****************************************************************************************
  */
 #pragma once
@@ -28,8 +28,8 @@
 
 namespace lumi::ui {
 
-/// Woher ein Modul stammt. Avs = Nullsoft-AVS-Builtin, Ape = AVS-Community-
-/// Plugin (APE), MilkDrop = aus MilkDrop portiert, Native = LumiViz-eigen.
+/// Where a module comes from. Avs = Nullsoft AVS builtin, Ape = AVS community
+/// plugin (APE), MilkDrop = ported from MilkDrop, Native = LumiViz's own.
 enum class Origin
 {
     Avs,
@@ -38,18 +38,18 @@ enum class Origin
     Native
 };
 
-/// Was ein Modul mit dem Bild tut (Wunsch Patrik 2026-08-06: Mesh Warp allein
-/// in der Kette blieb schwarz — dass es ein Umformer ist, sah man nicht).
+/// What a module does with the image (request Patrik 2026-08-06: Mesh Warp alone
+/// in the chain stayed black — it was not visible that it is a transformer).
 enum class Role
 {
-    Render,     ///< zeichnet neuen Inhalt
-    Transform,  ///< bewegt, verformt oder koppelt das vorhandene Bild zurueck
-    Color,      ///< aendert Farben/Pixel des vorhandenen Bilds
-    Control,    ///< zeichnet nichts: Struktur, Takt, Puffer, Zustand
+    Render,     ///< draws new content
+    Transform,  ///< moves, deforms or feeds back the existing image
+    Color,      ///< changes colors/pixels of the existing image
+    Control,    ///< draws nothing: structure, beat, buffers, state
 };
 
-/// Inhalts-Elemente eines Milkdrop-Nodes (N3.1/N3.3): kein Chain-Effekt — sie
-/// landen im PresetState des gewaehlten Milkdrop-Nodes.
+/// Content elements of a Milkdrop node (N3.1/N3.3): not a chain effect — they
+/// end up in the PresetState of the selected Milkdrop node.
 enum class MilkElement
 {
     None,
@@ -64,15 +64,15 @@ struct EffectType
     lumi::multieffect::EffectParams (*make)() = nullptr;
     Role role = Role::Control;
     Origin origin = Origin::Avs;
-    const char* summary = "";       ///< ein Satz, Englisch (UI-Sprache)
-    const char* originalName = "";  ///< Name im Original (AVS-Menue, APE-Titel)
+    const char* summary = "";       ///< one sentence, English (UI language)
+    const char* originalName = "";  ///< name in the original (AVS menu, APE title)
     MilkElement milkElement = MilkElement::None;
-    /// „Preset as Group" (S82): vor dem Einfuegen eine Preset-Datei waehlen
-    /// (.avs/.milk/.lvfx) — `make` liefert die Host-Gruppe, ihr Inhalt kommt
-    /// aus der Datei (MultiEffectVisualizer::buildPresetTree).
+    /// "Preset as Group" (S82): choose a preset file before inserting
+    /// (.avs/.milk/.lvfx) — `make` provides the host group, its content comes
+    /// from the file (MultiEffectVisualizer::buildPresetTree).
     bool fromFile = false;
-    /// „Preset Reference" (S82): wie fromFile, aber als Presetverweis — die
-    /// Kette speichert nur den Pfad (HostGroupParams::verweis)
+    /// "Preset Reference" (S82): like fromFile, but as a preset reference — the
+    /// chain only saves the path (HostGroupParams::link)
     bool asReference = false;
 
     [[nodiscard]] bool isHeader() const
@@ -81,23 +81,23 @@ struct EffectType
     }
 };
 
-/// Trail der Karaoke-Ebene (S89, KE3 — Entscheid K1 a): erlaubt sind nur
-/// Module, die das vorhandene Bild umformen oder faerben. Was zeichnet oder
-/// steuert (auch Listen, Gruppen, Presets aus Dateien, Milkdrop-Elemente),
-/// gehoert nicht in den Trail.
-[[nodiscard]] inline bool karaokeTrailErlaubt(const EffectType& t)
+/// Trail of the karaoke layer (S89, KE3 — decision K1 a): only modules that
+/// transform or color the existing image are allowed. What draws or
+/// controls (also lists, groups, presets from files, Milkdrop elements)
+/// does not belong in the trail.
+[[nodiscard]] inline bool karaokeTrailAllowed(const EffectType& t)
 {
     return t.make != nullptr && !t.fromFile && t.milkElement == MilkElement::None &&
            (t.role == Role::Transform || t.role == Role::Color);
 }
 
-/// Die Palette in Anzeige-Reihenfolge (Koepfe und Eintraege gemischt).
+/// The palette in display order (headers and entries mixed).
 [[nodiscard]] const std::vector<EffectType>& effectPalette();
 
-/// Kategorie-Titel ohne Zierstriche ("— Fractals —" -> "Fractals").
+/// Category title without decorative dashes ("— Fractals —" -> "Fractals").
 [[nodiscard]] QString paletteCategoryTitle(const EffectType& header);
 
-/// Herkunft eines vorhandenen Knotens, aufgeloest ueber die Palette.
+/// Origin of an existing node, resolved via the palette.
 [[nodiscard]] Origin originForParams(const lumi::multieffect::EffectParams& params);
 
 [[nodiscard]] const QIcon& originIcon(Origin origin);

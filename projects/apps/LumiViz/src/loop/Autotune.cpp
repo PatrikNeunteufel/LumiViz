@@ -1,6 +1,6 @@
 /**
  * @file Autotune.cpp
- * @brief Loop: die Spur Autotune rechnen (Stufe 15i, S170)
+ * @brief Loop: compute the Autotune lane (stage 15i, S170)
  */
 
 #include "loop/Autotune.hpp"
@@ -15,23 +15,23 @@ namespace lumi::loop
 namespace
 {
 
-/// Die Stufen von Dur und natuerlichem Moll ab dem Grundton.
+/// The degrees of major and natural minor from the root note.
 constexpr std::array<int, 7> kDur{0, 2, 4, 5, 7, 9, 11};
-constexpr std::array<int, 7> kMoll{0, 2, 3, 5, 7, 8, 10};
+constexpr std::array<int, 7> kMinor{0, 2, 3, 5, 7, 8, 10};
 
-/// Der Abschnitt, in dem Sekunde `t` liegt (Abschnitte nach Anfang sortiert, ohne Ueberlappung);
-/// nullptr = keiner.
-const AutotuneAbschnitt* abschnittBei(const std::vector<AutotuneAbschnitt>& abschnitte, double t)
+/// The section that contains second `t` (sections sorted by start, without overlap);
+/// nullptr = none.
+const AutotuneSection* sectionAt(const std::vector<AutotuneSection>& sections, double t)
 {
-    const auto nach = std::upper_bound(abschnitte.begin(), abschnitte.end(), t,
-                                       [](double s, const AutotuneAbschnitt& a) { return s < a.anfang; });
-    if (nach == abschnitte.begin()) return nullptr;
-    const AutotuneAbschnitt& a = *(nach - 1);
-    return t < a.ende ? &a : nullptr;
+    const auto to = std::upper_bound(sections.begin(), sections.end(), t,
+                                       [](double s, const AutotuneSection& a) { return s < a.start; });
+    if (to == sections.begin()) return nullptr;
+    const AutotuneSection& a = *(to - 1);
+    return t < a.end ? &a : nullptr;
 }
 
-/// Wie weit ein Pol in `dt` Sekunden zum Ziel geht, mit `speedMs` (95 % nach Speed).
-double schrittAnteil(double speedMs, double dt)
+/// How far a pole moves toward the target in `dt` seconds, with `speedMs` (95 % after Speed).
+double stepShare(double speedMs, double dt)
 {
     if (speedMs <= 0.0) return 1.0;
     return 1.0 - std::exp(-dt / (speedMs / 3000.0));
@@ -39,181 +39,181 @@ double schrittAnteil(double speedMs, double dt)
 
 }  // namespace
 
-double midiVonHz(double hz)
+double midiFromHz(double hz)
 {
     return 69.0 + 12.0 * std::log2(hz / 440.0);
 }
 
-bool inTonart(int ton, int grundton, Skala skala)
+bool inKey(int tone, int rootNote, Scale scale)
 {
-    if (skala == Skala::Chromatisch) return true;
-    const int stufe = ((ton - grundton) % 12 + 12) % 12;
-    const auto& stufen = skala == Skala::Dur ? kDur : kMoll;
-    return std::find(stufen.begin(), stufen.end(), stufe) != stufen.end();
+    if (scale == Scale::Chromatic) return true;
+    const int velocityLevel = ((tone - rootNote) % 12 + 12) % 12;
+    const auto& scaleSteps = scale == Scale::Dur ? kDur : kMinor;
+    return std::find(scaleSteps.begin(), scaleSteps.end(), velocityLevel) != scaleSteps.end();
 }
 
-int naechsterTon(double midi, int grundton, Skala skala)
+int nearestTone(double midi, int rootNote, Scale scale)
 {
-    const auto mitte = static_cast<int>(std::lround(midi));
-    int beste = mitte;
-    double abstand = 1e9;
-    for (int ton = mitte - 2; ton <= mitte + 2; ++ton)
-        if (inTonart(ton, grundton, skala) && std::abs(midi - ton) < abstand)
+    const auto center = static_cast<int>(std::lround(midi));
+    int best = center;
+    double distance = 1e9;
+    for (int tone = center - 2; tone <= center + 2; ++tone)
+        if (inKey(tone, rootNote, scale) && std::abs(midi - tone) < distance)
         {
-            abstand = std::abs(midi - ton);
-            beste = ton;
+            distance = std::abs(midi - tone);
+            best = tone;
         }
-    return std::clamp(beste, 0, 127);
+    return std::clamp(best, 0, 127);
 }
 
-std::vector<double> autotuneKorrektur(const std::vector<AutotuneAbschnitt>& abschnitte, const Tonhoehenverlauf& verlauf)
+std::vector<double> autotuneCorrection(const std::vector<AutotuneSection>& sections, const PitchContour& contour)
 {
-    std::vector<double> korrektur(verlauf.hz.size(), 0.0);
-    if (abschnitte.empty() || verlauf.rate <= 0 || verlauf.schritt <= 0) return korrektur;
-    const double dt = static_cast<double>(verlauf.schritt) / verlauf.rate;
-    double wert = 0.0;     // die Korrektur, wie sie dem Ziel folgt
-    double gehalten = 0.0; // der letzte Zielwert im Abschnitt (fuer stumme Rahmen)
-    const AutotuneAbschnitt* voriger = nullptr;
-    double ausklingMs = 0.0;
-    for (std::size_t k = 0; k < verlauf.hz.size(); ++k)
+    std::vector<double> correction(contour.hz.size(), 0.0);
+    if (sections.empty() || contour.rate <= 0 || contour.step <= 0) return correction;
+    const double dt = static_cast<double>(contour.step) / contour.rate;
+    double value = 0.0;     // the correction as it follows the target
+    double held = 0.0; // the last target value in the section (for silent frames)
+    const AutotuneSection* previous = nullptr;
+    double releaseMs = 0.0;
+    for (std::size_t k = 0; k < contour.hz.size(); ++k)
     {
-        const double t = verlauf.zeitS(k);
-        const AutotuneAbschnitt* a = abschnittBei(abschnitte, t);
-        double ziel = 0.0;
-        double speedMs = ausklingMs;
+        const double t = contour.timeS(k);
+        const AutotuneSection* a = sectionAt(sections, t);
+        double target = 0.0;
+        double speedMs = releaseMs;
         if (a != nullptr)
         {
-            if (a != voriger) gehalten = 0.0;  // ein neuer Abschnitt haelt nichts vom alten
-            if (verlauf.hz[k] > 0.0f)
-                gehalten = a->staerke * (a->zielHoehe + a->zielCent / 100.0 - midiVonHz(verlauf.hz[k]));
-            ziel = gehalten;
+            if (a != previous) held = 0.0;  // a new section holds nothing from the old one
+            if (contour.hz[k] > 0.0f)
+                held = a->strength * (a->targetPitch + a->targetCent / 100.0 - midiFromHz(contour.hz[k]));
+            target = held;
             speedMs = a->speedMs;
-            ausklingMs = a->speedMs;
+            releaseMs = a->speedMs;
         }
-        voriger = a;
-        wert += (ziel - wert) * schrittAnteil(speedMs, dt);
-        korrektur[k] = wert;
+        previous = a;
+        value += (target - value) * stepShare(speedMs, dt);
+        correction[k] = value;
     }
-    return korrektur;
+    return correction;
 }
 
-double autotuneBei(const std::vector<double>& korrektur, const Tonhoehenverlauf& verlauf, double sekunde)
+double autotuneAt(const std::vector<double>& correction, const PitchContour& contour, double seconds)
 {
-    if (korrektur.empty() || verlauf.rate <= 0 || verlauf.schritt <= 0) return 0.0;
-    const double j = sekunde * verlauf.rate / verlauf.schritt;
-    if (j < 0.0 || j > static_cast<double>(korrektur.size() - 1)) return 0.0;
-    const auto unten = static_cast<std::size_t>(j);
-    const std::size_t oben = std::min(unten + 1, korrektur.size() - 1);
-    const double f = j - static_cast<double>(unten);
-    return korrektur[unten] + (korrektur[oben] - korrektur[unten]) * f;
+    if (correction.empty() || contour.rate <= 0 || contour.step <= 0) return 0.0;
+    const double j = seconds * contour.rate / contour.step;
+    if (j < 0.0 || j > static_cast<double>(correction.size() - 1)) return 0.0;
+    const auto bottom = static_cast<std::size_t>(j);
+    const std::size_t top = std::min(bottom + 1, correction.size() - 1);
+    const double f = j - static_cast<double>(bottom);
+    return correction[bottom] + (correction[top] - correction[bottom]) * f;
 }
 
-NotenErkennung erkenneNoten(const Tonhoehenverlauf& verlauf, const Autotune& autotune, double von, double bis)
+NoteDetection detectNotes(const PitchContour& contour, const Autotune& autotune, double from, double to)
 {
-    NotenErkennung ergebnis;
-    if (verlauf.rate <= 0 || verlauf.schritt <= 0 || verlauf.hz.empty() || !(bis > von)) return ergebnis;
-    const double dt = static_cast<double>(verlauf.schritt) / verlauf.rate;
+    NoteDetection result;
+    if (contour.rate <= 0 || contour.step <= 0 || contour.hz.empty() || !(to > from)) return result;
+    const double dt = static_cast<double>(contour.step) / contour.rate;
 
-    // die laufende Note: ihr Ton, der erste und letzte gesungene Rahmen
-    int ton = -1;
-    std::size_t erster = 0;
-    std::size_t letzter = 0;
-    const auto schliesse = [&] {
-        if (ton < 0) return;
-        const double anfang = std::max(von, verlauf.zeitS(erster));
-        const double ende = std::min(bis, verlauf.zeitS(letzter) + dt);
-        if (ende - anfang >= kNotenMinS)
-            ergebnis.abschnitte.push_back({anfang, ende, ton, 0, autotune.staerke, autotune.speedMs});
-        ton = -1;
+    // the running note: its tone, the first and the last sung frame
+    int tone = -1;
+    std::size_t first = 0;
+    std::size_t last = 0;
+    const auto closeTone = [&] {
+        if (tone < 0) return;
+        const double start = std::max(from, contour.timeS(first));
+        const double end = std::min(to, contour.timeS(last) + dt);
+        if (end - start >= kNoteMinS)
+            result.sections.push_back({start, end, tone, 0, autotune.strength, autotune.speedMs});
+        tone = -1;
     };
 
-    std::size_t rahmen = 0;
-    std::size_t gesungen = 0;
-    std::vector<float> sicher;
-    for (std::size_t k = 0; k < verlauf.hz.size(); ++k)
+    std::size_t frame = 0;
+    std::size_t sung = 0;
+    std::vector<float> confidence;
+    for (std::size_t k = 0; k < contour.hz.size(); ++k)
     {
-        const double t = verlauf.zeitS(k);
-        if (t < von || t >= bis) continue;
-        ++rahmen;
-        if (verlauf.hz[k] <= 0.0f)
+        const double t = contour.timeS(k);
+        if (t < from || t >= to) continue;
+        ++frame;
+        if (contour.hz[k] <= 0.0f)
         {
-            if (ton >= 0 && t - (verlauf.zeitS(letzter) + dt) > kNotenLueckeS) schliesse();
+            if (tone >= 0 && t - (contour.timeS(last) + dt) > kNoteGapS) closeTone();
             continue;
         }
-        ++gesungen;
-        if (k < verlauf.stimmhaft.size()) sicher.push_back(verlauf.stimmhaft[k]);
-        const double midi = midiVonHz(verlauf.hz[k]);
-        const int naechster = naechsterTon(midi, autotune.grundton, autotune.skala);
-        const bool bleibt = ton >= 0 && std::abs(midi - ton) < std::abs(midi - naechster) + kNotenHysterese &&
-                            t - (verlauf.zeitS(letzter) + dt) <= kNotenLueckeS;
-        if (!bleibt)
+        ++sung;
+        if (k < contour.voiced.size()) confidence.push_back(contour.voiced[k]);
+        const double midi = midiFromHz(contour.hz[k]);
+        const int next = nearestTone(midi, autotune.rootNote, autotune.scale);
+        const bool stays = tone >= 0 && std::abs(midi - tone) < std::abs(midi - next) + kNoteHysteresis &&
+                            t - (contour.timeS(last) + dt) <= kNoteGapS;
+        if (!stays)
         {
-            schliesse();
-            ton = naechster;
-            erster = k;
+            closeTone();
+            tone = next;
+            first = k;
         }
-        letzter = k;
+        last = k;
     }
-    schliesse();
+    closeTone();
 
-    if (rahmen > 0 && !sicher.empty())
+    if (frame > 0 && !confidence.empty())
     {
-        std::nth_element(sicher.begin(), sicher.begin() + static_cast<std::ptrdiff_t>(sicher.size() / 2), sicher.end());
-        ergebnis.eineStimme = static_cast<double>(gesungen) >= 0.3 * static_cast<double>(rahmen) && sicher[sicher.size() / 2] >= 0.6f;
+        std::nth_element(confidence.begin(), confidence.begin() + static_cast<std::ptrdiff_t>(confidence.size() / 2), confidence.end());
+        result.singleVoice = static_cast<double>(sung) >= 0.3 * static_cast<double>(frame) && confidence[confidence.size() / 2] >= 0.6f;
     }
-    return ergebnis;
+    return result;
 }
 
-void ersetzeAbschnitte(Autotune& autotune, const std::vector<AutotuneAbschnitt>& neue, double von, double bis)
+void replaceSections(Autotune& autotune, const std::vector<AutotuneSection>& newOnes, double from, double to)
 {
-    std::vector<AutotuneAbschnitt> bleiben;
-    for (const AutotuneAbschnitt& a : autotune.abschnitte)
+    std::vector<AutotuneSection> remaining;
+    for (const AutotuneSection& a : autotune.sections)
     {
-        if (a.ende <= von || a.anfang >= bis)
+        if (a.end <= from || a.start >= to)
         {
-            bleiben.push_back(a);
+            remaining.push_back(a);
             continue;
         }
-        // ragt hinein: die Teile ausserhalb bleiben
-        if (a.anfang < von)
+        // reaches in: the parts outside stay
+        if (a.start < from)
         {
-            AutotuneAbschnitt vorn = a;
-            vorn.ende = von;
-            bleiben.push_back(vorn);
+            AutotuneSection front = a;
+            front.end = from;
+            remaining.push_back(front);
         }
-        if (a.ende > bis)
+        if (a.end > to)
         {
-            AutotuneAbschnitt hinten = a;
-            hinten.anfang = bis;
-            bleiben.push_back(hinten);
+            AutotuneSection back = a;
+            back.start = to;
+            remaining.push_back(back);
         }
     }
-    for (const AutotuneAbschnitt& a : neue) bleiben.push_back(a);
-    autotune.abschnitte = std::move(bleiben);
-    richteAutotune(autotune);
+    for (const AutotuneSection& a : newOnes) remaining.push_back(a);
+    autotune.sections = std::move(remaining);
+    sanitizeAutotune(autotune);
 }
 
-bool teileAbschnitt(Autotune& autotune, double sekunde)
+bool splitSection(Autotune& autotune, double seconds)
 {
-    for (std::size_t i = 0; i < autotune.abschnitte.size(); ++i)
+    for (std::size_t i = 0; i < autotune.sections.size(); ++i)
     {
-        AutotuneAbschnitt& a = autotune.abschnitte[i];
-        if (sekunde <= a.anfang || sekunde >= a.ende) continue;
-        if (sekunde - a.anfang < kNotenMinS / 2.0 || a.ende - sekunde < kNotenMinS / 2.0) return false;
-        AutotuneAbschnitt hinten = a;
-        hinten.anfang = sekunde;
-        a.ende = sekunde;
-        autotune.abschnitte.insert(autotune.abschnitte.begin() + static_cast<std::ptrdiff_t>(i + 1), hinten);
+        AutotuneSection& a = autotune.sections[i];
+        if (seconds <= a.start || seconds >= a.end) continue;
+        if (seconds - a.start < kNoteMinS / 2.0 || a.end - seconds < kNoteMinS / 2.0) return false;
+        AutotuneSection back = a;
+        back.start = seconds;
+        a.end = seconds;
+        autotune.sections.insert(autotune.sections.begin() + static_cast<std::ptrdiff_t>(i + 1), back);
         return true;
     }
     return false;
 }
 
-bool verbindeAbschnitte(Autotune& autotune, std::size_t i)
+bool joinSections(Autotune& autotune, std::size_t i)
 {
-    if (i + 1 >= autotune.abschnitte.size()) return false;
-    autotune.abschnitte[i].ende = autotune.abschnitte[i + 1].ende;
-    autotune.abschnitte.erase(autotune.abschnitte.begin() + static_cast<std::ptrdiff_t>(i + 1));
+    if (i + 1 >= autotune.sections.size()) return false;
+    autotune.sections[i].end = autotune.sections[i + 1].end;
+    autotune.sections.erase(autotune.sections.begin() + static_cast<std::ptrdiff_t>(i + 1));
     return true;
 }
 

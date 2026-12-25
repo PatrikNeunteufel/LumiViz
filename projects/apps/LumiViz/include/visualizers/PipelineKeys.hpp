@@ -21,7 +21,7 @@
 
 namespace lumi {
 
-/// @brief Pipeline stage from the key prefix (Konzept §4.3)
+/// @brief Pipeline stage from the key prefix (concept §4.3)
 [[nodiscard]] inline modules::PipelineStage stageForKey(const std::string& key)
 {
     using modules::PipelineStage;

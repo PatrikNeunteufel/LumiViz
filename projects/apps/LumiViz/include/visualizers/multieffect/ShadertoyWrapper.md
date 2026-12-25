@@ -62,7 +62,7 @@ S3-Netz-Abnahme. Fürs Skripten steht dieselbe Skala als
 `getspecdb(band, breite, kanal)` bereit (Idee Patrik, LuaScriptEngine;
 kein AVS-/MilkDrop-Builtin).
 
-**Parameter-Skript (Block E, S79):** der Knoten hat Init/Frame/Beat mit `blend`. Dazu jedes Uniform, das Image- oder Buffer-Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `EigeneUniforms.hpp`. Gesetzt wird in **jedem** Pass (`setupPass`).
+**Parameter-Skript (Block E, S79):** der Knoten hat Init/Frame/Beat mit `blend`. Dazu jedes Uniform, das Image- oder Buffer-Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `OwnUniforms.hpp`. Gesetzt wird in **jedem** Pass (`setupPass`).
 
 ## 2. Tests
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Triage-Batchlauf ueber eine MilkDrop-Preset-Sammlung (Session 63).
+"""Triage batch run over a MilkDrop preset collection (session 63).
 
-Faehrt MilkdropStandalone --auto je Preset als EIGENEN Prozess (ein Absturz
-oder Haenger kostet nur dieses Preset), sammelt Konsolen-Statistik + Screenshot
-und schreibt je Preset eine JSONL-Zeile. Laeufe sind resuembar: bereits
-vermessene Presets werden uebersprungen.
+Runs MilkdropStandalone --auto for each preset as its OWN process (a crash
+or hang costs only that preset), collects console statistics + screenshot
+and writes one JSONL line per preset. Runs are resumable: presets already
+measured are skipped.
 
-Zweitpass fuer schwarz endende Presets: Kurzlauf mit --frames 30 — war da
-anfangs etwas zu sehen, ist die Klasse VERBLASST statt SCHWARZ.
+Second pass for presets that end up black: short run with --frames 30 — if
+something was visible at the start, the class is VERBLASST instead of SCHWARZ.
 
-Aufruf (Repo-Root):
+Usage (repo root):
   python asset/calibration/milkdrop/triage_presets.py [--presets DIR] [--out DIR]
          [--frames N] [--size WxH] [--limit N]
 """
@@ -25,9 +25,9 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-# Start ohne Konsolenfenster (S81, asset/calibration/messlauf.py)
+# Start without a console window (S81, asset/calibration/measurement_run.py)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import messlauf  # noqa: E402
+import measurement_run  # noqa: E402
 DEFAULT_EXE = (REPO / "out/build/windows-ninja-release-clang/exec/MilkdropStandalone"
                     / "bin/Release/MilkdropStandalone.exe")
 DEFAULT_PRESETS = REPO / "asset/Milkdrop3/presets"
@@ -42,11 +42,11 @@ RX_CUSTOM_SRC = re.compile(r"warpCustomSrc=(\d+) Zeichen, compCustomSrc=(\d+) Ze
 
 def run_one(exe: Path, preset: Path, out_dir: Path, frames: int, size: str,
             timeout_s: int) -> dict:
-    """Ein Preset vermessen; liefert die JSONL-Zeile als dict."""
+    """Measure one preset; returns the JSONL line as a dict."""
     row: dict = {"preset": preset.name, "frames": frames}
     t0 = time.monotonic()
     try:
-        proc = messlauf.run(
+        proc = measurement_run.run(
             [str(exe), str(preset), "--auto", "--frames", str(frames),
              "--out", str(out_dir), "--size", size],
             capture_output=True, text=True, errors="replace", timeout=timeout_s)
@@ -83,10 +83,10 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--frames", type=int, default=240)
     ap.add_argument("--size", default="640x480")
-    ap.add_argument("--timeout", type=int, default=120, help="Sekunden je Preset")
-    ap.add_argument("--limit", type=int, default=0, help="nur die ersten N (Testlauf)")
-    ap.add_argument("--nur-schwarz-zweitpass", action="store_true",
-                    help="nur den 30-Frame-Zweitpass fuer schwarz endende Presets fahren")
+    ap.add_argument("--timeout", type=int, default=120, help="seconds per preset")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N (test run)")
+    ap.add_argument("--only-black-second-pass", action="store_true",
+                    help="only run the 30-frame second pass for presets that end black")
     args = ap.parse_args()
 
     shots = args.out / "shots"
@@ -104,9 +104,9 @@ def main() -> int:
     if args.limit:
         presets = presets[: args.limit]
 
-    if not args.nur_schwarz_zweitpass:
+    if not args.only_black_second_pass:
         todo = [p for p in presets if p.name not in done]
-        print(f"[Triage] {len(presets)} Presets, {len(done)} fertig, {len(todo)} offen",
+        print(f"[Triage] {len(presets)} Presets, {len(done)} done, {len(todo)} open",
               flush=True)
         with results_path.open("a", encoding="utf-8") as sink:
             for i, preset in enumerate(todo, 1):
@@ -119,31 +119,31 @@ def main() -> int:
                       f"lumaMax={row.get('lumaMax', '?')} "
                       f"gl={row.get('glFehler', '?')[:40]}", flush=True)
 
-    # Zweitpass: schwarz am Ende — war nach 30 Frames etwas zu sehen?
+    # Second pass: black at the end — was anything visible after 30 frames?
     early_path = args.out / "results_early.jsonl"
     early_done: set[str] = set()
     if early_path.exists():
         early_done = {json.loads(l)["preset"]
                       for l in early_path.read_text(encoding="utf-8").splitlines()
                       if l.strip()}
-    schwarz = [p for p in presets
+    black = [p for p in presets
                if done.get(p.name, {}).get("lumaMax", 1.0) < 0.02
                and p.name not in early_done]
-    if schwarz:
+    if black:
         early_shots = args.out / "shots_early"
         early_shots.mkdir(parents=True, exist_ok=True)
-        print(f"[Triage] Zweitpass (30 Frames) fuer {len(schwarz)} schwarze Presets",
+        print(f"[Triage] Second pass (30 frames) for {len(black)} black presets",
               flush=True)
         with early_path.open("a", encoding="utf-8") as sink:
-            for i, preset in enumerate(schwarz, 1):
+            for i, preset in enumerate(black, 1):
                 row = run_one(args.exe, preset, early_shots, 30, args.size,
                               args.timeout)
                 sink.write(json.dumps(row, ensure_ascii=False) + "\n")
                 sink.flush()
-                print(f"[früh {i}/{len(schwarz)}] {preset.name}: "
+                print(f"[early {i}/{len(black)}] {preset.name}: "
                       f"lumaMax={row.get('lumaMax', '?')}", flush=True)
 
-    print("[Triage] fertig.", flush=True)
+    print("[Triage] done.", flush=True)
     return 0
 
 

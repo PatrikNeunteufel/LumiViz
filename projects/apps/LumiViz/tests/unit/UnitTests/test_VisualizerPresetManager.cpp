@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_VisualizerPresetManager.cpp
- * @brief  Unit-Tests für den VisualizerPresetManager (Preset-Save/Load-Roundtrip —
- *         Sicherheitsnetz für die Config-Pipeline in Phase 4)
+ * @brief  Unit tests for the VisualizerPresetManager (preset save/load round trip —
+ *         safety net for the config pipeline in phase 4)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -56,10 +56,10 @@ struct ManagerFixture
 // Roundtrip
 // =============================================================================
 
-// VERTRAG (dokumentiert in jsonToPreset): JSON unterscheidet int/float nicht — Zahlen
-// kommen IMMER als float zurueck. setParam-Implementierungen muessen float fuer
-// int-Parameter akzeptieren -> Anforderung an die Config-Pipeline (Phase 4)!
-TEST_CASE("PresetManager: savePreset/loadPreset-Roundtrip (Zahlen kommen als float zurueck)")
+// CONTRACT (documented in jsonToPreset): JSON does not distinguish int/float — numbers
+// ALWAYS come back as float. setParam implementations must accept float for
+// int parameters -> requirement for the config pipeline (phase 4)!
+TEST_CASE("PresetManager: savePreset/loadPreset round trip (numbers come back as float)")
 {
     ManagerFixture fx;
     REQUIRE(fx.mgr.savePreset(fx.makePreset()));
@@ -82,7 +82,7 @@ TEST_CASE("PresetManager: savePreset/loadPreset-Roundtrip (Zahlen kommen als flo
 }
 
 // =============================================================================
-// Verwaltung
+// Management
 // =============================================================================
 
 TEST_CASE("PresetManager: presetExists/availablePresets")
@@ -94,7 +94,7 @@ TEST_CASE("PresetManager: presetExists/availablePresets")
     CHECK(fx.mgr.presetExists("equalizer", "UnitTestPreset"));
     CHECK(fx.mgr.availablePresets("equalizer").contains("UnitTestPreset"));
 
-    // Presets sind je Visualizer getrennt
+    // Presets are separate per visualizer
     CHECK_FALSE(fx.mgr.presetExists("waveform", "UnitTestPreset"));
     CHECK(fx.mgr.availablePresets("waveform").isEmpty());
 }
@@ -121,10 +121,10 @@ TEST_CASE("PresetManager: deletePreset")
     CHECK(fx.mgr.deletePreset("equalizer", "UnitTestPreset"));
     CHECK_FALSE(fx.mgr.presetExists("equalizer", "UnitTestPreset"));
     CHECK_FALSE(fx.mgr.loadPreset("equalizer", "UnitTestPreset").has_value());
-    CHECK_FALSE(fx.mgr.deletePreset("equalizer", "UnitTestPreset")); // doppelt loeschen
+    CHECK_FALSE(fx.mgr.deletePreset("equalizer", "UnitTestPreset")); // delete twice
 }
 
-TEST_CASE("PresetManager: Ueberschreiben aktualisiert den Inhalt")
+TEST_CASE("PresetManager: overwriting updates the content")
 {
     ManagerFixture fx;
     REQUIRE(fx.mgr.savePreset(fx.makePreset()));

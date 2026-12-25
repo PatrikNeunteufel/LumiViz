@@ -10,7 +10,7 @@
  * @details
  * ## Audio Events
  *
- * Diese Events werden vom Audio-System über den EventBus publiziert:
+ * These events are published by the audio system via the EventBus:
  *
  * ```
  * AudioPlayer ──► TrackChangedEvent     ──► PlaylistPanel, PlayerPanel
@@ -19,8 +19,8 @@
  *            ──► VolumeChangedEvent    ──► PlayerPanel (Volume Slider)
  * ```
  *
- * Hinweis: Der Spectrum/Waveform-Datenweg läuft NICHT über Events, sondern
- * über MainWindow::onAudioUpdate() (QTimer) direkt zum VisualizerWidget.
+ * Note: The spectrum/waveform data path does NOT run via events but
+ * via MainWindow::onAudioUpdate() (QTimer) directly to the VisualizerWidget.
  ****************************************************************************************
  */
 
@@ -149,16 +149,16 @@ struct VolumeChangedEvent : public Event
 
 /**
  * @struct TransportCommandEvent
- * @brief Eine Transport-ABSICHT (Hotkey, Menue, Panel-Knopf) — keine Meldung
+ * @brief A transport INTENT (hotkey, menu, panel button) — not a notification
  *
- * Gegenstueck zu den Ereignissen darueber: die melden, was geschehen IST, dieses
- * bittet darum, dass etwas geschieht. Absichtlich ein Ereignis und kein direkter
- * `IAudioPlayer`-Aufruf (`docs/ui/Hotkey_Konzept.md` §3): Hotkey, Menue und die
- * Knoepfe des `PlayerPanel` feuern denselben Befehl, damit es fuer "naechster
- * Song" genau EINE Wahrheit gibt.
+ * Counterpart to the events above: they report what HAS happened, this one
+ * asks for something to happen. Deliberately an event and not a direct
+ * `IAudioPlayer` call (`docs/ui/Hotkey_Konzept.md` §3): hotkey, menu and the
+ * buttons of the `PlayerPanel` fire the same command, so that there is exactly ONE
+ * source of truth for "next song".
  *
- * Empfaenger ist das `PlayerPanel` mit einem PERMANENTEN Abo — der Hotkey muss
- * auch wirken, wenn das Panel unsichtbar ist (wie `PresetStepEvent`).
+ * The receiver is the `PlayerPanel` with a PERMANENT subscription — the hotkey must
+ * also work while the panel is invisible (like `PresetStepEvent`).
  */
 struct TransportCommandEvent : public Event
 {
@@ -168,8 +168,8 @@ struct TransportCommandEvent : public Event
     {
         PlayPause,
         Stop,
-        Next,        ///< naechster Song der Wiedergabeliste
-        Previous,    ///< voriger Song
+        Next,        ///< next song of the playlist
+        Previous,    ///< previous song
         VolumeUp,
         VolumeDown,
         ToggleMute

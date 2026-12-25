@@ -1,39 +1,39 @@
 /**
  * @file Psola.hpp
- * @brief Loop: Dauer und Tonhoehe einstimmigen Gesangs mit TD-PSOLA (docs/audio/Loop_Konzept.md
- *        §4p; Entscheid Patrik WV6 a, Stufe 15h)
+ * @brief Loop: duration and pitch of monophonic singing with TD-PSOLA (docs/audio/Loop_Konzept.md
+ *        §4p; decision Patrik WV6 a, stage 15h)
  *
- * TD-PSOLA nach Moulines & Charpentier, „Pitch-synchronous waveform processing techniques for
- * text-to-speech synthesis using diphones“, Speech Communication 9 (1990): der Klang wird an
- * **Marken** je Periode in Koerner zerlegt (je Korn zwei Perioden, Hann-Fenster), die Koerner
- * werden im Abstand der neuen Periode wieder aufeinandergelegt. Die Form je Periode bleibt —
- * damit die Formanten; nur der Abstand der Pulse aendert sich.
+ * TD-PSOLA after Moulines & Charpentier, "Pitch-synchronous waveform processing techniques for
+ * text-to-speech synthesis using diphones", Speech Communication 9 (1990): the sound is split into
+ * grains at one **marker** per period (each grain two periods, Hann window), and the grains are
+ * overlapped again at the distance of the new period. The shape per period stays —
+ * and with it the formants; only the distance of the pulses changes.
  *
- * **Marken:** der Tonhoehenverlauf mit pYIN (`loop/PYin`, WV6 a) auf dem Klang selbst; in
- * gesungenen Stellen je Periode eine Marke am Gipfel des tiefpassgefilterten Mono-Signals,
- * gesucht ±20 % der Periode um die erwartete Stelle (in der ersten Periode nach einer Pause
- * ueber die ganze Periode), **parabolisch auf einen Bruchteil verfeinert**; in stummen Stellen
- * eine Marke alle 5 ms, dort bleibt die Tonhoehe.
+ * **Markers:** the pitch contour with pYIN (`loop/PYin`, WV6 a) on the sound itself; in
+ * voiced places one marker per period at the peak of the low-pass filtered mono signal,
+ * searched ±20 % of the period around the expected position (in the first period after a rest
+ * over the whole period), **refined parabolically to a fraction**; in unvoiced places
+ * one marker every 5 ms, the pitch stays there.
  *
- * **Bruchteile:** Koerner werden auf die Stelle mit Bruchteil gesetzt und dafuer aus dem Klang
- * mit einem gefensterten Sinc (16 Stuetzen, Kaiser β = 8, 1024 Phasen) gelesen. Ganze
- * Abtastwerte liessen die Pulse um ±0,5 Abtastwerte schwanken — bei 48 kHz am Formanten um
- * 1 kHz ein Nebengeraeusch von rund −28 dB (Pruefstein 15h, erster Lauf).
+ * **Fractions:** grains are placed at the position with fraction and for that read from the sound
+ * with a windowed sinc (16 nodes, Kaiser β = 8, 1024 phases). Whole
+ * samples would let the pulses fluctuate by ±0.5 samples — at 48 kHz at the formant around
+ * 1 kHz a side noise of about −28 dB (test bench 15h, first run).
  *
- * **Koerner:** ein Korn reicht von der vorigen bis zur naechsten Marke (Hann je Haelfte, links
- * und rechts so lang wie der Abstand zur Nachbarmarke) — bei gleicher Dauer und Tonhoehe ergeben
- * die Koerner den Klang genau wieder. Die Synthese setzt Koerner im Abstand Periode / β
- * (β = 2^(Halbtoene / 12)); je Stelle der Ausgabe gilt die Marke, die der Stelle der Eingabe
- * (Ausgabe mal Verhaeltnis der Laengen) am naechsten liegt. Wo Koerner sich mehr als einfach
- * ueberlagern (β > 1), wird durch die Summe der Fenster geteilt; bei β < 1 entstehen Luecken
- * zwischen den Pulsen, jedes Korn traegt dann den Faktor √(1/β), damit die Leistung ungefaehr
- * bleibt (von Claude gesetzt, im Pruefstein gemessen).
+ * **Grains:** a grain extends from the previous to the next marker (Hann per half, left
+ * and right as long as the distance to the neighbouring marker) — with unchanged duration and pitch
+ * the grains reproduce the sound exactly. The synthesis places grains at the distance period / β
+ * (β = 2^(semitones / 12)); for each position of the output the marker applies that is nearest to the position of the input
+ * (output times ratio of the lengths). Where grains overlap more than once
+ * (β > 1), the result is divided by the sum of the windows; for β < 1 gaps appear
+ * between the pulses, each grain then carries the factor √(1/β), so that the power stays
+ * roughly the same (set by Claude, measured on the test bench).
  *
- * Reines C++ ohne Qt; derselbe Aufruf gibt dieselben Werte.
+ * Pure C++ without Qt; the same call gives the same values.
  */
 #pragma once
 
-#include "loop/Dehner.hpp"
+#include "loop/TimeStretcher.hpp"
 #include "loop/PYin.hpp"
 
 #include <cstdint>
@@ -42,22 +42,22 @@
 namespace lumi::loop
 {
 
-/// In stummen Stellen eine Marke alle so viele Sekunden (von Claude gesetzt).
-inline constexpr double kPsolaStummAbstandS = 0.005;
+/// In unvoiced places one marker every so many seconds (set by Claude).
+inline constexpr double kPsolaUnvoicedDistanceS = 0.005;
 
-/// Eine Marke: die Stelle im Klang (in Abtastwerten, mit Bruchteil) und ob dort gesungen wird.
-struct PsolaMarke
+/// A marker: the position in the sound (in samples, with fraction) and whether it is voiced there.
+struct PsolaMarker
 {
-    double stelle = 0.0;
-    bool gesungen = false;
-    [[nodiscard]] bool operator==(const PsolaMarke&) const = default;
+    double position = 0.0;
+    bool sung = false;
+    [[nodiscard]] bool operator==(const PsolaMarker&) const = default;
 };
 
-/// Die Marken von `mono` in `rate` nach dem Verlauf `verlauf` (aus `messeTonhoehenverlauf` mit
-/// derselben Rate); aufsteigend, die erste bei 0 oder am ersten Gipfel.
-[[nodiscard]] std::vector<PsolaMarke> psolaMarken(const std::vector<double>& mono, int rate, const Tonhoehenverlauf& verlauf);
+/// The markers of `mono` at `rate` following the contour `contour` (from `measurePitchContour` with the same rate);
+/// ascending, the first at 0 or at the first peak.
+[[nodiscard]] std::vector<PsolaMarker> psolaMarkers(const std::vector<double>& mono, int rate, const PitchContour& contour);
 
-/// Der Dehner mit TD-PSOLA (*Voice*, WV6 a); die Marken misst pYIN mit `pyin`.
-[[nodiscard]] std::unique_ptr<Dehner> dehnerPsola(const PYinEinstellungen& pyin = {});
+/// The time stretcher with TD-PSOLA (*Voice*, WV6 a); pYIN measures the markers with `pyin`.
+[[nodiscard]] std::unique_ptr<TimeStretcher> timeStretcherPsola(const PYinSettings& pyin = {});
 
 }  // namespace lumi::loop

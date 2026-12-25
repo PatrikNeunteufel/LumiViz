@@ -10,20 +10,20 @@
  * @details
  * ## Qt6 Tutorial: MenuManager
  *
- * Der MenuManager:
- *   - Baut QMenuBar aus MenuRegistry auf
- *   - Unterstützt dynamische Updates
- *   - Verknüpft mit PanelManager für View-Menü
- *   - Verknüpft mit DialogManager für Dialoge
+ * The MenuManager:
+ *   - Builds the QMenuBar from MenuRegistry
+ *   - Supports dynamic updates
+ *   - Links with PanelManager for the View menu
+ *   - Links with DialogManager for dialogs
  *
- * ### Automatische Menü-Struktur
+ * ### Automatic menu structure
  *
  * ```
  * MenuBar
  * ├── File
  * │   └── Exit
  * ├── View
- * │   └── Panels (auto-generiert aus PanelRegistry)
+ * │   └── Panels (auto-generated from PanelRegistry)
  * │       ├── ☑ Player
  * │       ├── ☑ Playlist
  * │       └── ...
@@ -121,8 +121,8 @@ Q_SIGNALS:
 private Q_SLOTS:
     void onActionTriggered();
     void onPanelVisibilityChanged(const QString& panelId, bool visible);
-    /// Menuetexte, die die Taste dieser Hotkey-Aktion zeigen, neu setzen (§9.5)
-    void hotkeyTexteAktualisieren(const QString& hotkeyId);
+    /// Set menu texts that show the key of this hotkey action anew (§9.5)
+    void updateHotkeyTexts(const QString& hotkeyId);
 
 private:
     void buildMenuRecursive(QMenu* parentMenu, const QString& parentId);

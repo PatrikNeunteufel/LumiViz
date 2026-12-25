@@ -2,9 +2,9 @@
 # Source.cmake for src/sichttest/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Sichttest-Steuerung (docs/ui/Composer_Konzept.md §12.2 Naht N20): eigener
-# Code, rueckbaubar — dieses Verzeichnis und include/sichttest loeschen, die
-# include()-Zeile in src/Source.cmake nehmen.
+# Sichttest control (docs/ui/Composer_Konzept.md §12.2 seam N20): code of
+# its own, removable — delete this directory and include/sichttest, take out the
+# include() line in src/Source.cmake.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -13,12 +13,12 @@ dbg(DBG_OFTEN
 
 # Set local lists for this directory
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Anbindung.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/AppAktionen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Connection.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AppActions.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/sichttest/Anbindung.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/sichttest/AppAktionen.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/sichttest/Connection.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/sichttest/AppActions.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

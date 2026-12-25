@@ -1,35 +1,34 @@
 /*
-  LICENSE
-  -------
-Copyright 2005 Nullsoft, Inc.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, 
-are permitted provided that the following conditions are met:
-
-  * Redistributions of source code must retain the above copyright notice,
-    this list of conditions and the following disclaimer. 
-
-  * Redistributions in binary form must reproduce the above copyright notice,
-    this list of conditions and the following disclaimer in the documentation
-    and/or other materials provided with the distribution. 
-
-  * Neither the name of Nullsoft nor the names of its contributors may be used to 
-    endorse or promote products derived from this software without specific prior written permission. 
- 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR 
-IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND 
-FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR 
-CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT 
-OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-*/
+ *   LICENSE
+ *   -------
+ * Copyright 2005 Nullsoft, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification,
+ * are permitted provided that the following conditions are met:
+ *
+ * Redistributions of source code must retain the above copyright notice,
+ *     this list of conditions and the following disclaimer.
+ *
+ * Redistributions in binary form must reproduce the above copyright notice,
+ *     this list of conditions and the following disclaimer in the documentation
+ *     and/or other materials provided with the distribution.
+ *
+ * Neither the name of Nullsoft nor the names of its contributors may be used to
+ *     endorse or promote products derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+ * IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ * OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
 #include <windows.h>
 #include <stdlib.h>
-#include <stdio.h>  // PATCH (LumiViz S60): fprintf fuer den length-Debug-Print
+#include <stdio.h>  // PATCH (LumiViz S60): fprintf for the length debug print
 #include <vfw.h>
 #include <commctrl.h>
 #include "resource.h"
@@ -37,13 +36,13 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #ifndef LASER
 
-// PATCH (LumiViz S60): virtuelle Frame-Uhr fuer den AVI-Vorschub. Das Original
-// taktet sein Video ueber GetTickCount() — ein Batch-Renderer rendert alle
-// Frames in Sekundenbruchteilen, das Video stuende also praktisch still und
-// AVI-Presets waeren gegen keinen anderen Renderer vergleichbar (dieselbe
-// Klasse wie gettime() in avs_eelif.cpp). avsref_main setzt g_avsref_tick_ms
-// je Frame (--tick-hz N); ohne den Schalter (-1) laeuft die Wanduhr wie im
-// Original. Einzige Aenderung: avsref_tick() statt GetTickCount() (2 Stellen).
+// PATCH (LumiViz S60): virtual frame clock for the AVI advance. The original
+// paces its video via GetTickCount() — a batch renderer renders all
+// frames in fractions of a second, so the video would practically stand still and
+// AVI presets would not be comparable with any other renderer (the same
+// class as gettime() in avs_eelif.cpp). avsref_main sets g_avsref_tick_ms
+// per frame (--tick-hz N); without the switch (-1) the wall clock runs as in the
+// original. Only change: avsref_tick() instead of GetTickCount() (2 places).
 extern int g_avsref_tick_ms;
 static unsigned int avsref_tick(void)
 {
@@ -144,8 +143,8 @@ void C_THISCLASS::loadAvi(char *name)
 	}
   PgetFrame = AVIStreamGetFrameOpen (PAVIVideo, NULL);
   length = AVIStreamLength(PAVIVideo);
-  // PATCH (LumiViz S60): Stream-Laenge sichtbar machen — der 64-bit-Cache
-  // der App muss dieselbe Frame-Zahl sehen, sonst laufen die Indizes auseinander.
+  // PATCH (LumiViz S60): make the stream length visible — the app's 64-bit cache
+  // must see the same number of frames, otherwise the indices drift apart.
   if (getenv("AVSREF_DEBUG"))
     fprintf(stderr, "[dbg] r_avi: '%s' length=%d\n", pathfile, length);
   lFrameIndex = 0;

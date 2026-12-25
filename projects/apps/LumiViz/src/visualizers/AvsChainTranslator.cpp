@@ -13,7 +13,7 @@
 
 #include "scripting/ScriptBaseKeys.hpp"
 
-#include "EelTranspiler.hpp"   // Grammatik-Pruefung beim Import (S74)
+#include "EelTranspiler.hpp"   // Grammar check on import (S74)
 
 #include <algorithm>
 #include <cctype>
@@ -75,11 +75,11 @@ enum AvsId
     kColorModifier = 45,
 };
 
-/** AVS-Preset-Farben sind bereits Framebuffer-Format 0x00RRGGBB — KEIN
- *  COLORREF: GR_SelectColor (ref util.cpp:61-75) tauscht den Dialog-COLORREF
- *  bei Ein- UND Ausgang, gespeichert wird der FB-Wert. Beweis S46 (AvsRef):
- *  0x00FF80 rendert als RGB (0,255,128). Der fruehere R/B-Swap hier faerbte
- *  alle Importe um (Wormhole gelb -> gruen, Befund C). */
+/** AVS preset colors are already in framebuffer format 0x00RRGGBB — NOT a
+ *  COLORREF: GR_SelectColor (ref util.cpp:61-75) swaps the dialog COLORREF
+ *  on input AND output, what is saved is the FB value. Proof S46 (AvsRef):
+ *  0x00FF80 renders as RGB (0,255,128). The former R/B swap here recolored
+ *  all imports (Wormhole yellow -> green, finding C). */
 uint32_t avsColor(int32_t c)
 {
     return static_cast<uint32_t>(c) & 0xFFFFFFu;
@@ -88,8 +88,8 @@ uint32_t avsColor(int32_t c)
 /** Mutable state carried across the walk (Set Render Mode unroll, decision E4). */
 struct Context
 {
-    std::vector<std::string>& report;  ///< Probleme — rechtfertigen einen Dialog
-    std::vector<std::string>& notes;   ///< planmaessige Hinweise (S51)
+    std::vector<std::string>& report;  ///< Problems — justify a dialog
+    std::vector<std::string>& notes;   ///< expected hints (S51)
     int effectCount = 0;
     int passthroughCount = 0;
 };
@@ -99,7 +99,7 @@ bool isIdentChar(char c)
     return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
 }
 
-/// Traegt der Knoten diesen Namen irgendwo in einem seiner Code-Slots?
+/// Does the node carry this name anywhere in one of its code slots?
 bool nodeMentions(const EffectNode& n, std::string_view word)
 {
     for (const char* slot : {"init", "frame", "beat", "point", "level"})
@@ -118,8 +118,8 @@ bool nodeMentions(const EffectNode& n, std::string_view word)
     return false;
 }
 
-/// Zielname nach Schema D2: `_p`, bei Kollision mit einem im Preset schon
-/// vorhandenen Namen `_p2`, `_p3` — sonst wuerden zwei Variablen verschmelzen.
+/// Target name by scheme D2: `_p`, on collision with a name already present in the
+/// preset `_p2`, `_p3` — otherwise two variables would merge.
 std::string collisionTarget(const EffectNode& n, std::string_view word)
 {
     for (int attempt = 0;; ++attempt)
@@ -130,17 +130,17 @@ std::string collisionTarget(const EffectNode& n, std::string_view word)
 }
 
 /**
- * @brief Import-Kollisionsregel D2 auf EINEN Code-Slot anwenden.
+ * @brief Apply import collision rule D2 to ONE code slot.
  *
- * Namen des Lumi-Sets ohne AVS-Builtin-Bedeutung (`vol`, `bass`, `time`, …) sind
- * in einem AVS-Preset gewoehnliche Preset-Variablen. Weil die Injektions-Schicht
- * sie je Frame setzt, wuerde ein Preset-eigener Zustand darin jeden Frame
- * verloren gehen — "Alien Alloy" fuehrt in `vol` einen Tiefpass, der die
- * Swirl-Staerke treibt (Befund S51). Sie werden deshalb beim Import auf `_p`
- * umbenannt, einheitlich ueber ALLE Slots der Komponente.
+ * Names of the Lumi set without an AVS builtin meaning (`vol`, `bass`, `time`, …) are
+ * ordinary preset variables in an AVS preset. Because the injection layer
+ * sets them every frame, a preset's own state kept in them would be lost
+ * every frame — "Alien Alloy" keeps a low-pass in `vol` that drives the
+ * swirl strength (finding S51). They are therefore renamed to `_p` on import,
+ * uniformly across ALL slots of the component.
  *
- * Das Ziel haengt nur am vollstaendigen Slot-Satz des Knotens, nicht an der
- * Aufrufreihenfolge — jeder Slot bekommt damit dieselbe Zuordnung.
+ * The target depends only on the node's complete set of slots, not on the
+ * call order — so every slot gets the same assignment.
  */
 std::string applyKeyCollisionRule(const EffectNode& n, std::string_view code)
 {
@@ -163,16 +163,16 @@ std::string applyKeyCollisionRule(const EffectNode& n, std::string_view code)
             i = end;
             continue;
         }
-        // Freies Ziel suchen: `_p`, dann `_p2`, `_p3` — der Name darf im Preset
-        // nicht schon vorkommen, sonst wuerden zwei Variablen verschmelzen.
+        // Search for a free target: `_p`, then `_p2`, `_p3` — the name must not already
+        // occur in the preset, otherwise two variables would merge.
         out += collisionTarget(n, word);
         i = end;
     }
     return out;
 }
 
-/// Eine ℹ-Zeile je umbenanntem Namen (Konzept §4: "Sichtbar"). Getrennt vom
-/// Umbenennen, damit alle 42 slotStr-Aufrufstellen ohne Kontext auskommen.
+/// One ℹ line per renamed name (concept §4: "Visible"). Separate from the
+/// renaming so that all 42 slotStr call sites get by without a context.
 void reportKeyCollisions(const EffectNode& n, const std::string& path, Context& ctx)
 {
     for (const lumi::scripting::BaseKey& key : lumi::scripting::kInjectedKeys)
@@ -187,23 +187,23 @@ void reportKeyCollisions(const EffectNode& n, const std::string& path, Context& 
 }
 
 /**
- * @brief Zuweisungen melden, die AVS als Teilausdruck ablehnt (S74)
+ * @brief Report assignments that AVS rejects as a subexpression (S74)
  *
- * In AVS-EEL ist eine Zuweisung nur als eigenstaendige Anweisung erlaubt —
- * nie als Funktionsargument, in Klammern oder im Rumpf von `loop`. Gegen
- * `AvsRef` gemessen: ein solches Skript wird dort GAR NICHT uebersetzt, und
- * der Effekt bleibt unsichtbar. Wir uebersetzen es und zeichnen; das Bild
- * weicht damit vom Original ab, ohne dass es jemandem auffaellt.
+ * In AVS EEL an assignment is allowed only as a statement of its own —
+ * never as a function argument, in parentheses or in the body of `loop`. Measured
+ * against `AvsRef`: such a script is NOT compiled there AT ALL, and
+ * the effect stays invisible. We compile it and draw; the image
+ * thus deviates from the original without anyone noticing.
  *
- * Der Import-Bericht ist der richtige Ort dafuer: er entsteht beim Laden und
- * wird dem Anwender gezeigt. Der Transpiler selbst meldet es zwar auch, aber
- * seine Warnungen laufen erst beim ersten Rendern an und werden von
- * `ScriptSlotHost` nicht weitergereicht.
+ * The import report is the right place for this: it is created on loading and
+ * shown to the user. The transpiler itself reports it too, but
+ * its warnings only start with the first render and are not passed on by
+ * `ScriptSlotHost`.
  *
- * Fuer MilkDrop gilt die Regel NICHT (ns-eel2 kennt `_set` als Operator) —
- * diese Pruefung sitzt deshalb im AVS-Uebersetzer.
+ * The rule does NOT apply to MilkDrop (ns-eel2 knows `_set` as an operator) —
+ * which is why this check sits in the AVS translator.
  */
-void reportEelGrammatik(const EffectNode& n, const std::string& path, Context& ctx)
+void reportEelGrammar(const EffectNode& n, const std::string& path, Context& ctx)
 {
     for (const char* slot : {"init", "frame", "beat", "point", "level"})
     {
@@ -218,8 +218,8 @@ void reportEelGrammatik(const EffectNode& n, const std::string& path, Context& c
     }
 }
 
-/// EEL-Slots laufen durch die Kollisionsregel, Nicht-Code-Felder (`filename`)
-/// nicht — dort wuerde eine Umbenennung den Pfad zerstoeren.
+/// EEL slots go through the collision rule, non-code fields (`filename`)
+/// do not — renaming would destroy the path there.
 bool isCodeSlot(const char* name)
 {
     for (const char* code : {"init", "frame", "beat", "point", "level"})
@@ -391,10 +391,10 @@ bool mapApe(const EffectNode& src, ChainNode& out)
     }
     if (src.apeId == "Metaballs 3D" || src.apeId == "Tentacles 3D")
     {
-        // Verhaltens-Nachbau (closed source, S52): aus dem Preset kommt NUR die
-        // Farbtafel, die Geometrie ist host-eigen — wie bei FyrewurX. Die
-        // Farbzahl beschneidet die 16 gelesenen Slots; ist sie unbrauchbar,
-        // gilt die volle Tafel.
+        // Behavioral rebuild (closed source, S52): ONLY the color table comes
+        // from the preset, the geometry is host-own — as with FyrewurX. The
+        // color count trims the 16 slots read; if it is unusable,
+        // the full table applies.
         out.enabled = true;
         std::vector<uint32_t> colors(src.colors.begin(), src.colors.end());
         const int used = src.field("numcolors");
@@ -501,12 +501,12 @@ bool mapApe(const EffectNode& src, ChainNode& out)
     {
         PictureIIParams p;
         p.filename = slotStr(src, "filename");
-        // Die APE hat SECHS Betriebsarten, an der Referenz gemessen (S58):
-        // 0 ersetzen · 1 additiv · 2 Maximum · 3 Minimum · 4 50/50 ·
-        // 5 Subtraktion (Framebuffer minus Bild). Der Bildshader nummeriert
-        // anders, weil 0..2 dort seit jeher `Picture` (ID 34) gehoeren.
-        // Vorher fiel alles ab 2 pauschal auf 50/50 — bei „The Real
-        // Impressionist" wurde aus einem Maximum ein Mittelwert.
+        // The APE has SIX operating modes, measured on the reference (S58):
+        // 0 replace · 1 additive · 2 maximum · 3 minimum · 4 50/50 ·
+        // 5 subtraction (framebuffer minus image). The image shader numbers them
+        // differently because 0..2 have always belonged to `Picture` (ID 34) there.
+        // Previously everything from 2 up fell back to 50/50 — in "The Real
+        // Impressionist" a maximum turned into a mean.
         static constexpr int kBlendToShader[6] = {0, 1, 3, 4, 2, 5};
         const int bm = src.field("blendMode");
         p.blend = (bm >= 0 && bm < 6) ? kBlendToShader[bm] : 0;
@@ -566,20 +566,20 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
 {
     if (!src.apeId.empty() && mapApe(src, out)) return true;
 
-    // Der `enabled`-Schalter im Effekt-Blob ist ZENTRAL, nicht je Zweig (S74).
-    // In AVS liest fast jedes `load_config` ihn als erstes Feld, und `render`
-    // beginnt mit `if (!enabled) return;`. Ihn je Effekt einzeln nachzutragen
-    // ging schief: `Water` (Id 20) und `Scatter` (Id 22) lasen ihn nie, und wir
-    // haben Effekte ausgefuehrt, die das Original ueberspringt. Gemessen an
-    // `02_color extasy`, wo `Water` mit enabled=0 gespeichert ist: die Referenz
-    // laesst das Bild ueber alle Frames unveraendert (Mittelwert konstant
-    // 0,0997), wir verdoppelten die Helligkeit schon im ersten Frame — MAE
-    // 0,332 gegen das Kalibrier-Raster.
+    // The `enabled` switch in the effect blob is handled CENTRALLY, not per branch (S74).
+    // In AVS almost every `load_config` reads it as the first field, and `render`
+    // begins with `if (!enabled) return;`. Adding it effect by effect
+    // went wrong: `Water` (Id 20) and `Scatter` (Id 22) never read it, and we
+    // executed effects that the original skips. Measured on
+    // `02_color extasy`, where `Water` is saved with enabled=0: the reference
+    // leaves the image unchanged over all frames (mean constant at
+    // 0.0997), we doubled the brightness in the very first frame — MAE
+    // 0.332 against the calibration grid.
     //
-    // `hasField` statt `field`, weil ein fehlendes Feld sonst 0 liefert und
-    // JEDEN Effekt ohne diesen Schalter abschalten wuerde. Zweige, die den
-    // Wert als Bitfeld oder Modus lesen (Starfield, Text, ...), ueberschreiben
-    // ihn danach — die Reihenfolge stimmt.
+    // `hasField` instead of `field`, because a missing field would otherwise return 0 and
+    // switch off EVERY effect without this switch. Branches that read the
+    // value as a bit field or mode (Starfield, Text, ...) overwrite
+    // it afterwards — the order is right.
     if (src.hasField("enabled")) out.enabled = src.field("enabled") != 0;
 
     switch (src.id)
@@ -660,10 +660,10 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
             p.beatFaderR = src.field("beatfader_r");
             p.beatFaderG = src.field("beatfader_g");
             p.beatFaderB = src.field("beatfader_b");
-            // `enabled` ist ein BITFELD (r_colorfade): 1 = an, 2 = die Fader im
-            // Beat zufaellig waehlen, 4 = langsam nachziehen. Bis S57 wurde
-            // alles ausser Bit 0 verworfen — zwei Betriebsarten fielen beim
-            // Import lautlos weg.
+            // `enabled` is a BIT FIELD (r_colorfade): 1 = on, 2 = pick the faders
+            // at random on the beat, 4 = follow slowly. Until S57 everything
+            // except bit 0 was discarded — two operating modes were silently dropped
+            // on import.
             const int bits = src.field("enabled");
             out.enabled = (bits & 1) != 0;
             p.onBeatRandom = (bits & 2) != 0;
@@ -742,8 +742,8 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
         {
             SimpleScopeParams p;
             const int effect = src.field("effect");
-            // r_simple: Bit 6 = Dot-Modus (Bit 1 waehlt Scope/Analyzer),
-            // sonst effect&3 = solid ana / line ana / line scope / solid scope.
+            // r_simple: bit 6 = dot mode (bit 1 selects scope/analyzer),
+            // otherwise effect&3 = solid ana / line ana / line scope / solid scope.
             if ((effect & (1 << 6)) != 0)
                 p.mode = (effect & 2) != 0 ? 5 : 4;
             else
@@ -917,7 +917,7 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
         case kBlitterFeedback:
         {
             BlitterFeedbackParams p;
-            // r_blit-Felder 1:1 (S48): fpos-Ease/Formeln macht der Renderer.
+            // r_blit fields 1:1 (S48): the renderer does the fpos easing/formulas.
             p.scale = src.field("scale");
             p.scale2 = src.field("scale2");
             p.onBeat = src.field("beatch") != 0;
@@ -930,7 +930,7 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
         case kRotoBlitter:
         {
             RotoBlitterParams p;
-            // r_rotblit-Felder 1:1 (S48): theta/zoom rechnet der Renderer.
+            // r_rotblit fields 1:1 (S48): the renderer computes theta/zoom.
             p.zoomScale = src.field("zoom_scale");
             p.zoomScale2 = src.field("zoom_scale2");
             p.rotDir = src.field("rot_dir");
@@ -971,8 +971,8 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
             p.spacing = std::max(2, src.field("spacing"));
             p.xMove = src.field("x_move");
             p.yMove = src.field("y_move");
-            // r_dotgrid hat EIN blend-Feld 0..3 (3 = BLEND_LINE/SRM, S3) und
-            // kein blendavg — Wert 1:1 durchreichen.
+            // r_dotgrid has ONE blend field 0..3 (3 = BLEND_LINE/SRM, S3) and
+            // no blendavg — pass the value through 1:1.
             p.blend = std::clamp(src.field("blend"), 0, 3);
             out.params = std::move(p);
             return true;
@@ -985,9 +985,9 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
                 p.colors[i] = avsColor(static_cast<std::int32_t>(src.colors[i]));
             p.rotVel = src.field("rotvel");
             p.angle = src.field("angle");
-            // Das Original speichert seine laufende Rotation mit (r = rr/32,
-            // r_dotpln load_config) — ohne sie steht die Ebene dauerhaft
-            // verdreht (Tie Tunnel: 1435/32 = 44,84 Grad).
+            // The original saves its running rotation as well (r = rr/32,
+            // r_dotpln load_config) — without it the plane is permanently
+            // rotated wrongly (Tie Tunnel: 1435/32 = 44.84 degrees).
             p.startRotation = static_cast<float>(src.field("r_raw")) / 32.0f;
             out.params = p;
             return true;
@@ -1009,8 +1009,8 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
         {
             TimescopeParams p;
             p.color = avsColor(src.field("color"));
-            // r_timescope.cpp:147-151: blend==2 ist "Default Blend" = BLEND_LINE
-            // (folgt SRM, S3), blend==1 additiv, sonst blendavg -> 50/50, sonst
+            // r_timescope.cpp:147-151: blend==2 is "Default Blend" = BLEND_LINE
+            // (follows SRM, S3), blend==1 additive, otherwise blendavg -> 50/50, otherwise
             // replace.
             p.blend = src.field("blend") == 2   ? 3
                       : src.field("blend") != 0 ? 1
@@ -1193,9 +1193,9 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
             p.arbitrary = src.field("arbitrary") != 0;
             p.arbitraryMs = std::max(1, src.field("arbval"));
             p.skip = src.field("skip") != 0;
-            // Rohwert durchreichen: `skipval` 0 heisst in der Referenz "jeden
-            // Beat" (`++skipCount >= 0+1`). Die alte Untergrenze 1 machte
-            // daraus "jeden zweiten".
+            // Pass the raw value through: `skipval` 0 means "every beat" in the
+            // reference (`++skipCount >= 0+1`). The old lower limit 1 turned
+            // that into "every second one".
             p.skipCount = std::max(0, src.field("skipval"));
             p.invert = src.field("invert") != 0;
             p.skipFirst = std::max(0, src.field("skipfirst"));
@@ -1212,9 +1212,9 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
             p.pointCode = slotStr(src, "point");
             p.pointCount = 100;  // AVS default *var_n=100 (init code overrides)
             p.renderMode = (src.field("drawmode") & 1) ? 1 : 0;  // lines / dots
-            // r_sscope.cpp:232-240: Bit 4 = Spektrum-Quelle, Bits 0-1 = Kanal
-            // (0 L, 1 R, >=2 Center) — vorher wurde which_ch=4 faelschlich als
-            // LumiViz-Kanal "Side" gelesen (S44, Befund "Spektrum fehlt").
+            // r_sscope.cpp:232-240: bit 4 = spectrum source, bits 0-1 = channel
+            // (0 L, 1 R, >=2 center) — previously which_ch=4 was wrongly read as the
+            // LumiViz channel "Side" (S44, finding "spectrum missing").
             const int whichCh = src.field("which_ch");
             const int ch = whichCh & 3;
             p.audioChannel = ch >= 2 ? 2 : ch;
@@ -1232,11 +1232,11 @@ bool mapBuiltin(const EffectNode& src, const std::string& path, Context& ctx,
             p.lineBlend = 0;
             // Line width/blend now come from a live Set Render Mode node at render
             // time (host render mode), not baked here.
-            // Befund B (S46): r_sscope zeichnet IMMER 1-px-Bresenham (linedraw)
-            // — der Chain-Default 2.0 lief ins Dreiecks-Band (~2.5x Pixel-
-            // deckung, Feedback-Trails 3x zu hell). width=1 -> GL_LINE_STRIP.
+            // Finding B (S46): r_sscope ALWAYS draws 1-px Bresenham (linedraw)
+            // — the chain default 2.0 ended up in the triangle band (~2.5x pixel
+            // coverage, feedback trails 3x too bright). width=1 -> GL_LINE_STRIP.
             p.lineWidth = 1.0f;
-            p.dotSize = 1.0f;  // AVS-Dots sind 1 px (linedraw), Chain-Default 4.0
+            p.dotSize = 1.0f;  // AVS dots are 1 px (linedraw), chain default 4.0
             out.params = std::move(p);
             return true;
         }
@@ -1251,8 +1251,8 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
     if (src.isList)
     {
         ChainNode node;
-        // Listen-Codes laufen ueber ListInfo, nicht ueber slotStr — dort bleibt
-        // `beat` unangetastet, weil r_list es als Builtin registriert (D2).
+        // List codes go through ListInfo, not through slotStr — `beat` stays
+        // untouched there because r_list registers it as a builtin (D2).
         node.params = listParamsFrom(src.list);
         node.enabled = src.list.enabled();
         for (size_t i = 0; i < src.children.size(); ++i)
@@ -1264,7 +1264,7 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
     }
 
     reportKeyCollisions(src, path, ctx);
-    reportEelGrammatik(src, path, ctx);
+    reportEelGrammar(src, path, ctx);
 
     // Set Render Mode: a live state-setter node (like Custom BPM). It carries the
     // line width (bits 16-23), line blend (bits 0-7), Adjustable alpha (bits 8-15)
@@ -1279,10 +1279,10 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
         p.enabled = (packed & 0x80000000u) != 0;
         p.lineWidth = static_cast<int>((packed >> 16) & 0xFF);
         p.adjustAlpha = static_cast<int>((packed >> 8) & 0xFF);
-        // RAW BLEND_LINE-Modus (r_defs.h:267-283): 0 replace, 1 add, 2 max,
+        // RAW BLEND_LINE mode (r_defs.h:267-283): 0 replace, 1 add, 2 max,
         // 3 avg, 4 sub(fb-c), 5 sub(c-fb), 6 mul, 7 adjustable, 8 xor, 9 min.
-        // S9 (Session 44): nicht mehr auf 3 Host-Modi kollabieren — MAX & Co.
-        // sind der Anti-Weiss-Deckel vieler Presets (Beleg ZeroG).
+        // S9 (Session 44): no longer collapse to 3 host modes — MAX and the like
+        // are what keeps many presets from going white (evidence ZeroG).
         p.lineBlend = std::clamp(blendBits, 0, 9);
         node.params = p;
         node.displayName = "Set Render Mode";
@@ -1290,7 +1290,7 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
     }
 
     // Framerate Limiter: the host owns frame pacing — import as a no-op with a
-    // note (decision: no-op + Notiz), not an "unsupported" passthrough.
+    // note (decision: no-op + note), not an "unsupported" passthrough.
     if (src.apeId == "VFX FRAMERATE LIMITER")
     {
         ChainNode node;
@@ -1307,19 +1307,19 @@ ChainNode translateNode(const EffectNode& src, const std::string& path, Context&
     // — no report warning, not counted as an unrendered passthrough.
     if (src.id == kComment)
     {
-        // Eigener Typ mit eigenem Textfeld (Befund + Entscheid Patrik S44) —
-        // NICHT in description, das zerstoert die Tabellen-Ansicht.
+        // A type of its own with its own text field (finding + decision Patrik S44) —
+        // NOT in description, that destroys the table view.
         ChainNode node;
         node.params = CommentParams{slotStr(src, "text")};
         node.displayName = "Comment";
         return node;
     }
 
-    // Movement mit Effekt 0 ("none"): im Original ein NICHTS-TUN, kein fehlendes
-    // Feature — `r_trans.cpp` kehrt bei `!effect` sofort zurueck. Wie beim
-    // Kommentar ein stiller Durchreicher: kein Bericht, nicht als ungerenderter
-    // Passthrough gezaehlt. `splendora.avs` meldete beim Import sonst einen
-    // Fehler fuer einen Knoten, der gar nichts tun soll (Befund Patrik S58).
+    // Movement with effect 0 ("none"): a NO-OP in the original, not a missing
+    // feature — `r_trans.cpp` returns immediately on `!effect`. Like the
+    // comment, a silent passthrough: no report, not counted as an unrendered
+    // passthrough. Otherwise `splendora.avs` reported an error on import
+    // for a node that is not supposed to do anything (finding Patrik S58).
     if (src.id == kMovement && slotStr(src, "point").empty() &&
         src.field("effect") == 0)
     {

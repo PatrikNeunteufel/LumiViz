@@ -7,7 +7,7 @@
  * every node of the effect chain, the editors of the loop with content, and the
  * dialogs. For each widget the texts, tool tips, shortcuts, lists and menus are
  * written to `LUMIVIZ_LANG_SNAPSHOT`; context menus and small dialogs come
- * through `UI/widgets/Bedienhilfe`. No window and no menu appears on the
+ * through `UI/widgets/OperationHelp`. No window and no menu appears on the
  * screen. Not covered: text a widget paints itself (literals are compared in
  * the source, K3) and windows that only open by a click on a button (listed in
  * the plan).
@@ -16,41 +16,42 @@
 #include <doctest.h>
 
 #include "LangSnapshot.hpp"
-#include "LoopOhneEngine.hpp"
-#include "PaketBestand.hpp"
+#include "LoopWithoutEngine.hpp"
+#include "PackageInventory.hpp"
 #include "UI/MainWindow.hpp"
-#include "UI/dialogs/DatensicherungDialoge.hpp"
+#include "UI/dialogs/BackupDialogs.hpp"
 #include "UI/dialogs/GradientEditorDialog.hpp"
 #include "UI/dialogs/LyricsAlternativesDialog.hpp"
-#include "UI/dialogs/PaketDialoge.hpp"
+#include "UI/dialogs/PackageDialogs.hpp"
 #include "UI/managers/ShortcutManager.hpp"
 #include "UI/panels/ConfigPanel.hpp"
 #include "UI/panels/EffectPalette.hpp"
 #include "UI/panels/EffectPaletteWindow.hpp"
 #include "UI/panels/MultiEffectPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"
 #include "composer/ComposerPanel.hpp"
-#include "composer/KurvenEditor.hpp"
-#include "composer/LautheitsDialog.hpp"
-#include "composer/MuteKnopf.hpp"
-#include "composer/Sitzung.hpp"
-#include "core/Datensicherung.hpp"
-#include "loop/AkkordDialog.hpp"
-#include "loop/AkkordFenster.hpp"
-#include "loop/AufnahmeFenster.hpp"
-#include "loop/ClipEffektFenster.hpp"
+#include "composer/CurveEditor.hpp"
+#include "composer/LoudnessDialog.hpp"
+#include "composer/MuteButton.hpp"
+#include "composer/Session.hpp"
+#include "core/DataBackup.hpp"
+#include "core/Language.hpp"
+#include "loop/ChordDialog.hpp"
+#include "loop/ChordWindow.hpp"
+#include "loop/RecordingWindow.hpp"
+#include "loop/ClipEffectWindow.hpp"
 #include "loop/DrumEditor.hpp"
-#include "loop/ExportFenster.hpp"
-#include "loop/FormFenster.hpp"
+#include "loop/ExportWindow.hpp"
+#include "loop/ShapeWindow.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/InstrumentPalette.hpp"
-#include "loop/KitFenster.hpp"
-#include "loop/LatenzFenster.hpp"
+#include "loop/KitWindow.hpp"
+#include "loop/LatencyWindow.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
-#include "loop/MidiFenster.hpp"
+#include "loop/MidiWindow.hpp"
 #include "loop/WaveEditor.hpp"
 #include "services/CommandBus.hpp"
 #include "services/DialogRegistry.hpp"
@@ -157,13 +158,13 @@ class Reader
 public:
     explicit Reader(Writer& writer) : m_writer(writer)
     {
-        lumi::ui::setzeMenueBeobachterFuerTests(
+        lumi::ui::setMenuObserverForTests(
             [this](QMenu& menu) -> QAction*
             {
                 readMenu(menu, m_context + QStringLiteral(" menu"));
                 return nullptr;
             });
-        lumi::ui::setzeDialogBeobachterFuerTests(
+        lumi::ui::setDialogObserverForTests(
             [this](QDialog& dialog)
             {
                 read(dialog, m_context + QStringLiteral(" dialog"));
@@ -172,8 +173,8 @@ public:
     }
     ~Reader()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests({});
-        lumi::ui::setzeDialogBeobachterFuerTests({});
+        lumi::ui::setMenuObserverForTests({});
+        lumi::ui::setDialogObserverForTests({});
     }
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
@@ -349,7 +350,15 @@ struct Program
     QApplication app{argc, argv};
     langsnapshot::OwnUser user;
     NothingOnScreen nothing;
-    explicit Program(const char* name) : user(QString::fromLatin1(name)) { app.installEventFilter(&nothing); }
+    explicit Program(const char* name) : user(QString::fromLatin1(name))
+    {
+        app.installEventFilter(&nothing);
+        // `LUMIVIZ_LANG_SNAPSHOT_LANGUAGE=de` takes the same pictures of the German interface (german.py compares).
+        namespace language = lumi::core::language;
+        const language::Language wantedLanguage = language::fromCode(qEnvironmentVariable("LUMIVIZ_LANG_SNAPSHOT_LANGUAGE", "en"));
+        REQUIRE(language::load(app, wantedLanguage));
+        language::forgetWithoutTranslation();
+    }
     /// V3: the keys of the settings written on the way. The values depend on the machine.
     ~Program()
     {
@@ -357,6 +366,13 @@ struct Program
         QStringList all = QSettings().allKeys();
         all.sort();
         for (const QString& key : all) keys.line(QStringLiteral("setting"), key);
+        QStringList missing = lumi::core::language::withoutTranslation();
+        missing.sort();
+        if (!missing.isEmpty())
+        {
+            Writer texts(QStringLiteral("missing_") + QCoreApplication::applicationName() + QStringLiteral(".txt"));
+            for (const QString& text : missing) texts.line(QStringLiteral("no German text"), text);
+        }
     }
     Program(const Program&) = delete;
     Program& operator=(const Program&) = delete;
@@ -514,19 +530,19 @@ TEST_SUITE("Lang snapshot")
             lumi::loop::LoopPanel panel(services);
             panel.resize(1200, 600);
             show(panel);
-            REQUIRE(panel.lade(asset(file)));
+            REQUIRE(panel.load(asset(file)));
             QCoreApplication::processEvents();
             Reader reader(writer);
             const QString key = QFileInfo(QString::fromUtf8(file)).completeBaseName();
             snapshot(reader, panel, (key + QStringLiteral(" panel")).toUtf8());
-            for (const lumi::loop::Muster& pattern : panel.loop().muster)
+            for (const lumi::loop::Pattern& pattern : panel.loop().pattern)
             {
-                REQUIRE(panel.oeffneEditor(pattern.name, false));
+                REQUIRE(panel.openEditor(pattern.name, false));
                 QCoreApplication::processEvents();
                 const QString part = key + QLatin1Char(' ') + pattern.name;
                 QWidget* editor = panel.editor();
-                if (pattern.art == lumi::loop::MusterArt::Instrument) editor = panel.instrumentEditor();
-                if (pattern.art == lumi::loop::MusterArt::Wave) editor = panel.waveEditor();
+                if (pattern.kind == lumi::loop::PatternKind::Instrument) editor = panel.instrumentEditor();
+                if (pattern.kind == lumi::loop::PatternKind::Wave) editor = panel.waveEditor();
                 REQUIRE(editor != nullptr);
                 snapshot(reader, *editor, (part + QLatin1Char(' ') + classOf(*editor)).toUtf8());
             }
@@ -550,13 +566,13 @@ TEST_SUITE("Lang snapshot")
             }
             CAPTURE(name);
             lumi::loop::Instrument instrument;
-            REQUIRE(lumi::loop::ladeInstrument(file, instrument));
+            REQUIRE(lumi::loop::loadInstrument(file, instrument));
             lumi::loop::InstrumentCreator creator;
             creator.resize(1200, 900);
             show(creator);
-            creator.oeffne(instrument);
-            creator.starteMessung();
-            creator.warteAufAbstand(); // the level it shows; the harp alone would take 40 s
+            creator.openInstrument(instrument);
+            creator.startMeasurement();
+            creator.waitForDistance(); // the level it shows; the harp alone would take 40 s
             QCoreApplication::processEvents();
             Reader reader(writer);
             snapshot(reader, creator, name);
@@ -579,36 +595,36 @@ TEST_SUITE("Lang snapshot")
             snapshot(reader, *window, name);
         };
         namespace lp = lumi::loop;
-        simple([] { return std::make_unique<lp::AkkordFenster>(); }, "chords");
-        simple([] { return std::make_unique<lp::AufnahmeFenster>(); }, "record sample");
-        simple([] { return std::make_unique<lp::ClipEffektFenster>(); }, "clip effects");
+        simple([] { return std::make_unique<lp::ChordWindow>(); }, "chords");
+        simple([] { return std::make_unique<lp::RecordingWindow>(); }, "record sample");
+        simple([] { return std::make_unique<lp::ClipEffectWindow>(); }, "clip effects");
         simple([] { return std::make_unique<lp::DrumEditor>(); }, "drum editor");
         simple([] { return std::make_unique<lp::InstrumentEditor>(); }, "instrument editor");
         simple([] { return std::make_unique<lp::InstrumentCreator>(); }, "instrument creator");
         simple([] { return std::make_unique<lp::InstrumentPalette>(); }, "instruments");
         simple([] { return std::make_unique<lp::WaveEditor>(); }, "wave editor");
-        simple([] { return std::make_unique<lp::LatenzFenster>(); }, "latency");
-        simple([] { return std::make_unique<lp::FormFenster>(); }, "shape");
-        simple([] { return std::make_unique<lumi::composer::KurvenFenster>(); }, "curve");
-        simple([] { return std::make_unique<lumi::composer::MuteProfilDialog>(); }, "mute profile");
+        simple([] { return std::make_unique<lp::LatencyWindow>(); }, "latency");
+        simple([] { return std::make_unique<lp::ShapeWindow>(); }, "shape");
+        simple([] { return std::make_unique<lumi::composer::CurveWindow>(); }, "curve");
+        simple([] { return std::make_unique<lumi::composer::MuteProfileDialog>(); }, "mute profile");
         simple([] { return std::make_unique<lumi::ui::EffectPaletteWindow>(); }, "effect palette");
         simple(
             []
             {
-                auto kits = std::make_unique<lp::KitFenster>();
-                kits->oeffne(QString());
+                auto kits = std::make_unique<lp::KitWindow>();
+                kits->openFile(QString());
                 return kits;
             },
             "kits");
         simple(
             []
             {
-                return std::make_unique<lp::AkkordDialog>(lp::Akkord{}, lp::Saitensatz{}, lp::Strum{}, 4,
-                                                          lp::AkkordSpielart::Ab);
+                return std::make_unique<lp::ChordDialog>(lp::Chord{}, lp::StringSet{}, lp::Strum{}, 4,
+                                                          lp::ChordPlayingStyle::Down);
             },
             "chord");
         QSettings settings(temp.filePath(QStringLiteral("settings.ini")), QSettings::IniFormat);
-        simple([&] { return std::make_unique<lumi::ui::DatenExportDialog>(temp.path(), nullptr, &settings); },
+        simple([&] { return std::make_unique<lumi::ui::DataExportDialog>(temp.path(), nullptr, &settings); },
                "export data");
         {
             ServiceContainer services;
@@ -619,16 +635,16 @@ TEST_SUITE("Lang snapshot")
                 simple([&] { return DialogRegistry::instance().create(dialog.id, services); }, dialog.id.c_str());
         }
         {
-            const Bestand stock;
+            const Inventory stock;
             writer.hide(stock.tmp.path(), QStringLiteral("<stock>"));
             simple(
                 [&]
                 {
-                    return std::make_unique<lumi::ui::PublishDialog>(lumi::paket::sammle(stock.loopDatei), nullptr,
+                    return std::make_unique<lumi::ui::PublishDialog>(lumi::package::collect(stock.loopFile), nullptr,
                                                                      &settings);
                 },
                 "publish");
-            simple([&] { return std::make_unique<lumi::ui::ImportPaketDialog>(packeTitan(stock), nullptr, &settings); },
+            simple([&] { return std::make_unique<lumi::ui::ImportPackageDialog>(packTitan(stock), nullptr, &settings); },
                    "import package");
         }
         {
@@ -636,45 +652,45 @@ TEST_SUITE("Lang snapshot")
             REQUIRE(file.open(QIODevice::ReadOnly));
             const QByteArray bytes = file.readAll();
             const auto midi =
-                lp::midi::liesMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+                lp::midi::readMidi(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
             REQUIRE(midi.has_value());
-            simple([&] { return std::make_unique<lp::MidiFenster>(*midi, file.fileName()); }, "midi");
+            simple([&] { return std::make_unique<lp::MidiWindow>(*midi, file.fileName()); }, "midi");
         }
         {
-            lp::ExportWunsch wish;
-            REQUIRE(lp::ladeLoop(asset("loop/effects_demo.lvloop"), wish.loop));
-            for (const lp::ExportArt kind : {lp::ExportArt::Clip, lp::ExportArt::Loop})
+            lp::ExportRequest wish;
+            REQUIRE(lp::loadLoop(asset("loop/effects_demo.lvloop"), wish.loop));
+            for (const lp::ExportKind kind : {lp::ExportKind::Clip, lp::ExportKind::Loop})
             {
-                wish.art = kind;
-                wish.clip = lp::ClipOrt{2, 4};
+                wish.kind = kind;
+                wish.clip = lp::ClipPlace{2, 4};
                 simple(
                     [&]
                     {
-                        return std::make_unique<lp::ExportFenster>(wish, QStringLiteral("effects_demo"),
-                                                                   QStringLiteral("Keys"), lp::Dekodierer{});
+                        return std::make_unique<lp::ExportWindow>(wish, QStringLiteral("effects_demo"),
+                                                                   QStringLiteral("Keys"), lp::Decoder{});
                     },
-                    kind == lp::ExportArt::Clip ? "export clip" : "export loop");
+                    kind == lp::ExportKind::Clip ? "export clip" : "export loop");
             }
         }
         {
-            namespace backup = lumi::core::datensicherung;
+            namespace backup = lumi::core::databackup;
             const QString user = temp.filePath(QStringLiteral("user"));
-            backup::ExportWahl choice;
-            for (const backup::Bereich& area : backup::bereiche())
+            backup::ExportSelection choice;
+            for (const backup::Area& area : backup::areas())
             {
-                choice.bereiche << area.id;
-                const QString folder = user + QLatin1Char('/') + area.ordner.front();
+                choice.areas << area.id;
+                const QString folder = user + QLatin1Char('/') + area.folder.front();
                 REQUIRE(QDir().mkpath(folder));
                 QFile file(folder + QStringLiteral("/one.txt"));
                 REQUIRE(file.open(QIODevice::WriteOnly));
                 file.write("1");
             }
             const QString archive = temp.filePath(QStringLiteral("all.lvdata"));
-            REQUIRE(backup::exportiere(user, choice, QJsonObject{}, archive, QStringLiteral("1.2.3")).ok);
-            simple([&] { return std::make_unique<lumi::ui::DatenImportDialog>(archive, user, nullptr, &settings); },
+            REQUIRE(backup::exportData(user, choice, QJsonObject{}, archive, QStringLiteral("1.2.3")).ok);
+            simple([&] { return std::make_unique<lumi::ui::DataImportDialog>(archive, user, nullptr, &settings); },
                    "import data");
             simple([&]
-                   { return std::make_unique<lumi::ui::DatenJeDateiDialog>(backup::oeffne(archive, user).bereiche); },
+                   { return std::make_unique<lumi::ui::DataPerFileDialog>(backup::openFile(archive, user).areas); },
                    "import data per file");
         }
         {
@@ -686,9 +702,9 @@ TEST_SUITE("Lang snapshot")
             track.title = "Song";
             track.artist = "Somebody";
             track.durationMs = 240000;
-            LyricsAlternativesDialog::setzeSucheBeimOeffnen(false); // no search on the net
+            LyricsAlternativesDialog::setSearchOnOpen(false); // no search on the net
             simple([&] { return std::make_unique<LyricsAlternativesDialog>(track, 11); }, "lyrics alternatives");
-            LyricsAlternativesDialog::setzeSucheBeimOeffnen(true);
+            LyricsAlternativesDialog::setSearchOnOpen(true);
         }
         CHECK(writer.lines() > 1000);
     }
@@ -705,15 +721,15 @@ TEST_SUITE("Lang snapshot")
             widget.resize(200, 150);
             widget.show();
             lumi::composer::ComposerPanel panel(services);
-            panel.setFenster(&widget);
+            panel.setVisualizerWindow(&widget);
             panel.resize(1200, 500);
             show(panel);
-            REQUIRE(lumi::composer::Sitzung::fuer(widget).lade(asset("sichttest/composer_B_viele.lvcomp")));
+            REQUIRE(lumi::composer::Session::forWidget(widget).load(asset("sichttest/composer_B_viele.lvcomp")));
             QCoreApplication::processEvents();
             Reader reader(writer);
             snapshot(reader, panel, "composer");
-            lumi::composer::LautheitsDialog loudness(lumi::composer::Sitzung::fuer(widget), nullptr,
-                                                     [](const lumi::composer::Komposition&, const QString&) {});
+            lumi::composer::LoudnessDialog loudness(lumi::composer::Session::forWidget(widget), nullptr,
+                                                     [](const lumi::composer::Composition&, const QString&) {});
             snapshot(reader, loudness, "match loudness");
         }
         CHECK(writer.lines() > 100);

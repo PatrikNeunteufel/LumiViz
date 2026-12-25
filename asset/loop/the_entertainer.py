@@ -1,32 +1,32 @@
-"""The Entertainer (Scott Joplin, 1902) als Daten (Teilplan GS-3, S255; Spielweisen_Konzept §5, GS1 b, GS6 a).
+"""The Entertainer (Scott Joplin, 1902) as data (subplan GS-3, S255; Spielweisen_Konzept §5, GS1 b, GS6 a).
 
-Tonhoehen und Dauern aus dem Mutopia-Satz (piece-info 263, „Public Domain“, Quelle „Reproduction of original edition
-(1902)“), gelesen aus dessen MIDI mit `midi_takte.py <entertainer.mid> 4` (Wiederholungen ausgeschrieben). Abgelegt
-unter `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). Der Erstdruck (John Stark & Son 1902, IMSLP #02607, ebenda)
-hat **keinen Auftakt**: das Intro beginnt mit einem vollen 2/4-Takt (S261, Befund GS-3; bis S260 war das MIDI mit
-einem Auftakt von einem Viertel gelesen, alle Taktstriche lagen ein Viertel daneben — dieselben 2621 Noten, neu
-eingeteilt). Takt fuer Takt gegen den Erstdruck geprueft in S261: Tonhoehen und Dauern stimmen, abweichend nur die
-Schreibweise (Fis, Dis, Cis im Druck; Befund GS-3 im Konzept). Dynamik (`dyn`) mit Gabeln und *fz* aus dem Erstdruck,
-die Akzente (^, v, *fz*) als `'>'` an der Note. *Repeat 8va*: die Wiederholung von B (53–67) rechts eine Oktave hoeher
-(`8va`); die 1. Klammer (52) steht im Druck schon unter 8va und ist so gelesen, die 2. Klammer (68) ohne. Das Pedal
-setzt der Schreiber nach GS10 a (der Druck traegt kein *Ped.*).
+Pitches and durations from the Mutopia typeset (piece-info 263, "Public Domain", source "Reproduction of original edition
+(1902)"), read from its MIDI with `midi_bars.py <entertainer.mid> 4` (repeats written out). Stored
+at `…\\cmake\\quellen\\ganze-stuecke\\` (SHA256SUMS). The first print (John Stark & Son 1902, IMSLP #02607, same place)
+has **no pickup**: the intro starts with a full 2/4 bar (S261, finding GS-3; until S260 the MIDI was read with
+a pickup of one quarter, all bar lines were one quarter off — the same 2621 notes, divided
+anew). Checked bar by bar against the first print in S261: pitches and durations agree, only the
+spelling differs (F#, D#, C# in the print; finding GS-3 in the concept). Dynamics (`dyn`) with hairpins and *fz* from the
+first print, the accents (^, v, *fz*) as `'>'` on the note. *Repeat 8va*: the repeat of B (53–67) an octave higher on the
+right (`8va`); the 1st ending (52) already stands under 8va in the print and is read that way, the 2nd ending (68) without.
+The writer sets the pedal according to GS10 a (the print carries no *Ped.*).
 
-Form (152 Takte): Intro 1–4, A 5–36 (1. Klammer 20, 2. Klammer 36), B 37–68 (Wiederholung *Repeat 8va*, Klammern 52
-und 68), A 69–84, C (F-Dur) 85–116 (Klammern 100, 116), Zwischenspiel 117–120, D (C-Dur) 121–152 (Klammern 136, 152).
+Form (152 bars): intro 1–4, A 5–36 (1st ending 20, 2nd ending 36), B 37–68 (repeat *Repeat 8va*, endings 52
+and 68), A 69–84, C (F major) 85–116 (endings 100, 116), interlude 117–120, D (C major) 121–152 (endings 136, 152).
 
-Einheiten: Schritte zu je einem Sechzehntel; ein 2/4-Takt hat 8 Schritte. Je Takt `rh`, `lh` = Liste (Anfang, Dauer,
-[Tonnamen klingend]); das MIDI kennt keine Schreibweise, die Namen stehen mit b. `ped`, `dyn` wie in
+Units: steps of one sixteenth each; a 2/4 bar has 8 steps. Per bar `rh`, `lh` = list (start, duration,
+[tone names as sounding]); the MIDI knows no spelling, the names are written with b. `ped`, `dyn` as in
 `nocturne_op9_2.py`.
 
-Tempo nach GS9-2 a (S260): fest `TEMPO` = ♩ 106, das Rollentempo der QRS 30358 (Rollentempo 70) in Lesart 400 Ticks je
-Zoll (Bericht 48; ganzes Stueck 105,6, je Strain 105,3–105,8 nach Bericht 46 Tab. 3.1 — kleiner als ein Schritt, daher
-kein Wert je Strain). Vorbehalt: eine Arrangeur-Rolle, nicht von Joplin gespielt; das Rollentempo ist die Absicht des
-Herstellers, nicht das gespielte Tempo.
+Tempo according to GS9-2 a (S260): fixed `TEMPO` = ♩ 106, the roll tempo of the QRS 30358 (roll tempo 70) in the reading
+400 ticks per inch (report 48; whole piece 105.6, per strain 105.3–105.8 according to report 46 Tab. 3.1 — smaller than one
+step, hence no value per strain). Reservation: an arranger's roll, not played by Joplin; the roll tempo is the intention of
+the manufacturer, not the tempo played.
 """
 
 TEMPO = 106
 
-TAKTE = {
+BARS = {
     1: dict(rh=[(0, 1, ['D5', 'D6']), (1, 1, ['E5', 'E6']), (2, 1, ['C5', 'C6']), (3, 2, ['A4', 'A5']), (5, 1, ['B4', 'B5']), (6, 2, ['G4', 'G5'])], ped=[], dyn=[(0, 'f')]),
     2: dict(rh=[(0, 1, ['D5']), (1, 1, ['E5']), (2, 1, ['C5']), (3, 2, ['A4']), (5, 1, ['B4']), (6, 2, ['G4'])], lh=[(0, 1, ['D4']), (1, 1, ['E4']), (2, 1, ['C4']), (3, 2, ['A3']), (5, 1, ['B3']), (6, 2, ['G3'])], ped=[], dyn=[]),
     3: dict(rh=[(0, 1, ['D4']), (1, 1, ['E4']), (2, 1, ['C4'])], lh=[(0, 1, ['D3']), (1, 1, ['E3']), (2, 1, ['C3']), (3, 2, ['A2', 'A3']), (5, 1, ['B2', 'B3']), (6, 1, ['A2', 'A3']), (7, 1, ['Ab2', 'Ab3'])], ped=[], dyn=[]),

@@ -1,0 +1,170 @@
+# What the audit (R1) may leave: see audit.py. Each rule has its reason after " # ".
+
+# --- names of documents, probes and studies: the documentation stays German (EN3 c) ---
+* comment text:[\w./-]*(?:_Konzept|_Plan|_Punkte|_Journal|_Bericht|_Anleitung|_Wegleitung|_Protokoll|_Steuerung|_Standard|Benutzerhandbuch|Datenablage|Werkbank)[\w-]*(?:\.md)? # name of a document
+* comment text:[\w./-]*(?:docs|proben|recherche|modellierung|archiv|sessions)/[\w./*-]* # path into the documentation
+* comment text:\b20\d\d-\d\d-\d\d_S?\w[\w.-]* # name of a probe or study
+* comment text:[\w./-]+\.(?:md|txt|wav|csv|tsv|json|png|pdf|lv\w+|milk|avs|mp3|mid)\b # name of a data file
+* comment text:(?:[A-ZÄÖÜ][\wäöüß]*[-/])*(?:Konzept|Plan|Journal|Coding-Standard)(?=\b) # name of a document in words, as in Loop-Konzept
+* comment text:\b(?:rechnung|validierung|pruefungen|modelle|werkzeuge)/[\w./*-]+ # path in the repository instruments-calculation, whose files keep their names
+* comment text:\btest_[a-z0-9_]+(?:::\w+)?\b # test of instruments-calculation or lower-case script, a name
+
+# --- English words that German has, too ---
+* * words:lies|stand|stands|such|hat|links|listen|option|gut|alt|rot|den|lang|liters|eng # English words or usual short forms (rot = rotation, alt = the key, eng = engine)
+* * words:rand|transpile|transpiles|multipass|epilog|prolog|binom|popen|bytearray|passindex|behavioral|lastspeed|lastgroup|extrasize|endmarker|codehandle|smartbeat|hostgroup # terms and identifiers of programming
+* * words:raster|metaballs|colorfade|colorphase|colorstart|colorfilter|colorwall|buffern|pixelfilter|multibrot|synthwave|hiphop|tomtom|gliss|wordtrigger|kill|hessenberg # terms of graphics and music, names of AVS effects and their fields
+* * words:eigen|modeltest|looptest # the library Eigen, namespaces of the tests
+* * words:winamp|sichttest|sichttests|kramers|kronig|zollner|peucker|mauch|hergert|weinzierl|pfeifle|reissner|rosenbrock|zambon|breitkopf|haertel # proper names
+
+# --- names that still exist, file by file ---
+* comment words:halfs|millimeters|allpasses|mezzoforte # English and musical words
+* comment words:weinreich|frobenius|lommel|ruckers|shaheen|välimäki # proper names
+*BasicLogger.h comment words:mit # MIT license
+*Loudness.cpp comment words:mit # MIT license
+*test_IsfImport.cpp comment words:mit # MIT license
+CMakeLists.txt comment text:"Nicht enthaltene Inhalte" # heading in THIRD_PARTY_NOTICES.md
+asset/* comment text:\(MIT, # name of a license
+asset/*.cmake comment text:\bvergleich/ # name of a bundled folder under asset/loop
+asset/Asset.cmake comment text:"Nicht enthaltene Inhalte" # heading in THIRD_PARTY_NOTICES.md
+asset/calibration/* comment text:--formats aspekt\b|`aspekt` # value of the option --formats
+asset/calibration/* comment text:\b(?:FORMATABHAENGIG|PRUEFEN|FEHLER|PRESET-IST-SO|SCHWARZ|VERBLASST|MONOCHROM|LADEFEHLER|GL-FEHLER|SCHWACH|STEHT|DRIFTET|WIRKT)\b # verdicts that the tools write into their reports
+asset/calibration/* comment text:\b(?:leer_\*|10_stereo_wechsel_LR|s15_y_richtung|4_kopplung/|paar_original|testvideo(?:24)?\b|bilder/|_grund_|montage_vergleich_|Gitter_K|sonden/) # names of probes, test files and output folders
+asset/calibration/avs/make_grid_avs.py comment text:gitter x gitter # parameter of the function below
+asset/calibration/fields/harvest_field_docs.py comment text:"(?:Parameter-Skript(?: …)?|Skript-Variablen:|Skript|Aus Quelle neu laden)" # German wording of old comments and of the button, quoted on purpose
+asset/calibration/fields/make_field_probes.py comment text:"Lumi;Viz;Test;Wort" # test text of the probe
+asset/calibration/fields/run_edit_probes.py comment text:\b(?:GELADEN|EDITIERT|VORGABE|TEILWEISE|GLEICH|WIRKUNGSLOS|VERDECKT)\b # verdicts and columns that the tool writes into its report
+asset/calibration/milkdrop/compare_milkref.py comment text:Shader: karte K # line that the reference program prints
+asset/calibration/milkdrop/make_triage_report.py comment text:Hasler-Suesstrunk # proper names
+asset/img/logo/icons/build_lvfx2_icons.py comment text:lumiviz_(?:marke|faecher)\.ico # names of icon files
+asset/loop/* comment text:[\w/.]*\bvergleich(?:/[\w*.]*|\.py) # name of a bundled folder under asset/loop, and of a script of an old handover
+asset/loop/* comment text:\.{3}\\+cmake\\+samples\\+[^`]*|…\\+cmake\\+quellen\\+[^\s`]* # path into the folder of sources outside the repository
+asset/loop/* comment text:`agogik` # key in the data of the whole pieces
+asset/loop/* comment words:woldemar|goebl|heckl|kistner|sixtus|burgdorfer # proper names
+asset/loop/*pie*.py comment text:Büyük|\bdüm\b # Turkish name and term
+asset/loop/ballade_op23.py comment text:\(Balladen\) # title of the volume
+asset/loop/check_image_bars.py comment text:"(?:oben|unten)" # values in the data of the whole pieces
+asset/loop/chopin_preludes.py comment text:\(Präludien\) # title of the volume
+asset/loop/faure_impromptu_op86.py comment text:"(?:oben|unten)"|`acht(?:_ab)?`|"cresc\."|"perdendosi" # values and parameters of the data, and musical terms as printed
+asset/loop/instrument_bodies/* comment text:--(?:bild|ziel|saiten|geometrie|dicke|tiefe|offen|umriss)\b|<saitenorte\.json>|/koerper/|_dulcken_dicke|/werte/ # options of the scripts, folders and files of the measurement data
+asset/loop/kuehreihen_appenzeller.py comment text:\*Kühreihen der Appenzeller\*|"Wänder i hä|\*Sammlung von Schweizer-Kühreihen und Volksliedern\*|`fermate` # titles of the works, and a key of the data
+asset/loop/make_grand_piano_loops.py comment text:`spreizung_messen\.py` # script of an old study, named in Spielweisen_Konzept.md
+asset/loop/make_instrument_credits.py comment text:--pruefe\b # option of the script
+asset/loop/make_modelled_loops.py comment text:`cembalo_register` # name of a function
+asset/loop/make_whole_pieces.py comment text:Kuehreihen der Appenzeller|"von 1750"|\b2e forme\b # titles of works and editions
+asset/loop/midi_bars.py comment text:`spur\d`|\bragtimes\b # names in the data; English word
+asset/loop/musicxml_bars.py comment text:`# Vorschlag` # text that the script prints
+asset/loop/nihavend_pesrev.py comment text:Büyük|\bdüm\b|TR-Iüne # Turkish name and term, shelf mark of the manuscript
+asset/loop/nocturne_op9_2.py comment text:"schlag" # value of ped in the data
+asset/loop/proben/make_guitar_probes.py comment text:`folk_walzer_c` # name of a loop file
+asset/loop/samples/make_drumgizmo.py comment text:\bverzeichnis\b|\b(?:holen|schreiben)(?= {4,})|\braum = room # subcommands of the script and a value in its table
+asset/loop/samples/make_samples.py comment text:`laenge_s` # key of the table CLAVE
+asset/loop/touchiat_remel_maia.py comment text:\*Répertoire de musique arabe et maure\* # title of a work
+projects/* comment text:\b(?:AUFTRAG_BAU|FRAGEN_KONSOLIDIERT)\b # document of instruments-calculation
+projects/* comment text:\bIC[\s*/]+`[^`]+` # path or name in the repository instruments-calculation, which keeps its names
+projects/* comment text:`klassen/[^`]+`|\bIC `?rechnung/[^`]+` # path in the repository instruments-calculation
+projects/apps/LumiViz/* comment text:\bKühreihen\b # title of a piece
+projects/apps/LumiViz/* comment text:\bfehler\.log\b # file that the program writes
+projects/apps/LumiViz/* comment words:biral|ekdahl|välimäki|weinreich # names of authors
+projects/apps/LumiViz/* comment words:centimeters|millimeter|normals|tunneling|hanning|lastframe|startindex # English words, np.hanning, names in the AVS and lyrics sources
+projects/apps/LumiViz/*/*.cpp comment text:\b(?:5_vars|6_alloy|7_rand)/\w+|\btexer2_size_aus_init\b # names of AVS probe presets
+projects/apps/LumiViz/include/* comment text:"(?:Der Start|Nicht spielbare Tasten|Spuren und Tempo|Was festliegt|Songtexte|Text-Knoten ausbauen)"|§(?:Feldbreiten|Fixklassen) # quoted headings of the German documentation
+projects/apps/LumiViz/include/* comment text:\bImport-Fundament-Entwurf\b # title of a German document (Import_Fundament_Entwurf.md)
+projects/apps/LumiViz/include/*/* comment text:\ban\|aus\b|`an` or `aus` # values of the Sichttest actions
+projects/apps/LumiViz/include/*/* comment text:`(?:komposition_(?:laden|schliessen)|(?:loop|preset|karaoke|titel)_laden|loop_wiedergabe|panel_zeigen|sync_kette)\b # actions of the Sichttest control
+projects/apps/LumiViz/include/*/panels/EelScriptEditing.hpp comment words:infos # English short form
+projects/apps/LumiViz/include/UI/panels/EelScriptEditing.hpp comment text:`shaderVorlage(?:Speichern)?` # object names of the widgets
+projects/apps/LumiViz/include/services/VideoFrameUtil.hpp comment text:testvideo\.avi # name of a test file
+projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichtTest_Helper\b # name of the external project
+projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichttestSteuerung1\.dll\b|\bSICHTTEST_VORHANDEN\b # library and macro of the external SichtTest_Helper
+projects/apps/LumiViz/include/visualizers/MilkdropVisualizer.hpp comment text:drift_lin/dir/rad/ang/cx/cy, weich # variable of the preset scripts
+projects/apps/LumiViz/include/visualizers/MultiEffectVisualizer.hpp comment text:\bFRAMEINDEX\b|r_water lastframe # name in the ISF standard, variable of the original AVS
+projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropPresetState.hpp comment words:infos # English short form
+projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropSamplerName.hpp comment text:`ab_bild` # sampler name in the test
+projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropSerializer.hpp comment text:\bregelwerk\b # key in the file format
+projects/apps/LumiViz/include/visualizers/multieffect/* comment text:\bvec2 kraft\(|\bvec4 farbe\(|`geometrie == 2`|\bMenger\b # functions of the user's shader, a field of the file format, a proper name
+projects/apps/LumiViz/include/visualizers/multieffect/EffectChain.hpp comment words:normspeed|clipcolor|warpspeed|beatspeed|rotationspeed # script variables
+projects/apps/LumiViz/include/visualizers/multieffect/IsfFilterWrapper.hpp comment text:\bFRAMEINDEX\b # name in the ISF standard
+projects/apps/LumiViz/src/UI/panels/SettingsPanel.cpp comment text:`testaufnahme(?:_\*|n`) # file and folder names of recordings that exist
+projects/apps/LumiViz/src/core/Bundled.cpp comment text:\bANFUEHRUNG_OK\b # marker for a checker, not a word of the text
+projects/apps/LumiViz/src/loop/SympatheticResonance.cpp comment text:\bmit:1\| # prefix of a stored sound name
+projects/apps/LumiViz/src/services/LiveVideoFeed.cpp comment text:"datei:|"kamera: # prefixes of a stored video source
+projects/apps/LumiViz/src/sichttest/Connection.cpp comment text:\bSICHTTEST_VORHANDEN\b # macro set by the Sichttest package
+projects/apps/LumiViz/src/visualizers/MilkdropVisualizer.cpp comment text:\boriginal\|bisher\b # values of the diagnostic variables
+projects/apps/LumiViz/src/visualizers/MultiEffectVisualizer.cpp comment text:"Songtexte" # section of a German document
+projects/apps/LumiViz/tests/* comment text:[\w./\\…<>|*-]*(?:[Hh]oertest|HoerTest|[Hh]oerprobe|[Hh]oerliste|klaenge)[\w./\\<>|*-]*|--liste-pruefen # listening tests: tool HoerTest_Helper with its options, folders of the lists
+projects/apps/LumiViz/tests/* comment text:\.claude/handover/\w+(?:/\w+)?\.py\b # local scripts outside the repo
+projects/apps/LumiViz/tests/* comment text:\b(?:02_zupf_saite|07_lippe_rohr|10_zunge|zunge_34j)\b # names of listening lists
+projects/apps/LumiViz/tests/* comment text:\b(?:stab|membran|klasse1|zunge|zupf|blech)_34[a-m]\b # name of a listening list
+projects/apps/LumiViz/tests/* comment text:\bHoerTest_Helper\b|\bHoertest\.exe\b|--liste-pruefen\b|\bHoerlisteStore\.hpp|\bSichttestSteuerung1\b # the listening and sight test programs, their option and a file named after them
+projects/apps/LumiViz/tests/* comment text:\bwerte/[\w*]*|\bkoerper/\w* # folders and files of the reference values
+projects/apps/LumiViz/tests/* comment text:werte/[\w.<>*-]*|\bdehner_bezug_<name>|`koerper/` # test data of the repository, whose files keep their names
+projects/apps/LumiViz/tests/common/TestSupport/GrandPianoLayer.hpp comment text:`hammerSaite` # old key of the file format, gone since S175
+projects/apps/LumiViz/tests/common/TestSupport/PackageInventory.hpp comment text:`frei/` # folder the helper creates
+projects/apps/LumiViz/tests/common/TestSupport/Search.hpp comment text:\bunten\|oben\b|_fest\b|\b(?:lambda|ende|iterationen)_je_taste\b|"aktiv"|\boptionen<Tab> # lines and values of the search files
+projects/apps/LumiViz/tests/integration/* comment text:memory "(?:Test-Eingaben wie im Programm|Datei-Felder[\s/]+immer schreiben)" # titles of German notes
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_*.cpp comment text:\b(?:komposition|karaoke|preset|loop)_laden\b|\bloop_wiedergabe\b|\bstopp\b # Sichttest actions and their value
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_HostSwitcher.cpp comment text:\bSpur\b # name of the group in the test
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_Loop*.cpp comment text:\bGrund\b # pattern name in the test data and in drums_demo.lvloop
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_Loop*.cpp comment text:\bLoop(?:AkkordDialog|AkkordFenster|AkkordVoicing|EditorLage|FreezeBedienung|NachImport|Tonspeicher)\b # application names of the test settings
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_Loop*.cpp comment text:`_(?:schmal|viele|ohne)` # suffixes of the image files the test writes
+projects/apps/LumiViz/tests/integration/IntegrationTests/test_PaletteUi.cpp comment text:\b(?:Eins|Zwei|Weg|Anfang|Werk|zwei|drei|vier)\b # preset names and lyrics of the test data
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_*Family1.cpp comment text:\b(?:hammerAnschlag|saitenAnschlag|SaitenVorgaben|tastaturUpright|tastaturCp70)\b|\bhoerproben\.cpp|\bhammer_vorgabe_m|"Klasse 1 Rest: Determinismus, Abdruck, Rechenzeit" # names in instruments-calculation
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentMeasureRoundTrip.cpp comment text:\b(?:harfe|cembalo)_taste\b|gebunden_stuetzstellen_ # functions and result files of the German test bench
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentMeasureRoundTrip.cpp comment text:\bHarfe,Cembalo\b|\bSaite 5\b|\|beide\b # values of the variables of the measurement case
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsBrass.cpp comment text:= schwankung\b|\| rauschen\b # values of LUMIVIZ_34M10D_GRID
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsPluckReference.cpp comment text:\b(?:VORLAUF|KOERPER|richtung_von|gegen_zeitschritt|glatte_abstrahlung|kausal_angepasst|legato_sprung|laute_39|hoerortglatt)\b|/harfe_ # names of the German test bench, lines of its reference file, files of the measurement
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsSympatheticResonance.cpp comment text:- kappe\b # argument of the prototype
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsToneBar.cpp comment text:\bXylophon\b # name of the instrument in instruments-calculation
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_Loop*.cpp comment text:\b(?:t60_frueh|t60_spaet_\d|helligkeit_n|schwebung_hz|detune_fest|ohne_wirkung)\b # quantities and keys of the measurement files
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopBodyPlate.cpp comment text:\bharfe_saiten\.py # script beside the German documents
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopHammerTone.cpp comment text:"fluegel"|\bhammer-saite/ # instrument in the test, folder of the German documents
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamander*.cpp comment text:"(?:fest|aus|gemeinsam|Schritte klein|nicht gemessen|Je Taste und Groesse)"|=unten\b # values of the variables, texts in the reports
+projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamander*.cpp comment text:\b(?:ergebnis|a4_ende|stufe1|runde)_|\beinzeln/ # files and folders the search and the samples write
+projects/apps/LumiViz/tests/unit/* comment text:"(?:Datei-Felder immer schreiben|Externals austauschbar einbinden|Was festliegt|Spuren und Tempo)" # title of a German note or of a section of a German concept
+projects/apps/LumiViz/tests/unit/UnitTests/test_ChainSerializer.cpp comment words:verwaist|textur # strings of the test (key and decoded Base64)
+projects/apps/LumiViz/tests/unit/UnitTests/test_Composer* comment words:eins|zwei|drei # names of the test songs
+projects/apps/LumiViz/tests/unit/UnitTests/test_HlslTranspiler.cpp comment words:stahlregen # part of a preset title
+projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentMeasureFitting.cpp comment words:rausch|ohne|schwebung|einfach|zweifach # names of parameters and columns in the test
+projects/apps/LumiViz/tests/unit/UnitTests/test_LoopExchange.cpp comment words:frei # name of a pattern in the test
+projects/apps/LumiViz/tests/unit/UnitTests/test_LoopFollowPlayhead.cpp comment words:grund # name of a pattern in drums_demo.lvloop
+projects/apps/LumiViz/tests/unit/UnitTests/test_MilkdropSamplerName.cpp comment words:bild # part of the sampler names of the test
+projects/apps/LumiViz/tests/unit/UnitTests/test_ShapeContour.cpp comment words:apfel # file name of the test
+projects/libs/Instrument* comment text:\b(?:setzePartnerAbstrahl|stimmeBogen|stufeAus|BlechMessung|ic_stimme_zunge|KurvenSkala|Tastenkurve|tastatur\w+|vorbereite\(Spiel\)|ohneTakt)(?!\w) # function or class of instruments-calculation or of a decision text, named as the origin
+projects/libs/Instrument* comment text:\b\w*(?:kausal|moden_diskret|quellfilter|stegkraft|stegimpedanz|saite_wellen|saiten_eta|chor_instrument|richtung_tan|umfang_\w+|trompete_sw2|lippe_und_kanaele|eingangsglied|alphorn_komplex|leiser_anschlag)\w*(?:\.\w+)?|\bhammer-saite\b|\blippe-rohr\b # function or file of the German probes in the documentation
+projects/libs/InstrumentMeasure/* comment text:\b(?:vorwaerts_t60|knick_tiefe_db|t60_spaet|huelle_|schwebung_(?:cent|db)|tiefe_db)\w* # keys of the value files salamander_*.txt
+projects/libs/InstrumentMeasure/*PluckTuning.hpp comment text:`Chor 1\.2 frets` # name of a rating as the code writes it
+projects/libs/InstrumentMeasure/*Probe.hpp comment text:"## Je Taste und Groesse" # heading in the result file of the search, read by the code
+projects/libs/InstrumentMeasure/*RoundTripDesign.?pp comment text:[\w…]+\.py\b|\bgs\.\w+ # script of the German probes and its functions (gs)
+projects/libs/InstrumentMeasure/src/Fitting.cpp comment text:"Iterationen" # value in the state file of the fit
+projects/libs/InstrumentModels/src/hammer/Defaults.cpp comment text:"vom Fluegel uebernommen" # German text of the origin in the code
+tools/*.py comment text:\bquellen\b # name of the store
+tools/*_s182.py comment text:[\w./\\…<>*-]*(?:[Hh]oertest|HoerTest|[Hh]oerprobe|klaenge|_werkzeug)[\w./\\<>*-]*|(?<=s182\.py )(?:kopiere|loesche)\b # folders and options of the move
+tools/MilkdropRef/src/milkdropref_main.cpp comment text:"karte" # word in the printed line
+tools/archive_index.py comment words:hoerproben|abgeschlossen|bleibt # name of the store, states in the index
+tools/build_clang.bat comment text:--neu\b # option of the script
+tools/hoertest/* comment text:[\w./\\<>*-]*(?:[Hh]oertest|HoerTest|[Hh]oerliste|klaenge)[\w./\\<>*-]*|--liste-pruefen|IC_vor_S186 # listening tests: tool, its options, folders
+tools/hoertest/hoertest.py comment words:titel|fragen|rechts|klaenge|datei|taste|staerke|fassung|sekunden|vergleiche|kontrolle|antworten|auswertung # keys and files of the format of the makeshift
+tools/ic_docs_move_s182.py comment text:"weg"|`(?:rechnung|gemeinsam|klassen)/[^`]*` # tag in the result; folders in instruments-calculation
+tools/lang/* comment words:der|und|geladen|zuletzt|teil|zahl|saite|saitenlast # examples of German words
+
+# --- identifiers that stay ---
+projects/apps/LumiViz/*sichttest/Connection.cpp ident words:.* # interface of the Sichttest control DLL (names/places.txt), other programs share it
+*EffectChain.hpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # fields named like their keys in the file format
+*ChainSerializer.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*MultiEffectPanel.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*FieldBindings.cpp ident words:geometrie # field named like its key in the file format
+*MultiEffectVisualizer.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
+*EffectChain.hpp comment text:`(?:v = s\*neu \+ \(1-s\)\*alt|fract\([^`]*\)|> 0,01 \? 50/50 : ersetzen)`|\(Entwurf §2\.4\) # shown as tooltips, which stay as in the reference (harvest_field_docs.py)
+asset/calibration/sichttest/sichttest_auto.py ident words:gestalt|staerke|richtung|winkel # keys of the preset file, given as keywords of dict()
+*GpuInfo.cpp ident words:kern # macOS: kern_return_t
+tools/*patched* ident words:groesse|zaehler # foreign code
+tools/MilkdropRef/src/milkdropref_main.cpp ident words:zaehler # exported by the patched ns-eel
+*test_LoopSalamanderListeningSamples.cpp ident words:hoertest # the folder hoertest/
+tools/hoertest/* filename words:hoertest # the folder hoertest/
+* testname text:<[\w.]+>|HoerTest_Helper|\b(?:IC )?test_[a-z]+\b|\bIC normiere\b|\bhammer_vorgabe\b|Stimmung\.inc|werte/\w+(?:\.\w+)?|\b(?:loop_werte|salamander_\w+)\.txt # files, tests and programs of instruments-calculation or outside that keep their names
+*test_ComposerSichttestStart.cpp testname words:aus|zeigen|laden # actions of the Sichttest control
+*test_LoopPlayer.cpp testname words:laden|wiedergabe # actions of the Sichttest control
+*test_GpuParticlesWrapper.cpp testname words:kraft # function the user writes in GLSL
+*test_PixelFilterWrapper.cpp testname words:farbe # function the user writes in GLSL
+*test_PaletteUi.cpp ident words:verweis # field of EffectChain.hpp named like its key in the file
+*test_IsfImport.cpp ident words:geometrie # field of EffectChain.hpp named like its key in the file

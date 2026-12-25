@@ -74,7 +74,7 @@ träfe einzelne Tasten nur auf das 0,6- bis 1,6-Fache; A3h zeigt, dass die halbe
 
 ### 4.1 Füllzeit der Spitze
 
-Je Taste die Spitze der Eingangsimpedanz am nächsten am gespielten Ton (`impedanzImKern`, wie die Lippe sie sieht), Güte
+Je Taste die Spitze der Eingangsimpedanz am nächsten am gespielten Ton (`impedanceInCore`, wie die Lippe sie sieht), Güte
 aus der Halbwertsbreite, τ = Q / (π f) — die Zeit, in der eine Resonanz unter voller Anregung auf 1 − 1/e anwächst
 (halber Hub nach ln 2 · τ, 95 % nach 3 τ):
 

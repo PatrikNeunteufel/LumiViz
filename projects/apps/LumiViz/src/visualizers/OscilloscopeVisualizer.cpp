@@ -176,7 +176,7 @@ void main()
 )";
 
 // =============================================================================
-// Key-Schema (Phase 4 Schritt 5.4) — module sub-id ↔ pipeline key
+// Key schema (phase 4 step 5.4) — module sub-id ↔ pipeline key
 // =============================================================================
 
 // Scalar sub-ids of OscilloscopeModule → new pipeline keys
@@ -282,7 +282,7 @@ std::string keyToSubId(const std::string& key)
 }
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.4)
+// Legacy key migration (phase 4 step 5.4)
 // =============================================================================
 
 /**
@@ -335,8 +335,8 @@ void registerLegacyKeyAliases()
 OscilloscopeVisualizer::OscilloscopeVisualizer()
     : VisualizerBase(
           QStringLiteral("oscilloscope"),
-          QObject::tr("Oscilloscope"),
-          QObject::tr("Classic oscilloscope display with trigger"))
+          QStringLiteral("Oscilloscope"),
+          QStringLiteral("Classic oscilloscope display with trigger"))
 {
     BasicLogger::logDebug("OscilloscopeVisualizer: Constructor called");
 

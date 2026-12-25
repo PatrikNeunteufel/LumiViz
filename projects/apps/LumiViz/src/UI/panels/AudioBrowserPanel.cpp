@@ -6,8 +6,8 @@
  */
 
 #include "UI/panels/AudioBrowserPanel.hpp"
-#include "UI/widgets/AudioDateien.hpp"
-#include "UI/widgets/DateiListe.hpp"
+#include "UI/widgets/AudioFiles.hpp"
+#include "UI/widgets/FileList.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
 #include "audio/AlbumCover.hpp"
 #include "audio/AudioEvents.hpp"
@@ -46,29 +46,29 @@ AudioBrowserPanel::AudioBrowserPanel(ServiceContainer& services, QWidget* parent
     if (start.isEmpty() || !QDir(start).exists()) start = QDir::homePath();
     m_dir = QDir(start);
 
-    m_coverLader = std::make_unique<lumi::audio::CoverLader>();
-    connect(m_coverLader.get(), &lumi::audio::CoverLader::geladen, this,
-            [this](int auftrag, const QString& pfad, const QImage& bild) {
-                if (auftrag != m_coverAuftrag) return;  // alter Ordner
-                if (QListWidgetItem* item = m_eintragNachPfad.value(pfad))
-                    item->setIcon(QIcon(QPixmap::fromImage(bild)));
+    m_coverLoader = std::make_unique<lumi::audio::CoverLoader>();
+    connect(m_coverLoader.get(), &lumi::audio::CoverLoader::loaded, this,
+            [this](int job, const QString& filePath, const QImage& image) {
+                if (job != m_coverJob) return;  // old folder
+                if (QListWidgetItem* item = m_entryByPath.value(filePath))
+                    item->setIcon(QIcon(QPixmap::fromImage(image)));
             });
 
-    // S93 (Wunsch Patrik, wie im Effect Browser): der laufende Titel wird
-    // gemerkt und markiert, der Browser wechselt aber nie von selbst den
-    // Ordner — dafuer gibt es den Knopf ◎.
+    // S93 (request Patrik, as in the Effect Browser): the running track is
+    // remembered and marked, but the browser never changes the folder
+    // by itself — there is the ◎ button for that.
     if (auto* player = services.tryResolve<IAudioPlayer>())
-        if (player->hasTrack()) m_aktuell = player->currentTrack().filePath;
+        if (player->hasTrack()) m_current = player->currentTrack().filePath;
 
     setupUI();
     refresh();
 
     if (auto* bus = eventBus())
-        m_titelSubscription = bus->subscribeScoped<TrackChangedEvent>(
-            [this](const TrackChangedEvent& e) { merkeAktuellenTitel(e.track.filePath); });
+        m_titleSubscription = bus->subscribeScoped<TrackChangedEvent>(
+            [this](const TrackChangedEvent& e) { rememberCurrentTitle(e.track.filePath); });
 }
 
-// Hier, nicht im Header: CoverLader ist dort nur vorwaerts deklariert.
+// Here, not in the header: CoverLoader is only forward-declared there.
 AudioBrowserPanel::~AudioBrowserPanel() = default;
 
 int AudioBrowserPanel::preferredArea() const
@@ -78,7 +78,7 @@ int AudioBrowserPanel::preferredArea() const
 
 void AudioBrowserPanel::onActivate()
 {
-    // Neu listen: die Engine kennt ihre Plugin-Endungen erst nach dem Start.
+    // List anew: the engine only knows its plugin extensions after startup.
     refresh();
 }
 
@@ -96,7 +96,7 @@ void AudioBrowserPanel::navigateTo(const QString& dirPath)
     }
     target.makeAbsolute();
     m_dir = target;
-    // Sofort merken — nicht erst in saveState(), das nicht jeder Weg erreicht.
+    // Remember immediately — not only in saveState(), which not every path reaches.
     QSettings settings;
     settings.beginGroup(settingsPrefix());
     settings.setValue(QStringLiteral("lastDir"), m_dir.absolutePath());
@@ -107,14 +107,14 @@ void AudioBrowserPanel::navigateTo(const QString& dirPath)
 void AudioBrowserPanel::refresh()
 {
     if (m_pListWidget == nullptr) return;
-    m_eintragNachPfad.clear();
+    m_entryByPath.clear();
     m_pListWidget->clear();
     m_pPathEdit->setText(m_dir.absolutePath());
 
     const QIcon dirIcon = style()->standardIcon(QStyle::SP_DirIcon);
     const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
     const QIcon upIcon = style()->standardIcon(QStyle::SP_FileDialogToParent);
-    const auto nichtZiehbar = [](QListWidgetItem* item) {
+    const auto notDraggable = [](QListWidgetItem* item) {
         item->setFlags(item->flags() & ~Qt::ItemIsDragEnabled);
     };
 
@@ -123,7 +123,7 @@ void AudioBrowserPanel::refresh()
         auto* up = new QListWidgetItem(upIcon, QStringLiteral(".."), m_pListWidget);
         up->setData(Qt::UserRole, m_dir.absolutePath());
         up->setData(Qt::UserRole + 1, Type_Up);
-        nichtZiehbar(up);
+        notDraggable(up);
     }
 
     const QFileInfoList dirs =
@@ -134,34 +134,34 @@ void AudioBrowserPanel::refresh()
         item->setData(Qt::UserRole, fi.absoluteFilePath());
         item->setData(Qt::UserRole + 1, Type_Dir);
         item->setToolTip(fi.absoluteFilePath());
-        nichtZiehbar(item);
+        notDraggable(item);
     }
 
     QStringList filter;
-    for (const QString& e : lumi::ui::audioEndungen(services()))
+    for (const QString& e : lumi::ui::audioExtensions(services()))
         filter << QStringLiteral("*.") + e;
     const QFileInfoList files =
         m_dir.entryInfoList(filter, QDir::Files, QDir::Name | QDir::IgnoreCase);
-    QStringList coverPfade;
+    QStringList coverPaths;
     for (const QFileInfo& fi : files)
     {
-        const QIcon typ = lumi::ui::audioTypIcon(fi.suffix());
+        const QIcon type = lumi::ui::audioTypeIcon(fi.suffix());
         auto* item =
-            new QListWidgetItem(typ.isNull() ? fileIcon : typ, fi.fileName(), m_pListWidget);
+            new QListWidgetItem(type.isNull() ? fileIcon : type, fi.fileName(), m_pListWidget);
         item->setData(Qt::UserRole, fi.absoluteFilePath());
         item->setData(Qt::UserRole + 1, Type_Audio);
         item->setToolTip(fi.absoluteFilePath());
-        m_eintragNachPfad.insert(fi.absoluteFilePath(), item);
-        coverPfade.append(fi.absoluteFilePath());
+        m_entryByPath.insert(fi.absoluteFilePath(), item);
+        coverPaths.append(fi.absoluteFilePath());
     }
 
-    // S109 (Wunsch Patrik): die Loops des Ordners, hinter den Songs — der
-    // Doppelklick laedt sie ins Loop-Panel.
-    // S120 (Entscheid Patrik A1): das Datei-Icon der Loops, die Marke mit
-    // Schritt-Raster; fehlt die Datei, bleibt der Kreispfeil des Systems.
-    const QIcon loopMarke = lumi::ui::dateiArtIcon(QLatin1String(kLoopEndung));
-    const QIcon loopIcon = loopMarke.isNull() ? style()->standardIcon(QStyle::SP_BrowserReload) : loopMarke;
-    const QFileInfoList loops = m_dir.entryInfoList({QStringLiteral("*.") + QLatin1String(kLoopEndung)}, QDir::Files,
+    // S109 (request Patrik): the loops of the folder, after the songs — the
+    // double-click loads them into the Loop panel.
+    // S120 (decision Patrik A1): the file icon of the loops, the logo with the
+    // step grid; if the file is missing, the circular arrow of the system stays.
+    const QIcon loopMarker = lumi::ui::fileKindIcon(QLatin1String(kLoopExtension));
+    const QIcon loopIcon = loopMarker.isNull() ? style()->standardIcon(QStyle::SP_BrowserReload) : loopMarker;
+    const QFileInfoList loops = m_dir.entryInfoList({QStringLiteral("*.") + QLatin1String(kLoopExtension)}, QDir::Files,
                                                     QDir::Name | QDir::IgnoreCase);
     for (const QFileInfo& fi : loops)
     {
@@ -171,13 +171,13 @@ void AudioBrowserPanel::refresh()
         item->setToolTip(tr("%1\nDouble-click: load into the Loop panel").arg(fi.absoluteFilePath()));
     }
 
-    // Cover im Hintergrund nachladen, von oben nach unten; ein neuer Auftrag
-    // bricht den alten ab. Doppelte Kante: scharf auf HiDPI-Schirmen.
-    m_coverAuftrag = m_coverLader->lade(coverPfade, kIconKante * 2);
+    // Load covers in the background, from top to bottom; a new job
+    // cancels the old one. Double edge length: sharp on HiDPI screens.
+    m_coverJob = m_coverLoader->load(coverPaths, kIconEdge * 2);
 
     onSearchChanged(m_pSearchEdit->text());
-    // Den laufenden Titel markieren, sooft die Liste neu entsteht (S93).
-    markiereAktuellenTitel();
+    // Mark the running track whenever the list is rebuilt (S93).
+    markCurrentTitle();
     setStatus(loops.isEmpty() ? tr("%1 audio file(s) · %2 folder(s)").arg(files.size()).arg(dirs.size())
                               : tr("%1 audio file(s) · %2 loop(s) · %3 folder(s)")
                                     .arg(files.size())
@@ -185,62 +185,62 @@ void AudioBrowserPanel::refresh()
                                     .arg(dirs.size()));
 }
 
-void AudioBrowserPanel::merkeAktuellenTitel(const QString& pfad)
+void AudioBrowserPanel::rememberCurrentTitle(const QString& filePath)
 {
-    m_aktuell = pfad;
-    aktualisiereSprungKnopf();
+    m_current = filePath;
+    updateJumpButton();
     if (m_pListWidget == nullptr) return;
-    if (m_aktuell.isEmpty())
+    if (m_current.isEmpty())
         m_pListWidget->setCurrentRow(-1);
     else
-        markiereAktuellenTitel();
+        markCurrentTitle();
 }
 
-void AudioBrowserPanel::markiereAktuellenTitel()
+void AudioBrowserPanel::markCurrentTitle()
 {
-    if (m_aktuell.isEmpty() || m_pListWidget == nullptr) return;
-    const QFileInfo gesucht(m_aktuell);
+    if (m_current.isEmpty() || m_pListWidget == nullptr) return;
+    const QFileInfo wanted(m_current);
     for (int row = 0; row < m_pListWidget->count(); ++row)
     {
         QListWidgetItem* item = m_pListWidget->item(row);
         if (item->data(Qt::UserRole + 1).toInt() != Type_Audio) continue;
-        if (QFileInfo(item->data(Qt::UserRole).toString()) != gesucht) continue;
+        if (QFileInfo(item->data(Qt::UserRole).toString()) != wanted) continue;
         m_pListWidget->setCurrentRow(row);
         m_pListWidget->scrollToItem(item);
         return;
     }
 }
 
-bool AudioBrowserPanel::springeZumAktuellenTitel()
+bool AudioBrowserPanel::jumpToCurrentTitle()
 {
-    if (m_aktuell.isEmpty() || !QFileInfo::exists(m_aktuell))
+    if (m_current.isEmpty() || !QFileInfo::exists(m_current))
     {
         setStatus(tr("No current song to jump to"));
         return false;
     }
-    const auto steht = [this] {
+    const auto isStopped = [this] {
         const QListWidgetItem* item = m_pListWidget->currentItem();
         return item != nullptr && !item->isHidden() &&
-               QFileInfo(item->data(Qt::UserRole).toString()) == QFileInfo(m_aktuell);
+               QFileInfo(item->data(Qt::UserRole).toString()) == QFileInfo(m_current);
     };
     m_pListWidget->setCurrentRow(-1);
-    navigateTo(QFileInfo(m_aktuell).absolutePath());
-    if (!steht())
+    navigateTo(QFileInfo(m_current).absolutePath());
+    if (!isStopped())
     {
-        m_pSearchEdit->clear();  // ein Suchtext verdeckt ihn
-        markiereAktuellenTitel();
+        m_pSearchEdit->clear();  // a search text hides it
+        markCurrentTitle();
     }
-    return steht();
+    return isStopped();
 }
 
-void AudioBrowserPanel::aktualisiereSprungKnopf()
+void AudioBrowserPanel::updateJumpButton()
 {
     if (m_pJumpButton == nullptr) return;
-    const bool da = !m_aktuell.isEmpty();
-    m_pJumpButton->setEnabled(da);
+    const bool present = !m_current.isEmpty();
+    m_pJumpButton->setEnabled(present);
     m_pJumpButton->setToolTip(
-        da ? tr("Jump to the current song: show its folder and mark it\n%1")
-                 .arg(QDir::toNativeSeparators(m_aktuell))
+        present ? tr("Jump to the current song: show its folder and mark it\n%1")
+                 .arg(QDir::toNativeSeparators(m_current))
            : tr("Jump to the current song (none is loaded)"));
 }
 
@@ -257,15 +257,15 @@ void AudioBrowserPanel::onItemDoubleClicked(QListWidgetItem* item)
         case Type_Up: onUpClicked(); return;
         case Type_Dir: navigateTo(path); return;
         case Type_Audio:
-            // Entscheid 2a: an die Playlist haengen und abspielen (steht sie
-            // schon drin: dorthin springen).
-            if (lumi::ui::spieleDateien(services(), {path}))
+            // Decision 2a: append to the playlist and play (if it is already
+            // in there: jump to it).
+            if (lumi::ui::playFiles(services(), {path}))
                 setStatus(tr("▶ %1").arg(QFileInfo(path).fileName()));
             else
                 setStatus(tr("✗ %1 — could not be played").arg(QFileInfo(path).fileName()));
             return;
         case Type_Loop:
-            // S109: ins Loop-Panel — es fragt selbst nach Ungespeichertem und kommt nach vorn
+            // S109: into the Loop panel — it asks about unsaved changes itself and comes to the front
             if (auto* bus = eventBus())
             {
                 bus->publish(LoadLoopEvent{path.toStdString()});
@@ -337,12 +337,12 @@ void AudioBrowserPanel::setupUI()
     m_pBrowseButton->setFixedWidth(32);
     navLayout->addWidget(m_pBrowseButton);
 
-    // S93: wie im Effect Browser — in den Ordner des laufenden Titels
+    // S93: as in the Effect Browser — to the folder of the running track
     m_pJumpButton = new QPushButton(QStringLiteral("◎"), this);
     m_pJumpButton->setObjectName(QStringLiteral("audioBrowserJump"));
     m_pJumpButton->setFixedWidth(32);
     navLayout->addWidget(m_pJumpButton);
-    aktualisiereSprungKnopf();
+    updateJumpButton();
     mainLayout->addLayout(navLayout);
 
     m_pSearchEdit = new QLineEdit(this);
@@ -350,18 +350,18 @@ void AudioBrowserPanel::setupUI()
     m_pSearchEdit->setClearButtonEnabled(true);
     mainLayout->addWidget(m_pSearchEdit);
 
-    // Ziehen: in die Playlist, auf Player oder Visualisierung (S84).
-    auto* liste = new lumi::ui::DateiListe(this);
-    liste->pfadZumZiehen = [](const QListWidgetItem* item) {
-        // auch ein Loop reist als Datei-URL: wer ihn nicht kennt, nimmt ihn nicht an
-        const int typ = item->data(Qt::UserRole + 1).toInt();
-        return typ == Type_Audio || typ == Type_Loop ? item->data(Qt::UserRole).toString() : QString();
+    // Dragging: into the playlist, onto the player or the visualization (S84).
+    auto* list = new lumi::ui::FileList(this);
+    list->pathToDrag = [](const QListWidgetItem* item) {
+        // a loop also travels as a file URL: whoever does not know it does not accept it
+        const int type = item->data(Qt::UserRole + 1).toInt();
+        return type == Type_Audio || type == Type_Loop ? item->data(Qt::UserRole).toString() : QString();
     };
-    m_pListWidget = liste;
+    m_pListWidget = list;
     m_pListWidget->setObjectName(QStringLiteral("audioBrowserListe"));
     m_pListWidget->setAlternatingRowColors(true);
     m_pListWidget->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    m_pListWidget->setIconSize(QSize(kIconKante, kIconKante));
+    m_pListWidget->setIconSize(QSize(kIconEdge, kIconEdge));
     m_pListWidget->setToolTip(
         tr("Double-click: add to the playlist and play. Drag: into the playlist, "
            "onto the player or the visualization. A loop (.lvloop) loads into the Loop panel."));
@@ -377,7 +377,7 @@ void AudioBrowserPanel::setupUI()
     connect(m_pUpButton, &QPushButton::clicked, this, &AudioBrowserPanel::onUpClicked);
     connect(m_pBrowseButton, &QPushButton::clicked, this, &AudioBrowserPanel::onBrowseClicked);
     connect(m_pJumpButton, &QPushButton::clicked, this,
-            [this] { (void)springeZumAktuellenTitel(); });
+            [this] { (void)jumpToCurrentTitle(); });
     connect(m_pPathEdit, &QLineEdit::returnPressed, this, &AudioBrowserPanel::onPathEntered);
     connect(m_pSearchEdit, &QLineEdit::textChanged, this, &AudioBrowserPanel::onSearchChanged);
 }

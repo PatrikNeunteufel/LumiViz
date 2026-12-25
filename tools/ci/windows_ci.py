@@ -46,9 +46,9 @@ TESTS = {"unit": "LumiViz.UnitTests", "integration": "LumiViz.IntegrationTests",
 BASS = {"bass24": "bass", "bassflac24": "bassflac", "bassmix24": "bassmix"}
 LUA_URL = "https://www.lua.org/ftp/lua-5.4.2.tar.gz"
 LUA_SHA256 = "11570d97e9d7303c0a59567ed1ac7c648340cd0db10d5fd594c09223ef2f524f"
-# One test file runs in one process, so that a crash costs only that file. The longest by far is test_LoopTonThreads.cpp:
-# it computes each tone of all loops twice and gets a part of its own (durations.json).
-FILE_TIMEOUT = 280 * 60
+# One test file runs in one process, so that a crash costs only that file. The longest on the runner is
+# test_InstrumentModelsBrass.cpp with 22 minutes (durations.json); the limit only ends a process that hangs.
+FILE_TIMEOUT = 90 * 60
 
 
 def stop(text: str) -> None:
@@ -263,7 +263,19 @@ def check_step(check: str, part: int, parts: int, out: Path) -> None:
         if check == "images":
             for target in ("AvsStandalone", "MilkdropStandalone"):
                 unpacked(target)
+            for option, file in (("--like", "images.json"), ("--map", "map.txt")):
+                if (lang / "baseline" / file).is_file():
+                    command += [option, str(lang / "baseline" / file)]
         code = subprocess.run([sys.executable, *command], cwd=REPO, env=env).returncode
+        if check == "images" and code == 0 and not (lang / "baseline" / "images.json").is_file():
+            # The run that takes the reference draws twice: what differs has to be known before anything is compared.
+            second = out / "images_second.json"
+            command[command.index("--take") + 1] = str(second)
+            code = subprocess.run([sys.executable, *command], cwd=REPO, env=env).returncode
+            if code == 0:
+                done = subprocess.run([sys.executable, "-X", "utf8", str(lang / "images.py"), "--compare", str(out / "images.json"),
+                                       str(second), "--limit", "2000"], cwd=REPO, env=env, capture_output=True)
+                (out / "images_twice.txt").write_bytes(done.stdout + done.stderr)
     write_time(out, {"check": round(time.time() - start), "files": files, "exit": code})
     if code:
         stop(f"{check} exit {code}")

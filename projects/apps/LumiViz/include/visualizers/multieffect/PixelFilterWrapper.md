@@ -28,11 +28,11 @@ Looks laufen über den Shadertoy-Knoten mit Buffer A–D.
 **Vertrag des Nutzer-Codes:**
 
 ```glsl
-vec4 farbe(vec2 uv, vec4 src)   // uv 0..1 (y oben), src = Quellpixel
+vec4 color(vec2 uv, vec4 src)   // uv 0..1 (y oben), src = Quellpixel
 ```
 
 **BEFUND S70: `filter` ist in GLSL ein RESERVIERTES Wort** (AMD lehnt die
-Kompilierung ab) — daher der deutsche Name nach dem `kraft()`-Muster der
+Kompilierung ab) — daher der deutsche Name nach dem `force()`-Muster der
 GPU-Partikel. Ein Wrapper-Test erzwingt, dass das Wort nirgends als
 Bezeichner auftaucht.
 
@@ -42,7 +42,7 @@ Bezeichner auftaucht.
   `uTex/uResolution/uTime/uDelta/uFrame` + `bass/mid/treb/vol/beat` +
   `uMixAmount`, endet mit `#line 1` → Treiberfehler tragen Nutzer-Zeilen),
   Nutzer-Code (leer = Identität), Epilog-`main()` (`#line 100000`): ruft
-  `farbe(vTex, src)` und mischt über `uMixAmount` gegen das Original.
+  `color(vTex, src)` und mischt über `uMixAmount` gegen das Original.
   Eigene Namen im `_lumi`-Reserviert-Raum; Vertex-Anteil ist der geteilte
   `kQuadVertexShader` des Hosts (Varying `vTex`).
 - `starterFilter()` — Palette-Vorbelegung: Mini-Comic (Posterize, dessen
@@ -57,7 +57,7 @@ Swap; Draw über den geteilten Quad-VAO. Programm-Rebuild nur bei
 Code-Wechsel (Snapshot `pfCompiled`). Kompilierfehler landen im geteilten
 `stError` → `shadertoyError(nodeId)` versorgt Panel-Anzeige und den
 Apply-Poll des Groß-Editors (S69); Fehler ⇒ Passthrough.
-Parameter-Skript (Strang D): `mixamount`. Dazu jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `EigeneUniforms.hpp`.
+Parameter-Skript (Strang D): `mixamount`. Dazu jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;` → Skriptvariable `wobble`; `int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Kollision mit Host-Namen oder einem Regler → `in_<name>`; Startwert 0) — Block E, Entscheid 1a (S79), Parser `OwnUniforms.hpp`.
 
 ## 4. Werks-Voreinstellungen (asset/nodepresets/pixelFilter/)
 

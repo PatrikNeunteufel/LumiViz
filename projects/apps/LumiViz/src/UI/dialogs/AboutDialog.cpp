@@ -10,7 +10,7 @@
  */
 
 #include "UI/dialogs/AboutDialog.hpp"
-#include "AppInfo.hpp"  // Name/Version aus Solution.json (S73)
+#include "AppInfo.hpp"  // Name/version from Solution.json (S73)
 #include "services/DialogRegistry.hpp"
 #include "services/ServiceContainer.hpp"
 
@@ -82,8 +82,8 @@ void AboutDialog::setupUI()
     m_pTitleLabel->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(m_pTitleLabel);
 
-    // Version — aus Solution.json, NICHT als Literal (S73). Genau hier stand
-    // seit dem Vorlagen-Stand "Version 0.1.0" und wurde nie nachgezogen.
+    // Version — from Solution.json, NOT as a literal (S73). Right here
+    // "Version 0.1.0" had stood since the template state and was never updated.
     m_pVersionLabel = new QLabel(tr("Version %1").arg(lumi::appVersion()), this);
     m_pVersionLabel->setAlignment(Qt::AlignCenter);
     mainLayout->addWidget(m_pVersionLabel);

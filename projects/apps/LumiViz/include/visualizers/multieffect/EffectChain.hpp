@@ -117,114 +117,114 @@ enum class BlendMode : int
 }
 
 // =============================================================================
-// Herkunft eines Fremd-Imports (Lizenz-Pflicht, S72)
+// Origin of a third-party import (license obligation, S72)
 // =============================================================================
 
 /**
- * Woher ein fremder Inhalt stammt und unter welcher Lizenz er steht.
+ * Where third-party content comes from and under which license it is.
  *
- * **Regel (Vorgabe Patrik S71):** JEDER Fremd-Import schreibt Herkunft, Autor,
- * Quelle und Lizenz in den Knoten — im Loader, nicht nur in der Doku, sonst
- * wandern fremde Shader unbemerkt in weitergegebene `.lvfx`. Shadertoy
- * verpflichtet API-Nutzer ausdrücklich auf die Lizenz JEDES EINZELNEN Shaders
- * (Default meist CC BY-NC-SA), ISF trägt ein `CREDIT`-Feld im JSON-Kopf.
+ * **Rule (requirement by Patrik, S71):** EVERY third-party import writes origin, author,
+ * source and license into the node — in the loader, not only in the docs, otherwise
+ * third-party shaders slip unnoticed into `.lvfx` files that are passed on. Shadertoy
+ * explicitly binds API users to the license of EACH SINGLE shader
+ * (default usually CC BY-NC-SA), ISF carries a `CREDIT` field in the JSON header.
  *
- * Bis S71 hingen die vier Felder direkt an `ShadertoyParams` — für ISF und
- * `pixelFilter` gab es sie deshalb gar nicht. Hier stehen sie EINMAL, und
- * jeder importfähige Knoten trägt sie als `herkunft`.
+ * Up to S71 the four fields hung directly on `ShadertoyParams` — so for ISF and
+ * `pixelFilter` they did not exist at all. Here they are defined ONCE, and
+ * every importable node carries them as `origin`.
  *
- * **JSON:** ein eigenes Unterobjekt `herkunft` am Knoten. Bis S71 lagen die
- * vier Schlüssel flach — und `name` kollidierte dort mit dem KNOTENNAMEN
- * (`nodeToJson` schreibt `o["name"] = displayName`, der Params-Visitor lief
- * danach und überschrieb ihn). Ein umbenannter Shadertoy-Knoten verlor so
- * seinen Namen beim Speichern; seit S72 ist das behoben. Alte Dateien liest
- * der Serializer weiter (Fallback auf die flachen Schlüssel).
- * Eine leere Herkunft wird gar nicht geschrieben (schlankes JSON) — deshalb
- * taucht sie auch im Feld-Inventar nicht auf, das einen Vorgabe-Knoten
- * serialisiert.
+ * **JSON:** a sub-object `origin` of its own on the node. Up to S71 the
+ * four keys were flat — and `name` collided there with the NODE NAME
+ * (`nodeToJson` writes `o["name"] = displayName`, the params visitor ran
+ * after it and overwrote it). A renamed Shadertoy node thus lost
+ * its name on saving; this has been fixed since S72. The serializer still reads
+ * old files (fallback to the flat keys).
+ * An empty origin is not written at all (lean JSON) — which is why
+ * it does not appear in the field inventory either, which serializes a
+ * default node.
  */
-struct Herkunft
+struct ImportOrigin
 {
-    std::string name;     ///< Titel des Originals (Shadertoy-Name, ISF-Dateiname)
-    std::string author;   ///< Urheber laut Quelle (Shadertoy-Username, ISF-CREDIT)
-    std::string url;      ///< Fundstelle (Shadertoy-URL; bei Dateien der Pfad)
-    std::string license;  ///< Lizenztext, so wie die Quelle ihn nennt
+    std::string name;     ///< Title of the original (Shadertoy name, ISF file name)
+    std::string author;   ///< Author according to the source (Shadertoy username, ISF CREDIT)
+    std::string url;      ///< Where it was found (Shadertoy URL; for files the path)
+    std::string license;  ///< License text as the source states it
 
-    /// Nichts bekannt — dann schreibt der Serializer keinen einzigen Schlüssel.
-    [[nodiscard]] bool leer() const
+    /// Nothing known — then the serializer does not write a single key.
+    [[nodiscard]] bool empty() const
     {
         return name.empty() && author.empty() && url.empty() && license.empty();
     }
 };
 
 // =============================================================================
-// Generischer Parameter-Baum (S72)
+// Generic parameter tree (S72)
 // =============================================================================
 
-/// Was für ein Wert in einem `ParamWert` steckt — bestimmt den Editor im
-/// Parameter-Baum (Plan §6: typsichere Editoren je Zeile).
-enum class ParamTyp : int
+/// What kind of value a `ParamValue` holds — determines the editor in the
+/// parameter tree (plan §6: type-safe editors per row).
+enum class ParamType : int
 {
-    Bool = 0,      ///< Kästchen
-    Ganzzahl = 1,  ///< Zähler ohne Nachkommastellen
-    Zahl = 2,      ///< Zähler mit Nachkommastellen
-    Farbe = 3,     ///< Farbwähler (RGBA in `vektor`)
-    Punkt2D = 4,   ///< zwei Felder (XY in `vektor`)
-    Text = 5,      ///< Zeile
-    Auswahl = 6,   ///< Klartext-Dropdown (`auswahlLabels`/`auswahlWerte`)
+    Bool = 0,      ///< check box
+    Integer = 1,  ///< spin box without decimal places
+    Number = 2,      ///< spin box with decimal places
+    Color = 3,     ///< color picker (RGBA in `vector`)
+    Point2D = 4,   ///< two fields (XY in `vector`)
+    Text = 5,      ///< line
+    Selection = 6,   ///< plain-text dropdown (`selectionLabels`/`selectionValues`)
 };
 
 /**
- * Ein Blatt des Parameter-Baums: ein bedienbarer Wert samt allem, was ein
- * Editor über ihn wissen muss.
+ * A leaf of the parameter tree: an operable value together with everything an
+ * editor must know about it.
  *
- * **Bewusst generisch, kein ISF-Sonderweg** (Vorgabe Patrik S71): dieselbe
- * Ablage trägt später die Parameter JEDES Moduls — sie ist die Infrastruktur,
- * die auch der Backlog-Punkt „dynamische Modulparameter" braucht.
+ * **Deliberately generic, no special path for ISF** (requirement by Patrik, S71): the same
+ * store will later carry the parameters of EVERY module — it is the infrastructure
+ * that the backlog item "dynamic module parameters" needs too.
  */
-struct ParamWert
+struct ParamValue
 {
-    std::string key;    ///< Bezeichner, unter dem der Shader/das Skript ihn liest
-    std::string label;  ///< Klartext für die Anzeige (leer = `key`)
-    ParamTyp typ = ParamTyp::Zahl;
+    std::string key;    ///< Identifier under which the shader/script reads it
+    std::string label;  ///< Plain text for the display (empty = `key`)
+    ParamType type = ParamType::Number;
 
-    /// Zahl/Ganzzahl/Auswahl — bei Auswahl steht hier der WERT, nicht der Index.
-    double zahl = 0.0;
+    /// Number/integer/selection — for a selection this holds the VALUE, not the index.
+    double number = 0.0;
     bool ja = false;        ///< Bool
     std::string text;       ///< Text
-    /// Farbe (r,g,b,a) bzw. Punkt2D (x,y) — die restlichen Stellen sind 0.
-    std::array<double, 4> vektor{{0.0, 0.0, 0.0, 0.0}};
+    /// Color (r,g,b,a) or Point2D (x,y) — the remaining positions are 0.
+    std::array<double, 4> vector{{0.0, 0.0, 0.0, 0.0}};
 
-    double min = 0.0;        ///< untere Grenze, nur gültig bei `hatBereich`
-    double max = 1.0;        ///< obere Grenze, nur gültig bei `hatBereich`
-    bool hatBereich = false;  ///< false = der Editor gibt sich einen weiten Bereich
+    double min = 0.0;        ///< lower limit, valid only with `hasRange`
+    double max = 1.0;        ///< upper limit, valid only with `hasRange`
+    bool hasRange = false;  ///< false = the editor gives itself a wide range
 
-    std::vector<std::string> auswahlLabels;  ///< Klartext je Eintrag (Auswahl)
-    std::vector<int> auswahlWerte;           ///< der Wert je Eintrag (Auswahl)
+    std::vector<std::string> selectionLabels;  ///< Plain text per entry (selection)
+    std::vector<int> selectionValues;           ///< the value per entry (selection)
 };
 
 /**
- * Ein Knoten des Parameter-Baums: eigene Werte plus Untergruppen.
+ * A node of the parameter tree: its own values plus subgroups.
  *
- * **Verschachtelung von Anfang an** (Entwurf Patrik): ISF-`INPUTS` sind zwar
- * flach, `PASSES`/`IMPORTED` sind es nicht — und der Ausbau auf alle Module
- * braucht sie ohnehin. Nachträglich einzuziehen wäre teurer als sie jetzt
- * mitzuführen.
+ * **Nested from the start** (design by Patrik): ISF `INPUTS` are
+ * flat, but `PASSES`/`IMPORTED` are not — and the extension to all modules
+ * needs nesting anyway. Adding it later would be more expensive than carrying it
+ * along now.
  */
-struct ParamGruppe
+struct ParamGroup
 {
-    std::string key;    ///< Bezeichner der Gruppe (leer = Wurzel)
-    std::string label;  ///< Klartext der aufklappbaren Zeile
-    std::vector<ParamWert> werte;
-    std::vector<ParamGruppe> gruppen;
+    std::string key;    ///< Identifier of the group (empty = root)
+    std::string label;  ///< Plain text of the expandable row
+    std::vector<ParamValue> values;
+    std::vector<ParamGroup> groups;
 
-    /// Kein einziger Wert, auch nicht in einer Untergruppe.
-    [[nodiscard]] bool leer() const
+    /// Not a single value, not even in a subgroup.
+    [[nodiscard]] bool empty() const
     {
-        if (!werte.empty()) return false;
-        for (const ParamGruppe& g : gruppen)
+        if (!values.empty()) return false;
+        for (const ParamGroup& g : groups)
         {
-            if (!g.leer()) return false;
+            if (!g.empty()) return false;
         }
         return true;
     }
@@ -265,22 +265,22 @@ struct ListParams
 };
 
 /**
- * Host-Gruppe (HG1, HostGruppen_Crossfade_Entwurf.md): kapselt ein komplettes
- * Visual als Level-1-Host. children wie bei ListParams, aber mit EIGENEM
- * Laufzeit-Bestand je Gruppe (persistenter Gruppen-Buffer OHNE clearEveryFrame
- * = Feedback, eigener OffscreenBufferPool, eigener ScriptContext). Tiefenregel:
- * keine Host-Gruppe in einer Host-Gruppe — der Compile-Pass degradiert
- * verschachtelte Gruppen zur Effect List (Warnung, kein Hard-Fail).
- * Mehrere Gruppen duerfen gleichzeitig aktiv sein (§2.6) und stapeln sich
- * ueber blendOut; der Crossfade (HG2) blendet paarweise A→B.
+ * Host group (HG1, HostGruppen_Crossfade_Entwurf.md): encapsulates a complete
+ * visual as a level 1 host. children as in ListParams, but with its OWN
+ * runtime state per group (persistent group buffer WITHOUT clearEveryFrame
+ * = feedback, own OffscreenBufferPool, own ScriptContext). Depth rule:
+ * no host group inside a host group — the compile pass degrades
+ * nested groups to an Effect List (warning, no hard fail).
+ * Several groups may be active at the same time (§2.6) and stack
+ * through blendOut; the crossfade (HG2) fades in pairs A→B.
  */
 struct HostGroupParams
 {
     BlendMode blendOut = BlendMode::Replace;  ///< group buffer -> parent
     int outAdjustAlpha = 128;                 ///< Adjustable out-alpha 0..255
 
-    // Wechsel-Settings (synchron ueber alle Gruppen, Entwurf §2.4) — die
-    // Ein-/Ausgangskurven sind dagegen individuell je Gruppe; HG2 wertet aus.
+    // Change settings (in sync across all groups, draft §2.4) — the
+    // fade-in/fade-out curves, in contrast, are individual per group; HG2 evaluates them.
     double crossfadeSeconds = 2.0;  ///< blend duration on group switch
     int curveIn = 0;                ///< 0 = linear (more curves with HG2)
     int curveOut = 0;               ///< 0 = linear
@@ -301,12 +301,12 @@ struct HostGroupParams
 };
 
 /**
- * Host Switcher (S82): schaltet zwischen Host-Gruppen um — nach Zeit, beim
- * Songwechsel oder per Skript; der Uebergang ist der Crossfade der Gruppen
- * (HG2). Geschaltet wird NUR zur Laufzeit (Entscheid Patrik S82, 2a): das
- * persistierte `enabled` der Gruppen bleibt, wie gespeichert. Die Gruppen
- * werden ueber ihren (eindeutigen) Namen angesprochen; Umbenennen zieht die
- * Liste mit. Index im Skript = Listenposition 1..count.
+ * Host Switcher (S82): switches between host groups — by time, on a
+ * song change or by script; the transition is the crossfade of the groups
+ * (HG2). It switches ONLY at runtime (decision Patrik S82, 2a): the
+ * persisted `enabled` of the groups stays as saved. The groups
+ * are addressed by their (unique) name; renaming updates the
+ * list along with it. Index in the script = list position 1..count.
  */
 struct HostSwitcherParams
 {
@@ -324,7 +324,7 @@ struct HostSwitcherParams
     std::string initCode;             ///< EEL, once after loading
     std::string frameCode;            ///< EEL, every frame
     std::string beatCode;             ///< EEL, on every beat
-    // Song-Slot: ChainNode::songCode (allgemein fuer alle Skript-Knoten)
+    // Song slot: ChainNode::songCode (general, for all script nodes)
 };
 
 /** AVS "Render / Clear screen" (ID 25), reduced to the 5.1 core. */
@@ -386,12 +386,12 @@ struct BrightnessParams
 
 /**
  * AVS "Render / Simple" (ID 0, r_simple.cpp): the classic scope. `mode`
- * deckt das effect-Bitfeld ab (Bit 6 = Dot-Modus, sonst effect&3):
+ * covers the effect bit field (bit 6 = dot mode, otherwise effect&3):
  * 0 solid analyzer · 1 line analyzer · 2 line scope · 3 solid scope ·
- * 4 dot analyzer · 5 dot scope. Analyzer lesen das SPEKTRUM (200 Baender,
- * xs=200/w), Scopes die Waveform (288 Samples, Byte^128); solid = eine
- * vertikale Linie je Bildspalte (S48-Matrix-Befund: der Default effect=0
- * ist solid analyzer — vorher zeichneten wir nur eine Linie).
+ * 4 dot analyzer · 5 dot scope. Analyzers read the SPECTRUM (200 bands,
+ * xs=200/w), scopes the waveform (288 samples, byte^128); solid = one
+ * vertical line per image column (S48 matrix finding: the default effect=0
+ * is the solid analyzer — before, we drew only a line).
  */
 struct SimpleScopeParams
 {
@@ -422,8 +422,8 @@ struct OscStarParams
     /// Color table (0x00RRGGBB), cycled through over the frames.
     std::vector<uint32_t> colors{0xFFFFFF};
 
-    // Freigemachte Host-Konstanten (S53; S60 auf die Referenz geankert —
-    // Default = exakter r_oscstar-Rechenweg).
+    // Exposed host constants (S53; anchored to the reference in S60 —
+    // default = exact calculation of r_oscstar).
     int spokes = 5;          ///< number of spokes (reference fixed at 5)
     float rotScale = 0.01f;  ///< radians per `rot` unit and frame (reference 0.01)
     float amplitude = 1.0f;  ///< factor on the wave amplitude (reference 1)
@@ -449,7 +449,7 @@ struct OscRingParams
     /// Color table (0x00RRGGBB), cycled through over the frames.
     std::vector<uint32_t> colors{0xFFFFFF};
 
-    // Freigemachte Host-Konstanten (S53), Vorgaben = bisheriges Verhalten.
+    // Exposed host constants (S53), defaults = previous behavior.
     int segments = 80;        ///< vertices of the ring (was fixed at 80)
     float baseScale = 0.1f;   ///< radius base without audio (was fixed at 0.1)
     float audioScale = 0.9f;  ///< audio share of the radius (was fixed at 0.9)
@@ -465,10 +465,10 @@ struct OscRingParams
  * AVS "Render / Rotating Stars" (ID 13, r_rotstar.cpp): two 5-pointed stars
  * orbiting the centre, sized by the peak spectrum energy; colour-cycled.
  *
- * Bis S53 hatte der Knoten AUSSER der Farbtafel keinen einzigen Parameter —
- * Zackenzahl, Bahn und Tempo standen als Literale im Renderer. Die Vorgaben
- * unten sind genau diese Literale, ein Preset aendert also nichts an seinem Bild
- * (Default-Vertrag, Knoten_Parameter_Konzept §2).
+ * Up to S53 the node had not a single parameter APART FROM the color table —
+ * number of points, orbit and speed were literals in the renderer. The defaults
+ * below are exactly these literals, so nothing changes in the image of a preset
+ * (default contract, Knoten_Parameter_Konzept §2).
  */
 struct RotatingStarsParams
 {
@@ -511,7 +511,7 @@ struct BassSpinParams
     uint32_t colorRight = 0xFFFFFF;  ///< color of the right figure 0x00RRGGBB
     int mode = 1;  ///< 0 lines, 1 filled (approximated as lines)
 
-    // KLASSE A: Vorgaben aus `r_bspin.cpp`, Abweichung wird gekennzeichnet.
+    // CLASS A: defaults from `r_bspin.cpp`, a deviation is marked.
     float smoothing = 0.7f;   ///< weight of the new value: `v = s*neu + (1-s)*alt`
     /// Rotation step per unit. The default is EXACTLY the original's expression
     /// (`3.14159f/6.0f`), not the mathematical pi/6 — the two
@@ -765,16 +765,16 @@ struct MovementParams
     /// 1 = "slight fuzzify", 7 = "blocky partial out"; 0 = code/formula path.
     int builtinRemap = 0;
 
-    // KEIN Parameter-Skript (Entscheid S53): Movement legt eine STATISCHE
-    // Tabelle an (`applyMovementTable` cacht ueber den Skripttext), ein je
-    // Frame gerechneter Wert koennte das Bild gar nicht bewegen. Fuer
-    // zeitabhaengige Verzerrung ist `DynamicMovementParams` der Knoten.
+    // NO parameter script (decision S53): Movement creates a STATIC
+    // table (`applyMovementTable` caches by the script text), so a value computed per
+    // frame could not move the image at all. For
+    // time-dependent distortion `DynamicMovementParams` is the node.
 };
 
 /**
  * AVS "Misc / Comment" (ID 21): pure annotation, renders nothing. Own type
  * (not a Passthrough) so the editor gets a dedicated multi-line field and
- * the tree's description column stays free (Entscheid Patrik, S44).
+ * the tree's description column stays free (decision Patrik, S44).
  */
 struct CommentParams
 {
@@ -784,17 +784,17 @@ struct CommentParams
 };
 
 /**
- * LumiViz "Misc / Import Notes" (kein AVS-Effekt): das Protokoll des Imports,
- * als Knoten IN der Kette statt als Dialog (Entscheid Patrik, S51).
+ * LumiViz "Misc / Import Notes" (not an AVS effect): the log of the import,
+ * as a node IN the chain instead of a dialog (decision Patrik, S51).
  *
- * Vorher landete jede Notiz im Meldungsfenster — auch die harmlosen, etwa die
- * `_p`-Umbenennungen der Kollisionsregel (D2). Bei einem Preset mit einem
- * Dutzend Umbenennungen gehen darin die WIRKLICHEN Probleme unter. Jetzt gilt:
- * der Knoten traegt das vollstaendige Protokoll (Zusammenfassung, Hinweise,
- * Probleme), der Dialog erscheint nur noch bei Problemen.
+ * Before, every note went to the message window — the harmless ones too, such as the
+ * `_p` renames of the collision rule (D2). In a preset with a
+ * dozen renames the REAL problems get lost in there. Now:
+ * the node carries the complete log (summary, hints,
+ * problems), and the dialog appears only when there are problems.
  *
- * Wie Comment ein reiner Anmerkungsknoten — rendert nichts, das Feld ist
- * schreibgeschuetzt, weil es einen Vorgang protokolliert und keine Eingabe ist.
+ * Like Comment a pure annotation node — it renders nothing, and the field is
+ * read-only because it logs a process and is not an input.
  */
 struct ImportNotesParams
 {
@@ -804,13 +804,13 @@ struct ImportNotesParams
 };
 
 /**
- * LumiViz "Misc / Render Scale" (kein AVS-Effekt): laesst die GESAMTE Chain in
- * einer reduzierten internen Aufloesung rendern (Fenster / divisor) und beim
- * finalen Present hochskalieren. Das ist der Winamp-Look: AVS steckt voller
- * pixel-fester Groessen (SRM-width 255, Bump-Radius 127 px, Blur-Kernel) —
- * Presets wie der Wormhole verhungern bei grossen Flaechen, original wie
- * importiert (Befund S47). Der ERSTE aktivierte Knoten in der Kette gewinnt;
- * gerendert wird er selbst als No-op.
+ * LumiViz "Misc / Render Scale" (not an AVS effect): lets the ENTIRE chain render
+ * in a reduced internal resolution (window / divisor) and scales it up in the
+ * final present. That is the Winamp look: AVS is full of
+ * pixel-fixed sizes (SRM width 255, bump radius 127 px, blur kernels) —
+ * presets like the Wormhole starve on large areas, the original as well as the
+ * import (finding S47). The FIRST enabled node in the chain wins;
+ * the node itself renders as a no-op.
  */
 struct RenderScaleParams
 {
@@ -819,20 +819,20 @@ struct RenderScaleParams
 };
 
 /**
- * LumiViz "Post / Bloom" (kein AVS-Effekt; Lights-Etappe 1): additiver Glow
- * nach dem HelloEnjoy-"Lights"-Rezept — Surface auf ein kleines RT
- * downsamplen (Referenz fix 512^2), separierbarer 25-Tap-Gauss (H+V),
- * Ergebnis additiv dazu (min(a+b,1)). Referenz OHNE Threshold
- * (threshold = 0); Vignette (1 - r^2 * strength) als optionaler Abschluss.
+ * LumiViz "Post / Bloom" (not an AVS effect; Lights stage 1): additive glow
+ * following the recipe of HelloEnjoy "Lights" — downsample the surface to a small RT
+ * (reference fixed 512^2), separable 25-tap Gaussian (H+V),
+ * add the result (min(a+b,1)). Reference WITHOUT threshold
+ * (threshold = 0); vignette (1 - r^2 * strength) as an optional final step.
  *
- * post=true (Default, Referenzverhalten): der Glow entsteht erst beim
- * PRESENT — Anzeige-only, die Chain-Surface bleibt unberuehrt. Wie in Lights
- * (Bloom ist Post-Processing NACH dem Szenen-Render); der erste aktivierte
- * post-Knoten gewinnt, gerendert wird er selbst als No-op (wie Render
- * Scale). post=false schreibt den Glow zurueck auf die Surface — in
- * Feedback-Ketten (Fadeout statt Clear) akkumuliert der additive Anteil
- * dann ueber die Frames bis Weiss (S48-Befund): bewusst nur fuer
- * Glow-Schweif-Effekte einsetzen.
+ * post=true (default, reference behavior): the glow is only created at
+ * PRESENT — display only, the chain surface stays untouched. As in Lights
+ * (bloom is post-processing AFTER the scene render); the first enabled
+ * post node wins, the node itself renders as a no-op (like Render
+ * Scale). post=false writes the glow back to the surface — in
+ * feedback chains (Fadeout instead of Clear) the additive part
+ * then accumulates over the frames up to white (S48 finding): use it deliberately, only for
+ * glow trail effects.
  */
 struct BloomParams
 {
@@ -852,17 +852,17 @@ struct BloomParams
 };
 
 /**
- * LumiViz "3D / Camera" (kein AVS-Effekt; Lights-Etappe 1): Frame-Zustand
- * wie Set Render Mode — der Knoten setzt beim Ketten-Walk die 3D-Kamera
- * fuer alle FOLGENDEN 3D-Module (SuperScope 3D, spaeter Terrain/Orbs);
- * Reset je Frame auf die Fallback-Kamera (Position 0/0/+1/tan(fov/2),
- * Blick auf den Ursprung, three.js-Konvention wie die Lights-Referenz:
- * x+ rechts, y+ oben, z+ zum Betrachter — x/y in [-1,1] bei z=0 fuellen
- * das Bild vertikal). Die EEL-Slots init/frame/beat duerfen px..pz,
- * tx..tz, fov, roll, fogstart, fogend ueberschreiben — erster Fall der
- * "dynamischen Modulparameter" (Slot-Ordnung Frame VOR Beat,
- * S47-Konvention). Die Parameterwerte seeden die Skript-Variablen beim
- * (Re-)Compile.
+ * LumiViz "3D / Camera" (not an AVS effect; Lights stage 1): frame state
+ * like Set Render Mode — during the chain walk the node sets the 3D camera
+ * for all FOLLOWING 3D modules (SuperScope 3D, later Terrain/Orbs);
+ * reset per frame to the fallback camera (position 0/0/+1/tan(fov/2),
+ * looking at the origin, three.js convention like the Lights reference:
+ * x+ right, y+ up, z+ toward the viewer — x/y in [-1,1] at z=0 fill
+ * the image vertically). The EEL slots init/frame/beat may overwrite px..pz,
+ * tx..tz, fov, roll, fogstart, fogend — the first case of the
+ * "dynamic module parameters" (slot order Frame BEFORE Beat,
+ * S47 convention). The parameter values seed the script variables on
+ * (re)compiling.
  */
 struct Camera3DParams
 {
@@ -887,15 +887,15 @@ struct Camera3DParams
 };
 
 /**
- * LumiViz "3D / SuperScope 3D" (kein AVS-Effekt; Lights-Etappe 1):
- * EEL-Quartett wie SuperScope, aber der Point-Code schreibt x,y,z (WELT-
- * Koordinaten, y+ = oben — die AVS-Raum-Regel gilt am Modulrand NICHT) plus
- * optional size (Welt-Einheiten), red/green/blue, skip. Das Modul
- * transformiert mit der aktiven 3D-Kamera (camera3d-Knoten oder Fallback),
- * clippt am Near-Plane, attenuiert die Groesse ~1/Tiefe und daempft per
- * Kamera-Fog. Rendering: additive Soft-Sprites mit eingebautem radialem
- * exp(-r^2*falloff)-Profil (kein Bild-Asset) oder Linien (3D-projiziert,
- * Zeichnung wie SuperScope ueber den ScopeRenderer).
+ * LumiViz "3D / SuperScope 3D" (not an AVS effect; Lights stage 1):
+ * EEL quartet like SuperScope, but the point code writes x,y,z (WORLD
+ * coordinates, y+ = up — the AVS space rule does NOT apply at the module boundary) plus
+ * optionally size (world units), red/green/blue, skip. The module
+ * transforms with the active 3D camera (camera3d node or fallback),
+ * clips at the near plane, attenuates the size ~1/depth and dims with the
+ * camera fog. Rendering: additive soft sprites with a built-in radial
+ * exp(-r^2*falloff) profile (no image asset) or lines (3D projected,
+ * drawn like SuperScope through the ScopeRenderer).
  */
 struct SuperScope3DParams
 {
@@ -917,17 +917,17 @@ struct SuperScope3DParams
 };
 
 /**
- * LumiViz "3D / Terrain" (kein AVS-Effekt; Lights-Etappe 2, Modul 4):
- * res x res-Heightfield nach dem Lights-Terrain-Rezept — prozedurale Basis
- * (fester Seed, KEIN Bild-Asset), Spektrum als radiale Ringe
- * (Hoehe += spectrum[dist(x,y,Zentrum)] * ringAmp), Feder-Relaxation zurueck
- * zur Basis (v = v*drag + (h0-h)*|h|*dt), flatten. Darstellung: dunkles
- * opakes Mesh (gemeinsames Depth-RT, Fog) + additive Soft-Sprites an den
- * Gitterpunkten (Sprite-Shader von SuperScope 3D), Punktfarbe als Palette
- * ueber die Hoehe ODER red/green/blue im Point-Slot (je Gitterpunkt,
- * i = INDEX 0..res*res-1). Die EEL-Slots sehen das Hoehen-Grid als
- * megabuf(gy*res+gx) — frei formbar; Grid liegt zentriert um den Ursprung
- * in der xz-Ebene (x+ rechts, z+ zum Betrachter), Hoehe = y.
+ * LumiViz "3D / Terrain" (not an AVS effect; Lights stage 2, module 4):
+ * res x res height field following the Lights terrain recipe — procedural base
+ * (fixed seed, NO image asset), spectrum as radial rings
+ * (height += spectrum[dist(x,y,center)] * ringAmp), spring relaxation back
+ * to the base (v = v*drag + (h0-h)*|h|*dt), flatten. Rendering: dark
+ * opaque mesh (shared depth RT, fog) + additive soft sprites on the
+ * grid points (sprite shader of SuperScope 3D), point color as a palette
+ * over the height OR red/green/blue in the Point slot (per grid point,
+ * i = INDEX 0..res*res-1). The EEL slots see the height grid as
+ * megabuf(gy*res+gx) — freely shapeable; the grid is centered around the origin
+ * in the xz plane (x+ right, z+ toward the viewer), height = y.
  */
 struct Terrain3DParams
 {
@@ -959,15 +959,15 @@ struct Terrain3DParams
 };
 
 /**
- * LumiViz "3D / Glow Orbs" (kein AVS-Effekt; Lights-Etappe 2, Modul 5):
- * n Low-Poly-Ellipsoide (16x12) mit Zwei-Farb-Vertex-Verlauf
- * (mix(color2, color, ny)) + flash (Beat-Blitz, additiver Offset wie das
- * Original-addRGB), Fog, gemeinsames Depth-RT (opak); dahinter je Orb ein
- * additives Halo-Billboard (Radial-Falloff, Depth-Test ohne Write —
- * ergibt den Rim-Glow). Slots init/frame/beat/point; der Point-Slot laeuft
- * JE ORB (i = Orb-INDEX 0..n-1) und schreibt x,y,z, radius, sx,sy,sz
- * (Achsen-Squash -> oval), red/green/blue (+ red2/green2/blue2 unten),
- * flash (0..1). Ohne Point-Code stehen die Orbs in einer Reihe.
+ * LumiViz "3D / Glow Orbs" (not an AVS effect; Lights stage 2, module 5):
+ * n low-poly ellipsoids (16x12) with a two-color vertex gradient
+ * (mix(color2, color, ny)) + flash (beat flash, additive offset like the
+ * original addRGB), fog, shared depth RT (opaque); behind them one
+ * additive halo billboard per orb (radial falloff, depth test without write —
+ * gives the rim glow). Slots init/frame/beat/point; the Point slot runs
+ * PER ORB (i = orb INDEX 0..n-1) and writes x,y,z, radius, sx,sy,sz
+ * (axis squash -> oval), red/green/blue (+ red2/green2/blue2 at the bottom),
+ * flash (0..1). Without point code the orbs stand in a row.
  */
 struct GlowOrbsParams
 {
@@ -1105,11 +1105,11 @@ struct DynamicDistanceModifierParams
      * applies equally in all directions. It can therefore only compress and
      * stretch, never rotate or shift.
      */
-    // Vorgabe LEER — der Deserialisierer liess diese Slots beim Laden schon
-    // immer leer (`getStr` ohne Vorgabewert), und seit S56 ist der Struct die
-    // einzige Quelle. Die frueheren Demo-Skripte gehoeren als VOREINSTELLUNG
-    // hierher (Konzept §11), nicht als Vorgabe: ein importiertes Preset darf
-    // sie nicht erben. Sie stehen in `Offene_Punkte.md §1d`.
+    // Default EMPTY — the deserializer has always left these slots empty on
+    // loading (`getStr` without a default value), and since S56 the struct is the
+    // only source. The former demo scripts belong here as a PRESET
+    // (concept §11), not as the default: an imported preset must
+    // not inherit them. They are in `Offene_Punkte.md §1d`.
     std::string initCode;
     std::string frameCode;
     std::string beatCode;
@@ -1149,7 +1149,7 @@ struct MovingParticleParams
     bool onBeatSize = false;    ///< jump to size2 on beat (AVS enabled bit 1)
     int blend = 1;              ///< 0 replace, 1 additive, 2 50/50, 3 line
 
-    // KLASSE A: Vorgaben aus `r_parts.cpp`, Abweichung wird gekennzeichnet.
+    // CLASS A: defaults from `r_parts.cpp`, a deviation is marked.
     float spring = 0.004f;   ///< pull toward the target per frame (original 0.004)
     float damping = 0.991f;  ///< velocity damping (original 0.991)
 
@@ -1172,11 +1172,11 @@ struct DynamicShiftParams
 {
     /// EEL slots. They set `x`/`y` — the shift of the whole image —
     /// and share their variables.
-    // Vorgabe LEER — der Deserialisierer liess diese Slots beim Laden schon
-    // immer leer (`getStr` ohne Vorgabewert), und seit S56 ist der Struct die
-    // einzige Quelle. Die frueheren Demo-Skripte gehoeren als VOREINSTELLUNG
-    // hierher (Konzept §11), nicht als Vorgabe: ein importiertes Preset darf
-    // sie nicht erben. Sie stehen in `Offene_Punkte.md §1d`.
+    // Default EMPTY — the deserializer has always left these slots empty on
+    // loading (`getStr` without a default value), and since S56 the struct is the
+    // only source. The former demo scripts belong here as a PRESET
+    // (concept §11), not as the default: an imported preset must
+    // not inherit them. They are in `Offene_Punkte.md §1d`.
     std::string initCode;
     std::string frameCode;
     std::string beatCode;
@@ -1200,14 +1200,14 @@ struct DynamicShiftParams
 };
 
 /**
- * AVS "Trans / Blitter Feedback" (ID 4, r_blit.cpp — S48 auf die
- * Original-Felder umgestellt): fpos eased mit +-3/Frame auf `scale`
- * (Beat setzt fpos=scale2 wenn onBeat). f_val < 32 = blitter_normal
- * (zentrischer Zoom-IN, Faktor 64/(f_val+32)); f_val > 32 = blitter_out
- * (das GANZE Bild in ein zentriertes Fenster w/((f_val+96)/128) skaliert,
- * der Rand bleibt stehen); 32 = no-op. `blend` = BLEND_AVG mit dem
- * Original; `subpixel` = bilinear (BLEND4) — ohne kaskadiert der
- * Nearest-Zoom zum Mosaik (Matrix-Befund 04).
+ * AVS "Trans / Blitter Feedback" (ID 4, r_blit.cpp — converted to the
+ * original fields in S48): fpos eases by +-3/frame toward `scale`
+ * (a beat sets fpos=scale2 if onBeat). f_val < 32 = blitter_normal
+ * (centered zoom IN, factor 64/(f_val+32)); f_val > 32 = blitter_out
+ * (the WHOLE image scaled into a centered window w/((f_val+96)/128),
+ * the border stays as it is); 32 = no-op. `blend` = BLEND_AVG with the
+ * original; `subpixel` = bilinear (BLEND4) — without it the
+ * nearest zoom cascades into a mosaic (matrix finding 04).
  */
 struct BlitterFeedbackParams
 {
@@ -1225,14 +1225,14 @@ struct BlitterFeedbackParams
 };
 
 /**
- * AVS "Trans / Roto Blitter" (ID 9, r_rotblit.cpp — S48 auf die
- * Original-Semantik umgestellt): das Bild wird JEDE Frame um das konstante
- * theta = (rotDir-32)*rot_rev Grad gedreht und um 1+(f_val-31)/31 gezoomt —
- * die sichtbare Rotation akkumuliert uebers FEEDBACK (nicht ueber einen
- * wachsenden Winkel; die alte Doppel-Akkumulation war das Pixel-Rauschen
- * des Matrix-Befunds 09). Sampling WRAPPT (kachelt) wie das Original.
- * beatReverse kehrt die Drehrichtung am Beat um (Ease ueber
- * beatReverseSpeed), beatZoomJump setzt das Zoom-fpos auf zoomScale2.
+ * AVS "Trans / Roto Blitter" (ID 9, r_rotblit.cpp — converted to the
+ * original semantics in S48): in EVERY frame the image is rotated by the constant
+ * theta = (rotDir-32)*rot_rev degrees and zoomed by 1+(f_val-31)/31 —
+ * the visible rotation accumulates through the FEEDBACK (not through a
+ * growing angle; the old double accumulation was the pixel noise
+ * of matrix finding 09). Sampling WRAPS (tiles) like the original.
+ * beatReverse reverses the direction of rotation on the beat (eased through
+ * beatReverseSpeed), beatZoomJump sets the zoom fpos to zoomScale2.
  */
 struct RotoBlitterParams
 {
@@ -1277,12 +1277,12 @@ struct BufferSaveParams
  * that follow it in the chain (arbitrary interval / skip / invert).
  */
 /**
- * AVS "Misc / Custom BPM" (ID 33) — ein Beat-FILTER (r_bpm.cpp:137-185).
+ * AVS "Misc / Custom BPM" (ID 33) — a beat FILTER (r_bpm.cpp:137-185).
  *
- * Die drei Betriebsarten schliessen einander aus: das Original prueft
- * `arbitrary`, dann `skip`, dann `invert` und kehrt aus jedem Zweig SOFORT
- * zurueck. Sie hintereinander anzuwenden ergibt Kombinationen, die es dort
- * nicht gibt (Befund S52).
+ * The three operating modes exclude each other: the original checks
+ * `arbitrary`, then `skip`, then `invert` and returns IMMEDIATELY from each
+ * branch. Applying them one after the other gives combinations that do not
+ * exist there (finding S52).
  */
 struct CustomBpmParams
 {
@@ -1471,11 +1471,11 @@ struct BumpParams
     int buffern = 0;           ///< depth source: 0 = frame, N = global buffer N-1
     /// EEL slots. They set `x`/`y` — the light source in 0..1 (with `oldStyle`
     /// in 0..100) — and share their variables.
-    // Vorgabe LEER — der Deserialisierer liess diese Slots beim Laden schon
-    // immer leer (`getStr` ohne Vorgabewert), und seit S56 ist der Struct die
-    // einzige Quelle. Die frueheren Demo-Skripte gehoeren als VOREINSTELLUNG
-    // hierher (Konzept §11), nicht als Vorgabe: ein importiertes Preset darf
-    // sie nicht erben. Sie stehen in `Offene_Punkte.md §1d`.
+    // Default EMPTY — the deserializer has always left these slots empty on
+    // loading (`getStr` without a default value), and since S56 the struct is the
+    // only source. The former demo scripts belong here as a PRESET
+    // (concept §11), not as the default: an imported preset must
+    // not inherit them. They are in `Offene_Punkte.md §1d`.
     /// More fields via script (Block D, S79): `depth`, `depth2`.
     std::string initCode;
     std::string frameCode;
@@ -1526,12 +1526,12 @@ struct InterferencesParams
  * own, sight-calibrated ones.
  */
 /**
- * APE "Metaballs 3D" (UnConeD) — **Verhaltens-Nachbau** wie FyrewurX (S38).
+ * APE "Metaballs 3D" (UnConeD) — **behavioral rebuild** like FyrewurX (S38).
  *
- * Die APE ist closed-source und ihr Blob traegt nur eine Farbtafel (S52); die
- * Geometrie ist deshalb host-eigen. Nachgebaut wird das, was der Effekt tut:
- * mehrere Kugeln wandern durch einen Raum, ihr summiertes 1/r²-Feld wird
- * geschwellt und aus der Preset-Palette eingefaerbt.
+ * The APE is closed source and its blob carries only a color table (S52); the
+ * geometry is therefore our own. What is rebuilt is what the effect does:
+ * several balls wander through a space, their summed 1/r² field is
+ * thresholded and colored from the preset palette.
  */
 struct Metaballs3DParams
 {
@@ -1549,7 +1549,7 @@ struct Metaballs3DParams
     /// bodies (visual comparison S52), hence replace as the default.
     int blend = 0;
 
-    // Freigemachte Bahn-Konstanten (S53), Vorgaben = bisheriges Verhalten.
+    // Exposed orbit constants (S53), defaults = previous behavior.
     float spread = 1.0f;  ///< Factor on the orbit width (was fixed 1)
     float depth = 1.2f;   ///< Camera distance of the orbit center (was fixed 1.2)
     float phase = 1.7f;   ///< Phase offset per sphere (was fixed 1.7)
@@ -1562,9 +1562,9 @@ struct Metaballs3DParams
 };
 
 /**
- * APE "Tentacles 3D" (UnConeD) — **Verhaltens-Nachbau**, gleiche Lage wie oben.
- * Mehrere Tentakel schwingen aus der Bildmitte nach aussen; je Tentakel eine
- * Farbe aus der Palette, die Dicke nimmt zur Spitze hin ab.
+ * APE "Tentacles 3D" (UnConeD) — **behavioral rebuild**, same situation as above.
+ * Several tentacles swing outward from the image center; one color from the
+ * palette per tentacle, the thickness decreases toward the tip.
  */
 struct Tentacles3DParams
 {
@@ -1579,7 +1579,7 @@ struct Tentacles3DParams
     float speed = 0.7f;            ///< Sway speed
     int blend = 1;                 ///< 0 replace, 1 additive, 2 50/50
 
-    // Freigemachte Schwing-Konstanten (S53), Vorgaben = bisheriges Verhalten.
+    // Exposed swing constants (S53), defaults = previous behavior.
     float sway = 0.9f;    ///< Sway amplitude at the tip (was fixed 0.9)
     float waves = 3.1f;   ///< Waves along the length (was fixed 3.1)
     float taper = 1.0f;   ///< Taper toward the tip; 0 = uniform thickness
@@ -1598,7 +1598,7 @@ struct FyrewurXParams
     float gravity = 0.8f;      ///< downward pull (NDC/s^2)
     float lifeSeconds = 1.6f;  ///< spark lifetime
 
-    // Freigemachte Konstanten (S53), Vorgaben = bisheriges Verhalten.
+    // Exposed constants (S53), defaults = previous behavior.
     float dotSize = 2.0f;      ///< Spark size in pixels (was fixed 2)
     float hueDrift = 0.6f;     ///< Color spread per spark (was fixed 0.6)
     float burstSpread = 1.0f;  ///< Factor on the spread of the burst center
@@ -1703,11 +1703,11 @@ struct DotPlaneParams
     /// Tunnel: 44.84°).
     float startRotation = 0.0f;
 
-    // KLASSE A (Knoten_Parameter_Konzept §2): die Vorgaben sind die Werte aus
-    // `r_dotpln.cpp` — eine Abweichung entfernt das Bild MESSBAR von der
-    // Referenz. Der Editor kennzeichnet sie deshalb (Entscheid Patrik §8.4).
-    // Das 64x64-Gitter bleibt fest: es ist die Struktur der Portierung, kein
-    // Parameter (NUM_WIDTH, steckt in Stack-Arrays).
+    // CLASS A (Knoten_Parameter_Konzept §2): the defaults are the values from
+    // `r_dotpln.cpp` — a deviation takes the image MEASURABLY away from the
+    // reference. The editor therefore marks it (decision Patrik §8.4).
+    // The 64x64 grid stays fixed: it is the structure of the port, not a
+    // parameter (NUM_WIDTH, used in stack arrays).
     float camDistance = 400.0f;  ///< matrixTranslate z (original 400)
     float settle = 0.15f;        ///< Sinking per frame: `vel -= settle*h/255`
 
@@ -1903,11 +1903,11 @@ struct TexerIIParams
     std::string beatCode;
     /// Runs per sprite: `i` 0..1 comes in; read back are `x`/`y` (-1..1), `sizex`/`sizey` (only
     /// with `resizing`) and `red`/`green`/`blue` (only with `colorFiltering`).
-    // Vorgabe LEER — der Deserialisierer liess diese Slots beim Laden schon
-    // immer leer (`getStr` ohne Vorgabewert), und seit S56 ist der Struct die
-    // einzige Quelle. Die frueheren Demo-Skripte gehoeren als VOREINSTELLUNG
-    // hierher (Konzept §11), nicht als Vorgabe: ein importiertes Preset darf
-    // sie nicht erben. Sie stehen in `Offene_Punkte.md §1d`.
+    // Default EMPTY — the deserializer has always left these slots empty on
+    // loading (`getStr` without a default value), and since S56 the struct is the
+    // only source. The former demo scripts belong here as a PRESET
+    // (concept §11), not as the default: an imported preset must
+    // not inherit them. They are in `Offene_Punkte.md §1d`.
     std::string pointCode;
 };
 
@@ -2423,46 +2423,46 @@ struct ReactionDiffusionParams
 };
 
 /**
- * Shadertoy-Node (Strang S, `Regelwerk_und_Neue_Module_Plan.md` §S — S65):
- * EIN Fragment-Pass in Chain-Auflösung, Code in Shadertoy-Konvention
- * (`mainImage(out vec4, in vec2)`, GLSL-ES; Wrapper: ShadertoyWrapper.hpp).
- * Modernes Regelwerk — kein Legacy-Ballast. `audioChannel` bestimmt, welcher
- * iChannel die 512×2-Audio-Textur trägt (Zeile 0 = FFT-Spektrum, Zeile 1 =
- * Waveform, 0..1); zusätzlich stehen bass/mid/treb/vol/beat als Uniforms im
- * Shader bereit (Nachrüstung nicht-audioreaktiver Shader ohne Textur-Zugriff).
- * Metadaten füllt der URL-Import (S3) — Inhalte bleiben lokal
- * (Shadertoy-Default-Lizenz CC BY-NC-SA, Plan §S3).
+ * Shadertoy node (strand S, `Regelwerk_und_Neue_Module_Plan.md` §S — S65):
+ * ONE fragment pass in chain resolution, code in Shadertoy convention
+ * (`mainImage(out vec4, in vec2)`, GLSL-ES; wrapper: ShadertoyWrapper.hpp).
+ * Modern ruleset — no legacy ballast. `audioChannel` determines which
+ * iChannel carries the 512×2 audio texture (row 0 = FFT spectrum, row 1 =
+ * waveform, 0..1); in addition bass/mid/treb/vol/beat are available as uniforms in the
+ * shader (to retrofit shaders that are not audio-reactive, without texture access).
+ * The URL import (S3) fills in the metadata — the content stays local
+ * (Shadertoy default license CC BY-NC-SA, plan §S3).
  */
-/// Kanal-Bindungs-Kodierung des Shadertoy-Nodes — SSOT. Was hängt an iChannelN?
-/// -1 = nichts (schwarz) · 0..3 = Ausgang von Buffer A..D · 4 = Audio-Textur ·
-/// 5 = Ketten-Eingang · 6..13 = AVS-Global-Buffer 1..8 (S72).
+/// Channel binding encoding of the Shadertoy node — SSOT. What is attached to iChannelN?
+/// -1 = nothing (black) · 0..3 = output of Buffer A..D · 4 = audio texture ·
+/// 5 = chain input · 6..13 = AVS global buffers 1..8 (S72).
 inline constexpr int kShadertoyInputNone = -1;
 inline constexpr int kShadertoyInputAudio = 4;
-/// Das Bild, das der Knoten von der Kette bekommt — damit werden
-/// Shadertoy-BILDFILTER mit `iChannel0`-Eingang direkt lauffähig (S72).
+/// The image that the node gets from the chain — it makes
+/// Shadertoy IMAGE FILTERS with an `iChannel0` input run directly (S72).
 inline constexpr int kShadertoyInputChain = 5;
-/// Erster AVS-Global-Buffer; `kShadertoyInputAvsBase + n` ist Buffer `n+1`
-/// (S72). Es sind die FBOs des `OffscreenBufferPool` — dieselben, die
-/// „Buffer Save" beschreibt. Semantik: der Stand BEIM LAUF des Knotens, die
-/// Reihenfolge in der Kette zählt also. Host-Gruppen-Scoping kommt über
-/// `activePool()` gratis mit.
+/// First AVS global buffer; `kShadertoyInputAvsBase + n` is buffer `n+1`
+/// (S72). They are the FBOs of the `OffscreenBufferPool` — the same ones that
+/// "Buffer Save" writes to. Semantics: the state WHEN the node RUNS, so the
+/// order in the chain matters. Scoping by host group comes for free
+/// through `activePool()`.
 inline constexpr int kShadertoyInputAvsBase = 6;
 inline constexpr int kShadertoyInputAvsCount = 8;
-/// Größter gültiger Wert — Leser und Panel klemmen dagegen.
+/// Largest valid value — readers and the panel clamp against it.
 inline constexpr int kShadertoyInputMax =
     kShadertoyInputAvsBase + kShadertoyInputAvsCount - 1;
 
 /**
- * Ein Buffer-Pass des Shadertoy-Nodes (S4 — Buffer A..D): eigener
- * mainImage-Quelltext + 4 Kanal-Bindungen. Buffer rendern je Frame in der
- * Reihenfolge A→D in eigene Ping-Pong-Ziele (RGBA32F, Chain-Auflösung);
- * eine Referenz auf sich selbst oder einen SPÄTEREN Buffer liest das
- * VORFRAME (FeedbackBuffer-Muster), eine auf einen früheren das frische Bild
- * dieses Frames — Original-Semantik.
+ * A buffer pass of the Shadertoy node (S4 — Buffer A..D): its own
+ * mainImage source text + 4 channel bindings. Buffers render per frame in the
+ * order A→D into their own ping-pong targets (RGBA32F, chain resolution);
+ * a reference to itself or to a LATER buffer reads the
+ * PREVIOUS FRAME (FeedbackBuffer pattern), one to an earlier buffer the fresh image
+ * of this frame — original semantics.
  */
 struct ShadertoyPass
 {
-    std::string code;                       ///< mainImage-Quelltext dieses Buffers
+    std::string code;                       ///< mainImage source text of this buffer
     std::array<int, 4> input = {kShadertoyInputNone, kShadertoyInputNone,
                                 kShadertoyInputNone, kShadertoyInputNone};
 };
@@ -2478,8 +2478,8 @@ struct ShadertoyParams
     /// Buffer A..D (S4, max 4; index = letter). Empty = single-pass shader.
     std::vector<ShadertoyPass> buffers;
     /// Where the shader comes from (S3 import; shown by the panel). Since S72 the
-    /// shared `Herkunft` instead of four separate fields — see there.
-    Herkunft herkunft;
+    /// shared `ImportOrigin` instead of four separate fields — see there.
+    ImportOrigin origin;
     /// Parameter script (Strang D, Block E S79): `blend` and every uniform
     /// that the code itself declares (`uniform float wobble;` → `wobble`,
     /// vecN → `_x/_y/_z/_w`; from Image and Buffer code) + `b`/`w`/`h` +
@@ -2489,7 +2489,7 @@ struct ShadertoyParams
     std::string beatCode;
 };
 
-/// iChannel-Index der Audio-Textur in einer Bindungs-Liste (-1 = keiner)
+/// iChannel index of the audio texture in a list of bindings (-1 = none)
 [[nodiscard]] inline int shadertoyAudioChannel(const std::array<int, 4>& input)
 {
     for (int c = 0; c < 4; ++c)
@@ -2500,13 +2500,13 @@ struct ShadertoyParams
 }
 
 /**
- * Mesh-Warp-Node (Strang G1, `Regelwerk_und_Neue_Module_Plan.md` §G — S69):
- * die GPU-Antwort auf die Movement-Klasse. Eine Nutzer-GLSL-Funktion
- * `vec2 warp(vec2 uv)` läuft je GITTER-VERTEX im Vertex-Shader und bestimmt,
- * wo das aktuelle Chain-Bild abgetastet wird — zustandslos-parallel,
- * modernes Regelwerk (Legacy-Imports bleiben CPU-Mesh, Sequenz-Vertrag).
- * Wrapper/Gitter: MeshWarpWrapper.hpp; Audio ad-hoc als Uniforms
- * (Shadertoy-Muster — Entscheid Patrik S69: G1 vor Vereinheitlichung V2).
+ * Mesh warp node (strand G1, `Regelwerk_und_Neue_Module_Plan.md` §G — S69):
+ * the GPU answer to the Movement class. A user GLSL function
+ * `vec2 warp(vec2 uv)` runs per GRID VERTEX in the vertex shader and determines
+ * where the current chain image is sampled — stateless and parallel,
+ * modern ruleset (legacy imports stay a CPU mesh, sequence contract).
+ * Wrapper/grid: MeshWarpWrapper.hpp; audio ad hoc as uniforms
+ * (Shadertoy pattern — decision Patrik S69: G1 before unification V2).
  */
 struct MeshWarpParams
 {
@@ -2536,13 +2536,13 @@ struct MeshWarpParams
 };
 
 /**
- * GPU-Partikel-Node (Strang G2, `Regelwerk_und_Neue_Module_Plan.md` §G — S69):
- * die moderne Antwort auf die searchlight-Klasse — zehntausende Partikel per
- * Instancing statt 800×16-gmegabuf-Schleifen. Zustand (pos+vel) lebt als ein
- * RGBA32F-Texel je Partikel im Ping-Pong (GpuParticlesWrapper.hpp); Alter/
- * Respawn sind hash-basiert OHNE Speicher (deterministisch mit der Sim-Uhr).
- * RENDER-Modul: zeichnet auf das Chain-Bild (Audio ad-hoc als Uniforms,
- * Shadertoy-Muster — Entscheid Patrik S69: Strang G vor Vereinheitlichung V2).
+ * GPU particle node (strand G2, `Regelwerk_und_Neue_Module_Plan.md` §G — S69):
+ * the modern answer to the searchlight class — tens of thousands of particles by
+ * instancing instead of 800×16 gmegabuf loops. The state (pos+vel) lives as one
+ * RGBA32F texel per particle in the ping-pong (GpuParticlesWrapper.hpp); age/
+ * respawn are hash-based WITHOUT memory (deterministic with the sim clock).
+ * RENDER module: draws onto the chain image (audio ad hoc as uniforms,
+ * Shadertoy pattern — decision Patrik S69: strand G before unification V2).
  */
 struct GpuParticlesParams
 {
@@ -2610,14 +2610,14 @@ struct GpuParticlesParams
 };
 
 /**
- * Pixel-Filter-Node (Stilfilter-Strang, Offene_Punkte §7 — S70; Entscheid
- * Patrik: EIN skriptbares Filtermodul + Werks-Voreinstellungen statt
- * Festmodule). TRANSFORM-Modul: eine Nutzer-GLSL-Funktion
- * `vec4 farbe(vec2 uv, vec4 src)` laeuft je PIXEL im Fragment-Shader und
- * faerbt das Chain-Bild um (Nachbar-Abtastung ueber uTex erlaubt — Kantenzuege);
- * wirkt damit auf JEDE Quelle (Video, Kamera, Scopes, MilkDrop).
- * Wrapper: PixelFilterWrapper.hpp; Audio ad-hoc als Uniforms (Shadertoy-
- * Muster). Ein Knoten = EIN Pass; der Filter-STACK ist die Kette selbst.
+ * Pixel filter node (style filter strand, Offene_Punkte §7 — S70; decision
+ * Patrik: ONE scriptable filter module + factory presets instead of
+ * fixed modules). TRANSFORM module: a user GLSL function
+ * `vec4 color(vec2 uv, vec4 src)` runs per PIXEL in the fragment shader and
+ * recolors the chain image (sampling neighbors through uTex is allowed — edge lines);
+ * so it works on EVERY source (video, camera, scopes, MilkDrop).
+ * Wrapper: PixelFilterWrapper.hpp; audio ad hoc as uniforms (Shadertoy
+ * pattern). One node = ONE pass; the filter STACK is the chain itself.
  */
 struct PixelFilterParams
 {
@@ -2635,85 +2635,85 @@ struct PixelFilterParams
     std::string beatCode;
 };
 
-/// Bindungs-Kodierung einer Bildquelle des ISF-Knotens — SSOT.
-/// AVS-Konvention (Entscheid Patrik S72): **nichts gewählt = normale
-/// Pipeline**, also das Ketten-Bild. Sonst ein AVS-Global-Buffer.
+/// Binding encoding of an image source of the ISF node — SSOT.
+/// AVS convention (decision Patrik S72): **nothing selected = normal
+/// pipeline**, that is, the chain image. Otherwise an AVS global buffer.
 namespace isffilter {
-constexpr int kQuelleKette = -1;    ///< Vorgabe: das Bild, das der Knoten vorfindet
-constexpr int kQuelleSchwarz = -2;  ///< bewusst nichts (z. B. Generator-Eingang)
-/// ISF-Audio-Eingaenge sind gewoehnliche SAMPLER — und zwar ZWEI mit
-/// verschiedener Bedeutung: `audio` traegt die **Waveform** (Zeitsignal),
-/// `audioFFT` das **Spektrum**; Breite = Samples/Bins, Hoehe = Kanaele.
+constexpr int kSourceChain = -1;    ///< Default: the image that the node finds
+constexpr int kSourceBlack = -2;  ///< deliberately nothing (e.g. generator input)
+/// ISF audio inputs are ordinary SAMPLERS — and TWO of them with
+/// different meanings: `audio` carries the **waveform** (time signal),
+/// `audioFFT` the **spectrum**; width = samples/bins, height = channels.
 ///
-/// **Befund S72:** zuerst hingen beide an der kombinierten 512×2-Textur des
-/// Shadertoy-Knotens (Zeile 0 Spektrum, Zeile 1 Waveform). Ein Shader, der
-/// bei `y = 0.5` abtastet, landete mit `GL_LINEAR` genau ZWISCHEN den Zeilen
-/// und las eine Mischung aus beidem — es kompilierte und zappelte zur Musik,
-/// war aber inhaltlich falsch. Deshalb zwei getrennte Bindungen.
-constexpr int kQuelleAudioWave = -3;  ///< Waveform-Textur (ISF `audio`)
-constexpr int kQuelleAudioFft = -4;   ///< Spektrum-Textur (ISF `audioFFT`)
-constexpr int kQuelleBufferBasis = 0;  ///< 0..7 = AVS-Global-Buffer 1..8
-constexpr int kQuelleBufferAnzahl = 8;
-constexpr int kQuelleMax = kQuelleBufferBasis + kQuelleBufferAnzahl - 1;
-constexpr int kGeometrieMax = 2;  ///< 0 Quad · 1 Einzeldreieck · 2 Gitter
+/// **Finding S72:** at first both hung on the combined 512×2 texture of the
+/// Shadertoy node (row 0 spectrum, row 1 waveform). A shader that
+/// samples at `y = 0.5` landed exactly BETWEEN the rows with `GL_LINEAR`
+/// and read a mix of both — it compiled and twitched to the music,
+/// but its content was wrong. Hence two separate bindings.
+constexpr int kSourceAudioWave = -3;  ///< Waveform texture (ISF `audio`)
+constexpr int kSourceAudioFft = -4;   ///< Spectrum texture (ISF `audioFFT`)
+constexpr int kSourceBufferBase = 0;  ///< 0..7 = AVS-Global-Buffer 1..8
+constexpr int kSourceBufferCount = 8;
+constexpr int kSourceMax = kSourceBufferBase + kSourceBufferCount - 1;
+constexpr int kGeometryMax = 2;  ///< 0 quad · 1 single triangle · 2 grid
 constexpr int kGridMin = 2;
 constexpr int kGridMax = 256;
 }  // namespace isffilter
 
-/// Ein Bild-Eingang des ISF-Shaders und woher er gespeist wird.
-struct IsfBildQuelle
+/// An image input of the ISF shader and where it is fed from.
+struct IsfImageSource
 {
-    std::string name;  ///< Bezeichner im Shader (`inputImage`, `startImage`, …)
-    int bindung = isffilter::kQuelleKette;  ///< s. `isffilter::kQuelle*`
+    std::string name;  ///< Identifier in the shader (`inputImage`, `startImage`, …)
+    int binding = isffilter::kSourceChain;  ///< see `isffilter::kSource*`
 };
 
 /**
- * Ein Durchgang eines Multipass-Shaders (ISF `PASSES`).
+ * One pass of a multipass shader (ISF `PASSES`).
  *
- * Der Shader-Text ist bei ALLEN Durchgängen derselbe; `PASSINDEX` sagt ihm,
- * im wievielten er steckt. Ein Durchgang mit `target` rendert in einen
- * benannten Puffer, der danach unter genau diesem Namen als Sampler lesbar
- * ist — auch von späteren Durchgängen. Der letzte Durchgang trägt
- * üblicherweise KEIN Ziel und schreibt damit aufs Kettenbild.
+ * The shader text is the same for ALL passes; `PASSINDEX` tells it
+ * which one it is in. A pass with `target` renders into a
+ * named buffer that can then be read as a sampler under exactly this name
+ * — also by later passes. The last pass
+ * usually has NO target and so writes to the chain image.
  *
- * Das ist die Klasse von Effekten, die in einem Durchgang grundsätzlich nicht
- * geht: separabler Weichzeichner (erst waagerecht, dann senkrecht), Bloom
- * (trennen → weichzeichnen → addieren), Auto-Levels/Histogramm (Reduktion
- * über das ganze Bild).
+ * This is the class of effects that fundamentally cannot be done in one pass:
+ * separable blur (first horizontal, then vertical), bloom
+ * (separate → blur → add), auto levels/histogram (reduction
+ * over the whole image).
  */
-struct IsfPassZiel
+struct IsfPassTarget
 {
-    /// Puffername = Sampler-Name im Shader. Leer = zeichnet aufs Kettenbild.
+    /// Buffer name = sampler name in the shader. Empty = draws onto the chain image.
     std::string target;
-    /// Größen-AUSDRÜCKE der ISF-Spec (`$WIDTH/16`, `floor($HEIGHT*0.5)` …).
-    /// Leer = volle Bildgröße. Reduktionsstufen hängen genau daran.
-    std::string breite;
-    std::string hoehe;
-    /// `FLOAT`: 32-Bit-Gleitkomma statt 8 Bit — nötig, sobald ein Durchgang
-    /// Werte außerhalb 0..1 oder feine Zwischenstände sammelt (Histogramme).
-    bool gleitkomma = false;
-    /// `PERSISTENT`: der Inhalt überlebt das Frame. DAS ist der Feedback-Fall
-    /// — ein Durchgang liest sein eigenes Ziel vom Vorframe.
-    bool bestaendig = false;
+    /// Size EXPRESSIONS of the ISF spec (`$WIDTH/16`, `floor($HEIGHT*0.5)` …).
+    /// Empty = full image size. Reduction stages depend on exactly this.
+    std::string width;
+    std::string height;
+    /// `FLOAT`: 32-bit floating point instead of 8 bits — necessary as soon as a pass
+    /// collects values outside 0..1 or fine intermediate states (histograms).
+    bool floatingPoint = false;
+    /// `PERSISTENT`: the content survives the frame. THIS is the feedback case
+    /// — a pass reads its own target from the previous frame.
+    bool persistent = false;
 };
 
 /**
- * ISF-Filter-Knoten (Entscheid Patrik S72): ein importierter oder selbst
- * geschriebener Shader im **Interactive Shader Format** — mit BEIDEN
- * Shader-Stufen in getrennten Feldern.
+ * ISF filter node (decision Patrik S72): an imported or self-written
+ * shader in the **Interactive Shader Format** — with BOTH
+ * shader stages in separate fields.
  *
- * Warum ein eigener Knoten statt eines Ausbaus des `pixelFilter`: ISF kennt
- * neben dem Fragment- auch einen **Vertex-Shader**, und damit Sorten, die ein
- * reiner Pixelfilter grundsätzlich nicht kann. Der `pixelFilter` bleibt, was
- * er ist — ein Pass, ein Feld.
+ * Why a node of its own instead of extending `pixelFilter`: besides the
+ * fragment shader ISF also has a **vertex shader**, and with it kinds that a
+ * pure pixel filter fundamentally cannot do. The `pixelFilter` stays what
+ * it is — one pass, one field.
  *
- * **Es gibt keine Kategorien, nur unterschiedlich viele Bildquellen** (Befund
- * S72, am Vidvox-Korpus belegt): ein *Filter* hat eine (`inputImage`), ein
- * *Übergang* zwei (`startImage`/`endImage`), ein *Generator* keine — und
- * jede dieser Sorten darf zusätzlich einen `.vs` haben (`Rotate` ist ein
- * Übergang mit, `Life` ein Generator mit Vertex-Shader). Deshalb wird beim
- * Import nichts mehr abgelehnt; das Panel zeigt schlicht so viele
- * Quell-Auswahlen, wie der Shader Bild-Eingänge deklariert.
+ * **There are no categories, only different numbers of image sources** (finding
+ * S72, proven on the Vidvox corpus): a *filter* has one (`inputImage`), a
+ * *transition* two (`startImage`/`endImage`), a *generator* none — and
+ * each of these kinds may additionally have a `.vs` (`Rotate` is a
+ * transition with, `Life` a generator with a vertex shader). So the import
+ * no longer rejects anything; the panel simply shows as many
+ * source selections as the shader declares image inputs.
  */
 struct IsfFilterParams
 {
@@ -2723,15 +2723,15 @@ struct IsfFilterParams
     /// geometry is passed through unchanged.
     std::string vertexCode;
     /// Image inputs of the shader in declaration order, each with its source.
-    std::vector<IsfBildQuelle> quellen;
+    std::vector<IsfImageSource> sources;
     /// Passes of a multipass shader (`PASSES`). Empty = one pass.
-    std::vector<IsfPassZiel> passes;
-    /// The shader's own sliders (ISF `INPUTS`) — see `ParamGruppe`. Each
+    std::vector<IsfPassTarget> passes;
+    /// The shader's own sliders (ISF `INPUTS`) — see `ParamGroup`. Each
     /// slider is a uniform whose name is the `key`; the value is set every
     /// frame (no recompiling while turning a slider).
-    ParamGruppe parameter;
-    /// Origin/license of the import — see `Herkunft`. Shown in the panel.
-    Herkunft herkunft;
+    ParamGroup parameter;
+    /// Origin/license of the import — see `ImportOrigin`. Shown in the panel.
+    ImportOrigin origin;
     /// Type of the drawn geometry: 0 = quad (ISF-faithful, default) ·
     /// 1 = one oversized triangle (no diagonal ⇒ no kinked
     /// varying interpolation) · 2 = grid (real deformation).
@@ -2753,25 +2753,25 @@ struct IsfFilterParams
     std::string beatCode;
 };
 
-/// Klemm-Grenzen des Video-/Kamera-Quellknotens — SSOT fuer Leser, Panel und
-/// Renderer (Muster: lumi::meshwarp in MeshWarpWrapper.hpp).
+/// Clamp limits of the video/camera source node — SSOT for readers, panel and
+/// renderer (pattern: lumi::meshwarp in MeshWarpWrapper.hpp).
 namespace videosource {
-constexpr double kMinSpeed = 0.05;  ///< Abspieltempo-Faktor untere Grenze
-constexpr double kMaxSpeed = 20.0;  ///< Abspieltempo-Faktor obere Grenze
-constexpr int kSourceMax = 2;       ///< Quelle 0..2 (Datei/Kamera/Testaufnahme)
-constexpr int kFitMax = 2;          ///< Einpassung 0..2 (strecken/einpassen/fuellen)
-constexpr int kBlendMax = 2;        ///< Mischung 0..2 (ersetzen/additiv/50-50)
+constexpr double kMinSpeed = 0.05;  ///< Playback speed factor, lower limit
+constexpr double kMaxSpeed = 20.0;  ///< Playback speed factor, upper limit
+constexpr int kSourceMax = 2;       ///< Source 0..2 (file/camera/test recording)
+constexpr int kFitMax = 2;          ///< Fit 0..2 (stretch/fit/fill)
+constexpr int kBlendMax = 2;        ///< Mix 0..2 (replace/additive/50-50)
 }  // namespace videosource
 
 /**
- * Video-/Kamera-Quellknoten (LumiViz-eigen; Wunsch Patrik S55, umgesetzt S70 —
- * Sondierung: Offene_Punkte §7). RENDER-Modul: zeichnet Videobilder auf das
- * Chain-Bild. Drei Quellen: Datei (FFmpeg-Backend ueber Qt Multimedia),
- * Kamera (live — das Geraet startet NIE automatisch, nur nach ausdruecklicher
- * Freigabe im Panel je App-Lauf) und Testaufnahme (benutzerlokale Kamera-Clips
- * aus dem Settings-Tab „Kamera" — der deterministische Stellvertreter der
- * Kamera fuer Sonden/Standalone). Der AVS-`avi`-Knoten bleibt unangetastet
- * (an ihm haengt die Kalibrierung).
+ * Video/camera source node (LumiViz's own; request by Patrik S55, implemented S70 —
+ * exploration: Offene_Punkte §7). RENDER module: draws video images onto the
+ * chain image. Three sources: file (FFmpeg backend through Qt Multimedia),
+ * camera (live — the device NEVER starts automatically, only after explicit
+ * permission in the panel per app run) and test recording (camera clips local to the user
+ * from the settings tab "Camera" — the deterministic stand-in for the
+ * camera in probes/standalone). The AVS `avi` node stays untouched
+ * (the calibration depends on it).
  */
 struct VideoSourceParams
 {
@@ -2811,27 +2811,27 @@ struct VideoSourceParams
 };
 
 /**
- * Umgang mit dem GEERBTEN Feedback-Bild beim .milk→.milk-Wechsel im Host
- * (S66). Das Original loescht den Hauptpuffer beim Preset-Wechsel nie —
- * chaotische Feedback-Presets kippen deshalb je nach Vorgaenger in andere
- * Aeste. Behalten = Original-Semantik; Loeschen = wie Kaltstart (frische
- * Rausch-Saat); Fading = EINMALIGER Mix aus Erbe und Saat im Moment des
- * Wechsels (Anteil = pufferFading); Ausblenden = das Erbe stirbt ueber
- * pufferAusblendSek Sekunden weg (Echo je Frame zusaetzlich gedaempft —
- * was das neue Preset frisch zeichnet, bleibt); AppEinstellung folgt dem
- * Default aus dem Settings-Panel.
+ * Handling of the INHERITED feedback image on a .milk→.milk change in the host
+ * (S66). The original never clears the main buffer on a preset change —
+ * chaotic feedback presets therefore tip into different
+ * branches depending on their predecessor. Keep = original semantics; clear = like a cold start (fresh
+ * noise seed); fading = a ONE-TIME mix of inherited image and seed at the moment of the
+ * change (share = bufferFading); fade out = the inherited image dies away over
+ * bufferFadeOutSec seconds (echo additionally damped per frame —
+ * what the new preset draws fresh stays); AppSetting follows the
+ * default from the settings panel.
  */
-enum class PufferWechsel
+enum class BufferSwap
 {
-    AppEinstellung,
-    Behalten,
-    Loeschen,
+    AppSetting,
+    Keep,
+    Delete,
     Fading,
-    Ausblenden,
+    FadeOut,
 };
 
 /**
- * MilkDrop-Meganode (Import Roadmap 6, N1 — Entscheid E1): renders the whole
+ * MilkDrop mega node (Import Roadmap 6, N1 — decision E1): renders the whole
  * fixed MilkDrop frame pipeline (warp mesh, waves/shapes, blur pyramid,
  * stage-B/C shaders, composite) into the chain buffer. The TRANSLATED preset
  * travels inside the node (self-contained .lvfx rule); shader classification
@@ -2871,7 +2871,7 @@ struct MilkdropNodeParams
 
     /// Buffer behavior on a .milk→.milk switch — node setting, survives
     /// the in-place preset swap (like meshX/meshY). Persisted in the chain doc.
-    PufferWechsel pufferWechsel = PufferWechsel::AppEinstellung;
+    BufferSwap pufferWechsel = BufferSwap::AppSetting;
     /// Fading: share of the CARRYOVER 0..1 (0 = like "Clear", 1 = like "Keep");
     /// only effective in "Fading" mode.
     double pufferFading = 0.5;
@@ -2880,14 +2880,14 @@ struct MilkdropNodeParams
     double pufferAusblendSek = 2.0;
     /**
      * Transient (not persisted): bumped on every in-place preset swap; on a new
-     * counter value the render host applies `wechselErbe` to the
-     * FeedbackBuffer. `wechselErbe` is the carryover share RESOLVED at the swap
+     * counter value the render host applies `changeInherited` to the
+     * FeedbackBuffer. `changeInherited` is the carryover share RESOLVED at the swap
      * (app setting already factored in; 1 = do nothing);
-     * `wechselAusblendSek` > 0 additionally starts the timed fade-out.
+     * `changeFadeOutSec` > 0 additionally starts the timed fade-out.
      */
-    uint64_t wechselZaehler = 0;
-    double wechselErbe = 1.0;
-    double wechselAusblendSek = 0.0;
+    uint64_t changeCounter = 0;
+    double changeInherited = 1.0;
+    double changeFadeOutSec = 0.0;
 };
 
 /** Conserved effect the host cannot render yet — passes the buffer through. */
@@ -3163,19 +3163,19 @@ using EffectParams =
                  LyricsParams,
                  LyricsTrailParams,
                  ShapeParams,
-                 XyScopeParams>;  // neue Typen ans ENDE (Indizes bleiben stehen)
+                 XyScopeParams>;  // new types go at the END (the indices stay fixed)
 
 /**
- * Die Herkunft eines Knotens — oder `nullptr`, wenn sein Typ keine trägt.
+ * The origin of a node — or `nullptr` if its type carries none.
  *
- * SSOT der Frage „welche Knoten sind importfähig?" (S72). Panel, Shader-Export
- * und spätere Importeure fragen hier, statt je Knotentyp einen eigenen Zweig zu
- * schreiben; ein neuer importfähiger Typ wird an EINER Stelle nachgetragen.
+ * SSOT for the question "which nodes are importable?" (S72). Panel, shader export
+ * and later importers ask here instead of writing a branch of their own per node type;
+ * a new importable type is added in ONE place.
  */
-[[nodiscard]] inline const Herkunft* herkunftVon(const EffectParams& params)
+[[nodiscard]] inline const ImportOrigin* originOf(const EffectParams& params)
 {
-    if (const auto* p = std::get_if<ShadertoyParams>(&params)) return &p->herkunft;
-    if (const auto* p = std::get_if<IsfFilterParams>(&params)) return &p->herkunft;
+    if (const auto* p = std::get_if<ShadertoyParams>(&params)) return &p->origin;
+    if (const auto* p = std::get_if<IsfFilterParams>(&params)) return &p->origin;
     return nullptr;
 }
 
@@ -3183,76 +3183,76 @@ using EffectParams =
 // Modulation (Block F, F4 — Feldsteuerung_Konzept.md)
 // =============================================================================
 
-/// Quelle einer Modulation. Audio/Beat einseitig 0..1, LFOs beidseitig -1..1.
-enum class ModQuelle : std::uint8_t
+/// Source of a modulation. Audio/beat one-sided 0..1, LFOs two-sided -1..1.
+enum class ModSource : std::uint8_t
 {
     Bass,
     Mid,
     Treble,
-    Pegel,       ///< Gesamtpegel (`vol`)
-    BeatHuelle,  ///< springt beim Beat auf 1, klingt mit `glaettung` ab
-    LfoSinus,
-    LfoDreieck,
-    LfoSaege,
-    LfoRechteck,
-    LfoZufall,   ///< je Periode ein neuer Zufallswert (Sample & Hold)
+    Level,       ///< Total level (`vol`)
+    BeatEnvelope,  ///< jumps to 1 on the beat, decays with `smoothing`
+    LfoSine,
+    LfoTriangle,
+    LfoSawtooth,
+    LfoSquare,
+    LfoRandom,   ///< a new random value per period (sample & hold)
 };
 
-/// JSON-Schluessel der Quellen (Datei-Vertrag, englisch wie alle Schluessel).
-inline constexpr std::array<const char*, 10> kModQuelleKeys = {
+/// JSON keys of the sources (file contract, English like all keys).
+inline constexpr std::array<const char*, 10> kModSourceKeys = {
     "bass", "mid", "treble", "level", "beatEnvelope",
     "lfoSine", "lfoTriangle", "lfoSaw", "lfoSquare", "lfoRandom"};
 
-[[nodiscard]] inline const char* modQuelleKey(ModQuelle q)
+[[nodiscard]] inline const char* modSourceKey(ModSource q)
 {
-    return kModQuelleKeys[static_cast<std::size_t>(q)];
+    return kModSourceKeys[static_cast<std::size_t>(q)];
 }
 
-/// Schluessel -> Quelle; unbekannt = false (Aufrufer behaelt die Vorgabe).
-[[nodiscard]] inline bool modQuelleAusKey(std::string_view key, ModQuelle& out)
+/// Key -> source; unknown = false (the caller keeps the default).
+[[nodiscard]] inline bool modSourceFromKey(std::string_view key, ModSource& out)
 {
-    for (std::size_t i = 0; i < kModQuelleKeys.size(); ++i)
+    for (std::size_t i = 0; i < kModSourceKeys.size(); ++i)
     {
-        if (key == kModQuelleKeys[i])
+        if (key == kModSourceKeys[i])
         {
-            out = static_cast<ModQuelle>(i);
+            out = static_cast<ModSource>(i);
             return true;
         }
     }
     return false;
 }
 
-[[nodiscard]] inline bool istLfo(ModQuelle q) { return q >= ModQuelle::LfoSinus; }
+[[nodiscard]] inline bool isLfo(ModSource q) { return q >= ModSource::LfoSine; }
 
-/// Block F, F4b (S86, Entscheid 1b a): was eine Modulation an einem FARBFELD
-/// bewegt. Zahlfelder kennen nur `Wert`.
-enum class ModZiel : std::uint8_t
+/// Block F, F4b (S86, decision 1b a): what a modulation moves on a COLOR
+/// FIELD. Number fields only know `Value`.
+enum class ModTarget : std::uint8_t
 {
-    Wert,        ///< Zahlfeld: der Wert selbst
-    Helligkeit,  ///< HSV-Helligkeit += tiefe * Quelle (0..1)
-    Farbton,     ///< HSV-Farbton += tiefe * Quelle (1 = ein voller Umlauf)
-    Rot,         ///< Kanal += tiefe * Quelle (0..1)
-    Gruen,
-    Blau
+    Value,        ///< Number field: the value itself
+    Brightness,  ///< HSV brightness += depth * source (0..1)
+    Hue,     ///< HSV hue += depth * source (1 = one full turn)
+    Red,         ///< Channel += depth * source (0..1)
+    Green,
+    Blue
 };
 
-/// Datei-Schluessel der Ziele (Reihenfolge = ModZiel).
-inline constexpr std::array<const char*, 6> kModZielKeys = {
+/// File keys of the targets (order = ModTarget).
+inline constexpr std::array<const char*, 6> kModTargetKeys = {
     "value", "brightness", "hue", "red", "green", "blue"};
 
-[[nodiscard]] inline const char* modZielKey(ModZiel z)
+[[nodiscard]] inline const char* modTargetKey(ModTarget z)
 {
-    return kModZielKeys[static_cast<std::size_t>(z)];
+    return kModTargetKeys[static_cast<std::size_t>(z)];
 }
 
-/// Schluessel -> Ziel; unbekannt = false (Aufrufer behaelt die Vorgabe).
-[[nodiscard]] inline bool modZielAusKey(std::string_view key, ModZiel& out)
+/// Key -> target; unknown = false (the caller keeps the default).
+[[nodiscard]] inline bool modTargetFromKey(std::string_view key, ModTarget& out)
 {
-    for (std::size_t i = 0; i < kModZielKeys.size(); ++i)
+    for (std::size_t i = 0; i < kModTargetKeys.size(); ++i)
     {
-        if (key == kModZielKeys[i])
+        if (key == kModTargetKeys[i])
         {
-            out = static_cast<ModZiel>(i);
+            out = static_cast<ModTarget>(i);
             return true;
         }
     }
@@ -3260,27 +3260,27 @@ inline constexpr std::array<const char*, 6> kModZielKeys = {
 }
 
 /**
- * Block F, F4 (S85): ein Feld bewegt sich ohne Formel um seinen Reglerwert.
- * Angewendet auf die Frame-Kopie VOR den Skripten (Entscheid E5: Basis ->
- * Modulation -> Skript); der Reglerwert selbst bleibt unberuehrt.
- * Wert = Regler + tiefe * Quelle * Spanne; Spanne = Bereich des Felds
- * (hi - lo), ohne bekannten Bereich der Betrag des Reglerwerts (Entscheid 2a).
+ * Block F, F4 (S85): a field moves around its control value without a formula.
+ * Applied to the frame copy BEFORE the scripts (decision E5: base ->
+ * modulation -> script); the control value itself stays untouched.
+ * Value = control + depth * source * span; span = range of the field
+ * (hi - lo), without a known range the magnitude of the control value (decision 2a).
  */
-struct FeldModulation
+struct FieldModulation
 {
-    std::string feld;               ///< JSON-Feldname (wie in der Datei), z. B. "zoom"
-    ModQuelle quelle = ModQuelle::LfoSinus;
-    double tiefe = 0.25;            ///< Anteil der Spanne, +-
-    double rateHz = 0.5;            ///< LFO-Frequenz (Hz)
-    /// F4d (S86): > 0 = LFO im Takt — eine Schwingung dauert so viele Beats
-    /// (4 = ein Takt, 0.5 = zwei je Beat) und beginnt auf dem Beat; `rateHz`
-    /// ruht dann. 0 = freie Rate in Hz.
+    std::string field;               ///< JSON field name (as in the file), e.g. "zoom"
+    ModSource source = ModSource::LfoSine;
+    double depth = 0.25;            ///< Share of the span, +-
+    double rateHz = 0.5;            ///< LFO frequency (Hz)
+    /// F4d (S86): > 0 = LFO in time with the beat — one oscillation lasts this many beats
+    /// (4 = one bar, 0.5 = two per beat) and starts on the beat; `rateHz`
+    /// is then idle. 0 = free rate in Hz.
     double rateBeats = 0.0;
-    double glaettung = 0.0;         ///< s — Glaettung der Audio-Quellen, Abklingzeit der Beat-Huelle
-    bool aktiv = true;              ///< eigenes Haekchen je Modulation
-    /// F4b (S86): Ziel an einem Farbfeld; an Zahlfeldern ohne Bedeutung. Steht
-    /// an einem Farbfeld `Wert`, gilt Helligkeit.
-    ModZiel ziel = ModZiel::Wert;
+    double smoothing = 0.0;         ///< s — smoothing of the audio sources, decay time of the beat envelope
+    bool active = true;              ///< own check box per modulation
+    /// F4b (S86): target on a color field; no meaning on number fields. If a
+    /// color field has `Value`, brightness applies.
+    ModTarget target = ModTarget::Value;
 };
 
 // =============================================================================
@@ -3295,20 +3295,20 @@ struct ChainNode
 {
     std::string displayName;         ///< editor label ("" = derive from type)
     std::string description;         ///< free-text note (editor convenience, optional)
-    /// Song-Slot (S82): EEL, laeuft einmal je Songwechsel VOR dem Frame-Slot,
-    /// in derselben Skript-Engine wie die uebrigen Slots des Knotens (sieht
-    /// und setzt deren Variablen). Ein Feld fuer ALLE skriptfaehigen Knoten
-    /// statt je Parameter-Struct; wirkt nur, wo der Knoten Skripte ausfuehrt.
+    /// Song slot (S82): EEL, runs once per song change BEFORE the Frame slot,
+    /// in the same script engine as the other slots of the node (sees
+    /// and sets their variables). One field for ALL scriptable nodes
+    /// instead of one per parameter struct; takes effect only where the node executes scripts.
     std::string songCode;
-    /// Schalter „Script active" (S83, Entscheid Patrik E1a): aus = der Knoten
-    /// laeuft, als staenden seine EEL-Slots (samt Song-Slot) leer — der Code
-    /// bleibt gespeichert. Ein Feld am Knoten wie `songCode`, nicht je Typ.
-    /// Die Effect List hat dafuer weiterhin ihr eigenes `useCode` (AVS-Feld).
+    /// Switch "Script active" (S83, decision Patrik E1a): off = the node
+    /// runs as if its EEL slots (including the song slot) were empty — the code
+    /// stays saved. One field on the node like `songCode`, not per type.
+    /// The Effect List still has its own `useCode` for this (AVS field).
     bool scriptsActive = true;
-    /// Block F, F4 (S85): Modulationen der Felder dieses Knotens (Datei:
-    /// `mods`, nur wenn belegt) und ihr Knotenschalter „Modulation active"
-    /// (Datei: `modulationActive`, nur wenn aus) — Entscheid E5.
-    std::vector<FeldModulation> mods;
+    /// Block F, F4 (S85): modulations of the fields of this node (file:
+    /// `mods`, only if there are any) and their node switch "Modulation active"
+    /// (file: `modulationActive`, only if off) — decision E5.
+    std::vector<FieldModulation> mods;
     bool modsActive = true;
     bool enabled = true;             ///< disabled nodes are skipped entirely
     EffectParams params;             ///< effect type + its parameters
@@ -3322,12 +3322,12 @@ struct ChainNode
     uint64_t nodeId = 0;
 
     /**
-     * Der Knoten stammt aus einem AVS-APE (Plugin-DLL), nicht aus einem
-     * Builtin. Nur Import-Information: der Vergleichs-Referenzkern AvsRef
-     * laedt bewusst KEINE APE-DLLs (avsref_main.cpp:349-357), solche Knoten
-     * sind dort also wirkungslos — `AvsStandalone --no-ape` schaltet sie
-     * deshalb ab, damit der Rest des Presets vergleichbar bleibt (S49).
-     * Laufzeit-Information, wird nicht serialisiert.
+     * The node comes from an AVS APE (plugin DLL), not from a
+     * builtin. Import information only: the reference core AvsRef used for comparison
+     * deliberately loads NO APE DLLs (avsref_main.cpp:349-357), so such nodes
+     * have no effect there — `AvsStandalone --no-ape` therefore switches them
+     * off, so that the rest of the preset stays comparable (S49).
+     * Runtime information, not serialized.
      */
     bool fromApe = false;
 
@@ -3336,25 +3336,25 @@ struct ChainNode
         return std::holds_alternative<ListParams>(params);
     }
 
-    /// Host-Gruppe (HG1): Container wie eine Liste, aber mit eigenem
-    /// Laufzeit-Bestand — children sind auch hier gueltig.
+    /// Host group (HG1): a container like a list, but with its own
+    /// runtime state — children are valid here too.
     [[nodiscard]] bool isHostGroup() const
     {
         return std::holds_alternative<HostGroupParams>(params);
     }
 
-    /// Container = darf children tragen (Liste oder Host-Gruppe).
+    /// Container = may carry children (list or host group).
     [[nodiscard]] bool isContainer() const { return isList() || isHostGroup(); }
 
-    /// Presetverweis (S82): Host-Gruppe, deren Inhalt aus einer Datei kommt.
+    /// Preset link (S82): a host group whose content comes from a file.
     [[nodiscard]] bool isReference() const
     {
         const auto* hg = std::get_if<HostGroupParams>(&params);
         return hg != nullptr && hg->verweis;
     }
 
-    /// Darf der Editor hier Knoten hineinlegen? Container, aber kein Verweis —
-    /// dessen Inhalt ist geliehen und ginge beim Speichern verloren.
+    /// May the editor put nodes in here? A container, but not a link —
+    /// its content is borrowed and would be lost on saving.
     [[nodiscard]] bool acceptsChildren() const { return isContainer() && !isReference(); }
 };
 
@@ -3509,9 +3509,9 @@ inline void compileNode(ChainNode& node, const std::string& path,
 {
     if (node.nodeId == 0) node.nodeId = nextId++;
 
-    // Tiefenregel (HG1, Entwurf §5.3): Host-Gruppe in Host-Gruppe wird zur
-    // Effect List degradiert (children bleiben, blendOut zieht um) — Warnung
-    // statt Hard-Fail, defekte/fremde Dateien laden weiter.
+    // Depth rule (HG1, draft §5.3): a host group inside a host group is degraded to an
+    // Effect List (children stay, blendOut moves along) — a warning
+    // instead of a hard fail, broken/foreign files keep loading.
     if (inHostGroup && node.isHostGroup())
     {
         const auto& hg = std::get<HostGroupParams>(node.params);
@@ -3692,7 +3692,7 @@ inline void compileNode(ChainNode& node, const std::string& path,
     {
         group->outAdjustAlpha = std::clamp(group->outAdjustAlpha, 0, 255);
         group->crossfadeSeconds = std::clamp(group->crossfadeSeconds, 0.0, 60.0);
-        // 0=Linear 1=S-Kurve 2=Ease-In 3=Ease-Out 4=Exponentiell (HG2)
+        // 0=Linear 1=S-curve 2=Ease-in 3=Ease-out 4=Exponential (HG2)
         group->curveIn = std::clamp(group->curveIn, 0, 4);
         group->curveOut = std::clamp(group->curveOut, 0, 4);
         warnFallbackBlend(group->blendOut, "out", path, result);
@@ -3700,8 +3700,8 @@ inline void compileNode(ChainNode& node, const std::string& path,
 
     if (auto* sw = std::get_if<HostSwitcherParams>(&node.params))
     {
-        const int anzahl = static_cast<int>(sw->groups.size());
-        sw->startIndex = std::clamp(sw->startIndex, 1, std::max(anzahl, 1));
+        const int count = static_cast<int>(sw->groups.size());
+        sw->startIndex = std::clamp(sw->startIndex, 1, std::max(count, 1));
         sw->intervalSeconds = std::clamp(sw->intervalSeconds, 0.0, 3600.0);
         sw->order = std::clamp(sw->order, 0, 1);
     }
@@ -3717,55 +3717,55 @@ inline void compileNode(ChainNode& node, const std::string& path,
     }
 }
 
-/// Alle Host-Gruppen in Baumreihenfolge (nach compileNode: nur noch oberste Ebene).
+/// All host groups in tree order (after compileNode: top level only).
 template <class Node, class Fn>
-void jedeHostGruppe(Node& node, Fn&& fn)
+void forEachHostGroup(Node& node, Fn&& fn)
 {
     if (node.isHostGroup()) fn(node);
-    for (auto& child : node.children) jedeHostGruppe(child, fn);
+    for (auto& child : node.children) forEachHostGroup(child, fn);
 }
 
-/// „Host Group 3" → „Host Group" (Zaehler am Ende weg).
-inline std::string nameOhneZaehler(const std::string& name)
+/// "Host Group 3" → "Host Group" (drops the counter at the end).
+inline std::string nameWithoutCounter(const std::string& name)
 {
-    size_t ende = name.size();
-    while (ende > 0 && name[ende - 1] >= '0' && name[ende - 1] <= '9') --ende;
-    if (ende < name.size() && ende > 0 && name[ende - 1] == ' ') return name.substr(0, ende - 1);
+    size_t end = name.size();
+    while (end > 0 && name[end - 1] >= '0' && name[end - 1] <= '9') --end;
+    if (end < name.size() && end > 0 && name[end - 1] == ' ') return name.substr(0, end - 1);
     return name;
 }
 
-/// Kleinster freier Name „<basis> N" (N >= 2), der in `belegt` fehlt.
-inline std::string freierName(const std::string& wunsch, const std::set<std::string>& belegt)
+/// Smallest free name "<base> N" (N >= 2) that is missing in `occupied`.
+inline std::string freeName(const std::string& request, const std::set<std::string>& occupied)
 {
-    if (belegt.count(wunsch) == 0) return wunsch;
-    const std::string basis = nameOhneZaehler(wunsch);
+    if (occupied.count(request) == 0) return request;
+    const std::string basis = nameWithoutCounter(request);
     for (int n = 2;; ++n)
     {
-        std::string kandidat = basis + " " + std::to_string(n);
-        if (belegt.count(kandidat) == 0) return kandidat;
+        std::string candidate = basis + " " + std::to_string(n);
+        if (occupied.count(candidate) == 0) return candidate;
     }
 }
 
-/// Namen der Host-Gruppen eindeutig machen (S82): der Host Switcher spricht
-/// Gruppen ueber den Namen an. Die ERSTE Gruppe eines Namens behaelt ihn,
-/// spaetere bekommen den naechsten freien Zaehler („Host Group 2") — so
-/// entstehen beim Einfuegen, Klonen und Laden alter Dateien eindeutige Namen.
-inline void hostGruppenNamenEindeutig(ChainNode& root, CompileResult& result)
+/// Make the names of the host groups unique (S82): the Host Switcher addresses
+/// groups by name. The FIRST group with a name keeps it,
+/// later ones get the next free counter ("Host Group 2") — so
+/// inserting, cloning and loading old files produce unique names.
+inline void makeHostGroupNamesUnique(ChainNode& root, CompileResult& result)
 {
-    std::set<std::string> alle;
-    jedeHostGruppe(root, [&](ChainNode& g) { alle.insert(g.displayName); });
-    std::set<std::string> gesehen;
-    jedeHostGruppe(root, [&](ChainNode& g) {
-        if (gesehen.insert(g.displayName).second) return;
-        std::set<std::string> belegt = alle;
-        belegt.insert(gesehen.begin(), gesehen.end());
-        const std::string neu = freierName(g.displayName, belegt);
+    std::set<std::string> all;
+    forEachHostGroup(root, [&](ChainNode& g) { all.insert(g.displayName); });
+    std::set<std::string> seen;
+    forEachHostGroup(root, [&](ChainNode& g) {
+        if (seen.insert(g.displayName).second) return;
+        std::set<std::string> occupied = all;
+        occupied.insert(seen.begin(), seen.end());
+        const std::string fresh = freeName(g.displayName, occupied);
         result.warnings.push_back({"root", "host group name \"" + g.displayName +
                                                "\" was not unique - renamed to \"" +
-                                               neu + "\""});
-        g.displayName = neu;
-        alle.insert(neu);
-        gesehen.insert(neu);
+                                               fresh + "\""});
+        g.displayName = fresh;
+        all.insert(fresh);
+        seen.insert(fresh);
     });
 }
 
@@ -3780,13 +3780,13 @@ inline void hostGruppenNamenEindeutig(ChainNode& root, CompileResult& result)
  * re-propagated on every edit).
  *
  * @param root Root node; must be a list (warning + ok=false otherwise).
- * @param idHochwasser Optional: die naechste noch nie vergebene Id des
- *        Besitzers der Kette. Neue Knoten bekommen Ids ab dort, und der Wert
- *        wird fortgeschrieben — so traegt ein neuer Knoten nie die Id eines
- *        eben entfernten (S87: die Laufzeiten haengen an der Id; ein neuer
- *        Presetverweis zeigte sonst das Preset des entfernten).
+ * @param idHighWater Optional: the next ID never assigned so far by the
+ *        owner of the chain. New nodes get IDs from there on, and the value
+ *        is advanced — so a new node never carries the ID of one
+ *        just removed (S87: the runtimes depend on the ID; otherwise a new
+ *        preset link would show the preset of the removed one).
  */
-inline CompileResult compileChain(ChainNode& root, uint64_t* idHochwasser = nullptr)
+inline CompileResult compileChain(ChainNode& root, uint64_t* idHighWater = nullptr)
 {
     CompileResult result;
     if (!root.isList())
@@ -3796,54 +3796,54 @@ inline CompileResult compileChain(ChainNode& root, uint64_t* idHochwasser = null
         return result;
     }
     uint64_t nextId = detail::maxNodeId(root) + 1;
-    if (idHochwasser != nullptr) nextId = std::max(nextId, *idHochwasser);
+    if (idHighWater != nullptr) nextId = std::max(nextId, *idHighWater);
     detail::compileNode(root, "root", result, nextId);
-    if (idHochwasser != nullptr) *idHochwasser = nextId;
-    detail::hostGruppenNamenEindeutig(root, result);
+    if (idHighWater != nullptr) *idHighWater = nextId;
+    detail::makeHostGroupNamesUnique(root, result);
     return result;
 }
 
 /**
- * Freier Name fuer eine Host-Gruppe (S82): `wunsch` selbst, wenn keine ANDERE
- * Gruppe ihn traegt, sonst „<wunsch ohne Zaehler> N". `selbst` = die Gruppe,
- * die umbenannt wird (ihr eigener Name gilt nicht als belegt).
+ * Free name for a host group (S82): `request` itself if no OTHER
+ * group carries it, otherwise "<request without counter> N". `self` = the group
+ * being renamed (its own name does not count as occupied).
  */
-[[nodiscard]] inline std::string freierHostGruppenName(const ChainNode& root,
-                                                     const std::string& wunsch,
-                                                     const ChainNode* selbst = nullptr)
+[[nodiscard]] inline std::string freeHostGroupName(const ChainNode& root,
+                                                     const std::string& request,
+                                                     const ChainNode* self = nullptr)
 {
-    std::set<std::string> belegt;
-    detail::jedeHostGruppe(root, [&](const ChainNode& g) {
-        if (&g != selbst) belegt.insert(g.displayName);
+    std::set<std::string> occupied;
+    detail::forEachHostGroup(root, [&](const ChainNode& g) {
+        if (&g != self) occupied.insert(g.displayName);
     });
-    return detail::freierName(wunsch, belegt);
+    return detail::freeName(request, occupied);
 }
 
 /**
- * Umbenennen wie ein IDE-Refactoring (S82): jeder Host Switcher, der `alt`
- * listet, fuehrt danach `neu`. Rueckgabe = Anzahl ersetzter Eintraege.
+ * Renaming like an IDE refactoring (S82): every Host Switcher that lists `old`
+ * has `fresh` afterwards. Return value = number of replaced entries.
  */
-inline int hostGruppeUmbenennenInSwitchern(ChainNode& node, const std::string& alt,
-                                           const std::string& neu)
+inline int renameHostGroupInSwitchers(ChainNode& node, const std::string& old,
+                                           const std::string& fresh)
 {
-    int ersetzt = 0;
+    int replaced = 0;
     if (auto* sw = std::get_if<HostSwitcherParams>(&node.params))
     {
         for (std::string& name : sw->groups)
         {
-            if (name == alt)
+            if (name == old)
             {
-                name = neu;
-                ++ersetzt;
+                name = fresh;
+                ++replaced;
             }
         }
     }
     for (ChainNode& child : node.children)
-        ersetzt += hostGruppeUmbenennenInSwitchern(child, alt, neu);
-    return ersetzt;
+        replaced += renameHostGroupInSwitchers(child, old, fresh);
+    return replaced;
 }
 
-/** true, wenn irgendwo im Baum eine Host-Gruppe sitzt (Persistenz: .lvfx2). */
+/** true if there is a host group anywhere in the tree (persistence: .lvfx2). */
 [[nodiscard]] inline bool chainHasHostGroup(const ChainNode& node)
 {
     if (node.isHostGroup()) return true;

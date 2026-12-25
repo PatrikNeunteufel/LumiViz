@@ -20,9 +20,9 @@ nachgerechnet. Die Vorlage ist in LumiViz **nicht gebaut** (`bogen-saite/README.
 | Streicher-Ensemble | wie das Instrument | N Stimmen gestreut | — | gesetzt (F-8 a) | `H/Bogen.cpp:396–433` |
 
 **Wie gespielt** (`H/Bogen.hpp:51–115`): Rechenweg einer Note bzw. einer Kette (`StreichAnschlag::kette`, Legato als
-Gleiten der gegriffenen Länge in 15 ms, `H/Bogen.cpp:184`). Je Ton fest: `expression` (0 … 1), `haltenS`, `art`
-(Arco, Pizzicato, Spiccato, Tremolo, ColLegno), `lage` (Normal, Ponticello ×0,5, Tasto ×2 Abstand), `daempfer`,
-`vibratoCent`/`vibratoHz` (Vorgabe 5,5 Hz), `springHz` (12 Hz), `pitchCent`, `kraftN` (nur für den Stimmer). Die Saite
+Gleiten der gegriffenen Länge in 15 ms, `H/Bogen.cpp:184`). Je Ton fest: `expression` (0 … 1), `holdS`, `art`
+(Arco, Pizzicato, Spiccato, Tremolo, ColLegno), `placement` (Normal, Ponticello ×0,5, Tasto ×2 Abstand), `damper`,
+`vibratoCent`/`vibratoHz` (Vorgabe 5,5 Hz), `springHz` (12 Hz), `pitchCent`, `forceN` (nur für den Stimmer). Die Saite
 wählt die Vorlage selbst: die höchste leere Saite ≤ Note (`H/Bogen.cpp:103–105`, `115–121`) — keine Saitenwahl, kein
 Flageolett, kein Doppelgriff. Die IC-Doku nennt für das Ensemble „Streicher-Ensemble“ als Instrument (`IC/README.md:11`).
 
@@ -42,9 +42,9 @@ Moden der Admittanz am Steg mit Rückwirkung (`H/Bogen.hpp:1–29`, `IC/modell.m
 | Reibung | μ(Δv) = 0,4·e^(−\|Δv\|/0,01) + 0,45·e^(−\|Δv\|/0,1) + 0,35; Haften bis μ_s = 1,2; Schnitt mit der Geraden nach Friedlander mit Hysterese | `H/Bogen.hpp:14–16`, `H/Bogen.cpp:215`; Baustein `gemeinsam/Reibung` | Galluzzo, Woodhouse & Mansour 2017 Gl. 1 „nachgelesen S. 5“ (**Quelle**); die zweite Kurve derselben Arbeit (Gl. 2) weicht stark ab — „die Kurve ist unsicher“ (`IC/modell-entwurf.md:44`, `109`). Thermisches Modell nicht gebaut (`IC/offen.md:19`) |
 | Bogengeschwindigkeit | v_B = vbPp·(vbFf/vbPp)^e, 0,08 … 0,4 m/s für alle vier Instrumente | `H/Bogen.cpp:149`, `H/Vorgaben.cpp:71–72` u. a. | „offen“; Cello-Legato 0,166 m/s im Mittel (Chudy, „nachgelesen“) (`H/Bogen.hpp:82`) |
 | Bogenkraft | geometrische Mitte des Schelleng-Fensters je Note, Fenster bei pp und ff vom Stimmer **am Modell** gesucht, dazwischen geometrisch | `H/Bogen.cpp:150–159`, `283–394` | Begründung Schoonderwaldt 2008 S. 604 („minimum bow force … independent of bow velocity“, Quelle); die Fenster selbst nur Rechnung |
-| Bogenort | Abstand zum Steg fest je Instrument (Cello 55 mm, Violine 25 mm, Viola 29 mm, Kb 85 mm), höchstens 0,4·Länge; nur `lage` ändert ihn | `H/Bogen.cpp:160`, `188` | Cello β = 0,08 (Galluzzo, nur Bericht), Spieler 4,5–9,2 cm (Chudy Tab. 1, Quelle); Violine, Viola, Kb „offen“ bzw. Rechnung |
+| Bogenort | Abstand zum Steg fest je Instrument (Cello 55 mm, Violine 25 mm, Viola 29 mm, Kb 85 mm), höchstens 0,4·Länge; nur `placement` ändert ihn | `H/Bogen.cpp:160`, `188` | Cello β = 0,08 (Galluzzo, nur Bericht), Spieler 4,5–9,2 cm (Chudy Tab. 1, Quelle); Violine, Viola, Kb „offen“ bzw. Rechnung |
 | Ansatz, Absetzen, Bogenwechsel | v_B rampt 50 ms hoch/runter; Bogenwechsel nach 0,65 m Haar mit 40 ms Durchgang durch null | `H/Bogen.cpp:192–206`, `H/Bogen.hpp:77–78` | „offen“ (`IC/offen.md:23`) |
-| Steg/Korpus | Moden der Admittanz Y (Kraft → Schnelle) im `RohrKern`, geschlossen gelöst: u = (u_vorher + 2 D Z0 v⁺)/(1 + D Z0), F = Z0(2v⁺ − u), v⁻ = u − v⁺ | `H/Bogen.cpp:141–142`, `235–239` | Cello Wolfton-Mode 174,1 Hz, Q 13,4, 0,0525 s/kg (Zhang & Woodhouse 2014 Tab. II, **Quelle**); A0 104 Hz und Steghügel 1 kHz nur Frequenz (Bericht), Güte und Stärke gesetzt; Violine fünf Moden Q 50, je 0,05 s/kg — **Stärken offen**; Viola = Violine × 0,77/0,69/0,65 (Pätynen & Lokki, Rechnung); Kb zwei Moden mit Güte und Stärke vom Cello (`H/Vorgaben.cpp:76`, `106`, `142–143`, `173`) |
+| Steg/Korpus | Moden der Admittanz Y (Kraft → Schnelle) im `TubeCore`, geschlossen gelöst: u = (u_vorher + 2 D Z0 v⁺)/(1 + D Z0), F = Z0(2v⁺ − u), v⁻ = u − v⁺ | `H/Bogen.cpp:141–142`, `235–239` | Cello Wolfton-Mode 174,1 Hz, Q 13,4, 0,0525 s/kg (Zhang & Woodhouse 2014 Tab. II, **Quelle**); A0 104 Hz und Steghügel 1 kHz nur Frequenz (Bericht), Güte und Stärke gesetzt; Violine fünf Moden Q 50, je 0,05 s/kg — **Stärken offen**; Viola = Violine × 0,77/0,69/0,65 (Pätynen & Lokki, Rechnung); Kb zwei Moden mit Güte und Stärke vom Cello (`H/Vorgaben.cpp:76`, `106`, `142–143`, `173`) |
 | Dämpfer | Moden über 600 Hz ×0,75 in Frequenz, ×0,5 in Stärke | `H/Bogen.cpp:133–140`, `H/Bogen.hpp:80–81` | Richtung nach Woodhouse 2014 S. 34; Werte offen; am Modell −1,9 dB statt Elie −5 … −13 dB (`IC/modell.md:75`, `IC/offen.md:24`) |
 | Abstrahlung | **keine** — Ausgang du/dt am Steg ×10⁻³, normiert auf die Spitze der mittleren Note bei ff (Spitze 0,5) | `H/Bogen.cpp:240`, `276`, `H/Vorgaben.cpp:39–52` | „Abstrahlung des Korpus genähert, offen“ (`H/Bogen.hpp:19–20`) |
 | Pizzicato, Col legno | Kraftstoß cos² 3 ms bzw. 1 ms am Bogenpunkt, Höhe (0,5 + 1,5 e)·8 bzw. ·4 N·0,5, keine Reibung | `H/Bogen.cpp:216–223` | „offen“; Melka nach Guettler (nur Bericht). Der Kommentar nennt „doppelter Abstand“ für Pizzicato — der Code verdoppelt den Abstand **nicht** (`H/Bogen.cpp:160`, `218`) |
@@ -91,7 +91,7 @@ Tests `H/test_bogen.cpp` (acht `TEST_CASE`, wie `IC/modell.md:5`), Ergebnisse la
 - Abklingen (Q) gegen Iowa-Pizzicato (M1, nie gelaufen).
 - Schelleng-Fenster gegen Lampis (M2, „Prüfstein vor dem Setzen“, `IC/messplan.md:30–31`) — nie gelaufen; der Test
   vergleicht nur die Größenordnung mit Galluzzo (`:108–117`).
-- Einschwingen nach dem Kriterium der Quelle: `einschwingen` misst „bis der Effektivwert 3 dB unter dem gehaltenen Teil
+- Einschwingen nach dem Kriterium der Quelle: `attackTransient` misst „bis der Effektivwert 3 dB unter dem gehaltenen Teil
   und f0 stimmhaft“ (`L/InstrumentMeasure/include/InstrumentMeasure/Bausteine.hpp:15`), nicht den Beginn der
   Helmholtzbewegung (ein Schlupf je Periode) wie Guettler & Askenfelt 1997 — die 90-ms-Schwelle steht damit auf einer
   anderen Größe (Vermutung, an der Quelle nicht nachgelesen).
@@ -109,7 +109,7 @@ zwei Polarisationen, Bogenbreite, thermische Reibung nicht gebaut. Determinismus
 
 ## 4. Laufende Anregung
 
-**Vorlage:** keine Spur über die Zeit. `expression`, `vibratoCent`, `vibratoHz`, `pitchCent`, `lage`, `daempfer` sind je
+**Vorlage:** keine Spur über die Zeit. `expression`, `vibratoCent`, `vibratoHz`, `pitchCent`, `placement`, `damper` sind je
 Anschlag fest (`H/Bogen.hpp:101–115`); v_B und F_B werden einmal je Note bestimmt (`H/Bogen.cpp:149–159`, `194`). Das
 Vibrato ist ein fester Sinus ohne Einsatz (`H/Bogen.cpp:185–186`), das Glissando ein fester Versatz. Was die Vorlage
 mitbringt, das eine Spur tragen kann: v_B und F_B werden je Takt neu in die Reibung gegeben (`H/Bogen.cpp:193–215`), die
@@ -118,37 +118,37 @@ Länge je Takt geglättet (`H/Bogen.cpp:184–187`) — ein Lesen von Spuren je 
 
 **LumiViz (kurz nachgesehen):**
 
-- `KernAuskunft::anregungDauernd` (`L/InstrumentCore/include/InstrumentCore/Tonkern.hpp:56–60`): „Wind, Bogen, Atem —
+- `CoreInfo::continuousExcitation` (`L/InstrumentCore/include/InstrumentCore/Tonkern.hpp:56–60`): „Wind, Bogen, Atem —
   SK4 a, ZV3 a: die Expression ist die Stärke der Anregung, nicht ein Pegel“; die App gibt die Spuren von Muster und Clip
   in den Auftrag.
 - Feste Spuren `expression`, `pitch`, `vibrato`, `bend` (`L/InstrumentCore/include/InstrumentCore/Tonauftrag.hpp:111–116`).
-- Zunge: Spuren expression, pitch, vibrato, `balg`, `anregungDauernd = true`
+- Zunge: Spuren expression, pitch, vibrato, `balg`, `continuousExcitation = true`
   (`L/InstrumentModels/src/zunge/ZungeKern.cpp:440–441`); Blech: expression, pitch, vibrato, … und
-  `anregungDauernd = true` (`L/InstrumentModels/src/blech/BlechKern.cpp:504–506`).
+  `continuousExcitation = true` (`L/InstrumentModels/src/blech/BlechKern.cpp:504–506`).
 - Stufe → Stärke je Taste und Rest als Pegel (`L/InstrumentModels/include/InstrumentModels/gemeinsam/Dynamik.hpp:1–46`,
-  BD1 a, BD3 a), gemessen am Dauerton (`InstrumentMeasure/Dynamik.hpp`) — für den Bogen direkt übertragbar, wenn die
+  BD1 a, BD3 a), gemessen am Dauerton (`InstrumentMeasure/Dynamics.hpp`) — für den Bogen direkt übertragbar, wenn die
   Stärke der Weg (v_B, β, F_B) ist.
 - Rechenzeit mit laufender Expression: am Blech Kurven je Note statt je Frame (S272, 10 % → 2,6 %); dieselbe Falle droht
   hier, wenn `kraftZiel` je Takt aus Kurven gelesen würde (Vermutung).
-- Vibrato mit Einsatz und Tiefe als Spur: `Handweg::setzeSpuren` (`L/InstrumentCore/include/InstrumentCore/Handweg.hpp:69–72`),
+- Vibrato mit Einsatz und Tiefe als Spur: `HandPath::setLanes` (`L/InstrumentCore/include/InstrumentCore/Handweg.hpp:69–72`),
   von der gezupften Saite genutzt.
-- Der gestrichene Stab (`bar`) nennt `expression`, bleibt aber beim Pegel (`Tonkern.hpp:59`) — ein Vorbild, wie es **nicht**
+- Der gestrichene Stab (`bar`) nennt `expression`, bleibt aber beim Pegel (`ToneCore.hpp:59`) — ein Vorbild, wie es **nicht**
   für die Bogen-Saite gelten sollte (F-3 a: Expression ist der Weg).
 
 ## 5. Was LumiViz schon hat
 
 | Baustein | Pfad | Nutzen für Klasse 3 |
 |---|---|---|
-| Reibung nach Galluzzo Gl. 1 mit Friedlander-Hysterese, schon für „später Klasse 3 Saite“ angelegt (z_eff = 2 Z0 an der Saite) | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Reibung.hpp:1–28`, `src/gemeinsam/Reibung.cpp` | wortgleich aus IC; der Kern `bar` nutzt ihn (`src/stab/Stab.cpp:356–406`, Fenster gestimmt KS3 a) — Beleg Bit für Bit gegen IC liegt in den Stab-Tests |
-| `RohrKern` mit `ImpedanzMode`, `vorher()`, `durchgriff()`, `nachher()` | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Rohr.hpp:122–154` | dieselbe Schnittstelle, die die Vorlage am Steg braucht (`H/Bogen.cpp:141–142`, `235–238`) |
-| Umlauf-Filter der Saite (steife, gedämpfte Saite nach Valette / Woodhouse 2012, Thiran 5, Biquad-Allpässe, Verlust 8. Ordnung, kausal nach Kramers–Kronig) | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Umlauf.hpp:1–89`, Tafel `src/zupf/UmlaufTafel.cpp` | ersetzt Q-Filter 1. Ordnung und fehlende Steifigkeit der Vorlage; Saitenwerte (Zug, Masse, EI, η) statt Z0 + Q |
+| Reibung nach Galluzzo Gl. 1 mit Friedlander-Hysterese, schon für „später Klasse 3 Saite“ angelegt (z_eff = 2 Z0 an der Saite) | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Reibung.hpp:1–28`, `src/common/Friction.cpp` | wortgleich aus IC; der Kern `bar` nutzt ihn (`src/tonebar/ToneBar.cpp:356–406`, Fenster gestimmt KS3 a) — Beleg Bit für Bit gegen IC liegt in den Stab-Tests |
+| `TubeCore` mit `ImpedanceMode`, `previous()`, `passThrough()`, `after()` | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Rohr.hpp:122–154` | dieselbe Schnittstelle, die die Vorlage am Steg braucht (`H/Bogen.cpp:141–142`, `235–238`) |
+| Umlauf-Filter der Saite (steife, gedämpfte Saite nach Valette / Woodhouse 2012, Thiran 5, Biquad-Allpässe, Verlust 8. Ordnung, kausal nach Kramers–Kronig) | `L/InstrumentModels/include/InstrumentModels/gemeinsam/Umlauf.hpp:1–89`, Tafel `src/pluck/RoundTripTable.cpp` | ersetzt Q-Filter 1. Ordnung und fehlende Steifigkeit der Vorlage; Saitenwerte (Zug, Masse, EI, η) statt Z0 + Q |
 | Saitenschleife der gezupften Saite mit Körper am Steg im Takt, Durchgriff über alle Stegpunkte, Moden „genau für stückweise lineare Kraft“, Dämpfer über 5 kHz | `L/InstrumentModels/include/InstrumentModels/zupf/Schleife.hpp:1–63` | die Kopplung Saite–Körper mit Rückwirkung (Wolfton) ist hier schon passiv und mehrpunktig gelöst |
-| **Punkte im Ring** (`Ringpunkt`): der Ring nahe am Steg geteilt, Hin- und Rückweg reinen Verzugs, Streuung je Punkt (Palm mute) | `…/zupf/Schleife.hpp:55–58`, `229–233` | Vermutung: der Ort, an dem eine nichtlineare Bogenstelle nahe am Steg (β ≈ 0,03–0,12) einsetzen kann — Machbarkeit nicht geprüft |
-| Lagelauf / Handweg (Legato, Slide, Bend, Vibrato über die Lage, Direktform I bei laufender Länge GW5 a) | `L/InstrumentCore/include/InstrumentCore/Handweg.hpp`, `zupf/Saiten.hpp` | Vibrato und Glissando als Längenänderung mit belegtem Nachführen (GW4 a: Energiepumpen beim Umstimmen war ein Fehler — betrifft die Vorlage, die die Länge je Takt ändert) |
-| Saitensatz, bundlos (`KernSaitensatz`, `KernAuskunft::saitensatz`) | `L/InstrumentCore/include/InstrumentCore/Tonkern.hpp:66–69` | Saitenwahl und Griff je Note statt „höchste leere Saite ≤ Note“ |
-| Körper aus Bauplan oder Messung (`.lvinstbody`), `stegAus`, Luftraum (Helmholtz/A0), Öffnungen, Rohr | `L/InstrumentBody/include/InstrumentBody/KoerperAmSteg.hpp:1–40`, `Bauplan.hpp`, `Luftraum.hpp` | ein Violin-/Cellokörper könnte gerechnet (Bauplan mit f-Löchern) oder gemessen (Modalfit wie `classical_guitar.lvinstbodyfit`, `asset/loop/instrument_bodies/make_gitarre.py`) werden; heute **kein** Streicherkörper unter `asset/loop/instrument_bodies/` |
-| Messkette: `tonhoehe` (YIN), `einschwingen`, `Teiltonmessung`, `Grundton`, Lautheit (`AudioCore`), `Setzen`, `LevenbergMarquardt`, Stimmer-Muster (`StabStimmen` mit Bogenfenster, `ZungeStimmen`, `BlechStimmen`, `Dynamik`), `Anblasschwelle` | `L/InstrumentMeasure/include/InstrumentMeasure/` | Stimmer der Fenster (Muster KS3 a), Stufe → Stärke, Lautheit über den Umfang (Wächter LP3 a) |
-| Abstrahlung als Leistung (minimalphasig) bzw. Hörorte am Körper | Blech LR26 a (`gemeinsam/Wellenschleife.hpp:25`); Zupf: Faltung je Stegpunkt in der App (`loop/StegTon`) | der fehlende Schritt Stegschnelle → Schall |
+| **Punkte im Ring** (`RingPoint`): der Ring nahe am Steg geteilt, Hin- und Rückweg reinen Verzugs, Streuung je Punkt (Palm mute) | `…/zupf/Schleife.hpp:55–58`, `229–233` | Vermutung: der Ort, an dem eine nichtlineare Bogenstelle nahe am Steg (β ≈ 0,03–0,12) einsetzen kann — Machbarkeit nicht geprüft |
+| Lagelauf / Handweg (Legato, Slide, Bend, Vibrato über die Lage, Direktform I bei laufender Länge GW5 a) | `L/InstrumentCore/include/InstrumentCore/Handweg.hpp`, `pluck/Strings.hpp` | Vibrato und Glissando als Längenänderung mit belegtem Nachführen (GW4 a: Energiepumpen beim Umstimmen war ein Fehler — betrifft die Vorlage, die die Länge je Takt ändert) |
+| Saitensatz, bundlos (`CoreStringSet`, `CoreInfo::stringSet`) | `L/InstrumentCore/include/InstrumentCore/Tonkern.hpp:66–69` | Saitenwahl und Griff je Note statt „höchste leere Saite ≤ Note“ |
+| Körper aus Bauplan oder Messung (`.lvinstbody`), `bridgeFrom`, Luftraum (Helmholtz/A0), Öffnungen, Rohr | `L/InstrumentBody/include/InstrumentBody/KoerperAmSteg.hpp:1–40`, `BuildPlan.hpp`, `AirCavity.hpp` | ein Violin-/Cellokörper könnte gerechnet (Bauplan mit f-Löchern) oder gemessen (Modalfit wie `classical_guitar.lvinstbodyfit`, `asset/loop/instrument_bodies/make_guitar.py`) werden; heute **kein** Streicherkörper unter `asset/loop/instrument_bodies/` |
+| Messkette: `pitch` (YIN), `attackTransient`, `Teiltonmessung`, `Fundamental`, Lautheit (`AudioCore`), `Set`, `LevenbergMarquardt`, Stimmer-Muster (`StabStimmen` mit Bogenfenster, `ZungeStimmen`, `BlechStimmen`, `Dynamics`), `Anblasschwelle` | `L/InstrumentMeasure/include/InstrumentMeasure/` | Stimmer der Fenster (Muster KS3 a), Stufe → Stärke, Lautheit über den Umfang (Wächter LP3 a) |
+| Abstrahlung als Leistung (minimalphasig) bzw. Hörorte am Körper | Blech LR26 a (`common/WaveLoop.hpp:25`); Zupf: Faltung je Stegpunkt in der App (`loop/StegTon`) | der fehlende Schritt Stegschnelle → Schall |
 | Bestand App | `asset/loop/instruments/violin.lvinst`, `strings.lvinst`, `pizzicato_violin.lvinst` | nur Synthese-Schichten (Sägezahn), kein Modell — keine Rücksicht nötig |
 
 ## 6. Quellen
@@ -162,7 +162,7 @@ TU-Note Violin, VSCO 2 CE, CNSM Zenodo 18696786, Lampis Zenodo 13374477). Kein e
 **Externe Ablage, Dokumente** (`docs/archiv/Index_quellen.md:24–28`, Stand 2026-12-11): unter `quellen\bogen-saite\` nur
 drei PDFs — Maestre, Scavone & Smith 2013 (Admittanz-Modalfit), Russo, Ducceschi & Bilbao 2022 (modale Bogensaite),
 Chatziioannou & Mayer 2025 (Rababs). Unter `gezupfte-saite` dazu Elie 2012 (Diss., Schwingungscharakterisierung
-Saiteninstrumente), Elie u. a. 2011 (Stegadmittanz hoch), unter `koerper` u. a. MAESSTRO (`Index_quellen.md:83–85`, `180`).
+Saiteninstrumente), Elie u. a. 2011 (Stegadmittanz hoch), unter `body` u. a. MAESSTRO (`Index_quellen.md:83–85`, `180`).
 Suche nach Galluzzo, Schoonderwaldt, Guettler, Chudy, Zhang, Woodhouse 2014, Pätynen, Serafin, Desvages, Demoucron,
 Bissinger, Askenfelt (Streicher) im Index: **kein Treffer** (Reichweite: nur dieser Index, grep über Dateinamen).
 `IC/quellen.md:4–5` sagt: „Unter `quellen/` liegt noch keine Datei. PDFs liegen im Cache der Claude-Sitzung“ — die in IC
@@ -225,7 +225,7 @@ Zenodo 17749111 (Roboterbogen, Fenster über β, F, v_B; 44 GB Teil 1, F-9-1 a z
    unbekannt; Grenze 4,6 % (RZ1-1 a).
 
 **Offene Fragen für den Teilplan** (nur benannt, nicht als Entscheidungsvorlage): Umzug Bit für Bit als Beleg zuerst (wie
-34m-1) oder gleich Rechenfassung 2 auf `zupf/`-Schleife und `Umlauf`; Körper gerechnet (Bauplan) oder gemessen (Modalfit
+34m-1) oder gleich Rechenfassung 2 auf `zupf/`-Schleife und `RoundTrip`; Körper gerechnet (Bauplan) oder gemessen (Modalfit
 CNSM, Maestre 2013) — und für Viola/Kb welcher; Abstrahlung wie Zupf (Faltung je Stegpunkt in der App) oder im Kern;
 welche Instrumente ausgeliefert werden (Viola, Kb ohne Korpusquelle); Ensemble als Kern-Rechenweg oder als App-Schicht;
 Lampis 17749111 laden (44 GB) für M2.

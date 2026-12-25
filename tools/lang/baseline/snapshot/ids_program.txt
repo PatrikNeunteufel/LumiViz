@@ -1,0 +1,1557 @@
+panel player	Player | View/Panels | 100
+panel playlist	Playlist | View/Panels | 200
+panel audio_browser	Audio Browser | View/Panels | 240
+panel tag_view	Tag View | View/Panels | 245
+panel lyrics_sync	Lyrics Sync | View/Panels | 246
+panel karaoke	Karaoke | View/Panels | 247
+panel import_browser	Effect Browser | View/Panels | 250
+panel shadertoy_browser	Shadertoy Browser | View/Panels | 260
+panel config	Visualizer Config | View/Panels | 300
+panel multieffect_chain	Effect Chain | View/Panels | 320
+panel composer	Composer | View/Panels | 330
+panel loop	Loop | View/Panels | 335
+panel settings	Settings | View/Panels | 350
+panel visual_select	Visualizers | View/Panels | 400
+dialog about	About LumiViz | Help | F1
+visualizer equalizer	Equalizer | spectrum | Spectrum analyzer with bars and peak markers
+visualizer multieffect	Multi Effect | effects | AVS-style effect chain host (import target)
+visualizer oscilloscope	Oscilloscope | waveform | Classic oscilloscope with trigger synchronization
+visualizer pulsing	Pulsing | shape | Audio-reactive pulsing shape with beat detection
+visualizer superscope	Superscope | waveform | Programmable point/line visualizer with presets
+visualizer waveform	Waveform | waveform | Real-time audio waveform oscilloscope display
+shortcut transport.playPause	Play / Pause | Space
+shortcut transport.next	Next Song | Ctrl+Right
+shortcut transport.previous	Previous Song | Ctrl+Left
+shortcut transport.volumeUp	Volume Up | Ctrl+Up
+shortcut transport.volumeDown	Volume Down | Ctrl+Down
+shortcut preset.next	Next Preset | PgDown
+shortcut preset.previous	Previous Preset | PgUp
+shortcut view.fullscreen	Fullscreen | F11
+shortcut view.screenshot	Screenshot of the Visual | Print
+shortcut view.karaoke	Karaoke On / Off | Ctrl+K
+node list	Effect List
+node list/blendIn	{"v":0}
+node list/blendOut	{"v":1}
+node list/bufferIn	{"v":0}
+node list/bufferInInvert	{"v":false}
+node list/bufferOut	{"v":0}
+node list/bufferOutInvert	{"v":false}
+node list/clearEveryFrame	{"v":false}
+node list/frameCode	{"v":""}
+node list/inAdjustAlpha	{"v":128}
+node list/initCode	{"v":""}
+node list/onBeatFrames	{"v":1}
+node list/onBeatRender	{"v":false}
+node list/outAdjustAlpha	{"v":128}
+node list/useCode	{"v":false}
+node clear	Clear
+node clear/beatCode	{"v":""}
+node clear/blend	{"v":0}
+node clear/color	{"v":0}
+node clear/frameCode	{"v":""}
+node clear/initCode	{"v":""}
+node clear/onlyFirst	{"v":false}
+node fadeout	Fadeout
+node fadeout/beatCode	{"v":""}
+node fadeout/color	{"v":0}
+node fadeout/fadeLen	{"v":16}
+node fadeout/frameCode	{"v":""}
+node fadeout/initCode	{"v":""}
+node invert	Invert
+node brightness	Brightness
+node brightness/beatCode	{"v":""}
+node brightness/blue	{"v":0}
+node brightness/color	{"v":0}
+node brightness/distance	{"v":16}
+node brightness/exclude	{"v":false}
+node brightness/frameCode	{"v":""}
+node brightness/green	{"v":0}
+node brightness/initCode	{"v":""}
+node brightness/red	{"v":0}
+node fastBrightness	Fast Brightness
+node fastBrightness/beatCode	{"v":""}
+node fastBrightness/dir	{"v":0}
+node fastBrightness/frameCode	{"v":""}
+node fastBrightness/initCode	{"v":""}
+node blur	Blur
+node blur/beatCode	{"v":""}
+node blur/frameCode	{"v":""}
+node blur/initCode	{"v":""}
+node blur/roundUp	{"v":false}
+node blur/strength	{"v":1}
+node mirror	Mirror
+node mirror/beatCode	{"v":""}
+node mirror/frameCode	{"v":""}
+node mirror/initCode	{"v":""}
+node mirror/mode	{"v":4}
+node mirror/onBeatRandom	{"v":false}
+node mirror/slower	{"v":4}
+node mirror/smooth	{"v":false}
+node onBeatClear	OnBeat Clear
+node onBeatClear/beatCode	{"v":""}
+node onBeatClear/blend	{"v":false}
+node onBeatClear/color	{"v":0}
+node onBeatClear/everyNBeats	{"v":1}
+node onBeatClear/frameCode	{"v":""}
+node onBeatClear/initCode	{"v":""}
+node colorfade	Colorfade
+node colorfade/beatCode	{"v":""}
+node colorfade/beatFaderB	{"v":8}
+node colorfade/beatFaderG	{"v":-8}
+node colorfade/beatFaderR	{"v":8}
+node colorfade/faderB	{"v":-8}
+node colorfade/faderG	{"v":8}
+node colorfade/faderR	{"v":8}
+node colorfade/frameCode	{"v":""}
+node colorfade/initCode	{"v":""}
+node colorfade/onBeatFrames	{"v":1}
+node colorfade/onBeatRandom	{"v":false}
+node colorfade/slowFade	{"v":false}
+node colorModifier	Color Modifier
+node colorModifier/beatCode	{"v":""}
+node colorModifier/frameCode	{"v":""}
+node colorModifier/initCode	{"v":""}
+node colorModifier/levelCode	{"v":""}
+node colorModifier/recompute	{"v":true}
+node movement	Movement
+node movement/blend	{"v":false}
+node movement/builtinRemap	{"v":0}
+node movement/code	{"v":""}
+node movement/rectCoords	{"v":false}
+node movement/sourceMapped	{"v":0}
+node movement/subpixel	{"v":true}
+node movement/wrap	{"v":false}
+node dynamicMovement	Dynamic Movement
+node dynamicMovement/beatCode	{"v":""}
+node dynamicMovement/blend	{"v":false}
+node dynamicMovement/buffern	{"v":0}
+node dynamicMovement/frameCode	{"v":""}
+node dynamicMovement/initCode	{"v":""}
+node dynamicMovement/nomove	{"v":false}
+node dynamicMovement/pointCode	{"v":""}
+node dynamicMovement/rectCoords	{"v":false}
+node dynamicMovement/subpixel	{"v":true}
+node dynamicMovement/wrap	{"v":false}
+node dynamicMovement/xres	{"v":16}
+node dynamicMovement/yres	{"v":12}
+node dynamicShift	Dynamic Shift
+node dynamicShift/beatCode	{"v":""}
+node dynamicShift/blend	{"v":false}
+node dynamicShift/frameCode	{"v":""}
+node dynamicShift/initCode	{"v":""}
+node dynamicShift/subpixel	{"v":true}
+node dynamicDistanceModifier	Dynamic Distance Modifier
+node dynamicDistanceModifier/beatCode	{"v":""}
+node dynamicDistanceModifier/blend	{"v":false}
+node dynamicDistanceModifier/frameCode	{"v":""}
+node dynamicDistanceModifier/initCode	{"v":""}
+node dynamicDistanceModifier/pixelCode	{"v":""}
+node dynamicDistanceModifier/subpixel	{"v":false}
+node movingParticle	Moving Particle
+node movingParticle/beatCode	{"v":""}
+node movingParticle/blend	{"v":1}
+node movingParticle/color	{"v":16777215}
+node movingParticle/damping	{"v":0.9909999966621399}
+node movingParticle/frameCode	{"v":""}
+node movingParticle/initCode	{"v":""}
+node movingParticle/maxDistance	{"v":16}
+node movingParticle/onBeatSize	{"v":false}
+node movingParticle/size	{"v":8}
+node movingParticle/size2	{"v":8}
+node movingParticle/spring	{"v":0.004000000189989805}
+node blitterFeedback	Blitter Feedback
+node blitterFeedback/beatCode	{"v":""}
+node blitterFeedback/blend	{"v":false}
+node blitterFeedback/frameCode	{"v":""}
+node blitterFeedback/initCode	{"v":""}
+node blitterFeedback/onBeat	{"v":false}
+node blitterFeedback/scale	{"v":30}
+node blitterFeedback/scale2	{"v":30}
+node blitterFeedback/subpixel	{"v":true}
+node rotoBlitter	Roto Blitter
+node rotoBlitter/beatCode	{"v":""}
+node rotoBlitter/beatReverse	{"v":false}
+node rotoBlitter/beatReverseSpeed	{"v":0}
+node rotoBlitter/beatZoomJump	{"v":false}
+node rotoBlitter/blend	{"v":false}
+node rotoBlitter/frameCode	{"v":""}
+node rotoBlitter/initCode	{"v":""}
+node rotoBlitter/rotDir	{"v":31}
+node rotoBlitter/subpixel	{"v":true}
+node rotoBlitter/zoomScale	{"v":31}
+node rotoBlitter/zoomScale2	{"v":31}
+node bufferSave	Buffer Save
+node bufferSave/adjustAlpha	{"v":128}
+node bufferSave/beatCode	{"v":""}
+node bufferSave/blend	{"v":1}
+node bufferSave/dir	{"v":0}
+node bufferSave/frameCode	{"v":""}
+node bufferSave/initCode	{"v":""}
+node bufferSave/slot	{"v":0}
+node customBpm	Custom BPM
+node customBpm/arbitrary	{"v":false}
+node customBpm/arbitraryMs	{"v":500}
+node customBpm/beatCode	{"v":""}
+node customBpm/frameCode	{"v":""}
+node customBpm/initCode	{"v":""}
+node customBpm/invert	{"v":false}
+node customBpm/skip	{"v":false}
+node customBpm/skipCount	{"v":1}
+node customBpm/skipFirst	{"v":0}
+node superScope	SuperScope
+node superScope/audioChannel	{"v":2}
+node superScope/beatCode	{"v":""}
+node superScope/colorBlend	{"v":0}
+node superScope/colorCycleFrames	{"v":60}
+node superScope/colors	{"v":[]}
+node superScope/dotSize	{"v":4}
+node superScope/frameCode	{"v":""}
+node superScope/gradientPreset	{"v":"Neon"}
+node superScope/initCode	{"v":""}
+node superScope/lineBlend	{"v":1}
+node superScope/lineWidth	{"v":2}
+node superScope/pointCode	{"v":""}
+node superScope/pointCount	{"v":256}
+node superScope/renderMode	{"v":1}
+node superScope/spectrumSource	{"v":false}
+node mosaic	Mosaic
+node mosaic/beatCode	{"v":""}
+node mosaic/blend	{"v":0}
+node mosaic/durationFrames	{"v":16}
+node mosaic/frameCode	{"v":""}
+node mosaic/initCode	{"v":""}
+node mosaic/onBeat	{"v":false}
+node mosaic/quality	{"v":50}
+node mosaic/quality2	{"v":50}
+node grain	Grain
+node grain/amount	{"v":100}
+node grain/beatCode	{"v":""}
+node grain/blend	{"v":0}
+node grain/frameCode	{"v":""}
+node grain/initCode	{"v":""}
+node grain/staticGrain	{"v":false}
+node scatter	Scatter
+node interferences	Interferences
+node interferences/alpha	{"v":128}
+node interferences/alpha2	{"v":192}
+node interferences/beatCode	{"v":""}
+node interferences/blend	{"v":0}
+node interferences/distance	{"v":10}
+node interferences/distance2	{"v":32}
+node interferences/frameCode	{"v":""}
+node interferences/initCode	{"v":""}
+node interferences/onBeat	{"v":false}
+node interferences/points	{"v":2}
+node interferences/rgb	{"v":false}
+node interferences/rotation	{"v":0}
+node interferences/rotationInc	{"v":0}
+node interferences/rotationInc2	{"v":25}
+node interferences/speed	{"v":0.20000000298023224}
+node water	Water
+node bump	Bump
+node bump/beatCode	{"v":""}
+node bump/blend	{"v":0}
+node bump/buffern	{"v":0}
+node bump/depth	{"v":30}
+node bump/depth2	{"v":100}
+node bump/durationFrames	{"v":15}
+node bump/frameCode	{"v":""}
+node bump/initCode	{"v":""}
+node bump/invert	{"v":false}
+node bump/oldStyle	{"v":false}
+node bump/onBeat	{"v":false}
+node waterBump	Water Bump
+node waterBump/beatCode	{"v":""}
+node waterBump/density	{"v":5}
+node waterBump/depth	{"v":600}
+node waterBump/displaceScale	{"v":1}
+node waterBump/dropRadius	{"v":40}
+node waterBump/dropX	{"v":1}
+node waterBump/dropY	{"v":1}
+node waterBump/frameCode	{"v":""}
+node waterBump/initCode	{"v":""}
+node waterBump/randomDrop	{"v":true}
+node fyrewurx	FyrewurX
+node fyrewurx/beatCode	{"v":""}
+node fyrewurx/burstSpread	{"v":1}
+node fyrewurx/dotSize	{"v":2}
+node fyrewurx/frameCode	{"v":""}
+node fyrewurx/gravity	{"v":0.800000011920929}
+node fyrewurx/hueDrift	{"v":0.6000000238418579}
+node fyrewurx/initCode	{"v":""}
+node fyrewurx/lifeSeconds	{"v":1.600000023841858}
+node fyrewurx/sparks	{"v":80}
+node fyrewurx/speed	{"v":0.699999988079071}
+node metaballs3d	Metaballs 3D
+node metaballs3d/beatCode	{"v":""}
+node metaballs3d/blend	{"v":0}
+node metaballs3d/colors	{"v":[16777215]}
+node metaballs3d/count	{"v":7}
+node metaballs3d/depth	{"v":1.2000000476837158}
+node metaballs3d/frameCode	{"v":""}
+node metaballs3d/initCode	{"v":""}
+node metaballs3d/phase	{"v":1.7000000476837158}
+node metaballs3d/radius	{"v":0.20000000298023224}
+node metaballs3d/speed	{"v":0.44999998807907104}
+node metaballs3d/spread	{"v":1}
+node metaballs3d/threshold	{"v":1}
+node tentacles3d	Tentacles 3D
+node tentacles3d/beatCode	{"v":""}
+node tentacles3d/blend	{"v":1}
+node tentacles3d/colors	{"v":[16777215]}
+node tentacles3d/count	{"v":7}
+node tentacles3d/frameCode	{"v":""}
+node tentacles3d/initCode	{"v":""}
+node tentacles3d/length	{"v":0.8500000238418579}
+node tentacles3d/segments	{"v":28}
+node tentacles3d/speed	{"v":0.699999988079071}
+node tentacles3d/sway	{"v":0.8999999761581421}
+node tentacles3d/taper	{"v":1}
+node tentacles3d/thickness	{"v":9}
+node tentacles3d/waves	{"v":3.0999999046325684}
+node starfield	Starfield
+node starfield/beatCode	{"v":""}
+node starfield/beatSpeed	{"v":4}
+node starfield/blend	{"v":0}
+node starfield/color	{"v":16777215}
+node starfield/durationFrames	{"v":15}
+node starfield/frameCode	{"v":""}
+node starfield/initCode	{"v":""}
+node starfield/maxStars	{"v":350}
+node starfield/onBeat	{"v":false}
+node starfield/warpSpeed	{"v":6}
+node timescope	Timescope
+node timescope/bands	{"v":576}
+node timescope/beatCode	{"v":""}
+node timescope/blend	{"v":3}
+node timescope/channel	{"v":2}
+node timescope/color	{"v":16777215}
+node timescope/frameCode	{"v":""}
+node timescope/initCode	{"v":""}
+node timescope/useChannel	{"v":false}
+node dotGrid	Dot Grid
+node dotGrid/beatCode	{"v":""}
+node dotGrid/blend	{"v":0}
+node dotGrid/colors	{"v":[16777215]}
+node dotGrid/frameCode	{"v":""}
+node dotGrid/initCode	{"v":""}
+node dotGrid/spacing	{"v":8}
+node dotGrid/xMove	{"v":128}
+node dotGrid/yMove	{"v":128}
+node dotPlane	Dot Plane
+node dotPlane/angle	{"v":-20}
+node dotPlane/beatCode	{"v":""}
+node dotPlane/camDistance	{"v":400}
+node dotPlane/colors	{"v":[255,65535,65280,16776960,16711680]}
+node dotPlane/frameCode	{"v":""}
+node dotPlane/initCode	{"v":""}
+node dotPlane/rotVel	{"v":16}
+node dotPlane/settle	{"v":0.15000000596046448}
+node dotPlane/startRotation	{"v":0}
+node dotFountain	Dot Fountain
+node dotFountain/angle	{"v":-20}
+node dotFountain/beatCode	{"v":""}
+node dotFountain/colors	{"v":[255,65535,65280,16776960,16711680]}
+node dotFountain/frameCode	{"v":""}
+node dotFountain/initCode	{"v":""}
+node dotFountain/rotVel	{"v":16}
+node dotFountain/startRotation	{"v":0}
+node colorMap	Color Map
+node colorMap/adjustBlend	{"v":128}
+node colorMap/beatCode	{"v":""}
+node colorMap/blendMode	{"v":0}
+node colorMap/frameCode	{"v":""}
+node colorMap/initCode	{"v":""}
+node colorMap/key	{"v":0}
+node colorMap/stopColor	{"v":[]}
+node colorMap/stopPos	{"v":[]}
+node bufferBlend	Buffer Blend
+node bufferBlend/beatCode	{"v":""}
+node bufferBlend/bufferA	{"v":8}
+node bufferBlend/bufferB	{"v":8}
+node bufferBlend/frameCode	{"v":""}
+node bufferBlend/initCode	{"v":""}
+node bufferBlend/mode	{"v":0}
+node jherikoGlobal	Global Variables
+node jherikoGlobal/beatCode	{"v":""}
+node jherikoGlobal/frameCode	{"v":""}
+node jherikoGlobal/initCode	{"v":""}
+node jherikoGlobal/loadMode	{"v":1}
+node colorClip	Color Clip
+node colorClip/beatCode	{"v":""}
+node colorClip/clipColor	{"v":2105376}
+node colorClip/distance	{"v":10}
+node colorClip/frameCode	{"v":""}
+node colorClip/initCode	{"v":""}
+node colorClip/mode	{"v":1}
+node colorClip/outColor	{"v":2105376}
+node uniqueTone	Unique Tone
+node uniqueTone/beatCode	{"v":""}
+node uniqueTone/blend	{"v":0}
+node uniqueTone/color	{"v":16777215}
+node uniqueTone/frameCode	{"v":""}
+node uniqueTone/initCode	{"v":""}
+node uniqueTone/invert	{"v":false}
+node interleave	Interleave
+node interleave/beatCode	{"v":""}
+node interleave/beatDuration	{"v":4}
+node interleave/blend	{"v":0}
+node interleave/color	{"v":0}
+node interleave/frameCode	{"v":""}
+node interleave/initCode	{"v":""}
+node interleave/onBeat	{"v":false}
+node interleave/x	{"v":1}
+node interleave/x2	{"v":1}
+node interleave/y	{"v":1}
+node interleave/y2	{"v":1}
+node convolution	Convolution
+node convolution/absolute	{"v":false}
+node convolution/beatCode	{"v":""}
+node convolution/bias	{"v":0}
+node convolution/edgeMode	{"v":0}
+node convolution/frameCode	{"v":""}
+node convolution/initCode	{"v":""}
+node convolution/kernel	{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+node convolution/scale	{"v":1}
+node convolution/twoPass	{"v":false}
+node normalise	Normalise
+node multiFilter	MultiFilter
+node multiFilter/beatCode	{"v":""}
+node multiFilter/effect	{"v":0}
+node multiFilter/frameCode	{"v":""}
+node multiFilter/initCode	{"v":""}
+node multiFilter/onBeat	{"v":false}
+node addBorders	Add Borders
+node addBorders/beatCode	{"v":""}
+node addBorders/color	{"v":16777215}
+node addBorders/frameCode	{"v":""}
+node addBorders/initCode	{"v":""}
+node addBorders/size	{"v":2}
+node simpleScope	Simple
+node simpleScope/beatCode	{"v":""}
+node simpleScope/channel	{"v":2}
+node simpleScope/colors	{"v":[16777215]}
+node simpleScope/frameCode	{"v":""}
+node simpleScope/initCode	{"v":""}
+node simpleScope/mode	{"v":3}
+node simpleScope/position	{"v":2}
+node bassSpin	Bass Spin
+node bassSpin/beatCode	{"v":""}
+node bassSpin/colorLeft	{"v":16777215}
+node bassSpin/colorRight	{"v":16777215}
+node bassSpin/frameCode	{"v":""}
+node bassSpin/initCode	{"v":""}
+node bassSpin/left	{"v":true}
+node bassSpin/mode	{"v":1}
+node bassSpin/right	{"v":true}
+node bassSpin/smoothing	{"v":0.699999988079071}
+node bassSpin/spinStep	{"v":0.5235983729362488}
+node oscStar	Oscilliscope Star
+node oscStar/amplitude	{"v":1}
+node oscStar/beatCode	{"v":""}
+node oscStar/channel	{"v":2}
+node oscStar/colors	{"v":[16777215]}
+node oscStar/frameCode	{"v":""}
+node oscStar/initCode	{"v":""}
+node oscStar/position	{"v":2}
+node oscStar/rot	{"v":3}
+node oscStar/rotScale	{"v":0.009999999776482582}
+node oscStar/size	{"v":8}
+node oscStar/spokes	{"v":5}
+node oscRing	Ring
+node oscRing/audioScale	{"v":0.8999999761581421}
+node oscRing/baseScale	{"v":0.10000000149011612}
+node oscRing/beatCode	{"v":""}
+node oscRing/channel	{"v":2}
+node oscRing/colors	{"v":[16777215]}
+node oscRing/frameCode	{"v":""}
+node oscRing/initCode	{"v":""}
+node oscRing/position	{"v":2}
+node oscRing/segments	{"v":80}
+node oscRing/size	{"v":8}
+node oscRing/source	{"v":0}
+node rotatingStars	Rotating Stars
+node rotatingStars/audioGain	{"v":0.7244318127632141}
+node rotatingStars/bandHi	{"v":14}
+node rotatingStars/bandLo	{"v":3}
+node rotatingStars/baseRadius	{"v":0.025568200275301933}
+node rotatingStars/beatCode	{"v":""}
+node rotatingStars/colors	{"v":[16777215]}
+node rotatingStars/frameCode	{"v":""}
+node rotatingStars/initCode	{"v":""}
+node rotatingStars/orbit	{"v":0.5}
+node rotatingStars/points	{"v":5}
+node rotatingStars/rotSpeed	{"v":0.10000000149011612}
+node rotatingStars/skip	{"v":2}
+node rotatingStars/stars	{"v":2}
+node picture	Picture
+node picture/beatCode	{"v":""}
+node picture/blend	{"v":2}
+node picture/filename	{"v":""}
+node picture/frameCode	{"v":""}
+node picture/imageData	{"v":""}
+node picture/initCode	{"v":""}
+node picture/keepAspect	{"v":true}
+node pictureII	Picture II
+node pictureII/beatCode	{"v":""}
+node pictureII/blend	{"v":2}
+node pictureII/filename	{"v":""}
+node pictureII/frameCode	{"v":""}
+node pictureII/imageData	{"v":""}
+node pictureII/initCode	{"v":""}
+node texer	Texer
+node texer/beatCode	{"v":""}
+node texer/blend	{"v":1}
+node texer/filename	{"v":""}
+node texer/frameCode	{"v":""}
+node texer/imageData	{"v":""}
+node texer/initCode	{"v":""}
+node texer/particles	{"v":100}
+node texerII	Texer II
+node texerII/beatCode	{"v":""}
+node texerII/colorFiltering	{"v":true}
+node texerII/filename	{"v":""}
+node texerII/frameCode	{"v":""}
+node texerII/imageData	{"v":""}
+node texerII/initCode	{"v":""}
+node texerII/pointCode	{"v":""}
+node texerII/resizing	{"v":false}
+node texerII/wrapAround	{"v":false}
+node triangle	Triangle
+node triangle/beatCode	{"v":""}
+node triangle/filled	{"v":true}
+node triangle/frameCode	{"v":""}
+node triangle/initCode	{"v":""}
+node triangle/lineWidth	{"v":1}
+node triangle/pointCode	{"v":""}
+node channelShift	Channel Shift
+node channelShift/beatCode	{"v":""}
+node channelShift/frameCode	{"v":""}
+node channelShift/initCode	{"v":""}
+node channelShift/mode	{"v":1}
+node channelShift/onBeat	{"v":false}
+node colorReduction	Color Reduction
+node colorReduction/beatCode	{"v":""}
+node colorReduction/frameCode	{"v":""}
+node colorReduction/initCode	{"v":""}
+node colorReduction/levels	{"v":8}
+node multiplier	Multiplier
+node multiplier/beatCode	{"v":""}
+node multiplier/frameCode	{"v":""}
+node multiplier/initCode	{"v":""}
+node multiplier/mode	{"v":3}
+node videoDelay	Video Delay
+node videoDelay/beatCode	{"v":""}
+node videoDelay/delay	{"v":10}
+node videoDelay/frameCode	{"v":""}
+node videoDelay/initCode	{"v":""}
+node videoDelay/useBeats	{"v":false}
+node multiDelay	Multi Delay
+node multiDelay/beatCode	{"v":""}
+node multiDelay/buffer	{"v":0}
+node multiDelay/delay	{"v":10}
+node multiDelay/frameCode	{"v":""}
+node multiDelay/initCode	{"v":""}
+node multiDelay/mode	{"v":0}
+node multiDelay/useBeats	{"v":false}
+node fractal2D	Fractal 2D
+node fractal2D/beatCode	{"v":""}
+node fractal2D/blend	{"v":0}
+node fractal2D/centerX	{"v":-0.5}
+node fractal2D/centerY	{"v":0}
+node fractal2D/colorCycle	{"v":0}
+node fractal2D/colorScale	{"v":0.05000000074505806}
+node fractal2D/escapeR	{"v":4}
+node fractal2D/frameCode	{"v":""}
+node fractal2D/ftype	{"v":0}
+node fractal2D/gradientPreset	{"v":"Neon"}
+node fractal2D/initCode	{"v":""}
+node fractal2D/insideColor	{"v":0}
+node fractal2D/juliaX	{"v":-0.800000011920929}
+node fractal2D/juliaY	{"v":0.15600000321865082}
+node fractal2D/maxIter	{"v":128}
+node fractal2D/power	{"v":2}
+node fractal2D/rotation	{"v":0}
+node fractal2D/smooth	{"v":true}
+node fractal2D/zoom	{"v":1}
+node domainWarp	Domain Warp
+node domainWarp/beatCode	{"v":""}
+node domainWarp/blend	{"v":0}
+node domainWarp/colorCycle	{"v":0}
+node domainWarp/colorScale	{"v":1}
+node domainWarp/frameCode	{"v":""}
+node domainWarp/gain	{"v":0.5}
+node domainWarp/gradientPreset	{"v":"Neon"}
+node domainWarp/initCode	{"v":""}
+node domainWarp/lacunarity	{"v":2}
+node domainWarp/octaves	{"v":5}
+node domainWarp/offsetX	{"v":0}
+node domainWarp/offsetY	{"v":0}
+node domainWarp/scale	{"v":3}
+node domainWarp/speed	{"v":0.20000000298023224}
+node domainWarp/warp	{"v":0.5}
+node domainWarp/warpScale	{"v":1}
+node fractal3D	Fractal 3D
+node fractal3D/ambient	{"v":0.20000000298023224}
+node fractal3D/ao	{"v":true}
+node fractal3D/background	{"v":0}
+node fractal3D/beatCode	{"v":""}
+node fractal3D/blend	{"v":0}
+node fractal3D/colorCycle	{"v":0}
+node fractal3D/colorScale	{"v":1}
+node fractal3D/dist	{"v":3.200000047683716}
+node fractal3D/fold	{"v":1}
+node fractal3D/fov	{"v":1}
+node fractal3D/frameCode	{"v":""}
+node fractal3D/ftype	{"v":0}
+node fractal3D/gradientPreset	{"v":"Neon"}
+node fractal3D/initCode	{"v":""}
+node fractal3D/juliaW	{"v":0}
+node fractal3D/juliaX	{"v":0.20000000298023224}
+node fractal3D/juliaY	{"v":0.30000001192092896}
+node fractal3D/juliaZ	{"v":0.10000000149011612}
+node fractal3D/lightPitch	{"v":0.800000011920929}
+node fractal3D/lightYaw	{"v":0.699999988079071}
+node fractal3D/maxIter	{"v":8}
+node fractal3D/maxSteps	{"v":96}
+node fractal3D/pitch	{"v":0.30000001192092896}
+node fractal3D/power	{"v":8}
+node fractal3D/scale	{"v":2}
+node fractal3D/yaw	{"v":0.6000000238418579}
+node lyapunov	Lyapunov
+node lyapunov/aMax	{"v":4}
+node lyapunov/aMin	{"v":2.5}
+node lyapunov/beatCode	{"v":""}
+node lyapunov/blend	{"v":0}
+node lyapunov/bMax	{"v":4}
+node lyapunov/bMin	{"v":2.5}
+node lyapunov/colorCycle	{"v":0}
+node lyapunov/colorScale	{"v":1}
+node lyapunov/frameCode	{"v":""}
+node lyapunov/gradientPreset	{"v":"Fire"}
+node lyapunov/initCode	{"v":""}
+node lyapunov/iterations	{"v":400}
+node lyapunov/negColor	{"v":48}
+node lyapunov/sequence	{"v":"AB"}
+node lyapunov/warmup	{"v":100}
+node kleinian	Kleinian
+node kleinian/beatCode	{"v":""}
+node kleinian/blend	{"v":0}
+node kleinian/colorCycle	{"v":0}
+node kleinian/colorScale	{"v":0.17000000178813934}
+node kleinian/frameCode	{"v":""}
+node kleinian/gradientPreset	{"v":"Neon"}
+node kleinian/initCode	{"v":""}
+node kleinian/iterations	{"v":30}
+node kleinian/morph	{"v":0}
+node kleinian/p	{"v":5}
+node kleinian/q	{"v":4}
+node kleinian/rotation	{"v":0}
+node kleinian/zoom	{"v":1}
+node fractalZoomer	Fractal Zoomer
+node fractalZoomer/beatCode	{"v":""}
+node fractalZoomer/centerX	{"v":-0.7436438798904419}
+node fractalZoomer/centerY	{"v":0.13182590901851654}
+node fractalZoomer/colorCycle	{"v":0}
+node fractalZoomer/colorScale	{"v":0.05000000074505806}
+node fractalZoomer/feedback	{"v":0.5}
+node fractalZoomer/frameCode	{"v":""}
+node fractalZoomer/ftype	{"v":0}
+node fractalZoomer/gradientPreset	{"v":"Neon"}
+node fractalZoomer/initCode	{"v":""}
+node fractalZoomer/insideColor	{"v":0}
+node fractalZoomer/juliaX	{"v":-0.800000011920929}
+node fractalZoomer/juliaY	{"v":0.15600000321865082}
+node fractalZoomer/maxIter	{"v":200}
+node fractalZoomer/rotationSpeed	{"v":0}
+node fractalZoomer/zoomSpeed	{"v":1.0199999809265137}
+node strangeAttractor	Strange Attractor
+node strangeAttractor/a	{"v":1.399999976158142}
+node strangeAttractor/b	{"v":1.600000023841858}
+node strangeAttractor/beatCode	{"v":""}
+node strangeAttractor/blend	{"v":1}
+node strangeAttractor/c	{"v":1}
+node strangeAttractor/color	{"v":6737151}
+node strangeAttractor/d	{"v":0.699999988079071}
+node strangeAttractor/dotSize	{"v":2}
+node strangeAttractor/frameCode	{"v":""}
+node strangeAttractor/ftype	{"v":0}
+node strangeAttractor/gradientPreset	{"v":"Neon"}
+node strangeAttractor/initCode	{"v":""}
+node strangeAttractor/points	{"v":6000}
+node strangeAttractor/rotation	{"v":0}
+node strangeAttractor/rotationSpeed	{"v":0.07999999821186066}
+node strangeAttractor/scale	{"v":0.2800000011920929}
+node strangeAttractor/useGradient	{"v":true}
+node flame	Flame
+node flame/beatCode	{"v":""}
+node flame/blend	{"v":1}
+node flame/dotSize	{"v":1.5}
+node flame/frameCode	{"v":""}
+node flame/functions	{"v":3}
+node flame/gradientPreset	{"v":"Fire"}
+node flame/initCode	{"v":""}
+node flame/points	{"v":20000}
+node flame/rotation	{"v":0}
+node flame/rotationSpeed	{"v":0.03999999910593033}
+node flame/scale	{"v":0.5}
+node flame/variation	{"v":0}
+node reactionDiffusion	Reaction Diffusion
+node reactionDiffusion/beatCode	{"v":""}
+node reactionDiffusion/blend	{"v":0}
+node reactionDiffusion/colorCycle	{"v":0}
+node reactionDiffusion/colorScale	{"v":1}
+node reactionDiffusion/diffA	{"v":1}
+node reactionDiffusion/diffB	{"v":0.5}
+node reactionDiffusion/feed	{"v":0.054999999701976776}
+node reactionDiffusion/frameCode	{"v":""}
+node reactionDiffusion/gradientPreset	{"v":"Neon"}
+node reactionDiffusion/initCode	{"v":""}
+node reactionDiffusion/kill	{"v":0.06199999898672104}
+node reactionDiffusion/seedOnBeat	{"v":true}
+node reactionDiffusion/stepsPerFrame	{"v":8}
+node setRenderMode	Set Render Mode
+node setRenderMode/adjustAlpha	{"v":128}
+node setRenderMode/beatCode	{"v":""}
+node setRenderMode/frameCode	{"v":""}
+node setRenderMode/initCode	{"v":""}
+node setRenderMode/lineBlend	{"v":1}
+node setRenderMode/lineWidth	{"v":1}
+node setRenderMode/overrideBlend	{"v":true}
+node debugBars	Debug Bars
+node debugBars/color	{"v":16744703}
+node debugBars/orbitSpeed	{"v":1}
+node milkdrop	Milkdrop
+node milkdrop/debugGrid	{"v":false}
+node milkdrop/debugMotionVectors	{"v":false}
+node milkdrop/meshX	{"v":32}
+node milkdrop/meshY	{"v":24}
+node milkdrop/preset	{"v":{"header":{"formatVersion":1,"generator":"LumiViz Milkdrop","type":"milkdrop"},"preset":{"additiveWaves":false,"aspektOriginal":true,"audioOriginal":true,"basicWaveEnabled":true,"blur1EdgeDarken":0.25,"blur1Max":1,"blur1Min":0,"blur2Max":1,"blur2Min":0,"blur3Max":1,"blur3Min":0,"brighten":false,"compShader":"","compYOriginal":true,"cx":0.5,"cy":0.5,"darken":false,"darkenCenter":false,"decay":0.98,"divVertragD3d9":true,"dx":0,"dy":0,"eelRandOriginal":true,"gammaAdj":2,"generation":1,"gestaltLinAn":false,"gestaltLinRichtung":0,"gestaltLinStaerke":0,"gestaltRadAn":false,"gestaltRadCx":0.5,"gestaltRadCy":0.5,"gestaltRadStaerke":0,"gestaltRadWinkel":0,"gestaltWeich":0,"gestaltWeichAn":false,"ibA":0,"ibB":0.25,"ibG":0.25,"ibR":0.25,"ibSize":0.01,"invert":false,"kaltstartSaat":true,"maximizeWaveColor":true,"modWaveAlphaByVolume":false,"modWaveAlphaEnd":0.95,"modWaveAlphaStart":0.75,"mvA":1,"mvB":1,"mvDX":0,"mvDY":0,"mvG":1,"mvL":0.9,"mvR":1,"mvX":12,"mvY":9,"name":"","obA":0,"obB":0,"obG":0,"obR":0,"obSize":0.01,"perFrame":"","perFrameInit":"","perPixel":"","psComp":"auto","psVersion":-1,"psWarp":"auto","qGarbageEpsilon":true,"regelwerk":"legacy","rot":0,"shader":0,"shapes":[],"solarize":false,"sprites":[],"sx":1,"sy":1,"texWrap":true,"unormTrunkierung":true,"uvSanitize":true,"videoEchoAlpha":0,"videoEchoOrientation":0,"videoEchoZoom":2,"warp":1,"warpAnimSpeed":1,"warpScale":1,"warpShader":"","warpYOriginal":true,"waveAlpha":0.8,"waveB":1,"waveDots":false,"waveG":1,"waveMode":0,"waveMystery":0,"waveR":1,"waveScale":1,"waveSmoothing":0.75,"waveThick":false,"waveX":0.5,"waveY":0.5,"waves":[],"zoom":1,"zoomExponent":1}}}
+node milkdrop/presetDir	{"v":""}
+node milkdrop/pufferAusblendSek	{"v":2}
+node milkdrop/pufferFading	{"v":0.5}
+node milkdrop/pufferWechsel	{"v":"app"}
+node hostgroup	Host Group
+node hostgroup/beatCode	{"v":""}
+node hostgroup/blendOut	{"v":1}
+node hostgroup/crossfadeSeconds	{"v":2}
+node hostgroup/curveIn	{"v":0}
+node hostgroup/curveOut	{"v":0}
+node hostgroup/frameCode	{"v":""}
+node hostgroup/initCode	{"v":""}
+node hostgroup/outAdjustAlpha	{"v":128}
+node hostgroup/verweis	{"v":false}
+node text	Text
+node text/beatCode	{"v":""}
+node text/blend	{"v":0}
+node text/color	{"v":16777215}
+node text/fontFace	{"v":""}
+node text/fontHeight	{"v":-20}
+node text/fontWeight	{"v":400}
+node text/frameCode	{"v":""}
+node text/hAlign	{"v":1}
+node text/initCode	{"v":""}
+node text/insertBlank	{"v":false}
+node text/italic	{"v":false}
+node text/normSpeed	{"v":15}
+node text/onBeat	{"v":false}
+node text/onBeatSpeed	{"v":15}
+node text/outline	{"v":false}
+node text/outlineColor	{"v":0}
+node text/outlineSize	{"v":1}
+node text/randomPos	{"v":false}
+node text/randomWord	{"v":false}
+node text/shadow	{"v":false}
+node text/text	{"v":""}
+node text/underline	{"v":false}
+node text/vAlign	{"v":1}
+node text/xShift	{"v":0}
+node text/yShift	{"v":0}
+node avi	AVI
+node avi/adapt	{"v":false}
+node avi/beatCode	{"v":""}
+node avi/blend	{"v":0}
+node avi/filename	{"v":""}
+node avi/frameCode	{"v":""}
+node avi/initCode	{"v":""}
+node avi/persist	{"v":6}
+node avi/resolvedPath	{"v":""}
+node avi/speedMs	{"v":0}
+node comment	Comment
+node comment/text	{"v":""}
+node importNotes	Import Notes
+node importNotes/text	{"v":""}
+node renderScale	Render Scale
+node renderScale/divisor	{"v":2}
+node renderScale/filter	{"v":0}
+node bloom	Bloom
+node bloom/beatCode	{"v":""}
+node bloom/downsample	{"v":2}
+node bloom/frameCode	{"v":""}
+node bloom/initCode	{"v":""}
+node bloom/intensity	{"v":1}
+node bloom/post	{"v":true}
+node bloom/radius	{"v":8}
+node bloom/threshold	{"v":0}
+node bloom/vignette	{"v":false}
+node bloom/vignetteStrength	{"v":0.30000001192092896}
+node camera3d	3D Camera
+node camera3d/beatCode	{"v":""}
+node camera3d/fogColor	{"v":0}
+node camera3d/fogEnd	{"v":0}
+node camera3d/fogStart	{"v":0}
+node camera3d/fov	{"v":30}
+node camera3d/frameCode	{"v":""}
+node camera3d/initCode	{"v":""}
+node camera3d/px	{"v":0}
+node camera3d/py	{"v":0}
+node camera3d/pz	{"v":3.732050895690918}
+node camera3d/roll	{"v":0}
+node camera3d/tx	{"v":0}
+node camera3d/ty	{"v":0}
+node camera3d/tz	{"v":0}
+node superScope3d	SuperScope 3D
+node superScope3d/audioChannel	{"v":2}
+node superScope3d/beatCode	{"v":""}
+node superScope3d/falloff	{"v":4}
+node superScope3d/frameCode	{"v":""}
+node superScope3d/initCode	{"v":""}
+node superScope3d/pointCode	{"v":""}
+node superScope3d/pointCount	{"v":256}
+node superScope3d/renderMode	{"v":0}
+node superScope3d/size	{"v":0.05000000074505806}
+node superScope3d/spectrumSource	{"v":false}
+node terrain3d	Terrain 3D
+node terrain3d/baseAmp	{"v":0.15000000596046448}
+node terrain3d/beatCode	{"v":""}
+node terrain3d/colorHigh	{"v":4243711}
+node terrain3d/colorLow	{"v":663616}
+node terrain3d/dotSize	{"v":0.04500000178813934}
+node terrain3d/drawDots	{"v":true}
+node terrain3d/drawMesh	{"v":true}
+node terrain3d/extent	{"v":4}
+node terrain3d/falloff	{"v":4}
+node terrain3d/flatten	{"v":0}
+node terrain3d/frameCode	{"v":""}
+node terrain3d/initCode	{"v":""}
+node terrain3d/meshColor	{"v":1053720}
+node terrain3d/pointCode	{"v":""}
+node terrain3d/relax	{"v":0.11999999731779099}
+node terrain3d/resolution	{"v":64}
+node terrain3d/ringAmp	{"v":1}
+node terrain3d/yOffset	{"v":-0.800000011920929}
+node glowOrbs	Glow Orbs
+node glowOrbs/beatCode	{"v":""}
+node glowOrbs/falloff	{"v":3}
+node glowOrbs/frameCode	{"v":""}
+node glowOrbs/haloIntensity	{"v":0.6000000238418579}
+node glowOrbs/haloScale	{"v":2.200000047683716}
+node glowOrbs/initCode	{"v":""}
+node glowOrbs/orbCount	{"v":5}
+node glowOrbs/pointCode	{"v":""}
+node shadertoy	Shadertoy
+node shadertoy/beatCode	{"v":""}
+node shadertoy/blend	{"v":0}
+node shadertoy/code	{"v":""}
+node shadertoy/frameCode	{"v":""}
+node shadertoy/imageInput	{"v":[4,-1,-1,-1]}
+node shadertoy/initCode	{"v":""}
+node meshWarp	Mesh Warp
+node meshWarp/beatCode	{"v":""}
+node meshWarp/code	{"v":""}
+node meshWarp/frameCode	{"v":""}
+node meshWarp/gridX	{"v":96}
+node meshWarp/gridY	{"v":72}
+node meshWarp/initCode	{"v":""}
+node meshWarp/mixAmount	{"v":1}
+node meshWarp/wrapUv	{"v":true}
+node gpuParticles	GPU Particles
+node gpuParticles/additive	{"v":true}
+node gpuParticles/beatCode	{"v":""}
+node gpuParticles/colorEnd	{"v":4202688}
+node gpuParticles/colorStart	{"v":16765056}
+node gpuParticles/count	{"v":4096}
+node gpuParticles/direction	{"v":90}
+node gpuParticles/drag	{"v":0.6}
+node gpuParticles/fan	{"v":360}
+node gpuParticles/forceCode	{"v":""}
+node gpuParticles/frameCode	{"v":""}
+node gpuParticles/gravityX	{"v":0}
+node gpuParticles/gravityY	{"v":-0.15}
+node gpuParticles/initCode	{"v":""}
+node gpuParticles/lifeJitter	{"v":0.35}
+node gpuParticles/lifeSeconds	{"v":2.5}
+node gpuParticles/sizeEndFactor	{"v":0.4}
+node gpuParticles/sizePx	{"v":6}
+node gpuParticles/spawnSpread	{"v":0.03}
+node gpuParticles/spawnX	{"v":0.5}
+node gpuParticles/spawnY	{"v":0.35}
+node gpuParticles/speed	{"v":0.25}
+node videoSource	Video Source
+node videoSource/beatCode	{"v":""}
+node videoSource/blend	{"v":0}
+node videoSource/cameraId	{"v":""}
+node videoSource/filePath	{"v":""}
+node videoSource/fit	{"v":0}
+node videoSource/frameCode	{"v":""}
+node videoSource/initCode	{"v":""}
+node videoSource/loop	{"v":true}
+node videoSource/opacity	{"v":1}
+node videoSource/recordingName	{"v":""}
+node videoSource/source	{"v":0}
+node videoSource/speed	{"v":1}
+node videoSource/streaming	{"v":false}
+node pixelFilter	Pixel Filter
+node pixelFilter/beatCode	{"v":""}
+node pixelFilter/code	{"v":""}
+node pixelFilter/frameCode	{"v":""}
+node pixelFilter/initCode	{"v":""}
+node pixelFilter/mixAmount	{"v":1}
+node isfFilter	ISF Filter
+node isfFilter/beatCode	{"v":""}
+node isfFilter/blend	{"v":0}
+node isfFilter/fragCode	{"v":""}
+node isfFilter/frameCode	{"v":""}
+node isfFilter/geometrie	{"v":0}
+node isfFilter/gridX	{"v":64}
+node isfFilter/gridY	{"v":48}
+node isfFilter/initCode	{"v":""}
+node isfFilter/mixAmount	{"v":1}
+node isfFilter/vertexCode	{"v":""}
+node hostSwitcher	Host Switcher
+node hostSwitcher/beatCode	{"v":""}
+node hostSwitcher/frameCode	{"v":""}
+node hostSwitcher/groups	{"v":[]}
+node hostSwitcher/initCode	{"v":""}
+node hostSwitcher/intervalSeconds	{"v":0}
+node hostSwitcher/keepState	{"v":false}
+node hostSwitcher/nextOnSongChange	{"v":false}
+node hostSwitcher/order	{"v":0}
+node hostSwitcher/startIndex	{"v":1}
+node passthrough	Passthrough
+node passthrough/note	{"v":""}
+node passthrough/sourceId	{"v":0}
+node lyrics	Lyrics
+node lyrics/beatCode	{"v":""}
+node lyrics/beatsPerLine	{"v":0}
+node lyrics/blend	{"v":0}
+node lyrics/blendStrength	{"v":100}
+node lyrics/color	{"v":16777215}
+node lyrics/color2	{"v":6737151}
+node lyrics/colorBoth	{"v":16769126}
+node lyrics/colorNext	{"v":8421504}
+node lyrics/colorWord	{"v":16769126}
+node lyrics/fontFace	{"v":""}
+node lyrics/fontHeight	{"v":-36}
+node lyrics/fontWeight	{"v":700}
+node lyrics/frameCode	{"v":""}
+node lyrics/hAlign	{"v":1}
+node lyrics/initCode	{"v":""}
+node lyrics/italic	{"v":false}
+node lyrics/lineCode	{"v":""}
+node lyrics/lineSpacing	{"v":115}
+node lyrics/offsetMs	{"v":0}
+node lyrics/outline	{"v":true}
+node lyrics/outlineColor	{"v":0}
+node lyrics/outlineSize	{"v":2}
+node lyrics/previewLines	{"v":1}
+node lyrics/previewScale	{"v":100}
+node lyrics/previewWeight	{"v":0}
+node lyrics/previewXShift	{"v":0}
+node lyrics/previewYShift	{"v":0}
+node lyrics/showSyncMark	{"v":true}
+node lyrics/useWordColor	{"v":false}
+node lyrics/vAlign	{"v":2}
+node lyrics/wordCode	{"v":""}
+node lyrics/wordFlowMs	{"v":120}
+node lyrics/wordLayout	{"v":0}
+node lyrics/wordScale	{"v":100}
+node lyrics/wordSpacing	{"v":100}
+node lyrics/xShift	{"v":0}
+node lyrics/yShift	{"v":-6}
+node lyricsTrail	Lyrics Trail
+node lyricsTrail/beatCode	{"v":""}
+node lyricsTrail/blend	{"v":0}
+node lyricsTrail/blendStrength	{"v":100}
+node lyricsTrail/color	{"v":16777215}
+node lyricsTrail/frameCode	{"v":""}
+node lyricsTrail/holdMs	{"v":300}
+node lyricsTrail/initCode	{"v":""}
+node lyricsTrail/lineCode	{"v":""}
+node lyricsTrail/source	{"v":""}
+node lyricsTrail/useOwnColor	{"v":false}
+node lyricsTrail/xShift	{"v":0}
+node lyricsTrail/yShift	{"v":-8}
+node shape	Shape
+node shape/beatCode	{"v":""}
+node shape/color	{"v":16777215}
+node shape/contour	{"v":0}
+node shape/frameCode	{"v":""}
+node shape/harmonics	{"v":64}
+node shape/initCode	{"v":""}
+node shape/lineBlend	{"v":1}
+node shape/lineWidth	{"v":2}
+node shape/pointCode	{"v":""}
+node shape/points	{"v":512}
+node shape/rotation	{"v":0}
+node shape/shape	{"v":"heart"}
+node shape/showCircles	{"v":false}
+node shape/size	{"v":80}
+node shape/speed	{"v":0.25}
+node shape/useOwnColor	{"v":false}
+node shape/xShift	{"v":0}
+node shape/yShift	{"v":0}
+node xyScope	XY Scope
+node xyScope/beatCode	{"v":""}
+node xyScope/colors	{"v":[16777215]}
+node xyScope/colorSource	{"v":0}
+node xyScope/drawMode	{"v":0}
+node xyScope/frameCode	{"v":""}
+node xyScope/gain	{"v":1}
+node xyScope/gradientPreset	{"v":"Neon"}
+node xyScope/initCode	{"v":""}
+node xyScope/lineBlend	{"v":1}
+node xyScope/lineWidth	{"v":2}
+node xyScope/pointCode	{"v":""}
+node xyScope/rotate45	{"v":false}
+node xyScope/size	{"v":80}
+node xyScope/xShift	{"v":0}
+node xyScope/yShift	{"v":0}
+core hammerString	Hammer string | 2
+core hammerString track	soft
+core hammerString track	practice
+core hammerString track	unaCorda
+core hammerString/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | grand piano 88 keys A0-C8 (Salamander: Yamaha C5, sampled A0 to C8); upright and honky-tonk A0-C8 (open); CP-70 73 keys E1-E7 (IC, open) | 
+core hammerString/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | grand piano 88 keys A0-C8 (Salamander: Yamaha C5, sampled A0 to C8); upright and honky-tonk A0-C8 (open); CP-70 73 keys E1-E7 (IC, open) | 
+core hammerString/inharmonicity	Inharmonicity B | String |  | 9.9999999999999995e-07 | 0.10000000000000001 |  |  | to E2 measured at Salamander through the model (31d-4, S2 a); above Rigaud, David & Daudet 2011, eq. 5 | 
+core hammerString/stringLength	String length | String | m | 0.02 | 8 |  |  | Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a) | 
+core hammerString/stringMass	String mass | String | g/m | 0.5 | 500 |  |  | Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a) | 
+core hammerString/longitudinalRatio	Longitudinal ratio | String |  | 5 | 40 |  |  | Chabassier & Durufle, INRIA RT-0425 (2012), appendix A (HT1 a) | 
+core hammerString/strings	Strings | Choir |  | 1 | 3 |  |  | default of the grand piano (one string to F#1, two to C3, then three) | 
+core hammerString/detune	Detune | Choir | cent | 0 | 20 |  |  | measured at Salamander (Yamaha C5) through the model, 31d-4 | 
+core hammerString/polarizationAngle	Polarization angle | Choir | deg | 0 | 90 |  |  | provisional: no second plane (31d-7 A) | 
+core hammerString/polarizationDetune	Polarization detune | Choir | cent | 0 | 20 |  |  | provisional: no second plane (31d-7 A) | 
+core hammerString/horizontalRatio	Horizontal ratio | Choir |  | 0 | 1 |  |  | provisional: 0 until UF8 b (P3-1 a) | 
+core hammerString/decay	Decay | Decay | s | 0.050000000000000003 | 120 |  |  | measured at Salamander (Yamaha C5) through the model, 31d-4 | 
+core hammerString/lateDecay	Late decay | Decay | s | 0.050000000000000003 | 120 |  |  | provisional: three times Decay (HT3 a) | 
+core hammerString/highDecay	High decay | Decay |  | 0.001 | 1 |  |  | measured at Salamander (Yamaha C5) through the model, 31d-4 | 
+core hammerString/bridgeAngle	Bridge angle | Decay | deg | 0 | 10 |  |  | to A2 measured at Salamander at the phantom partials (31d-4, S2 a); above the last value held (open) | 
+core hammerString/hammerMass	Hammer mass | Hammer | g | 1 | 30 |  |  | Stulov & Kartofelev 2009, eq. 9 (HU3-1 c) | 
+core hammerString/hammerStiffness	Hammer stiffness Q0 | Hammer | N/mm^p | 1 | 1000000 |  |  | Kartofelev & Stulov 2014, eq. 5 and 7: Q0 = F0 (1 - eps) (HS-3 a) | 
+core hammerString/hammerExponent	Hammer exponent p | Hammer |  | 1 | 6 |  |  | Stulov & Kartofelev 2009, eq. 9 (HU3-1 c) | 
+core hammerString/hammerHysteresis	Hammer hysteresis | Hammer |  | 0 | 0.999 |  |  | Kartofelev & Stulov 2014, eq. 5 and 7: Q0 = F0 (1 - eps) (HS-3 a) | 
+core hammerString/hammerRelaxation	Hammer relaxation | Hammer | us | 0.01 | 1000 |  |  | Stulov & Kartofelev 2009, eq. 9 (HU3-1 c) | 
+core hammerString/strikePosition	Strike position | Hammer |  | 0.02 | 0.5 |  |  | RT-0425 appendix A: x_H/L between 0.113 and 0.127, nearly everywhere 0.120 | 
+core hammerString/strikeUnevennessSoft	Strike unevenness, soft | Hammer |  | 0 | 1 |  |  | provisional: even strike (US4 a) | 
+core hammerString/strikeUnevennessLoud	Strike unevenness, loud | Hammer |  | 0 | 1 |  |  | provisional: even strike (US4 a) | 
+core hammerString/damper	Damper | Damper | s | 0.01 | 10 |  |  | provisional (31a) | 
+core hammerString/undampedFrom	Undamped from | Pedals | MIDI | 21 | 109 |  |  | Salamander SFZ (Holm): notes without dampers from lokey=89 (D1 a) | 
+core hammerString/softFactor	Soft factor | Pedals |  | 0.10000000000000001 | 1 |  |  | open: "nearly negligible" (forum, report only); 1 = as without (IC K1 F-4-1 a) | 
+core hammerString/moderatorStiffness	Moderator stiffness | Pedals | N/mm^p | 0.01 | 10000 |  |  | open: no model found in the literature (IC draft section 2.1) | 
+core hammerString/moderatorExponent	Moderator exponent | Pedals |  | 1 | 6 |  |  | open: no model found in the literature (IC draft section 2.1) | 
+core bar	Bar and plate | 2
+core bar track	expression
+core bar track	motor
+core bar track	bowed
+core bar track	malletOffset
+core bar track	damperPressure
+core bar/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | the range of each instrument as in IC Vorgaben.cpp (Iowa MIS, CCRMA, Freesound pages — report only; facts, no data used) | 
+core bar/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | the range of each instrument as in IC Vorgaben.cpp (Iowa MIS, CCRMA, Freesound pages — report only; facts, no data used) | 
+core bar/cantilever	Clamped at one end | Bar |  | 0 | 1 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/quadraticCoupling	Quadratic coupling | Bar |  | 0 | 10 |  |  | 0 until a measurement (IC T8 a; steelpan, Deluxe) | 
+core bar/fundamentalRatio	Fundamental per note | Bar |  | 0.050000000000000003 | 2 |  |  | der Stab klingt auf seiner ersten Biegemode | 
+core bar/ratio2	Ratio of mode 2 | Bar |  | 1.5 | 20 |  |  | Unterschnitt „1 : 4 : 10“, Rucz & Ulveczki 2021 S. 1 (nachgelesen); CCRMA nennt 9,2 (nur Bericht) | 
+core bar/ratio3	Ratio of mode 3 | Bar |  | 2 | 60 |  |  | Unterschnitt „1 : 4 : 10“, Rucz & Ulveczki 2021 S. 1 (nachgelesen); CCRMA nennt 9,2 (nur Bericht) | 
+core bar/t60	Decay T60 of mode 1 | Bar | s | 0.01 | 200 |  |  | ξ_1 = 2,57e-4 aus Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4, Palisander); ueber den Umfang offen: fester ξ (T60 ∝ 1/f); zu setzen an Iowa (M2) | 
+core bar/dampingExponent	Damping exponent | Bar |  | 0 | 3 |  |  | offen: fester Verlustfaktor; Rucz S. 7: hoehere Teiltoene „significantly greater“ — erwartet κ > 0; zu setzen an Iowa (M2) | 
+core bar/mass	Mass of the bar | Bar | kg | 0.0001 | 10 |  |  | 96,7 g aus Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) (F4); ueber den Umfang offen (M4) | 
+core bar/torsionRatio	Ratio of torsion 1 | Bar |  | 0 | 20 |  |  | offen, Platzhalter ohne Wirkung bei Versatz 0 (La Favre misst die erste Torsion — nur Bericht, ohne Zahl); zu setzen am Modalfit (M1) | 
+core bar/torsionT60	Decay T60 of torsion | Bar | s | 0.01 | 200 |  |  | offen: wie die erste Biegemode | 
+core bar/radiationExponent	Radiation exponent | Bar |  | -2 | 2 |  |  | offen: alle Moden gleich gewichtet (Ausgang ist q̈, die Hoehen schon ∝ ω²); M3 | 
+core bar/fixedRatios	Fixed mode ratios | Bar |  | 0 | 1 |  |  | empty = the curves; the steelpan's tone field (Thomas, Monteil & Touze 2014, report only) | 
+core bar/fixedRatios/ratio	Ratio |  |  | 0.10000000000000001 | 100 |  |  |  | 
+core bar/partner	Partner | Partner |  | 0 | 1 | none,closedTube,singleMode |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/partnerGainDb	Partner gain target | Partner | dB | 0 | 40 |  |  | "by as much as 15 dB" (Rucz & Ulveczki 2021 p. 7, xylophone); celesta: transferred (open) | 
+core bar/partnerGainNote	Partner gain at key | Partner | MIDI | 21 | 108 |  |  | the key the target holds at: F4 as in Rucz (tube instruments), C6 for the celesta box (IC) | 
+core bar/partnerRatio	Partner ratio | Partner |  | 0.80000000000000004 | 1.25 |  |  | Resonator 349,1 Hz gegen Stab 348,8 Hz, Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1) | 
+core bar/partnerDamping	Partner damping ratio | Partner |  | 1.0000000000000001e-05 | 0.20000000000000001 |  |  | ξ_a,1 = 8,8e-3, Rucz & Ulveczki 2021, ICSV27, Tab. 1 S. 5 (nachgelesen IC Session 1); ueber den Umfang offen (M5) | 
+core bar/couplingPerCritical	Coupling per critical | Partner |  | 0 | 10 |  |  | offen: ueber der kritischen Kopplung (Rucz: T60 des Grundtons 0,7 s = Mittel der Daempfungen, das verlangt κ ≥ κ_c); 1,2 meidet die Entartung bei 1 (L11) und haelt die Schwebung unter 2 Hz; M5 | 
+core bar/partnerGain	Partner gain | Partner |  | 9.9999999999999995e-07 | 1000000 |  |  | tuned through the model: the partner raises the level by the target at its key | tuned
+core bar/excitation	Excitation | Mallet |  | 0 | 1 | strike,pluck |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/malletMass	Mallet mass | Mallet | kg | 0.0001 | 10 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletStiffness	Mallet stiffness | Mallet | N/mm^p | 0.001 | 1000000000 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletExponent	Mallet exponent | Mallet |  | 1 | 6 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletHysteresis	Mallet hysteresis | Mallet |  | 0 | 0.999 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletRelaxation	Mallet relaxation | Mallet | s | 0 | 1 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletHuntCrossley	Hunt–Crossley contact | Mallet |  | 0 | 1 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/malletDampingHc	Hunt–Crossley damping | Mallet | s/mm | 0 | 1 |  |  | default (marimba): mallet 25 g, K = 5e7 N/m^1.5, Hertz p = 1.5 (Rucz & Ulveczki 2021 Tab. 1 p. 5); celesta: Stulov 2009 eq. 9; tine piano: Hunt–Crossley after Soenderbo 2024 Tab. 3.2; reed piano: small hard maple-and-felt hammer, Hunt–Crossley 3 g, p 1.5, 300 N/mm^1.5 (estimate, S183 WU2 a, open until M8) | 
+core bar/velocityMax	Speed at full strength | Mallet | m/s | 0.01 | 20 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/pluckForce	Pluck force at full strength | Mallet | N | 0.001 | 100 |  |  | kalimba: 3 N at full strength, the thumb's force (open; S183 KA1 a) — the displacement follows from the tine's stiffness, so the force at the mount is even over the range | 
+core bar/oversampling	Oversampling of the contact | Mallet |  | 1 | 256 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/strikePosition	Strike position | Mallet | x/L | 0 | 1 |  |  | offen: Mitte (messplan M3: „Mitte üblich“, Einschaetzung); Spur Schlaegel-Ort (T3b a) | 
+core bar/offAxis	Off the axis | Mallet | e/b | -0.5 | 0.5 |  |  | offen: auf der Laengsachse (dann ohne Torsion); M1 | 
+core bar/damper	Damper | Damper |  | 0 | 1 | none,bar,single |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/damperT60	Decay T60 under the damper | Damper | s | 0.01 | 10 |  |  | ohne Daempfer | 
+core bar/motor	Motor | Motor |  | 0 | 1 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/closedOpening	Opening when closed | Motor |  | 0 | 1 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/spinUp	Spin-up time | Motor | s | 0.01 | 10 |  |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/pickup	Pickup | Pickup |  | 0 | 1 | acoustic,magnetic,electrostatic,slot,bridge |  | IC Vorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core bar/pickupDistance	Pickup distance | Pickup | m | 1.0000000000000001e-05 | 0.10000000000000001 |  |  | tine piano: 1 mm after Falaize & Helie 2015 (report only), offset 0.5 mm voicing (open); reed piano slot: bell width 1 mm (plate thickness, open) and working point 0.5 mm — the 200/200A service manual voices loud notes by bending the pickup end 1/32-1/16 in (S183 WU1 a) | 
+core bar/pickupOffset	Pickup offset | Pickup | m | -0.10000000000000001 | 0.10000000000000001 |  |  | tine piano: 1 mm after Falaize & Helie 2015 (report only), offset 0.5 mm voicing (open); reed piano slot: bell width 1 mm (plate thickness, open) and working point 0.5 mm — the 200/200A service manual voices loud notes by bending the pickup end 1/32-1/16 in (S183 WU1 a) | 
+core bar/pickupPosition	Pickup position | Pickup | x/L | 0 | 1 |  |  | akustisch — ohne Bedeutung | 
+core bar/bow	Bowed | Bow |  | 0 | 1 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowedFrom	Bowed from key | Bow | MIDI | 21 | 109 |  |  | IC test of the upper register from E-flat 4 (63); the low register is IC class C (KS3 a) | 
+core bar/bowPosition	Bow position | Bow | x/L | 0 | 1 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowStaticFriction	Static friction | Bow |  | 0 | 5 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowVelocityPp	Bow speed pp | Bow | m/s | 0.001 | 5 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowVelocityFf	Bow speed ff | Bow | m/s | 0.001 | 5 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowAttack	Bow attack | Bow | s | 0.001 | 1 |  |  | transferred from class 3 (Galluzzo friction, Chudy bow speed — report only), open | 
+core bar/bowForceLowPp	Bow force low pp | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/bowForceHighPp	Bow force high pp | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/bowForceLowMf	Bow force low mf | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/bowForceHighMf	Bow force high mf | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/bowForceLowFf	Bow force low ff | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/bowForceHighFf	Bow force high ff | Bow | N | 0.001 | 1000 |  |  |  | tuned
+core bar/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a) | 
+core membrane	Membrane | 1
+core membrane track	stroke
+core membrane track	roll
+core membrane track	snaresOff
+core membrane track	pitch
+core membrane/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | the key of the role in a General MIDI kit (low tom 45, bass drum 36, snare 38); timpani 25 inch C3–G3 (open) | 
+core membrane/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | the key of the role in a General MIDI kit (low tom 45, bass drum 36, snare 38); timpani 25 inch C3–G3 (open) | 
+core membrane/tunable	Tuned by the key | Keys |  | 0 | 1 |  |  | timpani: the key sets the tension, mode (1,1) on the key (IC F-5 a); air load not solved again (open) | 
+core membrane/heads	Heads | Heads |  | 0 | 1 |  |  | tom R 0.165 m, T 2000/1800 N/m, d1 1.25, d3 5e-4 (Avanzini & Marogna 2010 p. 898 — report only); timpani a 0.32 m, T 5360 N/m, 0.262 kg/m² (Packer 1993 — numbers only, report); snare 3325 N/m, 0.26 kg/m² (Bilbao, Torin & Chatziioannou — report only); tabla inlay (Sathej & Adhikari 2008 — report only, the reading of sigma squared open); sizes otherwise from retailers, tensions open | 
+core membrane/heads/radius	Radius |  | m | 0.01 | 1 |  |  |  | 
+core membrane/heads/tension	Tension |  | N/m | 10 | 20000 |  |  |  | 
+core membrane/heads/density	Area density |  | kg/m² | 0.01 | 5 |  |  |  | 
+core membrane/heads/damping1	Damping d1 |  | kg/(m²·s) | 0 | 100 |  |  |  | 
+core membrane/heads/damping3	Damping d3 |  | kg/s | 0 | 0.10000000000000001 |  |  |  | 
+core membrane/heads/radiating	Radiates |  |  | 0 | 1 |  |  |  | 
+core membrane/heads/innerAir	Air mass inside |  |  | 0 | 2 |  |  |  | 
+core membrane/heads/inlay	Inlay |  |  | 0 | 1 |  |  |  | 
+core membrane/heads/inlaySigma	Inlay sigma |  |  | 1 | 10 |  |  |  | 
+core membrane/heads/inlayEdge	Inlay edge |  |  | 0 | 1 |  |  |  | 
+core membrane/heads/inlayWidth	Inlay width |  |  | 0.001 | 1 |  |  |  | 
+core membrane/modesUpTo	Modes up to | Heads | Hz | 100 | 20000 |  |  | the modes up to this frequency per instrument (IC Vorgaben.cpp), above it the statistical part | 
+core membrane/shellVolume	Shell volume | Shell | m³ | 0 | 1 |  |  | pi·R²·depth (depths open); timpani as half ellipsoid with L/a = 1.2 (Packer 1993 p. 48 — numbers only); conga and bongo open (0) | 
+core membrane/strikePosition	Strike position | Stroke | r/a | 0 | 1 |  |  | timpani a quarter of the radius from the rim (report only); otherwise open | 
+core membrane/malletMass	Mallet mass | Stroke | kg | 0.0001 | 10 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletStiffness	Mallet stiffness | Stroke | N/mm^p | 9.9999999999999995e-07 | 1000000000 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletExponent	Mallet exponent | Stroke |  | 1 | 6 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletHysteresis	Mallet hysteresis | Stroke |  | 0 | 0.999 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletRelaxation	Mallet relaxation | Stroke | s | 0 | 1 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletHuntCrossley	Hunt–Crossley contact | Stroke |  | 0 | 1 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/malletDampingHc	Hunt–Crossley damping | Stroke | s/mm | 0 | 1 |  |  | timpani mallet 0.028 kg, K = 1.6e8, alpha 2.54 (Bilbao, Torin & Chatziioannou — report only); the stick of tom and snare set at the contact time 5–8 ms mf (Dahl 2011) and 3–6 ms (Wagner 2006); felt, finger, hand open | 
+core membrane/velocityMax	Speed at full strength | Stroke | m/s | 0.01 | 20 |  |  | ff speed: stick 8 m/s (Dahl 2011: an accent about twice the speed), timpani 5 m/s (Torin et al. — report only) | 
+core membrane/glideStiffness	Head stiffness E·h | Glide | N/m | 0 | 10000000 |  |  | pitch glide after Marogna, Avanzini & Bank 2010 eq. 20 (source); E 3.5 GPa, h 0.2 mm, nu 0.2 (Avanzini & Marogna 2010 p. 898 — report only) | 
+core membrane/poisson	Poisson ratio | Glide |  | 0 | 0.48999999999999999 |  |  | pitch glide after Marogna, Avanzini & Bank 2010 eq. 20 (source); E 3.5 GPa, h 0.2 mm, nu 0.2 (Avanzini & Marogna 2010 p. 898 — report only) | 
+core membrane/snares	Snares | Snares |  | 0 | 1 |  |  | IC Vorgaben.cpp (switch or setting; open) | 
+core membrane/snaresLevel	Snares level | Snares |  | 0 | 10 |  |  | IC Vorgaben.cpp (switch or setting; open) | 
+core membrane/highLevel	High part level | Noise | per 100 N | 0 | 10 |  |  | IC Vorgaben.cpp (switch or setting; open) | 
+core membrane/clickLevel	Rim click level | Noise |  | 0 | 10 |  |  | IC Vorgaben.cpp (switch or setting; open) | 
+core membrane/rollRate	Roll strokes per second | Roll | 1/s | 1 | 50 |  |  | IC Vorgaben.cpp (switch or setting; open) | 
+core membrane/bounces	Bounces per stroke | Roll |  | 1 | 16 |  |  | 1 (snare buzz 4–9 after Miura 2023 — report only, not used) | 
+core membrane/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 at the middle key of the instrument, level 0, two rounds (the noise parts follow it; IK2-10 a) | 
+core struckString	Struck string | 2
+core struckString track	damperSlider
+core struckString track	keyPressure
+core struckString track	pickupSelection
+core struckString/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | clavinet F1-E6, 60 keys (open); dulcimer G2-D6, cimbalom D2-E6 (IC, open) | 
+core struckString/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | clavinet F1-E6, 60 keys (open); dulcimer G2-D6, cimbalom D2-E6 (IC, open) | 
+core struckString/stringLength	String length | String | m | 0.02 | 8 |  |  | offen: 0,5 m — bestimmt die Lage der Tonabnehmer relativ (Steg 4 cm fest); eine Laengentabelle je Taste fehlt (Remaggi 2012: 67,8 cm bei 161 Hz) | 
+core struckString/stringDiameter	String diameter | String | mm | 0.050000000000000003 | 5 |  |  | Staerken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4 | 
+core struckString/inharmonicity	Inharmonicity | String |  | 9.9999999999999995e-08 | 0.10000000000000001 |  |  | offen: B je Taste bei Gabrielli et al. 2013 Tab. 1 (nur Bericht, Werte nicht im Repo) | 
+core struckString/decay	Decay | Decay | s | 0.01 | 120 |  |  | offen: T60 „20 s or more“ (Gabrielli, nur Bericht) — 10 s | 
+core struckString/lateDecay	Late decay | Decay | s | 0.01 | 120 |  |  | offen: T60 „20 s or more“ (Gabrielli, nur Bericht) — 10 s | 
+core struckString/highDecay	High decay | Decay |  | 0.001 | 1 |  |  | offen | 
+core struckString/strings	Strings | Course |  | 1 | 5 |  |  | eine Saite je Taste | 
+core struckString/detune	Detune | Course | cent | 0 | 20 |  |  | eine Saite | 
+core struckString/polarizationAngle	Polarization angle | Course | deg | 0 | 90 |  |  | offen: ohne zweite Ebene | 
+core struckString/polarizationDetune	Polarization detune | Course | cent | 0.01 | 20 |  |  | Untergrenze (L11) | 
+core struckString/horizontalRatio	Horizontal ratio | Course |  | 0 | 1 |  |  | offen | 
+core struckString/middleBridgeSplit	Middle bridge split | Course |  | 0 | 0.94999999999999996 |  |  | dulcimer and cimbalom 3 : 2 (Peterson 1994, report only) | 
+core struckString/middleBridgeCoupling	Middle bridge coupling | Course |  | 0 | 10 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/sympathetic	Other courses resonate | Course |  | 0 | 1 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/sympatheticCoupling	Resonance coupling | Course |  | 0 | 10 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/excitation	Excitation | Excitation |  | 0 | 1 | mallet,tangent |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/strikePosition	Strike position | Excitation |  | 0 | 1 |  |  | die Tangente trifft das Ende des klingenden Teils | 
+core struckString/malletMass	Mallet mass | Excitation | kg | 0.0001 | 10 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletStiffness	Mallet stiffness | Excitation | N/mm^p | 9.9999999999999995e-07 | 1000000000 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletExponent	Mallet exponent | Excitation |  | 1 | 6 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletHysteresis	Mallet hysteresis | Excitation |  | 0 | 0.999 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletRelaxation	Mallet relaxation | Excitation | s | 0 | 1 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletHuntCrossley	Hunt–Crossley contact | Excitation |  | 0 | 1 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/malletDampingHc	Hunt–Crossley damping | Excitation | s/mm | 0 | 1 |  |  | dulcimer: 8-12 g (Peterson 2005, report only), stiffness of the Orff mallet (Rucz & Ulveczki 2021, transferred); cimbalom: felt after Stulov at MIDI 40 (transferred); clavinet without mallet | 
+core struckString/velocityMax	Speed at full strength | Excitation | m/s | 0.01 | 20 |  |  | clavinet: key speed "1 to 4 m/s" (Gabrielli et al. 2013 p. 11); dulcimer and cimbalom 4 m/s (open) | 
+core struckString/oversampling	Oversampling of the contact | Excitation |  | 1 | 256 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/tangentTravel	Tangent travel | Tangent | mm | 0.01 | 10 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/wholePerSpeaking	Whole string per speaking part | Tangent |  | 1 | 4 |  |  | clavinet: "the pitch decrease after release is three semitones" (Gabrielli et al. 2013 p. 6): 2^(3/12) | 
+core struckString/yarnDecay	Decay under the yarn | Tangent | s | 0.01 | 10 |  |  | offen: die Garnwicklung daempft die ganze Saite (Einschaetzung) | 
+core struckString/keyPressureLimit	Key pressure limit | Tangent | cent | 0 | 100 |  |  | 0 until a measurement (IC K1 F-4-1 a) | 
+core struckString/damper	Damper | Damper |  | 0 | 1 |  |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/damperDecay	Damper | Damper | s | 0.01 | 10 |  |  | ohne Bedeutung (das Garn daempft) | 
+core struckString/sliderDecay	Damper slider | Damper | s | 0.01 | 10 |  |  | offen: Daempferschieber in Stellung 1 (Einschaetzung) | 
+core struckString/pickup	Pickup | Pickups |  | 0 | 1 | bridge,magnetic |  | IC SaitenVorgaben.cpp for each instrument (switch, choice or setting; open) | 
+core struckString/pickupPositions	Pickup positions | Pickups |  | 0 | 1 |  |  | clavinet 0.10 and 0.30 of the speaking length (after Remaggi et al. 2012: 4 cm and 6.5-18.5 cm, report only) | 
+core struckString/pickupPositions/position	Position |  | x/L | 0 | 1 |  |  |  | 
+core struckString/amplifier	Amplifier | Amp |  | 0 | 1 |  |  | shelves -3 dB at 130 Hz, +3 dB at 4 kHz (Gabrielli et al. 2013 p. 6), read as RBJ shelf S = 1 (open) | 
+core struckString/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a) | 
+core freeReed	Free reed | 2
+core freeReed track	expression
+core freeReed track	pitch
+core freeReed track	vibrato
+core freeReed track	bellows
+core freeReed/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | the range of each instrument as in IC Vorgaben.cpp: accordion F1–A6 (bass side below F3), harmonium C3–F6, melodica F3–C6, harmonica C4–C7 (open) | 
+core freeReed/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | the range of each instrument as in IC Vorgaben.cpp: accordion F1–A6 (bass side below F3), harmonium C3–F6, melodica F3–C6, harmonica C4–C7 (open) | 
+core freeReed/bassBelow	Bass side below key | Keys | MIDI | 0 | 109 |  |  | accordion: the Stradella bass side below F3 (IC F-5 a; open); 0 = none | 
+core freeReed/reedLength	Reed length | Reed | m | 0.001 | 0.29999999999999999 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): length 32.8 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.42 through the reeds 42 mm / 142.7 Hz and 37 mm / 226.4 Hz (Llanos-Vazquez et al. 2014 Tabla 3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/reedWidth	Reed width | Reed | m | 0.0001 | 0.050000000000000003 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): width 3.45 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.2 through a bass reed 60 x 6 mm (forum accordionists.info, low weight) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/reedMassPerArea	Reed mass per area | Reed | kg/m² | 0.001 | 100 |  |  | accordion: treble D3 from F3, 2.92 kg/m2 at C4 ((2/3) x 0.248 g, Adachi et al. 2026 Tab. 1), exponent -0.7 derived from the threshold; bass reeds below F3 loaded (Llanos-Vazquez et al. 2014: (f/f')^2 = 0.98 + 3.7 M/m, measured): exponent -1.2, continuous at F3 (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/reedDamping	Reed damping ratio | Reed |  | 1.0000000000000001e-05 | 0.5 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): damping ratio 0.003 (Adachi et al. 2026 Tab. 1) | 
+core freeReed/reedRest	Rest opening | Reed | m | 9.9999999999999995e-07 | 0.01 |  |  | accordion: treble 0.30 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7; below F3 exponent -0.8, continuous at F3 (derived) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/sideGap	Side gap | Reed | m | 9.9999999999999995e-08 | 0.01 |  |  | accordion: treble 0.14 mm at C4 (Adachi et al. 2026 Tab. 1), exponent -0.7; below F3 exponent -0.4 (derived; 0.165 mm against 0.186 mm at F3) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/chamberVolume	Chamber volume | Chamber | m³ | 1.0000000000000001e-09 | 0.10000000000000001 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): chamber 1 cm3 at C4, exponent -0.9, derived with the pallet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/channelLength	Channel length | Chamber | m | 0.0001 | 1 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): channel length 60 mm at C4, with the reed length; derived from the build-up time at A4, 60-90 ms (Llanos-Vazquez et al. 2014) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/channelArea	Channel area | Chamber | m² | 1e-08 | 0.01 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): channel area 3.45 x 2 mm2 (open, IC) | 
+core freeReed/valveArea	Pallet opening | Chamber | m² | 1e-08 | 0.01 |  |  | accordion F1-A6 (treble D3; the bass side below F3 with the same law): pallet 6 mm2 at C4, exponent -0.9; derived from the pitch over the pressure at C4, -16 cent/kPa measured (Adachi et al. 2026 Fig. 5) — gives -11 (ZV5 a) (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md) | 
+core freeReed/windMin	Wind at expression 0 | Wind | Pa | 1 | 20000 |  |  | one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa (assumption; the lab axis of Adachi et al. 2026 is 0–2.5 kPa), harmonium 200–1500 Pa ("0.2-1.5 kPa in a real harmonium", Puranik & Scavone 2023 p. 1810), harmonica 150–1000 Pa (assumption; Millot & Baumann compute 570 and 783 Pa); every key speaks over its range (S190 34j-5) | 
+core freeReed/windMax	Wind at expression 1 | Wind | Pa | 1 | 20000 |  |  | one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa (assumption; the lab axis of Adachi et al. 2026 is 0–2.5 kPa), harmonium 200–1500 Pa ("0.2-1.5 kPa in a real harmonium", Puranik & Scavone 2023 p. 1810), harmonica 150–1000 Pa (assumption; Millot & Baumann compute 570 and 783 Pa); every key speaks over its range (S190 34j-5) | 
+core freeReed/palletBend	Bend by the pallet | Wind |  | 0 | 1 |  |  | accordion and melodica (ZV7 a): a half pressed key closes the pallet and lowers the pitch (Adachi et al. 2026); the bend over the pallet per key is tuned through the model (ZV8 a); harmonium and harmonica without bend | 
+core freeReed/ranks	Ranks | Ranks |  | 0 | 1 |  |  | accordion musette M + M+ beating 2.00 Hz at A4 = 7.9 ct (Hergert p. 4460, read in IC), rising ∝ √(f/440) over the range (open); levels open; the others one 8′ rank | 
+core freeReed/ranks/semitones	Footage in semitones |  |  | -36 | 36 |  |  |  | 
+core freeReed/ranks/beatA4	Beating at A4 |  | Hz | -20 | 20 |  |  |  | 
+core freeReed/ranks/level	Level |  |  | 0 | 10 |  |  |  | 
+core freeReed/bassRanks	Bass ranks | Bass ranks |  | 0 | 1 |  |  | accordion bass side 8′ + 4′ (ZV6 a): the 16′ of F1 would lie at 21.8 Hz, the lowest real reed about E1; the reeds F0–E1 do not speak at 200 Pa (S190 34j-5) | 
+core freeReed/bassRanks/semitones	Footage in semitones |  |  | -36 | 36 |  |  |  | 
+core freeReed/bassRanks/beatA4	Beating at A4 |  | Hz | -20 | 20 |  |  |  | 
+core freeReed/bassRanks/level	Level |  |  | 0 | 10 |  |  |  | 
+core freeReed/caseLowpass	Case low-pass | Case | Hz | 0 | 20000 |  |  | harmonium 3 kHz, first order (DAFx23: ten biquads, values not available — open); 0 = none | 
+core freeReed/reedFrequency	Reed frequency per key | Tunable | Hz | 1 | 20000 |  |  | tuned through the model: f0 of the reed so that it plays the key at the middle wind (ZV5 a; it sounds "somewhat below" f0, Cottingham) | tuned
+core freeReed/bendStep1	Bend at pallet 0.84 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep2	Bend at pallet 0.71 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep3	Bend at pallet 0.59 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep4	Bend at pallet 0.50 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep5	Bend at pallet 0.42 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep6	Bend at pallet 0.35 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendStep7	Bend at pallet 0.30 | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch against the open pallet at the middle wind with the pallet opening 2^(-k/4); below the key's limit the value of the limit; 0 without bend | tuned
+core freeReed/bendLimitOpening	Bend limit, pallet opening | Tunable |  | 0.001 | 1 |  |  | tuned through the model (ZV8 a): the smallest pallet opening at which the reed still speaks at the middle wind, within 1 %; 1 without bend | tuned
+core freeReed/bendLimitCent	Bend limit | Tunable | cent | -1200 | 0 |  |  | tuned through the model (ZV8 a): the pitch there against the open pallet — the deepest bend of the key (SK3 a: the instrument carries the limit); 0 without bend | tuned
+core freeReed/strengthAtLevel2	Strength at -2 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel4	Strength at -4 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel6	Strength at -6 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel8	Strength at -8 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel10	Strength at -10 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel12	Strength at -12 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel14	Strength at -14 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel16	Strength at -16 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel18	Strength at -18 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/strengthAtLevel20	Strength at -20 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (ZV10 a): the strength (expression 0 … 1) at which the whole tone of the key sounds this many dB quieter than at full strength (momentary loudness of the last 0.4 s of 1 s held, within 0.05 LU); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core freeReed/dynamicRange	Dynamic range | Tunable | dB | 0 | 120 |  |  | tuned through the model (BD3 a): how much quieter the whole tone of the key sounds at strength 0 than at 1 (momentary loudness of the last 0.4 s of 1 s held); below it a level plays strength 0 and lowers the output by the rest | tuned
+core freeReed/releaseTime	Release time | Tunable | s | 0.001 | 60 |  |  | tuned through the model (ZV11 a, ZV13 a): the whole tone of the key, the longest release over the hold times 0.1, 0.25, 0.5, 1, 2, 4 s and the strengths 0, 0.5, 1 — from the end of the wind until every 5 ms block stays 60 dB below the loudest block of the same note | tuned
+core freeReed/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a; IC: 0.6 s at the middle above the bass side) | 
+core pluckedString	Plucked string | 2
+core pluckedString track	bend
+core pluckedString track	vibrato
+core pluckedString track	pedalC
+core pluckedString track	pedalD
+core pluckedString track	pedalE
+core pluckedString track	pedalF
+core pluckedString track	pedalG
+core pluckedString track	pedalA
+core pluckedString track	pedalB
+core pluckedString track	eightBack
+core pluckedString track	eightFront
+core pluckedString track	fourFoot
+core pluckedString track	coupler
+core pluckedString track	buffStop
+core pluckedString/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | harpsichord FF–f3 (Taskin 1769), concert harp the keys with a bridge point 25–104 (KQ22 a), guitar, lute, oud from the lowest open string to the highest fret of the highest | 
+core pluckedString/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | harpsichord FF–f3 (Taskin 1769), concert harp the keys with a bridge point 25–104 (KQ22 a), guitar, lute, oud from the lowest open string to the highest fret of the highest | 
+core pluckedString/stringLength	String length per key | Strings | m | 0.01 | 10 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/stringTension	String tension per key | Strings | N | 0.10000000000000001 | 5000 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/stringMass	Mass per length per key | Strings | kg/m | 9.9999999999999995e-08 | 1 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/bendingStiffness	Bending stiffness EI per key | Strings | N m² | 0 | 1 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/lossBending	Loss factor of bending η_B per key | Strings |  | 0 | 1 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/lossInternal	Internal loss η_F per key (Valette) | Strings |  | 0 | 1 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/lossAir	Air loss η_A per key (Valette) | Strings | 1/s | 0 | 100 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/stringDiameter	Diameter per key (monofilament; 0 = Valette) | Strings | m | 0 | 0.01 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/stringDensity	Density per key (monofilament) | Strings | kg/m³ | 0 | 30000 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/stringSet	String set | Strings |  | 0 | 1 |  |  | guitar: Woodhouse et al. 2012 Tab. I set (a) nylon, scale 650 mm, 19 frets; lute: 8 courses in G after Woodhouse & Lynch-Aird 2019 Tab. II, 625 mm, 12 frets, unison ±2 cent; oud: D'Addario EJ95A, 600 mm (assumption), 12 frets, unison ±1.5 cent (GZ1-1 a, KQ4 a, KQ5 a); empty for harp and harpsichord | 
+core pluckedString/stringSet/course	Course (from the lowest, as the app counts strings) |  |  | 0 | 31 |  |  |  | 
+core pluckedString/stringSet/open	Open string |  | MIDI | 21 | 108 |  |  |  | 
+core pluckedString/stringSet/octave	Above the course |  | semitones | 0 | 24 |  |  |  | 
+core pluckedString/stringSet/lengthFactor	Length factor (unison detuning) |  |  | 0.90000000000000002 | 1.1000000000000001 |  |  |  | 
+core pluckedString/stringSet/tension	Tension |  | N | 0.10000000000000001 | 5000 |  |  |  | 
+core pluckedString/stringSet/mass	Mass per length |  | kg/m | 9.9999999999999995e-08 | 1 |  |  |  | 
+core pluckedString/stringSet/bendingStiffness	Bending stiffness EI |  | N m² | 0 | 1 |  |  |  | 
+core pluckedString/stringSet/lossBending	Loss factor of bending η_B |  |  | 0 | 1 |  |  |  | 
+core pluckedString/stringSet/lossInternal	Internal loss η_F (Valette) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/stringSet/lossAir	Air loss η_A (Valette) |  | 1/s | 0 | 100 |  |  |  | 
+core pluckedString/stringSet/diameter	Diameter (monofilament; 0 = Valette) |  | m | 0 | 0.01 |  |  |  | 
+core pluckedString/stringSet/density	Density (monofilament) |  | kg/m³ | 0 | 30000 |  |  |  | 
+core pluckedString/bridgeKeys	Bridge point per course | Strings |  | 0 | 1 |  |  | the bridge point of the body each course hangs on: its open string in standard tuning; a retuned string stays at the place of its string (guitar in D: the sixth at the bridge point of E2, GS-4-2 a); empty for harp and harpsichord | 
+core pluckedString/bridgeKeys/course	Course (from the lowest, as the app counts strings) |  |  | 0 | 31 |  |  |  | 
+core pluckedString/bridgeKeys/bridgeKey	Bridge point of the body (its key) |  | MIDI | 21 | 108 |  |  |  | 
+core pluckedString/scaleLength	Scale length | Strings | m | 0 | 2 |  |  | guitar: Woodhouse et al. 2012 Tab. I set (a) nylon, scale 650 mm, 19 frets; lute: 8 courses in G after Woodhouse & Lynch-Aird 2019 Tab. II, 625 mm, 12 frets, unison ±2 cent; oud: D'Addario EJ95A, 600 mm (assumption), 12 frets, unison ±1.5 cent (GZ1-1 a, KQ4 a, KQ5 a); empty for harp and harpsichord | 
+core pluckedString/frets	Frets | Strings |  | 0 | 36 |  |  | guitar: Woodhouse et al. 2012 Tab. I set (a) nylon, scale 650 mm, 19 frets; lute: 8 courses in G after Woodhouse & Lynch-Aird 2019 Tab. II, 625 mm, 12 frets, unison ±2 cent; oud: D'Addario EJ95A, 600 mm (assumption), 12 frets, unison ±1.5 cent (GZ1-1 a, KQ4 a, KQ5 a); empty for harp and harpsichord | 
+core pluckedString/fretless	Fretless | Strings |  | 0 | 1 |  |  | open | 
+core pluckedString/pedalMechanism	Pedals that shorten the strings | Strings |  | 0 | 1 | none,harp |  | concert harp: seven pedals, each string in flat, natural or sharp (PD1 a); none for the others | 
+core pluckedString/pluckPoint	Plucking point per key (from the bridge) | Pluck | m | 0.001 | 5 |  |  | ein 8′ je Taste: Mensur und Zupfpunkt des Taskin 1769 an elf Tasten, dazwischen logarithmisch; Draht nach Di Veroli (Tab. 7, 8; Dichte und E Annahme); Verlust: Luft nach Stokes, Biegung η = 0,001 (Annahme) — KQ2 a, GZ12 a | 
+core pluckedString/pluckBy	Pluck by | Pluck |  | 0 | 1 | displacement,force |  | the harpsichord's plectrum releases at a force, not a displacement (GZ13 a, Perng 2011); the others by displacement | 
+core pluckedString/pluckDisplacement	Displacement at release (level 0) | Pluck | m | 9.9999999999999995e-07 | 0.050000000000000003 |  |  | guitar 4 mm at 16 cm (Pavlidou 1997 after Scherrer 2013 Tab. 2.1, GZ6 a); lute, oud 4 mm (transferred from the guitar, LI3 a); harp 4 mm (Chadefaux et al. 2012) | 
+core pluckedString/pluckForce	Force at release per key (level 0) | Pluck | N | 0.0001 | 1000 |  |  | 1,07 N an C4 bei ff, −2,8 dB je Oktave (KQ30 a: Chadefaux u. a. 2013 Tab. 1/2 S. 158 an G4; Form GZ13 a angepasst an fuenf VCSL-Cembali) | 
+core pluckedString/levelPerStep	Displacement or force per level | Pluck | dB/dB | 0 | 2 |  |  | guitar 1 (GZ6 a, Iowa MIS); harp 1 (ZD1 a, ZD1-1 a: VCSL f against mf); lute, oud 1 (transferred, ZD2 a); harpsichord 1/18 — 1 dB less down to pp (GZ10 a) | 
+core pluckedString/tiltPerStep	Tilt per level around 1 kHz | Pluck | dB/oct/dB | -1 | 1 |  |  | guitar 0.16 dB per octave per dB level around 1 kHz (GZ6 a, fitted to Iowa MIS); lute, oud 0.16 (transferred, ZD2 a); harp 0 (ZD1-1 a: VCSL, not separable from 0, k −0.15 … +0.06); harpsichord 0 | 
+core pluckedString/pluckAngle	Angle at release | Pluck | ° | 0 | 90 |  |  | harpsichord 20° (Chadefaux et al. 2013 Tab. 1: 20 ± 1° fast); harp 25° (Chadefaux et al. 2012); guitar, lute, oud 30° (rest/free stroke after Scherrer & Depalle) | 
+core pluckedString/fingerWidth	Width of finger or plectrum | Pluck | m | 0 | 0.050000000000000003 |  |  | 7.5 mm (Woodhouse 2012) for guitar, lute, oud, harp; harpsichord 3 mm (plectrum, assumption) | 
+core pluckedString/releaseSpeed	Speed at release (level 0) | Pluck | m/s | 0 | 20 |  |  | harp 2 m/s at release (Chadefaux et al. 2012), as a distributed impulse over the triangle; the others 0 | 
+core pluckedString/dampingTime	Damping at the end of the note (−60 dB) | Pluck | s | 0.001 | 10 |  |  | a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp 150 ms, the others 80 ms (the values of the former IC model, open) | 
+core pluckedString/slideTime	Slide time per semitone | Left hand | ms | 5 | 60 |  |  | 20 ms per semitone, the default slide time of the string layer (S-L10 a); with frets the hand rests 43 % of each fret step (S-L9 a, measured); ZG3 b | 
+core pluckedString/slideLoss	Slide: loss at the end of the string per slide | Left hand | dB | 0 | 20 |  |  | 2 dB per slide as a resistance at the end of the string over the glide, a sin² bell (ZG8 a, GW1 a): fitted to electric guitars (S136: −1.7 / −2.1 / −2.6 dB already at 5–10 ms, per slide, not per time); the loss of a string at the fingertip is not documented (report 39); for the guitar, lute, oud only | 
+core pluckedString/vibratoRate	Vibrato rate | Left hand | Hz | 0.10000000000000001 | 20 |  |  | 5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled instruments); the depth comes from the track; ZG3 b | 
+core pluckedString/vibratoOnset	Vibrato onset | Left hand | ms | 0 | 1000 |  |  | 5.5 Hz without onset, the default of the vibrato track (SK10 a: the most frequent value of the bundled instruments); the depth comes from the track; ZG3 b | 
+core pluckedString/upLevel	Up level: offset of the pluck level against down | Articulation | dB | -40 | 0 |  |  | 0 dB: up plucks as strongly as down, like a lower level when set (ZG6 a, UD1 a: −40 … 0 dB); the angle of an up stroke is mirrored (the component parallel to the soundboard turns its sign). No difference of strength is documented as a number (report 39: oud down louder and sharper, lute thumb on the strong beats — teaching texts); for the guitar, lute, oud only | 
+core pluckedString/palmMute	Palm mute (rho = Mute²) | Articulation |  | 0 | 3 |  |  | 0.6, rho = 0.36 over the whole hand (ZG7 a): the default of the string layer, fitted to electric guitars (IDMT-SMT-Guitar, S134); for the guitar, lute, oud only | 
+core pluckedString/palmMuteFrom	Palm mute: hand from (from the bridge) | Articulation | m | 0 | 0.20000000000000001 |  |  | the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the place in words only), three points at the middles of three equal parts | 
+core pluckedString/palmMuteTo	Palm mute: hand to (from the bridge) | Articulation | m | 0 | 0.20000000000000001 |  |  | the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the place in words only), three points at the middles of three equal parts | 
+core pluckedString/harmonicTouch	Harmonic: finger on the node (rho = R / z0) | Articulation |  | 0 | 10 |  |  | rho 0.3 at the node (ZG5 a, Pakarinen 2005: the finger as a resistance; S134: partials without a node fall 4-6 dB per period on electric guitars); the remainder of the pluck runs on the string with the finger; harp transferred (GS13 a: the heel of the left hand or the knuckle of the right, no measured value found, S259) | 
+core pluckedString/harmonicPadWidth	Harmonic: width of the fingertip | Articulation | m | 0 | 0.050000000000000003 |  |  | 10 mm, a Gaussian low-pass of the projected pluck like the finger width (ZG5 a (3); assumption, report 39 gives no width); harp the same (GS13 a: heel of the hand or knuckle, no measured width found, S259) | 
+core pluckedString/action	Action per open string (above the fret plane at the reference fret) | Articulation | m | 0 | 0.02 |  |  | ohne Saitensatz keine Saitenlage (ZG9 a) | 
+core pluckedString/actionNut	Action at the nut (above the fret plane) | Articulation | m | 0 | 0.0050000000000000001 |  |  | guitar 0.41 mm at the nut (Lee 2024 S. 7: 0.2 mm over fret 1 when stopped at fret 2; own calculation), action measured at fret 12 (Lee 2024); lute at fret 9 (Vorreiter), nut transferred from the guitar (assumption); oud 1.0 mm at the nut and the action at the body joint (Aydin-Tutak workshop), the joint at the fifth (assumption: neck one third of the scale) — ZG8 a, ZG9 a, report 39 | 
+core pluckedString/actionAt	Action measured at | Articulation | semitones | 1 | 24 |  |  | guitar 0.41 mm at the nut (Lee 2024 S. 7: 0.2 mm over fret 1 when stopped at fret 2; own calculation), action measured at fret 12 (Lee 2024); lute at fret 9 (Vorreiter), nut transferred from the guitar (assumption); oud 1.0 mm at the nut and the action at the body joint (Aydin-Tutak workshop), the joint at the fifth (assumption: neck one third of the scale) — ZG8 a, ZG9 a, report 39 | 
+core pluckedString/legatoSpeed	Hammer-on: speed of the finger | Articulation | m/s | 0.01 | 20 |  |  | 2.6 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to the jump of the level of the bridge force after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, lower bound: median +3.3 dB) — ZG8 a, ZG11 a, LI2 a, LI4 a | 
+core pluckedString/tapSpeed	Tapping: speed of the finger | Articulation | m/s | 0.01 | 20 |  |  | 2.6 m/s: the end of the string moves by the action h in h / v towards the soundboard; fitted at the core to the jump of the level of the bridge force after a hammer-on in the measurement of S136 (Mitsou 2023, distorted, lower bound: median +3.3 dB) — ZG8 a, ZG11 a, LI2 a, LI4 a | 
+core pluckedString/pullOffDepth	Pull-off: displacement at the old fret | Articulation | m | 0 | 0.01 |  |  | a pluck at the old fret, 1.7 mm at 60° (fitted to the jump after a pull-off in S136, +2.7 dB as a lower bound; at the core +4.3 dB, every depth lies above because the resting new piece carries the jump; the angle is an assumption) — ZG8 a, ZG11 a | 
+core pluckedString/pullOffAngle	Pull-off: angle against the soundboard normal | Articulation | ° | 0 | 90 |  |  | a pluck at the old fret, 1.7 mm at 60° (fitted to the jump after a pull-off in S136, +2.7 dB as a lower bound; at the core +4.3 dB, every depth lies above because the resting new piece carries the jump; the angle is an assumption) — ZG8 a, ZG11 a | 
+core pluckedString/sympatheticStrings	Sympathetic strings | Sympathetic strings |  | 0 | 1 | none,openStrings,octavesFifthsFourths,registers |  | strings that are not played but hang on the body: guitar, lute, oud the other strings of the set, open; harp the strings that sound 0, 5 or 7 semitones (modulo 12) from the note under the pedals (GZ8 a, PD2 a: within 0.40 LU and 1.1 dB of all 46); harpsichord the strings of the key whose stop is off, damped with the note (GZ8 a, RG1 a) | 
+core pluckedString/sympatheticModesUpTo	Sympathetic strings: body modes up to (20000 = all) | Sympathetic strings | Hz | 500 | 20000 |  |  | the sympathetic strings couple to the body modes up to this frequency, the plucked string to all (LS3-2 a, LS3-2-1 a): per instrument the lowest of 2, 3, 4 kHz that keeps every measured key within −40 dB of difference energy, 0.02 LU and 0.1 dB in the decay against all modes (test case `InstrumentModels LS3 Messfall`, S254) and that saves at least 20 % of the loop (measured alternately, `LS3-2 Zeit`): harp 2 kHz (saves 26 %); lute (3 kHz saves 7 %), oud (2 kHz saves 15 %) and guitar (4 kHz misses the decay) all (LS3-2-3 a); 20000 = all | 
+core pluckedString/pedalC	C (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalD	D (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalE	E (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalF	F (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalG	G (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalA	A (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/pedalB	B (−1 flat, 0 natural, +1 sharp) | Pedals |  | -1 | 1 |  |  | the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set | 
+core pluckedString/knockImpulse	Impulse on the soundboard (level 0; 0 = none) | Key knock | N s | 0 | 1 |  |  | harpsichord 3.8 mN s at ff at the bridge point of the key, vertical (GZ10 a, KQ30 a, KQ75 a: fitted to VCSL recordings, 30–300 Hz in the first 0.2 s, range 1.3–5.4 mN s); place and shape assumed; others 0 | 
+core pluckedString/knockWidth	Width (standard deviation) | Key knock | s | 0.0001 | 0.01 |  |  | 0.4 ms, a Gaussian around the release (assumption, GZ10 a) | 
+core pluckedString/knockPerStep	Impulse per level | Key knock | dB/dB | 0 | 4 |  |  | 10 dB less per step ff, mf, pp = level 0, −9, −18 (Penttinen 2006, body modes below 300 Hz; GZ10 a) | 
+core pluckedString/registers	Registers and manuals | Registers |  | 0 | 1 | none,harpsichord |  | harpsichord two 8' and one 4' on two manuals, the disposition of the Taskin 1769 (GZ12 a, RG1 a, RG2 a); the others none | 
+core pluckedString/eightBack	8' back drawn (lower manual) | Registers |  | 0 | 1 |  |  | what is drawn unless a track says otherwise: 8' back alone, coupled (RG1 a, RG2 a); the strings of a stop that is off vibrate along when the key lifts their dampers (GZ8 a) | 
+core pluckedString/eightFront	8' front drawn (upper manual) | Registers |  | 0 | 1 |  |  | what is drawn unless a track says otherwise: 8' back alone, coupled (RG1 a, RG2 a); the strings of a stop that is off vibrate along when the key lifts their dampers (GZ8 a) | 
+core pluckedString/fourFoot	4' drawn (lower manual) | Registers |  | 0 | 1 |  |  | what is drawn unless a track says otherwise: 8' back alone, coupled (RG1 a, RG2 a); the strings of a stop that is off vibrate along when the key lifts their dampers (GZ8 a) | 
+core pluckedString/coupler	Coupler: the lower manual plays the upper too | Registers |  | 0 | 1 |  |  | what is drawn unless a track says otherwise: 8' back alone, coupled (RG1 a, RG2 a); the strings of a stop that is off vibrate along when the key lifts their dampers (GZ8 a) | 
+core pluckedString/frontOffset	8' front: plucks farther from the nut by | Registers | m | 0 | 0.10000000000000001 |  |  | 29 mm: two rows of jacks 14.5 mm apart, the 4' between (assumption; no plucking point of the second 8' is documented for a French instrument, RG3 a) | 
+core pluckedString/frontDetune	8' front: detuning against the back | Registers | cents | -20 | 20 |  |  | −2 cents, two 8' never beat at exactly zero (assumption, S200: ±1 cent) | 
+core pluckedString/fourForce	4': force against the 8' of the key | Registers | dB | -40 | 12 |  |  | −6.4 dB: fitted to the sound level of a copy after Ruckers, 4' 2 dB(A) below the 8', both 2 dB(A) above (Fletcher & Beebe 2010 p. 132–133; computed −1.9 / +2.2 dB(A), RG3 a); weighed at the key −4.9 dB (Di Veroli 2012) | 
+core pluckedString/fourPluckPoint	4': plucking point per key (from the bridge) | Registers | m | 0.001 | 5 |  |  | the share of the 8' of the same key times the ratio of the shares 4' / 8' on a copy after Ruckers (Fletcher & Beebe 2010 Fig. 8.4, read from the figure), at most the middle — RG3 a | 
+core pluckedString/fourLength	4': string length per key | Registers | m | 0.01 | 10 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourTension	4': string tension per key | Registers | N | 0.10000000000000001 | 5000 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourMass	4': mass per length per key | Registers | kg/m | 9.9999999999999995e-08 | 1 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourStiffness	4': bending stiffness EI per key | Registers | N m² | 0 | 1 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourLossBending	4': loss factor of bending η_B per key | Registers |  | 0 | 1 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourDiameter	4': diameter per key | Registers | m | 0 | 0.01 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/fourDensity	4': density per key | Registers | kg/m³ | 0 | 30000 |  |  | the 4' strings: lengths after Hubbard / Di Veroli at six keys, logarithmic between (fits Taskin 1769: c 605, c' 337, c'' 163 mm); wire of the Taskin 1769 (Di Veroli Tab. 7, 8; density and E assumed); loss like the 8' — GZ12 a | 
+core pluckedString/buffStop	Buff stop (lute stop) | Buff stop |  | 0 | 1 | off,on |  | harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn | 
+core pluckedString/buffResistance	Resistance of the pad | Buff stop | N s/m | 0.01 | 10000 |  |  | harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn | 
+core pluckedString/buffDistance	Distance from the nut | Buff stop | m | 1.0000000000000001e-05 | 0.0050000000000000001 |  |  | harpsichord: a pad at the nut, 40 N s/m at 0.5 mm for every key (GZ11 a: fitted to the English harpsichord of VCSL, lute against normal, 27 keys — level, early decay, pitch); off unless drawn | 
+core pluckedString/loopFilterTable	Loop filter table | Tunable |  | 0 | 1 |  | stringLength,stringTension,stringMass,bendingStiffness,lossBending,lossInternal,lossAir,stringDiameter,stringDensity,stringSet,scaleLength,frets,pedalMechanism | tuned from the strings (ZK1 a): per key the chain, loss and order of the Thiran stage (harp, harpsichord); per string the Legendre series of the chain and of the loss (guitar, lute, oud) — Abel & Smith; the delay N and D are set at the fundamental when the core plays | tuned
+core pluckedString/loopFilterTable/key	Key |  |  | -1 | 127 |  |  |  | 
+core pluckedString/loopFilterTable/stringKey	Key of the string (harp pedals) |  |  | -1 | 127 |  |  |  | 
+core pluckedString/loopFilterTable/course	Course |  |  | -1 | 63 |  |  |  | 
+core pluckedString/loopFilterTable/string	String in the course |  |  | 0 | 7 |  |  |  | 
+core pluckedString/loopFilterTable/rate	Rate the entry is designed for |  |  | 8000 | 384000 |  |  |  | 
+core pluckedString/loopFilterTable/order	Order of the fractional delay |  |  | 1 | 9 |  |  |  | 
+core pluckedString/loopFilterTable/degree	Degree of the series |  |  | 0 | 9 |  |  |  | 
+core pluckedString/loopFilterTable/biquads	Biquads |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/biquads/radius	Pole radius |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/biquads/angle	Pole angle |  |  | 0 | 3.1415926535897931 |  |  |  | 
+core pluckedString/loopFilterTable/series	Series per biquad |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/series/radius	logit(r / 0.99) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/series/radius/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/series/angle	logit(θ / π) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/series/angle/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossGain	Gain of the loss filter |  |  | 0 | 1000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossSections	Sections of the loss filter |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSections/b1	b1 |  |  | -2 | 2 |  |  |  | 
+core pluckedString/loopFilterTable/lossSections/b2	b2 |  |  | -1 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSections/a1	a1 |  |  | -2 | 2 |  |  |  | 
+core pluckedString/loopFilterTable/lossSections/a2	a2 |  |  | -1 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossGainSeries	Series of the gain of the loss filter (ln) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossGainSeries/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries	Series per section of the loss filter |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/zeroP	Zeros: p |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/zeroP/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/zeroQ	Zeros: q |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/zeroQ/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/poleP	Poles: p |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/poleP/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/poleQ	Poles: q |  |  | 0 | 1 |  |  |  | 
+core pluckedString/loopFilterTable/lossSeries/poleQ/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable	Loop filter table of the 4' strings | Tunable |  | 0 | 1 |  | noteMin,noteMax,registers,fourLength,fourTension,fourMass,fourStiffness,fourLossBending,fourDiameter,fourDensity | tuned from the 4' strings like the loop filter table, per key; empty without registers (RG1 a) | tuned
+core pluckedString/fourFootFilterTable/key	Key |  |  | -1 | 127 |  |  |  | 
+core pluckedString/fourFootFilterTable/stringKey	Key of the string (harp pedals) |  |  | -1 | 127 |  |  |  | 
+core pluckedString/fourFootFilterTable/course	Course |  |  | -1 | 63 |  |  |  | 
+core pluckedString/fourFootFilterTable/string	String in the course |  |  | 0 | 7 |  |  |  | 
+core pluckedString/fourFootFilterTable/rate	Rate the entry is designed for |  |  | 8000 | 384000 |  |  |  | 
+core pluckedString/fourFootFilterTable/order	Order of the fractional delay |  |  | 1 | 9 |  |  |  | 
+core pluckedString/fourFootFilterTable/degree	Degree of the series |  |  | 0 | 9 |  |  |  | 
+core pluckedString/fourFootFilterTable/biquads	Biquads |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/biquads/radius	Pole radius |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/biquads/angle	Pole angle |  |  | 0 | 3.1415926535897931 |  |  |  | 
+core pluckedString/fourFootFilterTable/series	Series per biquad |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/series/radius	logit(r / 0.99) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/series/radius/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/series/angle	logit(θ / π) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/series/angle/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossGain	Gain of the loss filter |  |  | 0 | 1000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSections	Sections of the loss filter |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSections/b1	b1 |  |  | -2 | 2 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSections/b2	b2 |  |  | -1 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSections/a1	a1 |  |  | -2 | 2 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSections/a2	a2 |  |  | -1 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossGainSeries	Series of the gain of the loss filter (ln) |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossGainSeries/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries	Series per section of the loss filter |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/zeroP	Zeros: p |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/zeroP/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/zeroQ	Zeros: q |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/zeroQ/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/poleP	Poles: p |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/poleP/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/poleQ	Poles: q |  |  | 0 | 1 |  |  |  | 
+core pluckedString/fourFootFilterTable/lossSeries/poleQ/value	Value |  |  | -1000000000000 | 1000000000000 |  |  |  | 
+core pluckedString/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 of the force at a rigid bridge at the middle key of the instrument, level 0, held 1 s (IK2-10 a) | 
+core lipReed	Lip reed | 4
+core lipReed track	expression
+core lipReed track	pitch
+core lipReed track	vibrato
+core lipReed track	mute
+core lipReed track	wah
+core lipReed track	breath
+core lipReed track	lip
+core lipReed/noteMin	Lowest key | Keys | MIDI | 21 | 108 |  |  | the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with standard fingerings (LR22 a), alphorn natural tones 2 … 18 on their keys: those whose pp blows below 25 kPa (BF2 a, S290; LR10 a) | 
+core lipReed/noteMax	Highest key | Keys | MIDI | 21 | 108 |  |  | the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with standard fingerings (LR22 a), alphorn natural tones 2 … 18 on their keys: those whose pp blows below 25 kPa (BF2 a, S290; LR10 a) | 
+core lipReed/naturalBase	Fundamental of the natural tones | Keys | Hz | 1 | 1000 |  |  | alphorn in F#: the natural tones sound on n · F#1 = n · 46.249 Hz (LR10 a) | 
+core lipReed/keys	Playable keys (empty = every key of the range) | Keys |  | 0 | 1 |  |  | the playable keys computed in S252: trombone B-flat1 and E2 … D5 without E2 (LR17 a), trumpet F#3 … A#5 with standard fingerings (LR22 a), alphorn natural tones 2 … 18 on their keys: those whose pp blows below 25 kPa (BF2 a, S290; LR10 a) | 
+core lipReed/keys/key	Key |  | MIDI | 21 | 108 |  |  |  | 
+core lipReed/keys/harmonic	Natural tone (0 = equal temperament) |  |  | 0 | 64 |  |  |  | 
+core lipReed/keys/fingering	Valves pressed (bit k = valve k; -1 = none given) |  |  | -1 | 255 |  |  |  | 
+core lipReed/resonator	Air column | Bore |  | 0 | 1 | loop,modal |  | trombone and trumpet as a loop with the mouthpiece as an input element, alphorn as a modal air column with poles of the transfer and complex residues (LR2 a, LR23 a, LR24 a, LR27 a) | 
+core lipReed/cylinderRadius	Cylinder radius | Bore | m | 0.0001 | 0.20000000000000001 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/cylinderLength	Cylinder length | Bore | m | 0 | 20 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/slideMax	Slide extension at most | Bore | m | 0 | 2 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/slideAllowance	Tuning: longer slide while the threshold rises at most by this share | Bore |  | 0 | 1 |  |  | fitted, for the tuning only (NG2 a, S292): from the lowest threshold the slide of the trombone goes longer while the threshold rises at most 2 %, at most 30 cent above the resonance (players measured 14–27 cent above it on B-flat2, Boutin et al. 2013, 2020); 0 = off (no slide) | 
+core lipReed/slideAboveResonance	Tuning: longer slide, the note at most this far above the resonance | Bore | cent | 0 | 200 |  |  | fitted, for the tuning only (NG2 a, S292): from the lowest threshold the slide of the trombone goes longer while the threshold rises at most 2 %, at most 30 cent above the resonance (players measured 14–27 cent above it on B-flat2, Boutin et al. 2013, 2020); 0 = off (no slide) | 
+core lipReed/airTemperature	Temperature of the (dry) air in the played bore | Bore | °C | 0 | 45 |  |  | dry air at 26.85 °C (300 K) after Benade / Keefe, Harrison-Harsley 2018 Tab. 2.4 (LF1 a, S287): the played trombone measured equivalent to 25.0–28.8 °C dry, carbon dioxide against warmth and humidity (Boutin et al. 2013); transferred to trumpet and alphorn | 
+core lipReed/openPipeFundamental	Fundamental of the open pipe (0 = natural tones only) | Bore | Hz | 0 | 1000 |  |  | 34m-10f-5 (ST1-1 a): the nominal fundamental of the open instrument without slide or valves (trumpet in B-flat B-flat2 = 116.54 Hz as for the valves, tenor trombone B-flat1 = 58.27 Hz); with the tuned extra length it names the harmonic of a key, f = 1 / (1 / f0 + 2 * extra / c); not used for the sound; alphorn 0 (the natural tone of the key) | 
+core lipReed/boreLosses	Wall losses | Bore |  | 0 | 1 |  |  | wall losses after Keefe 1984 / Chaigne & Kergomard 2016 in first order (from memory in IC, open) | 
+core lipReed/modalPoles	Poles of the modal air column | Bore |  | 1 | 256 |  |  | alphorn: all 115 poles below 6 kHz (3.400 m, 26.85 °C), above them a high-pass with its corner at half the last pole, carrying the mean real part of the exact input impedance up to 20 kHz at every rate; passive, peaks 1–22 within 1.1 cent (RT3 e, S274; before 32 poles up to 1.5 kHz, LR23 a) | 
+core lipReed/brassiness	Brassiness (gamma + 1) / 2 | Bore |  | 0 | 2 |  |  | (gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean (low pass 2 Hz, LR12 a); alphorn without (B = 0.25) | 
+core lipReed/brassinessCutoff	Brassiness: cutoff of the mean pressure | Bore | Hz | 0 | 100 |  |  | (gamma + 1) / 2 = 1.2 (Burgers), times the ratio of the brassiness potential of the bore behind the mouthpiece to that of the cylinder (Logie 2012 eq. 2.19; LR13 a); the wave without its mean (low pass 2 Hz, LR12 a); alphorn without (B = 0.25) | 
+core lipReed/valves	Valves | Bore |  | 0 | 1 |  |  | trumpet: 2 / 1 / 3 semitones as L·(2^(k/12) − 1) with L = c/(2 · 116.54 Hz) = 1.4898 m at 26.85 °C (computed; measured valve slides open) | 
+core lipReed/valves/length	Extra length |  | m | 0 | 10 |  |  |  | 
+core lipReed/boreSections	Bore behind the cylinder | Bore |  | 0 | 1 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/boreSections/length	Length |  | m | 0 | 20 |  |  |  | 
+core lipReed/boreSections/radiusIn	Radius at the start |  | m | 1.0000000000000001e-05 | 1 |  |  |  | 
+core lipReed/boreSections/radiusOut	Radius at the end |  | m | 1.0000000000000001e-05 | 1 |  |  |  | 
+core lipReed/mouthpieceLength	Length of the mouthpiece | Mouthpiece | m | 0 | 1 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/mouthpieceSections	Mouthpiece and mouthpipe (modal: the whole bore) | Mouthpiece |  | 0 | 1 |  |  | trombone Conn 88H after Braden 2006 Tab. 5.1 and Fig. 5.3 (LR7 a), trumpet Smith-Watkins after Harrison-Harsley 2018 Fig. 4.15 with a tuning slide of 21 mm set on the measured impedance, Fig. 4.16 (LR22 a, LF2 a), alphorn after Marcinno et al. 2026 Tab. 3 horn 3 and Fig. 3b with the mouthpiece after Schneider 1995, the cup as a bowl (depth 23 mm, rim 18 mm, paraboloid, 3.5 cm3; shape assumed, Schneider names it) and the extension to F# in cone 1 (LR11-2 a; 3.400 m without mouthpiece so that mf lies in the middle of the sounding range, LF2 a); the end without flange after Silva et al. 2009 (LR20 a) | 
+core lipReed/mouthpieceSections/length	Length |  | m | 0 | 20 |  |  |  | 
+core lipReed/mouthpieceSections/radiusIn	Radius at the start |  | m | 1.0000000000000001e-05 | 1 |  |  |  | 
+core lipReed/mouthpieceSections/radiusOut	Radius at the end |  | m | 1.0000000000000001e-05 | 1 |  |  |  | 
+core lipReed/lipMass	Lip mass per area at the reference frequency | Lip | kg/m² | 0.050000000000000003 | 50 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipMassFrequency	Reference frequency of the lip mass (0 = constant) | Lip | Hz | 0 | 5000 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipMassExponent	Exponent of the lip mass over the lip frequency | Lip |  | -3 | 3 |  |  | one law for trombone, trumpet and alphorn (LW1 a, S289): the exponent with the smallest common spread of the computed over the measured threshold on trombone (Gilbert et al. 2018 Fig. 4) and trumpet (Doc et al. 2023 Tab. I) out of 16 pairs: mean 0.73, factor 1.09 | 
+core lipReed/lipQ	Lip quality factor | Lip |  | 0.29999999999999999 | 100 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipWidth	Lip width | Lip | m | 0.001 | 0.050000000000000003 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipGap	Lip rest opening at the reference frequency | Lip | m | 0 | 0.01 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipGapFrequency	Reference frequency of the rest opening | Lip | Hz | 0 | 5000 |  |  | one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert & Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2) | 
+core lipReed/lipGapExponent	Exponent of the rest opening over the lip frequency | Lip |  | -3 | 3 |  |  | one law for trombone, trumpet and alphorn (LW1 a, S289): the exponent with the smallest common spread of the computed over the measured threshold on trombone (Gilbert et al. 2018 Fig. 4) and trumpet (Doc et al. 2023 Tab. I) out of 16 pairs: mean 0.73, factor 1.09 | 
+core lipReed/lipSecondStrength	Second lip mode (inward): strength against the first (0 = none) | Lip |  | 0 | 5 |  |  | the second lip mode, striking inwards (LB1-1 a, S286): medians of Cullen, Gilbert & Campbell 2000 Tab. B — strength 1.1 (0.81–2.0), ratio 1.18 (1.17–1.24), Q2 = 1.2 · Q1 (0.76–1.68); with it the note passes the resonance downwards as measured (Boutin, Smith & Wolfe 2020) | 
+core lipReed/lipSecondRatio	Second lip mode: frequency over the first | Lip |  | 1.01 | 3 |  |  | the second lip mode, striking inwards (LB1-1 a, S286): medians of Cullen, Gilbert & Campbell 2000 Tab. B — strength 1.1 (0.81–2.0), ratio 1.18 (1.17–1.24), Q2 = 1.2 · Q1 (0.76–1.68); with it the note passes the resonance downwards as measured (Boutin, Smith & Wolfe 2020) | 
+core lipReed/lipSecondQ	Second lip mode: quality factor | Lip |  | 0.29999999999999999 | 100 |  |  | the second lip mode, striking inwards (LB1-1 a, S286): medians of Cullen, Gilbert & Campbell 2000 Tab. B — strength 1.1 (0.81–2.0), ratio 1.18 (1.17–1.24), Q2 = 1.2 · Q1 (0.76–1.68); with it the note passes the resonance downwards as measured (Boutin, Smith & Wolfe 2020) | 
+core lipReed/lipSecondFrequency	Second lip mode: reference frequency of the strength (0 = constant) | Lip | Hz | 0 | 5000 |  |  | fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023 | 
+core lipReed/lipSecondExponent	Second lip mode: exponent of the strength over the lip frequency | Lip |  | -5 | 5 |  |  | fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023 | 
+core lipReed/lipSecondMost	Second lip mode: strength at most | Lip |  | 0 | 5 |  |  | fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023 | 
+core lipReed/lipSecondRounding	Second lip mode: rounding into the most (0 = hard corner) | Lip |  | 0 | 20 |  |  | fitted (NG1 a, S292; changes LQ1 a): strength = 1.1 · (1 + (155 Hz / f_L)^6)^(-1/3), set on the loudness over the range (trombone 19.6 LU), the threshold of B-flat2 (0.99 of Gilbert et al. 2018) and the tuning; the direction, a weaker second mode at low lips, after Newton 2009 (two players, pp. 111–115); known deviation: trumpet B-flat3 at 1.32 times the threshold of Doc et al. 2023 | 
+core lipReed/pressurePp	Blowing pressure at pp (times the threshold) | Blowing |  | 1 | 20 |  |  | 1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a, BF1 a; 3.4 the median of the largest over the smallest pressure in Velut 2016 and Fletcher & Tarnopolsky 1999; 1.25: the piano of Gilbert et al. 2018 at 1.24–1.49 times) | 
+core lipReed/pressureFf	Blowing pressure at ff (times the threshold) | Blowing |  | 1 | 50 |  |  | 1.25 and 3.4 times the threshold of the model at the tuned note (LR14 a, BF1 a; 3.4 the median of the largest over the smallest pressure in Velut 2016 and Fletcher & Tarnopolsky 1999; 1.25: the piano of Gilbert et al. 2018 at 1.24–1.49 times) | 
+core lipReed/pressureMost	Tuning: blowing pressure at most (0 = no limit) | Blowing | Pa | 0 | 100000 |  |  | for the tuning only (BF2 a, S290): the largest blowing pressure measured on a player, 25 kPa (Fletcher & Tarnopolsky 1999 p. 875, trumpet); the end of the characteristic and ff lie there at most; transferred to trombone and alphorn | 
+core lipReed/untunedThreshold	Threshold without tuning | Blowing | Pa | 1 | 100000 |  |  | used only without a tuned threshold (open) | 
+core lipReed/attackTime	Rise of the pressure | Blowing | s | 0.0001 | 1 |  |  | IC Vorgaben.cpp (open) | 
+core lipReed/pressureRelease	Release of the pressure | Blowing | s | 0.0001 | 2 |  |  | IC Vorgaben.cpp (open) | 
+core lipReed/slideTime	Slide movement | Blowing | s | 0.001 | 2 |  |  | IC Vorgaben.cpp (open) | 
+core lipReed/vocalWeight	Vocal tract | Blowing |  | 0 | 1 |  |  | two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three | 
+core lipReed/vocalFormant1	Vocal tract resonance 1 | Blowing | Hz | 50 | 10000 |  |  | two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three | 
+core lipReed/vocalFormant2	Vocal tract resonance 2 | Blowing | Hz | 50 | 10000 |  |  | two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three | 
+core lipReed/vocalQ	Vocal tract quality factor | Blowing |  | 0.5 | 100 |  |  | two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three | 
+core lipReed/vocalPeak	Vocal tract impedance peak | Blowing | Pa·s/m³ | 0 | 1000000000 |  |  | two resonances after Fletcher et al. 2006 II Tab. I (report only); off (weight 0) on all three | 
+core lipReed/growlArea	Growl: opening of the vocal folds | Blowing | m² | 0 | 0.001 |  |  | growl as a second valve before the lip (IC T3c a), an articulation of the note (BW2 a); values open | 
+core lipReed/mouthVolume	Growl: mouth volume | Blowing | m³ | 9.9999999999999995e-08 | 0.01 |  |  | growl as a second valve before the lip (IC T3c a), an articulation of the note (BW2 a); values open | 
+core lipReed/growlInterval	Growl: sung interval to the note | Blowing | semitones | -36 | 36 |  |  | growl as a second valve before the lip (IC T3c a), an articulation of the note (BW2 a); values open | 
+core lipReed/endDepth	Fall / doit: depth | Blowing | semitones | 0 | 24 |  |  | fall and doit: the lip glides down or up at the end of the chain, a quadratic glide (IC T3a a), an articulation of the note (BW1 a); values open | 
+core lipReed/endLength	Fall / doit: length | Blowing | s | 0.01 | 2 |  |  | fall and doit: the lip glides down or up at the end of the chain, a quadratic glide (IC T3a a), an articulation of the note (BW1 a); values open | 
+core lipReed/softTongueDepth	Soft tongue depth | Bound notes |  | 0 | 1 |  |  | 34m-10h-2 (BH1 a): the tongue narrows the way to the lip at the change of two bound notes, the blowing pressure drops by this share in a cosine dip; 50 % for soft tongue, 30 % for a legato in which the slide of the trombone moves (it hides the smear), 60 ms wide; assumption, no measurement on a brass instrument found (S294) | 
+core lipReed/softTongueWidth	Soft tongue width | Bound notes | s | 0.0050000000000000001 | 0.29999999999999999 |  |  | 34m-10h-2 (BH1 a): the tongue narrows the way to the lip at the change of two bound notes, the blowing pressure drops by this share in a cosine dip; 50 % for soft tongue, 30 % for a legato in which the slide of the trombone moves (it hides the smear), 60 ms wide; assumption, no measurement on a brass instrument found (S294) | 
+core lipReed/slideLegatoTongue	Legato tongue (slide moves) | Bound notes |  | 0 | 1 |  |  | 34m-10h-2 (BH1 a): the tongue narrows the way to the lip at the change of two bound notes, the blowing pressure drops by this share in a cosine dip; 50 % for soft tongue, 30 % for a legato in which the slide of the trombone moves (it hides the smear), 60 ms wide; assumption, no measurement on a brass instrument found (S294) | 
+core lipReed/glissandoTime	Slide time per semitone | Bound notes | s | 0.025000000000000001 | 1 |  |  | 34m-10h-2 (BH3 a): the glide of lip, pressure and slide into the next note, at least the time of the hand at the slide; 50 ms per semitone, from 25 ms the trumpet dips 18 dB downwards; assumption (S294) | 
+core lipReed/slideAcceleration	Hand acceleration (slide) | Bound notes | m/s² | 0.5 | 1000 |  |  | 34m-10h-1 (S294): T = 2 * sqrt(travel of the hand / a), half a cosine centred on the change of two bound notes; 13 m/s² read from Ekdahl 2001 Fig. 5.4 (0.43 m at a peak of 2.3-2.5 m/s) and Kemp et al. 2015 Fig. 2 (0.3 m in 0.3 s): the fast limit, neighbouring positions are slower in quiet playing | 
+core lipReed/valveTime	Valve time | Bound notes | s | 0 | 0.5 |  |  | BH4 a (S297): the extra length of the valves glides for 10 ms from the change of two bound notes; no measured travel time of a valve was found, the 20-30 ms on the page The Viennese Horn of the IWK Vienna are the audible effect of a slur; with 20 ms 25-27 of 192 quiet valve slurs of the trumpet broke down, with 10 ms 5-6, and the click of the jump is still gone; assumption | 
+core lipReed/lipSpreadPp	Lip resonance: natural spread, pp | Breath |  | 0 | 0.050000000000000003 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/lipSpreadMf	Lip resonance: natural spread, mf | Breath |  | 0 | 0.050000000000000003 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/lipSpreadFf	Lip resonance: natural spread, ff | Breath |  | 0 | 0.050000000000000003 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/pressureSpreadPp	Blowing pressure: natural spread, pp | Breath |  | 0 | 0.5 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/pressureSpreadMf	Blowing pressure: natural spread, mf | Breath |  | 0 | 0.5 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/pressureSpreadFf	Blowing pressure: natural spread, ff | Breath |  | 0 | 0.5 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/spreadCornerPp	Natural spread: corner frequency, pp | Breath | Hz | 0.050000000000000003 | 20 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/spreadCornerMf	Natural spread: corner frequency, mf | Breath | Hz | 0.050000000000000003 | 20 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/spreadCornerFf	Natural spread: corner frequency, ff | Breath | Hz | 0.050000000000000003 | 20 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/jetNoisePp	Breath noise: turbulence in the cup, pp | Breath |  | 0 | 1 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/jetNoiseMf	Breath noise: turbulence in the cup, mf | Breath |  | 0 | 1 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/jetNoiseFf	Breath noise: turbulence in the cup, ff | Breath |  | 0 | 1 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/jetNoiseQ	Breath noise: quality factor of the band | Breath |  | 0.10000000000000001 | 20 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/jetNoisePerVelocity	Breath noise: band centre per jet velocity | Breath | Hz/(m/s) | 0 | 1000 |  |  | 34m-10d-1: natural spread of pitch and level in the held tone and the breath noise, measured S279 on TU Berlin and Iowa MIS recordings with the same measurement chain as the core (lippe-rohr/proben/2026-12-16_S279_at1_at2_messung.md: lip 0.20-0.35 %, pressure 2-5 %, corner 1-2 Hz; band centre K * U, K about 8 Hz/(m/s), Q 1.4, epsilon 0.01-0.02); values set in 34m-10d-2, the spread again in S293 for the lip with two modes against the same recordings; act only with a seed per occurrence (SA1 a) | 
+core lipReed/airFlow	Air flow per note and strength (empty = no lungs) | Breath |  | 0 | 1 |  |  | 34m-10f-1: the air flow per note and strength for the lungs (not used for the sound): trumpet after Freour, Causse & Cossette 2010 (Q1 in the tuning slide, mean over three players, B-flat3 / D5 / B-flat5 at pp / mf / ff), trombone after Freour 2013 Fig. 6.12 (comfortable strength taken as mf) and Fig. 6.13 (smallest and largest flow of pp -> ff -> pp taken as pp and ff), alphorn the law of the trombone as an assumption (FG1 a; no flow measured); report lippe-rohr/recherche/2026-12-17_S281_blech_fluss_volumen_atemstellen.md. Between points log Q is linear over log f, outside along the least-squares slope of that strength, between strengths log Q is linear | 
+core lipReed/airFlow/frequency	Frequency of the note |  | Hz | 0 | 20000 |  |  |  | 
+core lipReed/airFlow/flowPp	Air flow at pp (0 = not measured here) |  | l/s | 0 | 10 |  |  |  | 
+core lipReed/airFlow/flowMf	Air flow at mf (0 = not measured here) |  | l/s | 0 | 10 |  |  |  | 
+core lipReed/airFlow/flowFf	Air flow at ff (0 = not measured here) |  | l/s | 0 | 10 |  |  |  | 
+core lipReed/dynamicLevels	Played dynamics per key for the air flow (empty = the strength of the core) | Breath |  | 0 | 1 |  |  | 34m-10f-3 (FS1 a): the played dynamics per key for the lungs (not used for the sound) — the air flow reads the level of a note against it: trombone pp and mf from the Iowa MIS recordings 1997 against ff on the same key, averaged over five neighbouring keys (DT2 a), trumpet the distance pp - ff from the TU Berlin trumpet (Weinzierl et al.), mf at 0.61 of the way as on the Iowa trombone (AR3-1 a), measured by LumiViz (lippe-rohr/proben/2026-12-15_S276_dynamiktafel_*); alphorn -21.5 / -9 / 0 dB on every natural tone, the mean of the trombone (assumption, no recording) | 
+core lipReed/dynamicLevels/key	Key |  | MIDI | 21 | 108 |  |  |  | 
+core lipReed/dynamicLevels/pp	Level of pp under ff |  | dB | -60 | 0 |  |  |  | 
+core lipReed/dynamicLevels/mf	Level of mf under ff |  | dB | -60 | 0 |  |  |  | 
+core lipReed/dynamicLevels/ff	Level of ff |  | dB | -60 | 0 |  |  |  | 
+core lipReed/intonationSpread	Spread of the intonation per harmonic (empty = no spread) | Breath |  | 0 | 1 |  |  | 34m-10f-5 (ST1 a, ST1-1 a): the spread of the intonation per harmonic — Bertsch 1998 Tab. 1 (35 trumpeters on their own instruments, sounding F3 - F5, standard deviation per note against equal temperament), averaged per harmonic: 2 -> 14.0, 3 -> 9.9, 4 -> 7.4, 5 -> 6.7, 6 -> 8.3 cent (above 6 as 6, harmonic 1 as 2); trombone and alphorn with the values of the trumpet as an assumption. Not used for the sound: with Spread on, the planning puts a fixed offset per occurrence of a note on the lane lip, drawn from its seed | 
+core lipReed/intonationSpread/harmonic	Harmonic of the bore the key sounds on |  |  | 1 | 64 |  |  |  | 
+core lipReed/intonationSpread/sd	Standard deviation of the intonation |  | cent | 0 | 100 |  |  |  | 
+core lipReed/mute	Mute (0 = open, k = the k-th of the list) | Mutes |  | 0 | 8 |  |  | played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) set them (BW3 a) | 
+core lipReed/wah	Wah-wah: the hand at the mute (1 = open … 0 = closed) | Mutes |  | 0 | 1 |  |  | played without a lane; the switch lanes mute (at the start of each chain) and wah (over the time) set them (BW3 a) | 
+core lipReed/mutes	Mutes | Mutes |  | 0 | 1 |  |  | trombone straight ~77 Hz, cup −20 dB around 1 kHz (report only), harmon with wah-wah (the hand closes to a fifth, open) — Helmholtz resonators at the bell; values open | 
+core lipReed/mutes/frequency	Resonance |  | Hz | 0 | 20000 |  |  |  | 
+core lipReed/mutes/q	Quality factor |  |  | 0.10000000000000001 | 100 |  |  |  | 
+core lipReed/mutes/openArea	Radiating share of the bell |  |  | 0 | 1 |  |  |  | 
+core lipReed/mutes/closedArea	Share with the hand closed (wah-wah) |  |  | 0 | 1 |  |  |  | 
+core lipReed/mutes/kind	Kind |  |  | 0 | 1 | straight,cup,harmon,plunger,bucket,practice |  |  | 
+core lipReed/lipRatio	Lip resonance / key, mf | Tunable |  | 0.01 | 10 |  |  | tuned through the model: the lip resonance over the target of the key so that it plays the key at mf | tuned
+core lipReed/lipRatioPp	Lip resonance / key, pp | Tunable |  | 0.01 | 10 |  |  | tuned through the model like lipRatio, at pp | tuned
+core lipReed/lipRatioFf	Lip resonance / key, ff | Tunable |  | 0.01 | 10 |  |  | tuned through the model like lipRatio, at ff | tuned
+core lipReed/slideExtension	Extra cylinder length per key | Tunable | m | 0 | 10 |  |  | tuned through the model: the slide position (with a slide) or the fingering (with valves) for the key | tuned
+core lipReed/blowingThreshold	Blowing threshold per key | Tunable | Pa | 1 | 1000000 |  |  | tuned through the model: the threshold at the tuned note (LR14 a: pp blows 1.25 times, ff 3.4 times this) | tuned
+core lipReed/blowingEnd	End of the characteristic per key | Tunable | Pa | 1 | 1000000 |  |  | tuned through the model: the first drop of the characteristic over the blowing pressure (LR14 a: ff at most this) | tuned
+core lipReed/lipOpening	Lip opening at the start / rest opening, mf | Tunable |  | 0 | 100 |  |  | tuned through the model: the largest opening of the lip in the steady state of the key at mf over the rest opening; there the lip starts when the tongue releases it (LR16 a) | tuned
+core lipReed/lipOpeningPp	Lip opening at the start / rest opening, pp | Tunable |  | 0 | 100 |  |  | tuned through the model like lipOpening, at pp | tuned
+core lipReed/lipOpeningFf	Lip opening at the start / rest opening, ff | Tunable |  | 0 | 100 |  |  | tuned through the model like lipOpening, at ff | tuned
+core lipReed/releaseTime	Release time per key | Tunable | s | 0.001 | 20 |  |  | tuned through the model: after the end of the note until the sound stays 60 dB below the held note, at pp (BW4 a, like ZV11 a) | tuned
+core lipReed/strengthAtLevel2	Strength at -2 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel4	Strength at -4 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel6	Strength at -6 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel8	Strength at -8 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel10	Strength at -10 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel12	Strength at -12 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel14	Strength at -14 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel16	Strength at -16 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel18	Strength at -18 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/strengthAtLevel20	Strength at -20 dB | Tunable |  | 0 | 1 |  |  | tuned through the model (BD1 a, BD2 a): the expression at which the key sounds this many dB quieter than at expression 1, at the steady tone (K-weighted level in 1 m of the last 0.6 s, within 0.05 dB); 0 below the dynamics of the key, the rest goes to the level (BD3 a); strength = this value times the expression (SK4 a) | tuned
+core lipReed/dynamicRange	Dynamic range | Tunable | dB | 0 | 120 |  |  | tuned through the model (BD3 a): how much quieter the steady tone of the key sounds at expression 0 than at 1; below it a level plays expression 0 and lowers the output by the rest | tuned
+core lipReed/lipPitchShare	Played pitch per cent of lip offset, mf | Tunable |  | -10 | 10 |  |  | tuned through the model (ST1-2 a, S282): the steady tone of the key at mf with the lane lip at +10 and -10 cent, the change of the played pitch over 20 cent (tonhoeheNahe); the spread of the intonation divides its standard deviation by this share so that the played pitch spreads as measured (Bertsch 1998), at most 50 cent on the lip; not used for the sound | tuned
+core lipReed/outputReference	Output reference | Output |  | 9.9999999999999998e-13 | 1000000000000 |  |  | normiere: peak 0.5 at the middle key of the instrument, level 0 (expression 1), held 1 s (IK2-10 a) | 

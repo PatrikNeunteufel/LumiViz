@@ -53,21 +53,21 @@
 
 | Kandidat | Prüfung | Ergebnis |
 |---|---|---|
-| Klemme der Linie | `BlechKern.cpp` Z. 903–908: geklemmt auf ±`kLippeCentMax` = 1200 Cent | ungeklemmt im geprüften Bereich |
-| Bereich in der Auskunft | `KernLinie{lip, −1200, 1200, 0, cent}` | stimmt mit dem Kern überein |
-| Abbildung Linie → Lippe | `Blech.cpp` Z. 268–270: Cent zur Lippenfrequenz f_L = Ziel · gestimmte Lippe · 2^(Cent/1200); der Ruhespalt folgt f_L (LR25 a); der Zug folgt nicht | wie in AT3 a entschieden |
+| Klemme der Linie | `BrassCore.cpp` Z. 903–908: geklemmt auf ±`kLipCentMax` = 1200 Cent | ungeklemmt im geprüften Bereich |
+| Bereich in der Auskunft | `CoreLine{lip, −1200, 1200, 0, cent}` | stimmt mit dem Kern überein |
+| Abbildung Linie → Lippe | `Brass.cpp` Z. 268–270: Cent zur Lippenfrequenz f_L = Ziel · gestimmte Lippe · 2^(Cent/1200); der Ruhespalt folgt f_L (LR25 a); der Zug folgt nicht | wie in AT3 a entschieden |
 | Ruhespalt folgt nicht (`spaltfest=1`) | Posaune 58: Reichweite −60 … −66 / +49 … +60 (statt −50 … −55 / +48 … +60) | kein Unterschied in der Sache |
 | Blasdruck folgt der Lippe (`druckjecent=1`) | Posaune 58: −52 … −61 / +57 … +61 | kein Unterschied |
 | Blasdruck × 1,6 | Posaune 58: −74 / +60 … +70 (die Spitze liegt bei −76) | unten bis an die Spitze, nicht darunter |
 | verdrängter Fluss der Lippe 2 mm (`schwenk=0.002`) | Posaune 58: −50 … −55 / +47 … +56 | kein Unterschied (Theorie §3.1) |
 
-Die Wege durch die App (Planung, `spurBereich`) hat S281 schon mit Ton belegt: der Versatz kommt an.
+Die Wege durch die App (Planung, `laneRange`) hat S281 schon mit Ton belegt: der Versatz kommt an.
 
 ## 3. Die Ursache: die Lippe nach außen und die zwei Wände
 
 ### 3.1 Lineare Theorie
 
-Im Kern (`Blech.cpp`, `simuliere`) gilt für die Auslenkung y der Lippe ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ mit Δp = Druck im
+Im Kern (`Brass.cpp`, `simulate`) gilt für die Auslenkung y der Lippe ÿ + (ω_L/Q)·ẏ + ω_L²·y = Δp/µ mit Δp = Druck im
 Mund minus Druck im Kessel; der Fluss geht nach Bernoulli durch den Spalt H0 + y. Um das Gleichgewicht linearisiert
 (`InstrumentMeasure/Anblasschwelle`) schwingt das System an der Schwelle, wenn
 
@@ -86,7 +86,7 @@ einen Winkel zwischen 0 und +90°; die Bedingungen bleiben nur für nachgiebige 
 
 Je Taste und Stärke der gehaltene Ton an der gestimmten Stelle, die Lippe um einen festen Versatz verstellt — einmal von
 Anfang an so gespielt („statisch“, 3 s, Alphorn 8 s) und einmal als Rampe (1 s bei 0, dann gleichmäßig, 50 Cent/s);
-daneben die Spitzen der Impedanz, die die Lippe im Kern sieht (`schleifenImpedanz`), und die lineare Analyse. Die
+daneben die Spitzen der Impedanz, die die Lippe im Kern sieht (`loopImpedance`), und die lineare Analyse. Die
 vollständige Tafel über 40 Tasten und pp / mf / ff: [proben/2026-12-18_S286_lippe_reichweite.md](proben/2026-12-18_S286_lippe_reichweite.md).
 Auszug mf (Cent zum Zielton; „Spitze“ = die Resonanz unter dem Ton):
 
@@ -201,7 +201,7 @@ Ton überwiegt, liegt die Lösung über oder unter der Spitze, und dazwischen ge
 heben sich beide auf (gleiche Phase, entgegengesetztes Vorzeichen): im Prototyp spricht dann keine Taste an. Die zweite
 Resonanz muss also getrennt liegen, wie gemessen. Mit a₂ = 0 ist es das heutige Modell, Takt für Takt.
 
-### 5.3 Prototyp (Probe `lippe_kennlinie` mit `quer`, `querverh`, `querguete`, `querart`; Rohdaten `…_zweite_mode_*.txt`)
+### 5.3 Prototyp (Probe `lippe_kennlinie` mit `transverse`, `querverh`, `querguete`, `querart`; Rohdaten `…_zweite_mode_*.txt`)
 
 Zeitschritt des Kerns aus den öffentlichen Bausteinen nachgestellt (wie `k1_gemein.hpp` S275), dazu die zweite Mode.
 Mit den Medianen aus Tab. B (a₂ = 1,1; r = 1,18; Q₂ = 1,2 · Q), **an der heute gestimmten Lippe, ohne neu zu stimmen**,
@@ -268,16 +268,16 @@ Zielgrößen und Zahlen je Option stehen in der Vorlage im Sitzungsbericht und i
 
 ## 7a. Nach dem Entscheid LB1-1 a: Stufe 1 und Stufe 2 (S286)
 
-**Stufe 1 (gebaut).** Der Kern `lipReed` (`Blech.cpp`, `simuliere`) rechnet die zweite Schwingung
-(`BlechSpiel::lippeQuerStaerke`, `lippeQuerVerhaeltnis`, `lippeQuerGuete`; getrieben vom Druck über der Lippe, der
-schließt, wie Cullen), die Analyse (`Anblasschwelle`, `LippeLinear::quer…`) kennt sie; der Stimmer nimmt sie über
-`lippeAus` mit. Die Werte stehen noch **nicht** in der Tafel und in keiner Datei. Mit Stärke 0 hält der enge Satz
+**Stufe 1 (gebaut).** Der Kern `lipReed` (`Brass.cpp`, `simulate`) rechnet die zweite Schwingung
+(`BrassPerformance::lipTransverseStrength`, `lipTransverseRatio`, `lipTransverseQFactor`; getrieben vom Druck über der Lippe, der
+schließt, wie Cullen), die Analyse (`Anblasschwelle`, `LipLinear::transverse…`) kennt sie; der Stimmer nimmt sie über
+`lipFrom` mit. Die Werte stehen noch **nicht** in der Tafel und in keiner Datei. Mit Stärke 0 hält der enge Satz
 `*34m-*,*Instrument Stimmen*,*Anblasschwelle*` 80 / 80 unter Release-clang (Abdrücke Bit für Bit, 34m-K1, 34m-10d-3).
 Neuer Fall „34m-10g Kern lipReed: die zweite Schwingung …“ (ohne Stärke Bit für Bit; mit ihr spielt die Lippe unter die
 Spitze; die Analyse sagt dasselbe).
 
-**Stufe 2 (gemessen, nicht übernommen).** Messfall `LUMIVIZ_34M10G_MESSUNG=<datei.md>` (mit `…_QUER=<a2>,<f2/f1>,<Q2/Q1>`,
-`…_LIPPE=<µ>,<Q>`, `…_NUR`, `…_TASTEN`): die Vorlage mit der zweiten Schwingung durch `blechStimmung`, danach je Taste
+**Stufe 2 (gemessen, nicht übernommen).** Messfall `LUMIVIZ_34M10G_MEASUREMENT=<datei.md>` (mit `…_QUER=<a2>,<f2/f1>,<Q2/Q1>`,
+`…_LIPPE=<µ>,<Q>`, `…_NUR`, `…_TASTEN`): die Vorlage mit der zweiten Schwingung durch `brassTuning`, danach je Taste
 Stimmung, Pegel, Reichweite von *lip*, Steigung, Energie neben den Teiltönen. Ergebnisse
 `proben/2026-12-18_S286_lippe_messfall_*.md`; die Reichweite mit berichtigten Oktavfehlern der Tonhöhenmessung über
 `…_messfall_reichweite.py`. Je Instrument rund 3½ … 6 min auf 11 Threads.

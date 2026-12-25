@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   ShortcutManager.hpp
- * @brief  Hotkey-Schicht: Taste -> Aktion -> Ereignis (Konzept:
+ * @brief  Hotkey layer: key -> action -> event (concept:
  *         docs/ui/Hotkey_Konzept.md)
  *
  * @author Patrik Neunteufel
@@ -9,21 +9,21 @@
  * @version 1.0.0
  *
  * @details
- * Die Belegung kommt aus `lumi::services::shortcutActions()` (SSOT), Abweichungen
- * aus `QSettings` unter `shortcuts/<id>`. Nur Abweichungen werden gespeichert —
- * eine fehlende Einstellung heisst "Vorbelegung", damit eine geaenderte
- * Vorbelegung in einer neuen Version automatisch fuer jeden wirkt, der die Taste
- * nie angefasst hat.
+ * The assignment comes from `lumi::services::shortcutActions()` (SSOT), deviations
+ * from `QSettings` under `shortcuts/<id>`. Only deviations are saved —
+ * a missing setting means "default", so that a changed
+ * default in a new version automatically takes effect for everyone who has
+ * never touched the key.
  *
- * ## Ereignisfilter statt QShortcut (Konzept §5)
+ * ## Event filter instead of QShortcut (concept §5)
  *
- * `QShortcut` greift VOR dem Fokus-Widget und verschluckt die Taste, auch wenn
- * der Handler nichts tut — ein `PageDown` im EEL-Editor wuerde dann das Preset
- * wechseln statt zu blaettern. Dieser Manager haengt deshalb als Filter an
- * `qApp` und laesst das Ereignis unangetastet durch, sobald das Fokus-Widget
- * Texteingabe annimmt (und die Sequenz unmodifiziert ist).
+ * `QShortcut` takes effect BEFORE the focus widget and swallows the key even if
+ * the handler does nothing — a `PageDown` in the EEL editor would then change the preset
+ * instead of paging. This manager is therefore attached as a filter to
+ * `qApp` and lets the event through untouched as soon as the focus widget
+ * accepts text input (and the sequence is unmodified).
  *
- * Threading: reine UI-Schicht, laeuft im GUI-Thread.
+ * Threading: pure UI layer, runs in the GUI thread.
  ****************************************************************************************
  */
 
@@ -41,7 +41,7 @@ class QWidget;
 
 /**
  * @class ShortcutManager
- * @brief Uebersetzt Tastendruecke in Aktions-Ereignisse
+ * @brief Translates key presses into action events
  */
 class ShortcutManager : public QObject
 {
@@ -51,54 +51,54 @@ public:
     ShortcutManager(ServiceContainer& services, QObject* parent = nullptr);
     ~ShortcutManager() override;
 
-    /// @brief Aktuelle Sequenz einer Aktion (Override oder Vorbelegung).
+    /// @brief Current sequence of an action (override or default).
     [[nodiscard]] QKeySequence sequenceFor(const QString& actionId) const;
 
-    /// @brief Vorbelegung einer Aktion.
+    /// @brief Default of an action.
     [[nodiscard]] static QKeySequence defaultSequenceFor(const QString& actionId);
 
     /**
-     * @brief Sequenz einer Aktion setzen (leer = keine Taste).
-     * @return leerer String bei Erfolg, sonst der Grund der Ablehnung.
+     * @brief Set the sequence of an action (empty = no key).
+     * @return empty string on success, otherwise the reason for the rejection.
      *
-     * Abgelehnt wird eine Sequenz, die eine ANDERE Aktion schon haelt
-     * (Kollision) oder die nach der Reservierungs-Regel einer fremden
-     * Kategorie gehoert (§2) — kein stilles Ueberschreiben.
+     * A sequence is rejected if ANOTHER action already holds it
+     * (collision) or if the reservation rule assigns it to a foreign
+     * category (§2) — no silent overwriting.
      */
     QString setSequence(const QString& actionId, const QKeySequence& sequence);
 
-    /// @brief Eine Aktion auf ihre Vorbelegung zuruecksetzen.
+    /// @brief Reset an action to its default.
     void resetToDefault(const QString& actionId);
 
-    /// @brief Alle Aktionen auf ihre Vorbelegung zuruecksetzen.
+    /// @brief Reset all actions to their defaults.
     void resetAllToDefaults();
 
-    /// @brief Aktion, die diese Sequenz haelt (leer wenn keine).
+    /// @brief Action that holds this sequence (empty if none).
     [[nodiscard]] QString actionForSequence(const QKeySequence& sequence) const;
 
     /**
-     * @brief Nimmt dieses Widget Texteingabe an?
+     * @brief Does this widget accept text input?
      *
-     * Frei und statisch, damit die Regel testbar bleibt: Zeilen-/Mehrzeilen-
-     * Editoren (nicht schreibgeschuetzt), Zahlenfelder, editierbare Combos und
-     * das Tastenaufnahme-Feld selbst.
+     * Free and static so that the rule stays testable: line/multi-line
+     * editors (not read-only), number fields, editable combos and
+     * the key capture field itself.
      */
     [[nodiscard]] static bool acceptsTextInput(const QWidget* widget);
 
     /**
-     * @brief Die Regel, wann eine Taste im Textfeld dem Feld gehoert.
+     * @brief The rule for when a key in a text field belongs to the field.
      *
-     * Frei und statisch (testbar): unmodifizierte Tasten (auch mit Shift)
-     * gehoeren dem Text; eine Aktion mit `notWhileTyping` ruht dort auch als
-     * Ctrl-Kombination (S92). `aufnahmeFeld` = das Tastenaufnahme-Feld des
-     * Editors, das grundsaetzlich alles schluckt.
+     * Free and static (testable): unmodified keys (also with Shift)
+     * belong to the text; an action with `notWhileTyping` rests there even as a
+     * Ctrl combination (S92). `captureField` = the key capture field of the
+     * editor, which always swallows everything.
      */
-    [[nodiscard]] static bool gehoertDemTextfeld(const QKeySequence& sequence,
-                                                 bool notWhileTyping, bool aufnahmeFeld);
+    [[nodiscard]] static bool belongsToTextField(const QKeySequence& sequence,
+                                                 bool notWhileTyping, bool captureField);
 
 Q_SIGNALS:
-    /// Die Taste einer Aktion hat sich geaendert (gesetzt oder zurueckgesetzt) —
-    /// fuer Anzeigen wie das Menue, das sie nur zeigt (§9.5, S129).
+    /// The key of an action has changed (set or reset) —
+    /// for displays such as the menu, which only show it (§9.5, S129).
     void sequenceChanged(const QString& actionId);
 
 protected:
@@ -111,6 +111,6 @@ private:
     void dispatch(const QString& actionId);
 
     ServiceContainer& m_services;
-    /// Aktions-Bezeichner -> aktuelle Sequenz (leer = keine Taste)
+    /// Action identifier -> current sequence (empty = no key)
     QHash<QString, QKeySequence> m_sequences;
 };

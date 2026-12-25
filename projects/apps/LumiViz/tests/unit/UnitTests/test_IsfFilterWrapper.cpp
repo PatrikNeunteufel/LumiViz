@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_IsfFilterWrapper.cpp
- * @brief  Tests fuer die ISF-Praelude des isfFilter-Knotens (S72)
+ * @brief  Tests for the ISF prelude of the isfFilter node (S72)
  *
- * Der Wrapper ist die Stelle, an der ISF zur Sprache wird — er ersetzt das
- * frueher noetige Uebersetzen im Importeur. Geprueft wird deshalb genau das,
- * worauf sich der unveraenderte Nutzer-Code verlaesst: das Vokabular, der
- * `#line 1`-Vertrag und der `#define main`-Kniff.
+ * The wrapper is the place where ISF becomes a language — it replaces the
+ * translation in the importer that used to be necessary. What is checked is therefore exactly what
+ * the unchanged user code relies on: the vocabulary, the
+ * `#line 1` contract and the `#define main` trick.
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -19,29 +19,29 @@
 
 #include <string>
 
-using lumi::multieffect::IsfBildQuelle;
-using lumi::multieffect::ParamGruppe;
-using lumi::multieffect::ParamTyp;
-using lumi::multieffect::ParamWert;
+using lumi::multieffect::IsfImageSource;
+using lumi::multieffect::ParamGroup;
+using lumi::multieffect::ParamType;
+using lumi::multieffect::ParamValue;
 
 namespace {
 
-[[nodiscard]] bool hat(const std::string& hay, const std::string& needle)
+[[nodiscard]] bool has(const std::string& hay, const std::string& needle)
 {
     return hay.find(needle) != std::string::npos;
 }
 
-[[nodiscard]] ParamWert wert(const char* key, ParamTyp typ)
+[[nodiscard]] ParamValue value(const char* key, ParamType type)
 {
-    ParamWert w;
+    ParamValue w;
     w.key = key;
-    w.typ = typ;
+    w.type = type;
     return w;
 }
 
 }  // namespace
 
-TEST_CASE("IsfFilterWrapper: die Praelude stellt das ISF-Vokabular bereit")
+TEST_CASE("IsfFilterWrapper: the prelude provides the ISF vocabulary")
 {
     const std::string frag = lumi::isffilter::wrapFragment(
         "void main() { gl_FragColor = IMG_THIS_PIXEL(inputImage); }\n",
@@ -49,7 +49,7 @@ TEST_CASE("IsfFilterWrapper: die Praelude stellt das ISF-Vokabular bereit")
 
     CHECK(frag.rfind("#version 330 core", 0) == 0);
 
-    // Die ISF-Groessen und -Makros, auf die JEDE importierte Datei baut.
+    // The ISF quantities and macros on which EVERY imported file builds.
     for (const char* v :
          {"uniform vec2 RENDERSIZE", "uniform float TIME", "uniform float TIMEDELTA",
           "uniform int FRAMEINDEX", "uniform vec4 DATE", "in vec2 isf_FragNormCoord",
@@ -57,212 +57,212 @@ TEST_CASE("IsfFilterWrapper: die Praelude stellt das ISF-Vokabular bereit")
           "#define IMG_SIZE", "#define IMG_NORM_PIXEL", "#define IMG_PIXEL",
           "#define IMG_THIS_PIXEL", "#define IMG_THIS_NORM_PIXEL"})
     {
-        CHECK_MESSAGE(hat(frag, v), v);
+        CHECK_MESSAGE(has(frag, v), v);
     }
-    // LumiViz-Extras (dieselben wie bei den anderen GPU-Knoten).
+    // LumiViz extras (the same as in the other GPU nodes).
     for (const char* v : {"uniform float bass", "uniform float mid",
                           "uniform float treb", "uniform float vol",
                           "uniform float beat"})
     {
-        CHECK_MESSAGE(hat(frag, v), v);
+        CHECK_MESSAGE(has(frag, v), v);
     }
-    // Die Bildquelle wird unter IHREM Namen zum Sampler.
-    CHECK(hat(frag, "uniform sampler2D inputImage;"));
+    // The image source becomes a sampler under ITS name.
+    CHECK(has(frag, "uniform sampler2D inputImage;"));
 
-    // `gl_FragColor` gibt es in 330 Core nicht — es ist ein #define, KEINE
-    // Ausgabevariable. Waere es eine, laesse sich der Shader nicht linken.
-    CHECK(hat(frag, "#define gl_FragColor"));
-    CHECK_FALSE(hat(frag, "out vec4 gl_FragColor"));
+    // `gl_FragColor` does not exist in 330 Core — it is a #define, NOT an
+    // output variable. If it were one, the shader could not be linked.
+    CHECK(has(frag, "#define gl_FragColor"));
+    CHECK_FALSE(has(frag, "out vec4 gl_FragColor"));
 
-    // WAECHTER S70: `filter` ist in GLSL ein RESERVIERTES Wort — der Wrapper
-    // darf es nie als Bezeichner tragen (AMD lehnt den Shader sonst ab).
-    CHECK_FALSE(hat(frag, " filter "));
-    CHECK_FALSE(hat(frag, "float filter"));
+    // GUARD S70: `filter` is a RESERVED word in GLSL — the wrapper
+    // must never carry it as an identifier (otherwise AMD rejects the shader).
+    CHECK_FALSE(has(frag, " filter "));
+    CHECK_FALSE(has(frag, "float filter"));
 }
 
-TEST_CASE("IsfFilterWrapper: das AVS-Audiovokabular steht im Shader bereit")
+TEST_CASE("IsfFilterWrapper: the AVS audio vocabulary is available in the shader")
 {
-    // Wunsch Patrik S72: dieselben Namen wie in den EEL-/Lua-Skripten —
-    // niemand soll umlernen muessen, nur weil der Effekt auf der GPU laeuft.
+    // Request Patrik S72: the same names as in the EEL/Lua scripts —
+    // nobody should have to relearn just because the effect runs on the GPU.
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", {}, {});
-    CHECK(hat(frag, "float getosc(float band, float width, float channel)"));
-    CHECK(hat(frag, "float getspec(float band, float width, float channel)"));
-    // Sie brauchen ihre Texturen — und die haengen IMMER an, anders als die
-    // ISF-Audio-Eingaenge, die ein Shader erst deklarieren muesste.
-    CHECK(hat(frag, "uniform sampler2D _lumiAudioWave;"));
-    CHECK(hat(frag, "uniform sampler2D _lumiAudioFft;"));
-    // Auch in der Vertex-Stufe: ISF-Vertex-Shader duerfen ebenso audio-
-    // reaktiv sein (der Korpus hat solche).
+    CHECK(has(frag, "float getosc(float band, float width, float channel)"));
+    CHECK(has(frag, "float getspec(float band, float width, float channel)"));
+    // They need their textures — and those are ALWAYS attached, unlike the
+    // ISF audio inputs, which a shader would first have to declare.
+    CHECK(has(frag, "uniform sampler2D _lumiAudioWave;"));
+    CHECK(has(frag, "uniform sampler2D _lumiAudioFft;"));
+    // In the vertex stage too: ISF vertex shaders may be audio-reactive
+    // just the same (the corpus has such ones).
     const std::string vert = lumi::isffilter::wrapVertex("void main(){}", {});
-    CHECK(hat(vert, "float getspec("));
+    CHECK(has(vert, "float getspec("));
 
-    // Die Waveform liegt als 0.5 + 0.5*x in der Textur — getosc muss auf
-    // -1..1 zurueckrechnen, sonst waere ein stilles Signal 0.5 statt 0.
-    CHECK(hat(frag, "* 2.0 - 1.0"));
+    // The waveform lies in the texture as 0.5 + 0.5*x — getosc must
+    // convert back to -1..1, otherwise a silent signal would be 0.5 instead of 0.
+    CHECK(has(frag, "* 2.0 - 1.0"));
 
-    // IMG_SIZE muss die SAMPLER-Groesse liefern, nicht die Bildgroesse:
-    // ein Shader bestimmt damit die Sample-Anzahl seines Audio-Eingangs
-    // (Befund S72 — pauschal RENDERSIZE gab dort die Bildbreite).
-    CHECK(hat(frag, "#define IMG_SIZE(_img) vec2(textureSize(_img, 0))"));
+    // IMG_SIZE must return the SAMPLER size, not the image size:
+    // a shader uses it to determine the number of samples of its audio input
+    // (finding S72 — a blanket RENDERSIZE gave the image width there).
+    CHECK(has(frag, "#define IMG_SIZE(_img) vec2(textureSize(_img, 0))"));
 }
 
-TEST_CASE("IsfFilterWrapper: der #define-main-Kniff haelt den #line-Vertrag")
+TEST_CASE("IsfFilterWrapper: the #define main trick keeps the #line contract")
 {
     const std::string userCode = "void main() { gl_FragColor = vec4(1.0); }\n";
     const std::string frag = lumi::isffilter::wrapFragment(userCode, {}, {});
 
-    // Das Nutzer-main wird per Praeprozessor umbenannt …
-    CHECK(hat(frag, "#define main isf_main"));
-    // … der Epilog hebt das auf und stellt das echte main().
-    CHECK(hat(frag, "#undef main"));
+    // The user main is renamed by the preprocessor …
+    CHECK(has(frag, "#define main isf_main"));
+    // … the epilogue undoes that and sets up the real main().
+    CHECK(has(frag, "#undef main"));
     CHECK(frag.find("#undef main") > frag.find("#define main isf_main"));
-    CHECK(hat(frag, "isf_main();"));
+    CHECK(has(frag, "isf_main();"));
 
-    // #line 1 steht DIREKT vor dem Nutzer-Code: Treiber-Fehler melden die
-    // Zeilennummern, die der Nutzer im Editor sieht. Genau das waere beim
-    // Umschreiben im Text verloren gegangen.
+    // #line 1 stands DIRECTLY before the user code: driver errors report the
+    // line numbers that the user sees in the editor. Exactly that would have been
+    // lost by rewriting the text.
     const std::size_t line1 = frag.find("#line 1\n");
     REQUIRE(line1 != std::string::npos);
     CHECK(frag.compare(line1 + 8, userCode.size(), userCode) == 0);
-    // Wrapper-Zeilen sind unverwechselbar markiert.
-    CHECK(hat(frag, "#line 100000"));
+    // Wrapper lines are marked unmistakably.
+    CHECK(has(frag, "#line 100000"));
 
-    // Blend und Mix laufen im Epilog — der Nutzer-Code weiss davon nichts.
-    CHECK(hat(frag, "_lumiPrev"));
-    CHECK(hat(frag, "_lumiBlend"));
-    CHECK(hat(frag, "_lumiMixAmount"));
+    // Blend and mix run in the epilogue — the user code knows nothing of it.
+    CHECK(has(frag, "_lumiPrev"));
+    CHECK(has(frag, "_lumiBlend"));
+    CHECK(has(frag, "_lumiMixAmount"));
 }
 
-TEST_CASE("IsfFilterWrapper: leerer Code ergibt trotzdem ein linkbares Programm")
+TEST_CASE("IsfFilterWrapper: empty code still yields a linkable program")
 {
-    // Ein frisch eingefuegter Knoten hat noch keinen Shader. Ohne `main()`
-    // liesse sich gar nichts linken — der Knoten reicht dann durch.
+    // A freshly inserted node has no shader yet. Without `main()`
+    // nothing could be linked at all — the node then passes through.
     const std::string frag = lumi::isffilter::wrapFragment("", {}, {});
-    CHECK(hat(frag, "void main()"));
+    CHECK(has(frag, "void main()"));
     const std::string vert = lumi::isffilter::wrapVertex("", {});
-    CHECK(hat(vert, "void main()"));
+    CHECK(has(vert, "void main()"));
 }
 
-TEST_CASE("IsfFilterWrapper: jeder Regler-Typ wird ein Uniform seines Typs")
+TEST_CASE("IsfFilterWrapper: every control type becomes a uniform of its type")
 {
-    // Die Regler sind ECHTE Uniforms, kein const-Block: ein Zug am Schieber
-    // setzt einen Wert und kostet keine Neuuebersetzung.
-    ParamGruppe g;
-    g.werte.push_back(wert("zahl", ParamTyp::Zahl));
-    g.werte.push_back(wert("ganz", ParamTyp::Ganzzahl));
-    g.werte.push_back(wert("wahl", ParamTyp::Auswahl));
-    g.werte.push_back(wert("ja", ParamTyp::Bool));
-    g.werte.push_back(wert("punkt", ParamTyp::Punkt2D));
-    g.werte.push_back(wert("farbe", ParamTyp::Farbe));
-    g.werte.push_back(wert("wort", ParamTyp::Text));
+    // The controls are REAL uniforms, not a const block: a drag of the slider
+    // sets a value and costs no recompilation.
+    ParamGroup g;
+    g.values.push_back(value("zahl", ParamType::Number));
+    g.values.push_back(value("ganz", ParamType::Integer));
+    g.values.push_back(value("wahl", ParamType::Selection));
+    g.values.push_back(value("ja", ParamType::Bool));
+    g.values.push_back(value("punkt", ParamType::Point2D));
+    g.values.push_back(value("farbe", ParamType::Color));
+    g.values.push_back(value("wort", ParamType::Text));
 
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", {}, g);
-    CHECK(hat(frag, "uniform float zahl;"));
-    CHECK(hat(frag, "uniform int ganz;"));
-    CHECK(hat(frag, "uniform int wahl;"));  // Auswahl traegt den WERT, nicht den Index
-    CHECK(hat(frag, "uniform bool ja;"));
-    CHECK(hat(frag, "uniform vec2 punkt;"));
-    CHECK(hat(frag, "uniform vec4 farbe;"));
-    // Text hat in GLSL keine Entsprechung — er wird ausgelassen, nicht
-    // als irgendein Notbehelf deklariert.
-    CHECK_FALSE(hat(frag, "wort;"));
+    CHECK(has(frag, "uniform float zahl;"));
+    CHECK(has(frag, "uniform int ganz;"));
+    CHECK(has(frag, "uniform int wahl;"));  // a choice carries the VALUE, not the index
+    CHECK(has(frag, "uniform bool ja;"));
+    CHECK(has(frag, "uniform vec2 punkt;"));
+    CHECK(has(frag, "uniform vec4 farbe;"));
+    // Text has no equivalent in GLSL — it is left out, not
+    // declared as some makeshift.
+    CHECK_FALSE(has(frag, "wort;"));
 
-    // Dieselben Regler stehen auch in der Vertex-Stufe: ISF-Vertex-Shader
-    // lesen sie (die Kanten-Filter rechnen ihre Offsets damit).
+    // The same controls are also in the vertex stage: ISF vertex shaders
+    // read them (the edge filters compute their offsets with them).
     const std::string vert = lumi::isffilter::wrapVertex("void main(){}", g);
-    CHECK(hat(vert, "uniform float zahl;"));
-    CHECK(hat(vert, "uniform vec2 punkt;"));
+    CHECK(has(vert, "uniform float zahl;"));
+    CHECK(has(vert, "uniform vec2 punkt;"));
 }
 
-TEST_CASE("IsfFilterWrapper: Namenskollision nach der Import-Regel des Projekts")
+TEST_CASE("IsfFilterWrapper: name collision by the import rule of the project")
 {
-    // ScriptBaseKeys.hpp (Entscheid D2): „reserviert" wirkt RELATIV zum
-    // Quellformat. `bass`/`getspec` sind UNSERE Zutat und in ISF ohne
-    // Bedeutung — ein gleichnamiger INPUT ist ein gewoehnlicher Nutzer-Name
-    // und wird umbenannt. Ohne das stuende die Deklaration zweimal da und der
-    // ganze Shader braeche.
-    ParamGruppe g;
-    g.werte.push_back(wert("bass", ParamTyp::Zahl));
-    g.werte.push_back(wert("hell", ParamTyp::Zahl));
+    // ScriptBaseKeys.hpp (decision D2): "reserved" acts RELATIVE to the
+    // source format. `bass`/`getspec` are OUR addition and without
+    // meaning in ISF — an INPUT of the same name is an ordinary user name
+    // and is renamed. Without that the declaration would be there twice and the
+    // whole shader would break.
+    ParamGroup g;
+    g.values.push_back(value("bass", ParamType::Number));
+    g.values.push_back(value("hell", ParamType::Number));
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", {}, g);
 
-    // Unser `bass` bleibt genau EINMAL deklariert …
-    CHECK(hat(frag, "uniform float bass;"));
+    // Our `bass` stays declared exactly ONCE …
+    CHECK(has(frag, "uniform float bass;"));
     CHECK(frag.find("uniform float bass;") == frag.rfind("uniform float bass;"));
-    // … der Regler bekommt einen eigenen Namen …
-    CHECK(hat(frag, "uniform float _lumiIn_bass;"));
-    // … und der ISF-Code bleibt UNVERAENDERT: er schreibt weiter `bass` und
-    // meint damit seinen Regler — genau die Semantik des Datei-Autors.
-    CHECK(hat(frag, "#define bass _lumiIn_bass"));
+    // … the control gets a name of its own …
+    CHECK(has(frag, "uniform float _lumiIn_bass;"));
+    // … and the ISF code stays UNCHANGED: it still writes `bass` and
+    // means its control by it — exactly the semantics of the file's author.
+    CHECK(has(frag, "#define bass _lumiIn_bass"));
 
-    // Ein Name ohne Kollision wird NICHT angefasst.
-    CHECK(hat(frag, "uniform float hell;"));
-    CHECK_FALSE(hat(frag, "_lumiIn_hell"));
+    // A name without a collision is NOT touched.
+    CHECK(has(frag, "uniform float hell;"));
+    CHECK_FALSE(has(frag, "_lumiIn_hell"));
 
-    // ISF-BUILTINS werden nie umbenannt — `TIME` heisst in ISF `TIME`.
-    CHECK_FALSE(lumi::isffilter::istPraeludenName("TIME"));
-    CHECK_FALSE(lumi::isffilter::istPraeludenName("RENDERSIZE"));
-    CHECK(lumi::isffilter::istPraeludenName("bass"));
-    CHECK(lumi::isffilter::istPraeludenName("getspec"));
-    // Unser eigener Reserviert-Raum ebenso.
-    CHECK(lumi::isffilter::istPraeludenName("_lumiPrev"));
+    // ISF BUILTINS are never renamed — `TIME` is called `TIME` in ISF.
+    CHECK_FALSE(lumi::isffilter::isPreludeName("TIME"));
+    CHECK_FALSE(lumi::isffilter::isPreludeName("RENDERSIZE"));
+    CHECK(lumi::isffilter::isPreludeName("bass"));
+    CHECK(lumi::isffilter::isPreludeName("getspec"));
+    // Our own reserved space likewise.
+    CHECK(lumi::isffilter::isPreludeName("_lumiPrev"));
 
-    // Auch Sampler-Namen: ein Bild-Input namens `beat` darf die Prälude
-    // nicht zerschiessen.
+    // Sampler names too: an image input named `beat` must not
+    // wreck the prelude.
     const std::string s =
         lumi::isffilter::wrapFragment("void main(){}", {{"beat", -1}}, {});
-    CHECK(hat(s, "uniform sampler2D _lumiIn_beat;"));
-    CHECK(hat(s, "#define beat _lumiIn_beat"));
+    CHECK(has(s, "uniform sampler2D _lumiIn_beat;"));
+    CHECK(has(s, "#define beat _lumiIn_beat"));
 }
 
-TEST_CASE("IsfFilterWrapper: mehrere Bildquellen werden zu mehreren Samplern")
+TEST_CASE("IsfFilterWrapper: several image sources become several samplers")
 {
-    // Ein Uebergang hat zwei — und keinen Sonderfall im Wrapper.
-    const std::vector<IsfBildQuelle> q = {{"startImage", -1}, {"endImage", 2}};
+    // A transition has two — and no special case in the wrapper.
+    const std::vector<IsfImageSource> q = {{"startImage", -1}, {"endImage", 2}};
     const std::string frag = lumi::isffilter::wrapFragment("void main(){}", q, {});
-    CHECK(hat(frag, "uniform sampler2D startImage;"));
-    CHECK(hat(frag, "uniform sampler2D endImage;"));
+    CHECK(has(frag, "uniform sampler2D startImage;"));
+    CHECK(has(frag, "uniform sampler2D endImage;"));
 
-    // Ein Generator hat keine — dann gibt es auch keinen Sampler.
+    // A generator has none — then there is no sampler either.
     const std::string gen = lumi::isffilter::wrapFragment("void main(){}", {}, {});
-    CHECK_FALSE(hat(gen, "uniform sampler2D inputImage;"));
+    CHECK_FALSE(has(gen, "uniform sampler2D inputImage;"));
 
-    // Eine namenlose Zeile wird ausgelassen statt `uniform sampler2D ;` zu
-    // erzeugen — das waere ein Syntaxfehler im ganzen Shader.
-    const std::string leer =
+    // A nameless line is left out instead of producing `uniform sampler2D ;` —
+    // that would be a syntax error in the whole shader.
+    const std::string empty =
         lumi::isffilter::wrapFragment("void main(){}", {{"", -1}}, {});
-    CHECK_FALSE(hat(leer, "sampler2D ;"));
+    CHECK_FALSE(has(empty, "sampler2D ;"));
 }
 
-TEST_CASE("IsfFilterWrapper: die Vertex-Stufe stellt isf_vertShaderInit()")
+TEST_CASE("IsfFilterWrapper: the vertex stage provides isf_vertShaderInit()")
 {
     const std::string vert = lumi::isffilter::wrapVertex(
         "void main() { isf_vertShaderInit(); }\n", {});
-    CHECK(hat(vert, "layout(location = 0) in vec2 _lumiPos;"));
-    CHECK(hat(vert, "out vec2 isf_FragNormCoord;"));
-    CHECK(hat(vert, "#define isf_vertShaderInit()"));
-    CHECK(hat(vert, "#define vv_vertShaderInit isf_vertShaderInit"));
-    CHECK(hat(vert, "gl_Position"));
-    // Der Epilog ruft die Initialisierung IMMER — auch ein Shader, der sie
-    // vergisst, bekommt eine gueltige Position und ein gefuelltes Varying.
-    const std::size_t epilog = vert.find("#undef main");
-    REQUIRE(epilog != std::string::npos);
-    CHECK(vert.find("isf_vertShaderInit();", epilog) != std::string::npos);
+    CHECK(has(vert, "layout(location = 0) in vec2 _lumiPos;"));
+    CHECK(has(vert, "out vec2 isf_FragNormCoord;"));
+    CHECK(has(vert, "#define isf_vertShaderInit()"));
+    CHECK(has(vert, "#define vv_vertShaderInit isf_vertShaderInit"));
+    CHECK(has(vert, "gl_Position"));
+    // The epilogue ALWAYS calls the initialization — even a shader that forgets
+    // it gets a valid position and a filled varying.
+    const std::size_t epilogue = vert.find("#undef main");
+    REQUIRE(epilogue != std::string::npos);
+    CHECK(vert.find("isf_vertShaderInit();", epilogue) != std::string::npos);
 
-    // Auch hier: #line 1 direkt vor dem Nutzer-Code.
-    CHECK(hat(vert, "#line 1\nvoid main() { isf_vertShaderInit(); }"));
+    // Here too: #line 1 directly before the user code.
+    CHECK(has(vert, "#line 1\nvoid main() { isf_vertShaderInit(); }"));
 }
 
-TEST_CASE("IsfFilterWrapper: Starter-Shader erfuellt den Vertrag")
+TEST_CASE("IsfFilterWrapper: starter shader fulfills the contract")
 {
     const std::string starter = lumi::isffilter::starterFragment();
-    CHECK(hat(starter, "void main"));
-    CHECK(hat(starter, "gl_FragColor"));
-    CHECK(hat(starter, "IMG_THIS_PIXEL"));
-    CHECK(hat(starter, "bass"));  // audio-reaktiv ab dem ersten Frame
-    // Er laeuft durch den Wrapper, ohne dass etwas fehlt.
+    CHECK(has(starter, "void main"));
+    CHECK(has(starter, "gl_FragColor"));
+    CHECK(has(starter, "IMG_THIS_PIXEL"));
+    CHECK(has(starter, "bass"));  // audio-reactive from the first frame
+    // It runs through the wrapper without anything missing.
     const std::string frag =
         lumi::isffilter::wrapFragment(starter, {{"inputImage", -1}}, {});
-    CHECK(hat(frag, "uniform sampler2D inputImage;"));
-    CHECK(hat(frag, "#undef main"));
+    CHECK(has(frag, "uniform sampler2D inputImage;"));
+    CHECK(has(frag, "#undef main"));
 }

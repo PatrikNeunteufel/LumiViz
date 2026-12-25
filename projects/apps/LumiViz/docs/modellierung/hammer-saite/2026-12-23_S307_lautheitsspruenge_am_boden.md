@@ -3,11 +3,11 @@
 > **Datum:** 2026-12-23 (Session 307)  
 > **Frage:** Warum springt die Lautheit benachbarter Tasten um bis zu 14 LU, und was behebt es?  
 > **Stand:** Ursache belegt, Lösung nach LT2 a gebaut und gemessen (§7), ohne Mindestverlust (LT3 a)  
-> **Rechnungen:** `proben/2026-12-23_S307_boden/` (Python, lesen die Klänge aus `LUMIVIZ_31I_KLAENGE`)
+> **Rechnungen:** `proben/2026-12-23_S307_boden/` (Python, lesen die Klänge aus `LUMIVIZ_31I_SOUNDS`)
 
 ## 1. Rechenweg
 
-Der Messfall `LUMIVIZ_31I_SPRUENGE` schreibt mit `LUMIVIZ_31I_KLAENGE=<ordner>` je Taste den Klang, mit `LUMIVIZ_31I_OHNE_BODEN=1` die
+Der Messfall `LUMIVIZ_31I_JUMPS` schreibt mit `LUMIVIZ_31I_SOUNDS=<ordner>` je Taste den Klang, mit `LUMIVIZ_31I_WITHOUT_SOUNDBOARD=1` die
 Kraft am Steg. `boden_weg.py` führt sie durch die Moden des `steinway_d.lvinstbody` und misst die Lautheit der ersten Sekunde nach
 BS.1770. Gegen die App liegt die Rechnung an allen 73 Tasten (24–96) auf 0,1 LU. Der Abstand einer Taste vom Mittel ihrer Nachbarn
 ist hier ohne Gate gemessen: größter 13,6 LU statt 14,3 im Messfall.
@@ -72,14 +72,14 @@ an 75 und 76, wo auch die Abklingkurve springt (`decay` 8,0 s an 75 zwischen 2,1
   Grundton mehr als doppelt so schnell ab, an 24 mehr als 1,5-mal so lang. Das ist physikalisch richtig für diesen Boden, trifft
   aber andere Tasten als bei *Salamander*.
 - **Die Suche aus 31i-1 ist ohne diese Wirkungen gelaufen** und müsste danach wiederholt werden (43 min).
-- **Kern:** Der Verlust über den Steg steht schon je Teilton im Kern (`sigmaV` in `HammerTon.cpp`); der Kern braucht die Mobilität am
+- **Kern:** Der Verlust über den Steg steht schon je Teilton im Kern (`sigmaV` in `HammerTone.cpp`); der Kern braucht die Mobilität am
   Stegpunkt als Eingabe. Der bespannte Boden ändert nur die Verlustfaktoren der Moden, Frequenzen und Formen bleiben.
 - **Nicht erfasst:** Saiten heben die tiefen Moden um rund 20 Hz (Plath). Verworfen als Lauf: 34 Hörorte (nach 20 % abgebrochen,
   weil die Ursache nicht am Hörort liegt).
 
 ## 7. Gebaut und gemessen (LT2 a)
 
-`koerper::bespanne` gibt den Moden den Verlust an die Saiten dazu, `hammer::rueckwirkung` rechnet je Teilton die Abweichung vom Median,
+`koerper::stringUp` gibt den Moden den Verlust an die Saiten dazu, `hammer::backReaction` rechnet je Teilton die Abweichung vom Median,
 der Kern legt sie auf den Verlust am Steg. Abweichend von §4 ist die Untergrenze der innere Verlust der Saite (die zweite Stufe), nicht
 ihr halber Verlust. Der Kern liest Masse und Länge der Saiten logarithmisch zwischen den Stützpunkten; die Last beträgt damit 589 kg/s
 statt der 660 aus §3 (linear gelesen).

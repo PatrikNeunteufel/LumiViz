@@ -1,31 +1,31 @@
-"""Francisco Tárrega, *Capricho árabe*, Serenata para guitarra, fuer die Gitarre in D als Daten (Teilplan GS,
-Spielweisen_Konzept §5, GS2 a, GS-4, GS11 a). Quelle: Antich y Tena, Valencia, Platte A. y T. 357 (Erstausgabe,
-IMSLP #44647, Sammlung Boije); Scan unter `…\\cmake\\quellen\\ganze-stuecke\\Tarrega_Capricho_arabe_AntichyTena_AyT357_
-IMSLP44647.pdf` (SHA256SUMS). Gemeinfrei. „6.ª en ré“: die sechste Saite auf D2 (`classical_guitar_6d`, GS-4-1 a).
+"""Francisco Tárrega, *Capricho árabe*, Serenata para guitarra, for the guitar in D as data (partial plan GS,
+Spielweisen_Konzept §5, GS2 a, GS-4, GS11 a). Source: Antich y Tena, Valencia, plate A. y T. 357 (first edition,
+IMSLP #44647, Boije collection); scan under `…\\cmake\\quellen\\ganze-stuecke\\Tarrega_Capricho_arabe_AntichyTena_AyT357_
+IMSLP44647.pdf` (SHA256SUMS). Public domain. "6.ª en ré": the sixth string at D2 (`classical_guitar_6d`, GS-4-1 a).
 
-Gelesen am Scan (300 dpi, je System vergroessert), die Koepfe mit ihrer Lage aus der Erkennung mit Audiveris 5.11.0
-als Lesehilfe ueber den Hilfslinien (GS11 a); der Rhythmus von Hand (der Export zerliest Stimmen und Einleitung).
+Read from the scan (300 dpi, enlarged per system), the heads with their position from the recognition with Audiveris
+5.11.0 as a reading aid above the ledger lines (GS11 a); the rhythm by hand (the export garbles voices and introduction).
 
-Einheiten: Schritte zu je einem Sechzehntel. Tonnamen **geschrieben** (Violinschluessel, die Gitarre klingt eine Oktave
-tiefer; der Schreiber setzt um). Stimmen je Takt: `o` Melodie (Hals nach oben), `m` Mittelstimme, `u` Bass. Je
-Eintrag (Anfang, Dauer, [Tonnamen], Zeichen); Zeichen als Text, durch Leerzeichen getrennt:
-  `s1` … `s6`  Saite wie gedruckt (Kreis), 1 = die hoechste; in einem Akkord je Ton der Reihe nach
-  `L`          gebunden von der vorigen Note derselben Saite (Bogen, Hammer-on oder Pull-off)
-  `G`          gleitet von der vorigen Note derselben Saite her (Glissando-Strich)
-  `o7`, `o12`  Flageolett am Bund (geschrieben die leere Saite; die Ausgabe schreibt „ar.“ = armónico und die Bundzahl)
-  `>`          Akzent
-  `v`          Vorschlag (auf dem Schlag zulasten der Hauptnote, in Zweiunddreissigsteln, sinngemaess VZ1 a)
-`dyn` = Liste (Schritt, Zeichen), `anm` = Bemerkungen zur Lesung (Fingersaetze, Barré „C.“), `takte` = so viele
-Loop-Takte belegt ein Takt (freie Laeufe). Takte in der Zaehlung der Ausgabe.
+Units: steps of one sixteenth each. Tone names **as written** (treble clef, the guitar sounds an octave
+lower; the writer converts). Voices per bar: `o` melody (stem up), `m` middle voice, `u` bass. Per
+entry (start, duration, [tone names], signs); signs as text, separated by blanks:
+  `s1` … `s6`  string as printed (circle), 1 = the highest; in a chord one per tone in order
+  `L`          slurred from the previous note of the same string (arc, hammer-on or pull-off)
+  `G`          glides from the previous note of the same string (glissando line)
+  `o7`, `o12`  flageolet at the fret (written is the open string; the edition writes "ar." = armónico and the fret number)
+  `>`          accent
+  `v`          grace note (on the beat at the expense of the main note, in thirty-seconds, by analogy with VZ1 a)
+`dyn` = list (step, sign), `anm` = remarks on the reading (fingerings, barré "C."), `bars` = how many
+loop bars one bar occupies (free runs). Bars in the numbering of the edition.
 """
 
-# Einleitung, Andantino, 3/4 (12 Schritte)
-TAKT_EINLEITUNG = 12
-# Thema, C (16 Schritte)
-TAKT_THEMA = 16
+# Introduction, Andantino, 3/4 (12 steps)
+BAR_INTRODUCTION = 12
+# Theme, C (16 steps)
+BAR_THEME = 16
 
-TAKTE = {
-    # --- Seite 1 (Notenseite), System 1 -----------------------------------------------------------------------------
+BARS = {
+    # --- Page 1 (music page), system 1 ------------------------------------------------------------------------------
     1: dict(o=[(0, 12, ["D3", "A3", "D4"], "o7")], dyn=[],
             anm="„ar.“ (armónico): Flageoletts am 7. Bund der drei tiefen leeren Saiten (6 in D, 5, 4)"),
     2: dict(o=[(0, 1, ["G6"]), (1, 1, ["E6"], "L"), (2, 1, ["D6"]), (3, 1, ["C#6"], "L"),
@@ -35,7 +35,7 @@ TAKTE = {
     3: dict(o=[(0, 8, ["E5"], "s1 >"), (8, 3, ["G4", "Bb4", "D5"]), (11, 1, ["E5"])], barre=[(8, 3)], dyn=[], anm="C.3ª"),
     4: dict(o=[(0, 8, ["A3", "E4", "A4", "C#5"])], dyn=[],
             anm="vor A4 ein Höflichkeits-♮; zwei Stimmen (A4 C#5 oben, A3 E4 unten), danach Viertelpausen"),
-    # System 2: Wiederholung der Takte 1–3, dann der Aufgang
+    # System 2: repeat of bars 1–3, then the ascent
     5: dict(o=[(0, 12, ["D3", "A3", "D4"], "o7")], dyn=[]),
     6: dict(o=[(0, 1, ["G6"]), (1, 1, ["E6"], "L"), (2, 1, ["D6"]), (3, 1, ["C#6"], "L"),
                (4, 1, ["E6"]), (5, 1, ["D6"], "L"), (6, 1, ["Bb5"]), (7, 1, ["A5"], "L"),
@@ -54,19 +54,19 @@ TAKTE = {
                 (6, 1, ["A4"]), (7, 1, ["C5"]), (8, 1, ["Bb4"]), (9, 1, ["A4"]), (10, 1, ["G4"]), (11, 1, ["F4"]),
                 (12, 0.5, ["E4"]), (12.5, 0.5, ["D4"]), (13, 0.5, ["C#4"]), (13.5, 0.5, ["Bb3"]),
                 (14, 0.5, ["A3"]), (14.5, 0.5, ["G3"]), (15, 0.5, ["F3"]), (15.5, 0.5, ["E3"], "s6")],
-             dyn=[], takte=4 / 3,
+             dyn=[], bars=4 / 3,
              anm="freier Lauf: 6 + 6 Sechzehntel, 8 Zweiunddreissigstel (zusammen vier Viertel im 3/4); Finger "
                  "1 2 4 2 1, ④ gestrichelt bis zum ersten Drittel; C5 der zweiten Gruppe mit ♮"),
     12: dict(o=[(0, 8, ["Bb3"], "s6 G"), (8, 4, ["A3"], "s6")], dyn=[],
              anm="Strich von E3 zum Vorschlag B3 (Finger 2, ⑥): Glissando auf der 6. Saite; B3 halbe mit Fermate"),
-    # --- System 4: Thema, C -------------------------------------------------------------------------------------------
+    # --- System 4: theme, C -------------------------------------------------------------------------------------------
     13: dict(u=[(0, 4, ["D3"]), (4, 4, ["F4"]), (8, 4, ["E4"]), (12, 4, ["A3"])],
              m=[(2, 2, ["F4", "A4", "D5"]), (6, 2, ["A4", "D5"]), (10, 2, ["A4", "C#5"]), (14, 2, ["G4", "C#5"], "s4")],
              dyn=[], anm="Bass in Vierteln, die Akkorde je auf der zweiten Achtel; G4 auf ④"),
     14: dict(u=[(0, 4, ["D3"]), (4, 4, ["F4"]), (8, 4, ["E4"]), (12, 4, ["A3"])],
              m=[(2, 2, ["F4", "A4", "E5"]), (6, 2, ["A4", "D5"]), (10, 2, ["A4", "C#5"]), (14, 2, ["A4"])],
              dyn=[]),
-    # nach dem Doppelstrich
+    # after the double bar line
     15: dict(o=[(0, 0.5, ["F5"], "v"), (0.5, 3.5, ["A5"]), (4, 6, ["A5"], ">"), (10, 1, ["G5"]), (11, 1, ["A5"]),
                 (12, 0.5, ["C6"], "v L"), (12.5, 0.5, ["Bb5"], "L"), (13, 1, ["A5"]), (14, 1, ["Bb5"]), (15, 1, ["C6"])],
              m=[(2, 2, ["A4", "F5"], "s4 s2"), (6, 2, ["A4", "F5"], "s4 s2")],
@@ -107,7 +107,7 @@ TAKTE = {
                  "zu D7 mit E♭6; ebenso Takt 30); ein "
                  "Strich ueber Schlag 1–2; F#5 Finger 4; ab Schlag 3 C.5ª, „poco cresc.“, Fermate ueber Eb6 "
                  "(Dauer nicht verlaengert); D4 auch mit Hals nach unten"),
-    # --- Seite 2 (Notenseite), System 1 --------------------------------------------------------------------------------
+    # --- Page 2 (music page), system 1 ---------------------------------------------------------------------------------
     21: dict(o=[(0, 0.5, ["C6"], "v"), (0.5, 0.5, ["D6"], "v L"), (1, 1, ["C6"], "L"), (2, 2, ["G5", "Bb5"]),
                 (4, 2, ["A5"]), (6, 2, ["E5", "G5"]),
                 (8, 1, ["Bb5"]), (9, 1, ["A5"], "L"), (10, 1, ["D6"]), (11, 1, ["C#6"], "L"),
@@ -182,7 +182,7 @@ TAKTE = {
     34: dict(u=[(0, 4, ["D3"]), (4, 4, ["Bb3"]), (8, 4, ["G3"]), (12, 4, ["C4"])],
              m=[(2, 2, ["F4", "D5"]), (6, 2, ["F4", "D5"]), (10, 2, ["Bb4", "D5"]), (14, 2, ["G4", "Bb4", "E5"])],
              barre=[(0, 5)], dyn=[(0, ">")], anm="C.5ª; „ritar.“ ab Schlag 3 (Tempo nicht umgesetzt); eine Gabel ueber den Takt"),
-    # System 7, a tempo — das Thema in F
+    # System 7, a tempo — the theme in F
     35: dict(o=[(0, 4, ["C5"]), (4, 5, ["C5"]), (9, 1, ["D5"]), (10, 1, ["E5"]), (11, 1, ["F5"]),
                 (12, 0.25, ["E5"], "v"), (12.25, 0.25, ["F5"], "v L"), (12.5, 0.5, ["E5"], "L >"),
                 (13, 1, ["C5"]), (14, 1, ["D5"]), (15, 1, ["E5"])],
@@ -205,7 +205,7 @@ TAKTE = {
              anm="C.5ª; Vorschlag mit Strich (wie Takt 15) vor C6, Lage A5/Bb5 unsicher, gelesen A5; Vorschlag vor "
                  "Schlag 4 gelesen G5; kein ritar. (S267 an der Ausgabe S. 2 geprueft — der Vermerk bis S266 war "
                  "ein Lesefehler)"),
-    # --- Seite 3 (Notenseite), System 1 --------------------------------------------------------------------------------
+    # --- Page 3 (music page), system 1 ---------------------------------------------------------------------------------
     38: dict(o=[(0, 4, ["G5"]), (4, 4, ["C5"], "s2 >"),
                 (9, 1, ["Bb4"], "s3"), (10, 1, ["D5"]), (11, 1, ["E5"]),
                 (12, 1, ["D5"]), (13, 1, ["C5"], "L"), (14, 1, ["Bb4"])],
@@ -257,7 +257,7 @@ TAKTE = {
              barre=[(0, 7)], dyn=[(0, "<")],
              anm="chromatischer Lauf (B4 mit ♮), Schlag 4 Quintole unter Bogen auf ② (gestrichelt); Gabel ueber den "
                  "Takt; C.7ª, unter Schlag 4 eine weitere Barré-Angabe; Doppelstrich"),
-    # System 4 — a tempo, D-Dur (zwei Kreuze)
+    # System 4 — a tempo, D major (two sharps)
     45: dict(o=[(0, 4, ["A5"]), (4, 4, ["B5"]), (8, 1, ["A5"], "L"), (9, 1, ["B5"]), (10, 1, ["C#6"]),
                 (11, 1, ["D6"]), (12, 0.5, ["D6"], "v"), (12.5, 0.5, ["C#6"], "L"), (13, 1, ["A5"]),
                 (14, 1, ["B5"]), (15, 1, ["C#6"])],
@@ -317,7 +317,7 @@ TAKTE = {
                 (10.0, 0.6667, ["C#5"], "L"), (10.6667, 0.6667, ["C#5"]), (11.3333, 0.6667, ["B4"], "L"),
                 (12.0, 0.6667, ["B4"]), (12.6667, 0.6667, ["Bb4"], "L"), (13.3333, 0.6667, ["Bb4"]),
                 (14.0, 0.6667, ["A4"], "L"), (14.6667, 0.6667, ["A4"]), (15.3333, 0.6667, ["A5"], "s2")],
-             dyn=[], takte=1,
+             dyn=[], bars=1,
              anm="vier Sextolen: die Tonleiter von B5 abwaerts, jeder Ton zweimal, der zweite mit Bogen zum naechsten "
                  "(Abzug); C#5 → B5 mit Strich auf ② (Glissando), ②③④ gestrichelt; B4 mit ♭; „rit.“"),
     # System 7, a tempo
@@ -339,7 +339,7 @@ TAKTE = {
              m=[(2, 2, ["A4"]), (6, 2, ["A4"])],
              u=[(0, 4, ["D3"]), (4, 4, ["F#4"]), (8, 4, ["E3"]), (12, 4, ["E4"])], barre=[(0, 7), (8, 2)], dyn=[],
              anm="wie Takt 47 (C.7ª, C.2ª)"),
-    # --- Seite 4 (Notenseite), System 1 --------------------------------------------------------------------------------
+    # --- Page 4 (music page), system 1 ---------------------------------------------------------------------------------
     56: dict(o=[(0, 0.5, ["C#5"], "v s2"), (0.5, 3.5, ["E5"], "s2 G"), (4, 4, ["A4"]),
                 (10, 1, ["G#5"]), (11, 1, ["A5"], "G"),
                 (12, 1, ["C#6"]), (13, 1, ["B5"], "L"), (14, 1, ["G5"], "s2"), (15, 1, ["E5"], "s1")],
@@ -439,31 +439,31 @@ TAKTE = {
 }
 
 
-# --- Agogik (SPT-6b, S267): keine frei liegende Aufnahme (Bericht 53); Tafel nach AG4 a / AG6 a, Faktoren zum Grundtempo
-# ♩ = 72: acel. Rampe auf 1,29; ritar. / rit. Rampe auf 0,60 des Tempos davor; molto rit. und das Schluss-rit. 0,43;
-# Fermate ueber einer Note: die Note dauert x 1,28, die Zeit dazu liegt bis zum naechsten Einsatz (hier immer das Ende
-# der Note: Faktor 1 / 1,28 = 0,781). Gegen die Ausgabe (Seiten 2-4) gelesen in S267: nach acel. Takt 31 kein a tempo
-# (das ritar. Takt 34 fuehrt zurueck, a tempo Takt 35), nach acel. Takt 69 kein a tempo (rit. Takt 72, Schluss); Takt 37
-# traegt kein ritar. (Vermerk in `anm` berichtigt); nach molto rit. Takt 60 beginnt Takt 61 die Reprise ohne gedrucktes
-# a tempo — von Claude als a tempo gesetzt; rit. Takt 52 unter Schlag 4, ritar. Takt 34 ab Schlag 3, molto rit. Takt 60
-# ab dem Takt, rit. Takt 72 ab Schlag 3.
-TAKTE[12]["agogik"] = [(0, 0.781), (8, 1.0)]
-TAKTE[20]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[21]["agogik"] = [(8, 1.0)]
-TAKTE[23]["agogik"] = [(0, 1.29, 3), (0, 1.0)]
-TAKTE[30]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[31]["agogik"] = [(8, 1.0)]
-TAKTE[33]["agogik"] = [(0, 1.29, 3)]
-TAKTE[34]["agogik"] = [(8, 1.29)]
-TAKTE[35]["agogik"] = [(0, 0.774, 3), (0, 1.0)]
-TAKTE[52]["agogik"] = [(12, 1.0)]
-TAKTE[53]["agogik"] = [(0, 0.60, 3), (0, 1.0)]
-TAKTE[58]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[59]["agogik"] = [(12, 0.781), (15, 1.0)]
-TAKTE[60]["agogik"] = [(0, 1.0)]
-TAKTE[61]["agogik"] = [(0, 0.43, 3), (0, 1.0)]
-TAKTE[68]["agogik"] = [(14, 0.781), (15.5, 1.0)]
-TAKTE[69]["agogik"] = [(8, 1.0)]
-TAKTE[71]["agogik"] = [(0, 1.29, 3)]
-TAKTE[72]["agogik"] = [(8, 1.29), (14, 0.555, 3), (14, 0.433)]
-TAKTE[73]["agogik"] = [(0, 0.555), (8, 0.433)]
+# --- Agogics (SPT-6b, S267): no freely available recording (report 53); table after AG4 a / AG6 a, factors to the base
+# tempo ♩ = 72: acel. ramp to 1.29; ritar. / rit. ramp to 0.60 of the tempo before; molto rit. and the final rit. 0.43;
+# fermata above a note: the note lasts x 1.28, the extra time lies up to the next onset (here always the end
+# of the note: factor 1 / 1.28 = 0.781). Read against the edition (pages 2-4) in S267: no a tempo after acel. bar 31
+# (the ritar. bar 34 leads back, a tempo bar 35), no a tempo after acel. bar 69 (rit. bar 72, end); bar 37
+# carries no ritar. (remark in `anm` corrected); after molto rit. bar 60 the reprise begins in bar 61 without a printed
+# a tempo — set as a tempo by Claude; rit. bar 52 below beat 4, ritar. bar 34 from beat 3, molto rit. bar 60
+# from the start of the bar, rit. bar 72 from beat 3.
+BARS[12]["agogik"] = [(0, 0.781), (8, 1.0)]
+BARS[20]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[21]["agogik"] = [(8, 1.0)]
+BARS[23]["agogik"] = [(0, 1.29, 3), (0, 1.0)]
+BARS[30]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[31]["agogik"] = [(8, 1.0)]
+BARS[33]["agogik"] = [(0, 1.29, 3)]
+BARS[34]["agogik"] = [(8, 1.29)]
+BARS[35]["agogik"] = [(0, 0.774, 3), (0, 1.0)]
+BARS[52]["agogik"] = [(12, 1.0)]
+BARS[53]["agogik"] = [(0, 0.60, 3), (0, 1.0)]
+BARS[58]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[59]["agogik"] = [(12, 0.781), (15, 1.0)]
+BARS[60]["agogik"] = [(0, 1.0)]
+BARS[61]["agogik"] = [(0, 0.43, 3), (0, 1.0)]
+BARS[68]["agogik"] = [(14, 0.781), (15.5, 1.0)]
+BARS[69]["agogik"] = [(8, 1.0)]
+BARS[71]["agogik"] = [(0, 1.29, 3)]
+BARS[72]["agogik"] = [(8, 1.29), (14, 0.555, 3), (14, 0.433)]
+BARS[73]["agogik"] = [(0, 0.555), (8, 0.433)]

@@ -21,7 +21,7 @@ Der Befund S245 las |R| bis 1,09 am Filter der Reflexion ab. Genau aus der Über
 | Alphorn | 0,9994 | **1,094 bei 146,5 Hz** (2048 Takte) | 1,090 bei 46 Hz (8192 Takte) |
 | Trompete | 0,9995 | 0,9988 | 0,9998 |
 
-- `kettenmatrix` und `wellenzahl` tragen keinen Fehler. Der Fehler entsteht in `schleifenFilter` / `firAus`: Die Reflexion
+- `chainMatrix` und `wavenumber` tragen keinen Fehler. Der Fehler entsteht in `schleifenFilter` / `firAus`: Die Reflexion
   wird auf 16 384 Frequenzen abgetastet, zurücktransformiert, auf die erste Hälfte und 99,99 % der Energie gekürzt und
   ausgeblendet.
 - Beim Alphorn enthält der „Rest“ das ganze Horn. Tiefe Frequenzen laufen darin viele Male hin und her, bevor sie in den

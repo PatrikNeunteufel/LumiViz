@@ -41,7 +41,7 @@ Quelle, aus der man Presets in die Visual-Playlist (oder direkt in den Host) zie
 
 **Erweiterung:**
 1. **Mehr Typen browsen:** Filter erweitern um **`.lvfx`** (native Effektketten) und
-   später weitere Preset-Formate. Filter-Combo: `AVS · MilkDrop · LumiViz (.lvfx) · Alle`.
+   später weitere Preset-Formate. Filter-Combo: `AVS · MilkDrop · LumiViz (.lvfx) · All`.
    Doppelklick auf `.lvfx` → `loadChainFile` statt `loadAvsFile` (Dispatch nach Endung).
 2. **Aktionen pro Eintrag** (Kontextmenü / Buttons):
    - *Laden* (wie bisher, Doppelklick).

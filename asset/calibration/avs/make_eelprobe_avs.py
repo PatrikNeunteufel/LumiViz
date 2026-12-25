@@ -1,52 +1,52 @@
 # -*- coding: utf-8 -*-
-"""Prüfstand: liefert JEDE EEL-Funktion in LumiViz denselben Wert wie in AVS? (S74)
+"""Test bench: does EVERY EEL function in LumiViz return the same value as in AVS? (S74)
 
-Aufruf:
-  python make_eelprobe_avs.py <zielordner>
-  python compare_avsref.py <zielordner>/*.avs --frames 2 --size 320x240 --beat-period 30 --out <out>
+Usage:
+  python make_eelprobe_avs.py <target folder>
+  python compare_avsref.py <target folder>/*.avs --frames 2 --size 320x240 --beat-period 30 --out <out>
 
-Warum
------
-Ein einzelner falscher Funktionswert verstellt ein ganzes Preset, ohne dass man
-ihm ansieht, woher es kommt. In S74 hat genau eine Funktion (`atan`) ein Preset
-komplett schwarz gerendert — und zwar auf der REFERENZ-Seite, wegen eines
-Linker-Schadens im JIT. Solche Fälle findet man nur, wenn man alle Funktionen
-einzeln durchmisst, statt sie in Presets zu vermuten.
+Why
+---
+A single wrong function value skews a whole preset without showing where it
+comes from. In S74 exactly one function (`atan`) rendered a preset completely
+black — on the REFERENCE side, due to linker damage in the JIT. Such cases
+are only found by measuring all functions individually instead of
+suspecting them in presets.
 
-Abgedeckt sind alle 40 Funktionen, die AVS kennt: 33 aus der ns-eel-Kerntabelle
-(`nseel-compiler.c` fnTable1) und 7, die AVS selbst registriert
+All 40 functions that AVS knows are covered: 33 from the ns-eel core table
+(`nseel-compiler.c` fnTable1) and 7 that AVS registers itself
 (`avs_eelif.cpp:215-222`).
 
-Verfahren
----------
-Je Funktion ein SuperScope mit `n` Punkten, die von links nach rechts laufen —
-jeder Punkt tastet die Funktion an einer anderen Stelle ihres Definitions-
-bereichs ab. Ein Unterschied an IRGENDEINER Stelle wird damit sichtbar, nicht
-nur an einem Stützpunkt.
+Method
+------
+Per function one SuperScope with `n` points running from left to right —
+each point samples the function at a different position of its domain. A
+difference at ANY position thus becomes visible, not only at one
+sample point.
 
-Der Funktionswert wird auf 0..1 normiert und dann **über drei Kanäle** kodiert:
+The function value is normalized to 0..1 and then encoded **across three channels**:
 
-    red = v · green = Rest(v·256) · blue = Rest(v·65536)
+    red = v · green = frac(v·256) · blue = frac(v·65536)
 
-Das ergibt rund 24 Bit statt der 8 Bit eines einzelnen Kanals — Auflösung etwa
-1e-7 statt 1/255. Die Kodierung selbst benutzt nur `*`, `-` und `floor`, damit
-sie nicht ihrerseits zum Messobjekt wird.
+This yields about 24 bits instead of the 8 bits of a single channel — a resolution
+of about 1e-7 instead of 1/255. The encoding itself uses only `*`, `-` and `floor`, so
+that it does not become the object of measurement itself.
 
-Nicht vergleichbar (mit Begründung im Eintrag): `rand` (Zufall),
-`setmousepos` (Seiteneffekt ohne Rückgabe), `getkbmouse` (Eingabegerät).
-Diese werden trotzdem erzeugt — sie müssen wenigstens ohne Absturz laufen.
+Not comparable (with the reason in the entry): `rim` (random),
+`setmousepos` (side effect without a return value), `getkbmouse` (input device).
+These are generated anyway — they must at least run without crashing.
 """
 import argparse
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from make_raster_avs import SIG, superscope_entry   # noqa: E402
+from make_grid_avs import SIG, superscope_entry   # noqa: E402
 
-# Je Eintrag: (Vorbereitung, Ergebnis-Ausdruck, Normierung auf 0..1, Bemerkung)
-# `i` laeuft 0..1 ueber die Punkte. `t` ist das Argument, `r` das Ergebnis.
-PROBEN = {
-    # --- Kerntabelle nseel-compiler.c fnTable1 -------------------------------------
+# Per entry: (preparation, result expression, normalization to 0..1, remark)
+# `i` runs 0..1 over the points. `t` is the argument, `r` the result.
+PROBES = {
+    # --- Core table nseel-compiler.c fnTable1 --------------------------------------
     "sin":      ("t=i*6.28318-3.14159", "sin(t)",           "(r+1)/2",        ""),
     "cos":      ("t=i*6.28318-3.14159", "cos(t)",           "(r+1)/2",        ""),
     "tan":      ("t=i*2-1",             "tan(t)",           "(r+2)/4",        "Pole gemieden"),
@@ -77,9 +77,9 @@ PROBEN = {
                  "NAEHERUNG (Bit-Trick + 1 Newton) — kleine Abweichung erwartet"),
     "if":       ("t=i*2-1",             "if(above(t,0),t,0-t)", "r",          ""),
     "assign":   ("t=i*2-1;q=0",         "assign(q,t)",      "(r+1)/2",        ""),
-    # AVS-LEGALE Form: KEINE Zuweisung im Argument. Die erste Fassung nutzte
-    # `exec2(q=t*2,q+1)` — das lehnt der AVS-Parser ab, die Referenz rechnete
-    # gar nichts, und die Probe mass die Grammatik statt der Funktion (S74).
+    # AVS-LEGAL form: NO assignment inside the argument. The first version used
+    # `exec2(q=t*2,q+1)` — the AVS parser rejects that, the reference computed
+    # nothing at all, and the probe measured the grammar instead of the function (S74).
     "exec2":    ("t=i*2-1",             "exec2(t,t*0.5)",      "(r+1)/2",     ""),
     "exec3":    ("t=i*2-1",             "exec3(t,t*2,t*0.25)", "(r+1)/2",     ""),
     "loop":     ("t=i*2-1",             "exec2(loop(4,t),t)",  "(r+1)/2",
@@ -90,7 +90,7 @@ PROBEN = {
     "rand":     ("t=i",                 "rand(2)*0",        "r",
                  "ZUFALL — Wert nicht vergleichbar, hier auf 0 gezwungen; "
                  "geprueft wird nur, dass beide Seiten laufen"),
-    # --- Von AVS registriert, avs_eelif.cpp:215-222 --------------------------------
+    # --- Registered by AVS, avs_eelif.cpp:215-222 ----------------------------------
     "getosc":   ("t=i",                 "getosc(t,0.1,0)",  "(r+1)/2",
                  "haengt am synthetischen Audio — beide Seiten erzeugen es gleich"),
     "getspec":  ("t=i",                 "getspec(t,0.1,0)", "r",
@@ -109,15 +109,15 @@ PROBEN = {
 }
 
 
-def probe_code(vorbereitung: str, ausdruck: str, norm: str, punkte: int) -> tuple:
-    """SuperScope, der die Funktion ueber die Bildbreite abtastet.
+def probe_code(preparation: str, expression: str, norm: str, points: int) -> tuple:
+    """SuperScope that samples the function across the image width.
 
-    Waagrechter Durchlauf (x von -1 nach 1, y fest), damit jede Spalte eine
-    andere Stelle des Definitionsbereichs zeigt. Die Farbe traegt den Wert.
+    Horizontal pass (x from -1 to 1, y fixed), so that each column shows a
+    different position of the domain. The color carries the value.
     """
-    init = f"n={punkte}"
-    point = (f"{vorbereitung};"
-             f"r={ausdruck};"
+    init = f"n={points}"
+    point = (f"{preparation};"
+             f"r={expression};"
              f"v={norm};"
              "v=if(below(v,0),0,if(above(v,1),1,v));"
              "x=i*2-1;y=0;"
@@ -129,20 +129,20 @@ def probe_code(vorbereitung: str, ausdruck: str, norm: str, punkte: int) -> tupl
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ziel", type=Path)
-    ap.add_argument("--punkte", type=int, default=320,
-                    help="Abtaststellen je Funktion (Vorgabe 320 = eine je Spalte)")
+    ap.add_argument("target", type=Path)
+    ap.add_argument("--points", type=int, default=320,
+                    help="sampling points per function (default 320 = one per column)")
     args = ap.parse_args()
 
-    args.ziel.mkdir(parents=True, exist_ok=True)
-    for name, (vorb, ausdruck, norm, bemerkung) in sorted(PROBEN.items()):
-        point, frame, beat, init = probe_code(vorb, ausdruck, norm, args.punkte)
-        entry = superscope_entry(point, frame, beat, init, drawmode=0)  # Punkte
-        (args.ziel / f"eel_{name}.avs").write_bytes(SIG + b"\x00" + entry)
-        if bemerkung:
-            print(f"  eel_{name:<12} {bemerkung}")
-    print(f"{len(PROBEN)} Funktions-Proben -> {args.ziel}")
-    print("Erwartung: alle ~0 gegen AvsRef. Ausnahmen sind oben benannt.")
+    args.target.mkdir(parents=True, exist_ok=True)
+    for name, (vorb, expression, norm, remark) in sorted(PROBES.items()):
+        point, frame, beat, init = probe_code(vorb, expression, norm, args.points)
+        entry = superscope_entry(point, frame, beat, init, drawmode=0)  # Points
+        (args.target / f"eel_{name}.avs").write_bytes(SIG + b"\x00" + entry)
+        if remark:
+            print(f"  eel_{name:<12} {remark}")
+    print(f"{len(PROBES)} function probes -> {args.target}")
+    print("Expected: all ~0 against AvsRef. Exceptions are named above.")
     return 0
 
 

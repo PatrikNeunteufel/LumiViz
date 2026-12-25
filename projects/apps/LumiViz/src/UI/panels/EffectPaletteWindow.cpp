@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   EffectPaletteWindow.cpp
- * @brief  Nicht-modales Effekt-Palettenfenster (s. EffectPaletteWindow.hpp)
+ * @brief  Non-modal effect palette window (see EffectPaletteWindow.hpp)
  *
  * @author Patrik Neunteufel
  * @date   September 2026
@@ -12,6 +12,7 @@
 
 #include "UI/panels/EffectPalette.hpp"
 #include "visualizers/multieffect/ScriptVariables.hpp"
+#include "core/Language.hpp"
 
 #include <QFont>
 #include <QHBoxLayout>
@@ -29,12 +30,14 @@
 
 #include <iterator>
 
+using lumi::core::language::trTable;
+
 namespace lumi::ui {
 
 namespace {
 
 constexpr int kRecentMax = 8;
-constexpr int kIndexRole = Qt::UserRole;  ///< Paletten-Index; -1 = Kopf
+constexpr int kIndexRole = Qt::UserRole;  ///< palette index; -1 = header
 
 const QString kKeyGeometry = QStringLiteral("effectPalette/geometry");
 const QString kKeyFavorites = QStringLiteral("effectPalette/favorites");
@@ -43,7 +46,7 @@ const QString kKeyRecent = QStringLiteral("effectPalette/recent");
 constexpr Origin kOrigins[] = {Origin::Avs, Origin::Ape, Origin::MilkDrop, Origin::Native};
 constexpr Role kRoles[] = {Role::Render, Role::Transform, Role::Color, Role::Control};
 
-/// Namen (stabil ueber Palettenumbauten) -> Indizes (nur, was es noch gibt).
+/// Names (stable across palette rebuilds) -> indices (only what still exists).
 QList<int> indicesForNames(const QStringList& names)
 {
     const auto& palette = effectPalette();
@@ -65,7 +68,7 @@ QStringList namesForIndices(const QList<int>& indices)
     return out;
 }
 
-/// Kategorie (Kopf-Titel) eines Eintrags.
+/// Category (header title) of an entry.
 QString categoryOf(int paletteIndex)
 {
     const auto& palette = effectPalette();
@@ -114,18 +117,18 @@ EffectPaletteWindow::EffectPaletteWindow(QWidget* parent)
     : QWidget(parent, Qt::Tool | Qt::WindowTitleHint | Qt::WindowCloseButtonHint)
 {
     setWindowTitle(tr("Effect Palette"));
-    setAttribute(Qt::WA_DeleteOnClose, false);  // Schliessen = verstecken
+    setAttribute(Qt::WA_DeleteOnClose, false);  // closing = hiding
 
     auto* root = new QVBoxLayout(this);
 
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(tr("Search name, original name, description…"));
     m_search->setClearButtonEnabled(true);
-    m_search->installEventFilter(this);  // Pfeil runter -> Baum, Enter -> Add
+    m_search->installEventFilter(this);  // arrow down -> tree, Enter -> Add
     root->addWidget(m_search);
 
-    // Filter-Chips: innerhalb einer Gruppe ODER, zwischen den Gruppen UND;
-    // keine Chip einer Gruppe gedrueckt = diese Gruppe filtert nicht.
+    // Filter chips: OR within a group, AND between the groups;
+    // no chip of a group pressed = this group does not filter.
     auto* originRow = new QHBoxLayout();
     for (Origin o : kOrigins)
     {
@@ -226,7 +229,7 @@ QTreeWidgetItem* EffectPaletteWindow::makeLeaf(QTreeWidgetItem* parent, int pale
     auto* item = new QTreeWidgetItem(parent);
     item->setText(0, QString::fromUtf8(t.name));
     item->setIcon(0, originIcon(t.origin));
-    item->setToolTip(0, QString::fromUtf8(t.summary));
+    item->setToolTip(0, trTable(t.summary));
     item->setData(0, kIndexRole, paletteIndex);
     item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsDragEnabled);
     return item;
@@ -241,7 +244,7 @@ void EffectPaletteWindow::buildTree()
         auto* item = new QTreeWidgetItem(m_tree);
         item->setText(0, title);
         item->setData(0, kIndexRole, -1);
-        item->setData(0, Qt::UserRole + 1, title);  // Titel ohne Zaehler
+        item->setData(0, Qt::UserRole + 1, title);  // title without a counter
         item->setFlags(Qt::ItemIsEnabled);
         QFont f = item->font(0);
         f.setBold(true);
@@ -265,8 +268,8 @@ void EffectPaletteWindow::buildTree()
     }
 
     m_tree->expandAll();
-    // Auswahl wiederherstellen (erster Treffer ausserhalb der Kopf-Abschnitte
-    // genuegt: derselbe Index steht hoechstens in Favoriten/Zuletzt doppelt).
+    // Restore the selection (the first match outside the header sections
+    // is enough: the same index is at most duplicated in Favorites/Recent).
     if (keep >= 0)
     {
         for (QTreeWidgetItemIterator it(m_tree); *it != nullptr; ++it)
@@ -278,20 +281,20 @@ void EffectPaletteWindow::buildTree()
     }
 }
 
-void EffectPaletteWindow::setUebergeordneterFilter(bool (*erlaubt)(const EffectType&),
-                                                   const QString& titel)
+void EffectPaletteWindow::setParentFilter(bool (*allowed)(const EffectType&),
+                                                   const QString& title)
 {
-    m_erlaubt = erlaubt;
-    if (!titel.isEmpty()) setWindowTitle(titel);
-    // Rollen-Chips ohne erlaubten Eintrag ausblenden
+    m_allowed = allowed;
+    if (!title.isEmpty()) setWindowTitle(title);
+    // Hide role chips without an allowed entry
     const auto& palette = effectPalette();
     for (size_t r = 0; r < std::size(kRoles) && r < m_roleChips.size(); ++r)
     {
-        bool hat = erlaubt == nullptr;
-        for (size_t i = 0; i < palette.size() && !hat; ++i)
-            hat = !palette[i].isHeader() && palette[i].role == kRoles[r] && erlaubt(palette[i]);
+        bool has = allowed == nullptr;
+        for (size_t i = 0; i < palette.size() && !has; ++i)
+            has = !palette[i].isHeader() && palette[i].role == kRoles[r] && allowed(palette[i]);
         m_roleChips[r]->setChecked(false);
-        m_roleChips[r]->setVisible(hat);
+        m_roleChips[r]->setVisible(has);
     }
     applyFilter();
 }
@@ -299,7 +302,7 @@ void EffectPaletteWindow::setUebergeordneterFilter(bool (*erlaubt)(const EffectT
 bool EffectPaletteWindow::matches(int paletteIndex) const
 {
     const EffectType& t = effectPalette()[static_cast<size_t>(paletteIndex)];
-    if (m_erlaubt != nullptr && !m_erlaubt(t)) return false;
+    if (m_allowed != nullptr && !m_allowed(t)) return false;
 
     auto groupPasses =[](const std::vector<QToolButton*>& chips, size_t hit) {
         bool any = false;
@@ -316,9 +319,9 @@ bool EffectPaletteWindow::matches(int paletteIndex) const
     const QString query = m_search->text().trimmed();
     if (query.isEmpty()) return true;
     const QString hay = QString::fromUtf8(t.name) + ' ' + QString::fromUtf8(t.originalName) +
-                        ' ' + QString::fromUtf8(t.summary) + ' ' + categoryOf(paletteIndex) +
+                        ' ' + trTable(t.summary) + ' ' + categoryOf(paletteIndex) +
                         ' ' + originText(t.origin) + ' ' + roleText(t.role);
-    // Jedes Wort muss vorkommen (in beliebiger Reihenfolge).
+    // Every word must occur (in any order).
     for (const QString& word : query.split(' ', Qt::SkipEmptyParts))
         if (!hay.contains(word, Qt::CaseInsensitive)) return false;
     return true;
@@ -349,7 +352,7 @@ void EffectPaletteWindow::applyFilter()
                                 .arg(section->data(0, Qt::UserRole + 1).toString())
                                 .arg(visible));
     }
-    // Beim Tippen den ersten Treffer markieren: Enter fuegt ihn ein.
+    // Mark the first match while typing: Enter inserts it.
     QTreeWidgetItem* cur = m_tree->currentItem();
     if (!m_search->text().trimmed().isEmpty() &&
         (cur == nullptr || cur->isHidden() || cur->data(0, kIndexRole).toInt() < 0))
@@ -379,18 +382,18 @@ void EffectPaletteWindow::updateDetail()
     m_favButton->setChecked(m_favorites.contains(index));
 
     const EffectType& t = effectPalette()[static_cast<size_t>(index)];
-    QString formelText;  // nicht `slots` — das ist in Qt ein Makro
+    QString formulaText;  // not `slots` — that is a macro in Qt
     if (t.milkElement != MilkElement::None)
-        formelText = tr("MilkDrop element code");
+        formulaText = tr("MilkDrop element code");
     else if (const auto* table = lumi::multieffect::scriptVariables(t.make()))
     {
         int count = 0;
         for (const auto& v : table->vars)
             count += static_cast<int>(lumi::multieffect::splitScriptVarNames(v.names).size());
-        formelText = tr("yes — %n module variable(s)", nullptr, count);
+        formulaText = tr("yes — %n module variable(s)", nullptr, count);
     }
     else
-        formelText = tr("none");
+        formulaText = tr("none");
 
     QString text = QStringLiteral("<b>%1</b><br><small>%2 · %3")
                        .arg(QString::fromUtf8(t.name).toHtmlEscaped(), originText(t.origin),
@@ -398,7 +401,7 @@ void EffectPaletteWindow::updateDetail()
     if (*t.originalName != '\0')
         text += QStringLiteral(" · „%1“").arg(QString::fromUtf8(t.originalName).toHtmlEscaped());
     text += QStringLiteral("</small><br>%1<br><small>%2 %3</small>")
-                .arg(QString::fromUtf8(t.summary).toHtmlEscaped(), tr("Formula fields:"), formelText);
+                .arg(trTable(t.summary).toHtmlEscaped(), tr("Formula fields:"), formulaText);
     if (!m_insertEnabled)
         text += QStringLiteral("<br><small><i>%1</i></small>")
                     .arg(tr("Select the \"Multi Effect\" visualizer to insert."));
@@ -419,26 +422,26 @@ void EffectPaletteWindow::requestAdd()
     emit addRequested(index);
 }
 
-QList<int> EffectPaletteWindow::gespeicherteFavoriten()
+QList<int> EffectPaletteWindow::savedFavorites()
 {
     return indicesForNames(QSettings().value(kKeyFavorites).toStringList());
 }
 
-QList<int> EffectPaletteWindow::gespeicherteZuletzt()
+QList<int> EffectPaletteWindow::savedRecent()
 {
     return indicesForNames(QSettings().value(kKeyRecent).toStringList());
 }
 
-void EffectPaletteWindow::merkeBenutzt(int paletteIndex)
+void EffectPaletteWindow::rememberUsed(int paletteIndex)
 {
     const auto& palette = effectPalette();
     if (paletteIndex < 0 || paletteIndex >= static_cast<int>(palette.size())) return;
     if (palette[static_cast<size_t>(paletteIndex)].isHeader()) return;
-    QList<int> zuletzt = gespeicherteZuletzt();
-    zuletzt.removeAll(paletteIndex);
-    zuletzt.prepend(paletteIndex);
-    while (zuletzt.size() > kRecentMax) zuletzt.removeLast();
-    QSettings().setValue(kKeyRecent, namesForIndices(zuletzt));
+    QList<int> mostRecent = savedRecent();
+    mostRecent.removeAll(paletteIndex);
+    mostRecent.prepend(paletteIndex);
+    while (mostRecent.size() > kRecentMax) mostRecent.removeLast();
+    QSettings().setValue(kKeyRecent, namesForIndices(mostRecent));
 }
 
 void EffectPaletteWindow::noteUsed(int paletteIndex)

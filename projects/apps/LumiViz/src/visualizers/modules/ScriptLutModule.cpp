@@ -116,13 +116,13 @@ void ScriptLutModule::execute(bool isBeat, float deltaTime)
     {
         m_lastScriptError = m_script->lastError();
     }
-    if (m_songPending)  // Song-Slot (S82): einmal je Songwechsel, vor Frame
+    if (m_songPending)  // Song slot (S82): once per song change, before Frame
     {
         m_songPending = false;
         if (m_script->has(Slot::Song))
         {
             if (!m_script->run(Slot::Song)) m_lastScriptError = m_script->lastError();
-            m_lutBuilt = false;  // die Tabelle kann sich geaendert haben
+            m_lutBuilt = false;  // the table may have changed
         }
     }
     if (m_script->has(Slot::Frame) && !m_script->run(Slot::Frame))

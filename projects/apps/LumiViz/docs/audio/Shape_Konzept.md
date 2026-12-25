@@ -59,14 +59,14 @@ Nachgesehen in S119 und S120, je mit der Stelle.
 
 | Baustein | Stand | Folge für die Form |
 |---|---|---|
-| **Schwingung einer Schicht** | `enum class Schwingung` in `loop/Instrument.hpp`: Sinus, Dreieck, Saege, Rechteck, Saite, Sample, Rauschen | Shape wird ein achter Wert |
-| **Ein Ton wird vorab gerechnet** | `rendereTon(instrument, hoehe, dauerMs, rate)` rechnet je Schicht in einen Puffer und addiert (`Instrument.cpp`); der Rechenkern spielt den fertigen Klang | die Rechnung muss nicht in Echtzeit laufen; Harmonics envelope ist eine Schleife über die Note, kein Live-Regler |
+| **Schwingung einer Schicht** | `enum class Oscillation` in `loop/Instrument.hpp`: Sinus, Dreieck, Saege, Rechteck, Saite, Sample, Rauschen | Shape wird ein achter Wert |
+| **Ein Ton wird vorab gerechnet** | `renderTone(instrument, hoehe, durationMs, rate)` rechnet je Schicht in einen Puffer und addiert (`Instrument.cpp`); der Rechenkern spielt den fertigen Klang | die Rechnung muss nicht in Echtzeit laufen; Harmonics envelope ist eine Schleife über die Note, kein Live-Regler |
 | **Stereo** | der Puffer je Schicht ist verschränkt links/rechts; gerechnete Schwingungen sind auf beiden Seiten gleich, Sample-Schichten dürfen abweichen | Stereo XY passt in den Puffer, wie er ist |
-| **Panorama** | eine Schicht hat keines (`Schicht` trägt nur `laut`) | Pan je Schicht ist neu (Z3 a) — neue Fassung der `.lvinst`, heute 7 |
-| **Signal path** | hinter Source stehen Filter, Drive, Envelope in freier Folge (`Schicht::reihe`) | die Shape-Schicht geht durch dieselbe Reihe; zu klären, ob Filter und Drive beide Seiten gleich behandeln |
+| **Panorama** | eine Schicht hat keines (`Layer` trägt nur `laut`) | Pan je Schicht ist neu (Z3 a) — neue Fassung der `.lvinst`, heute 7 |
+| **Signal path** | hinter Source stehen Filter, Drive, Envelope in freier Folge (`Layer::series`) | die Shape-Schicht geht durch dieselbe Reihe; zu klären, ob Filter und Drive beide Seiten gleich behandeln |
 | **Hüllkurve der Schicht** | Attack, Decay, Sustain, Release an der Schicht; die Filter envelope folgt ihr | Harmonics envelope folgt ihr genauso |
-| **Vier Schichten** | `kSchichtenMax = 4`; in S120 gemessen und mit 8 probiert — es trägt; **geht mit Stufe 18 auf acht** (Patrik) | As layers reicht dann für acht Konturen (Z5 a nannte vier) |
-| **Die Visuals bekommen beide Seiten** | `MainWindow.cpp`, Zufuhr an die Visualizer: spielt das Loop-Panel, kommt die Wellenform vom Mixer des Loops (`loop::tonMixer`), unter dem Composer von dessen Mixer; der Mixer hat zwei Kanäle (`BassEngine::createMixer`), `updateAudioStereo` reicht links und rechts getrennt weiter — **512 Werte je Seite und Bild** | ein XY-Scope hat seine Daten; die Frage „nicht geprüft" aus S119 ist damit beantwortet. Grenze: siehe §10 |
+| **Vier Schichten** | `kLayersMax = 4`; in S120 gemessen und mit 8 probiert — es trägt; **geht mit Stufe 18 auf acht** (Patrik) | As layers reicht dann für acht Konturen (Z5 a nannte vier) |
+| **Die Visuals bekommen beide Seiten** | `MainWindow.cpp`, Zufuhr an die Visualizer: spielt das Loop-Panel, kommt die Wellenform vom Mixer des Loops (`loop::audioMixer`), unter dem Composer von dessen Mixer; der Mixer hat zwei Kanäle (`BassEngine::createMixer`), `updateAudioStereo` reicht links und rechts getrennt weiter — **512 Werte je Seite und Bild** | ein XY-Scope hat seine Daten; die Frage „nicht geprüft" aus S119 ist damit beantwortet. Grenze: siehe §10 |
 | **Wellenform je Seite in der Effect Chain** | `getWaveformChannel(0/1)`, im Skript `getosc` mit Kanal | die Daten für ein XY-Scope sind da. **Berichtigt (S120):** die Vorgabe Lissajous des Superscope ist eine gerechnete Figur (`sin` gegen `cos` mit zwei Frequenzen), kein Scope von links gegen rechts — in S119 war sie so verstanden worden. Ob sich ein XY-Scope heute schon als Skript schreiben lässt, ist nicht nachgesehen (Vorlage 5) |
 | **Qt Svg** | liegt in der Installation (`C:/Qt/6.10.1/msvc2022_64`: `Qt6Svg.dll`, `lib/cmake/Qt6Svg`); seit S120 in der `Solution.json` | gibt die Pfade nicht heraus, zeichnet sie aber auf ein mitschreibendes Gerät — §8 |
 | **OpenCV** | liegt nicht im Repo | die Konturerkennung ist selbst zu schreiben |
@@ -169,21 +169,21 @@ gerader Sprung (§9).
 ### Wie die Schwingung gebaut ist (Stufe 19c, S121)
 
 - **`shape/Tonform`** (`lumi::shape`, ohne Engine und ohne Qt-Anwendung):
-  `tonform(zeichnung, kontur)` bereitet auf — eine Kontur um ihren
+  `toneShape(zeichnung, kontur)` bereitet auf — eine Kontur um ihren
   Schwerpunkt, der fernste Punkt im Abstand 1 (T1 a); bei `kontur = 0` alle
   Konturen mit Haken als ein Pfad (§9). `tonwert(form, umlauf, harmonische,
-  hoechste)` ist der Ort des Stifts. `tonformFuer(nennung, kontur)` merkt
+  hoechste)` ist der Place des Stifts. `tonformFuer(nennung, kontur)` merkt
   sich das Ergebnis je Nennung und Kontur, auch ein vergebliches;
-  `vergissTonformen` läuft, wenn eine Zeichnung geschrieben oder gelöscht
+  `forgetToneShapes` läuft, wenn eine Zeichnung geschrieben oder gelöscht
   wird. **Nicht gebaut:** dass dabei auch schon gerechnete Töne neu
-  entstehen (`zaehleInstrumentFassung`) — mit dem Fenster Edit shape
+  entstehen (`countInstrumentRevision`) — mit dem Fenster Edit shape
   nachzuziehen.
-- **`Schwingung::Form`** und an der Schicht `form`, `formKontur`,
-  `harmonische` (Vorgabe 24), `harmonischeHuelle` (−128 … 128), `winkelGrad`,
-  `formStartProzent`, `stereoXY`, `rueckwaerts`. Stimmen, Verstimmung, Vibrato
+- **`Oscillation::Form`** und an der Schicht `form`, `shapeContour`,
+  `harmonics` (Vorgabe 24), `harmonicsEnvelope` (−128 … 128), `angleDegrees`,
+  `shapeStartPercent`, `stereoXY`, `backward`. Stimmen, Verstimmung, Vibrato
   und Pitch sweep gelten wie bei Sinus und Säge (so steht es in der
   gebilligten Skizze, §6).
-- **`rechneForm`** im Klangerzeuger rechnet je Abtastwert die Reihe selbst,
+- **`computeShape`** im Klangerzeuger rechnet je Abtastwert die Reihe selbst,
   keine Tafel: Harmonics darf sich mit der Hüllkurve von Wert zu Wert ändern
   (`H = Harmonics + Envelope · Hüllkurve`, in 1 … 512), und es gibt nur einen
   Rechenweg. Die Bandgrenze je Note ist `0,45 · Rate / Tonhöhe`, mit demselben
@@ -250,7 +250,7 @@ gehört in die Tooltips und ins Handbuch, sonst wirken zwei Regler tot.
   Ausgleich wie bisher aufbereitet (c). Nicht gehört. Kippt, wenn die
   Unterschiede zwischen den Formen beim Hören stören (das Herz liegt bei 0°
   rund 3 dB unter dem Kreis) — dann b nachziehen, die Datei ändert sich
-  dadurch nicht. `normiert` (Kontur.hpp) bleibt, wie es ist; den Ton
+  dadurch nicht. `normalized` (Kontur.hpp) bleibt, wie es ist; den Ton
   bereitet `shape/Tonform` auf.
 - **Rechenzeit:** je Wert `2·K` Sinus und Cosinus; ein Ton von 30 Sekunden
   mit 100 Harmonischen sind knapp 300 Millionen. Vorab gerechnet ist das
@@ -349,7 +349,7 @@ Nach der Skizze oben, mit diesen Abweichungen und Zusätzen:
 - **Contour** nennt die Konturen mit Platz und Namen („1 Heart"); eine
   Kennung, die es in der Form nicht (mehr) gibt, steht als „Contour 7
   (missing)" da, und die Schicht schweigt.
-- **Shape, as it plays** (`FormBild`): gestrichelt ein Umlauf mit allen 512
+- **Shape, as it plays** (`ShapeImage`): gestrichelt ein Umlauf mit allen 512
   Teiltönen (bei mehreren Konturen samt Sprüngen), durchgezogen derselbe mit
   der eingestellten Zahl, der Pfeil in Richtung Angle (0° nach rechts, 90°
   nach oben). Die Harmonics envelope zeigt das Bild nicht.
@@ -362,20 +362,20 @@ Nach der Skizze oben, mit diesen Abweichungen und Zusätzen:
 
 Pan gilt für jede Waveform und braucht die Form nicht (Z3 a; schließt U19).
 Es ist die kleinste Stufe und kommt zuerst: ein Regler im Kasten Level, ein
-Feld an `Schicht`, **Fassung 8 der `.lvinst`** — eine eigene Fassung aus dem
+Feld an `Layer`, **Fassung 8 der `.lvinst`** — eine eigene Fassung aus dem
 bekannten Grund: ein älteres Programm spielte die Schicht sonst still in der
 Mitte. Die mitgelieferten Instrumente dürfen sich dabei nicht ändern
 (`test_LoopWerte` hält sie fest).
 
 **Das Gesetz — nachgesehen, nicht neu entschieden:** Spur und Muster haben
-schon ein Pan (`Rechenkern.cpp`): links `min(1, 1 − pan)`, rechts
+schon ein Pan (`ComputeCore.cpp`): links `min(1, 1 − pan)`, rechts
 `min(1, 1 + pan)` — in der Mitte beide Seiten voll, zur Seite hin wird die
 andere leiser, bis sie schweigt. Die Schicht bekommt **dasselbe Gesetz**; in
 der Mitte ändert sich damit kein Wert. Jede Seite wird mit ihrem Faktor
 genommen, nichts wird gemischt — bei einer Sample-Schicht mit zwei
 verschiedenen Seiten bleibt ganz links nur, was links aufgenommen ist.
 
-**Acht Schichten (Patrik S120):** die Grenze `kSchichtenMax` geht mit dieser
+**Acht Schichten (Patrik S120):** die Grenze `kLayersMax` geht mit dieser
 Stufe von vier auf acht, in derselben Fassung 8 — ein älteres Programm läse
 ein Instrument mit mehr als vier Schichten sonst still gekürzt. Gemessen:
 die Rechenzeit wächst gerade mit der Zahl (Release-clang rund 2 ms je
@@ -413,7 +413,7 @@ Wie bei Instrumenten und Samples (P2 a, S1 a):
 | | liegt | eine Schicht nennt sie |
 |---|---|---|
 | mitgeliefert | `asset/contours/<name>.lvcontour` | beim Namen: `heart` |
-| eigene | `<Benutzerordner>/contours/<name>.lvcontour` | `user:<name>` |
+| eigene | `<UserFolder>/contours/<name>.lvcontour` | `user:<name>` |
 | an freiem Ort | wo sie liegt | beim Pfad |
 
 Eigene sind ein eigener Raum: ein eigenes `heart` verdrängt das mitgelieferte
@@ -472,7 +472,7 @@ die bessere Wahl: ein Pfad aus Strecken und Kurven schließt die Punktfolge
 ein (eine Punktfolge ist ein Pfad nur aus Strecken), das SVG bleibt genau und
 in jeder Größe glatt, und ein späteres Bearbeiten an Griffen braucht keine
 neue Fassung der Datei. Qt trägt die Arbeit: `QPainterPath` kennt genau diese
-Stücke und rechnet sie zu Punkten um — **belegt** (`test_ShapeBelege.cpp`,
+Stücke und rechnet sie zu Punkten um — **belegt** (`test_ShapeEvidence.cpp`,
 Fall „Shape Beleg Pfad"): ohne laufende Qt-Anwendung stehen Strecken und
 Kurven im Pfad, wie sie hineinkamen, `toSubpathPolygons` gibt einen
 geschlossenen Zug, `length` und `pointAtPercent` geben Punkte in gleichem
@@ -481,7 +481,7 @@ einigen Kilobyte würden Megabyte, in jedem Export.
 
 ### Wie es gebaut ist (Stufe 19a, S120)
 
-`shape/Kontur.hpp` — nicht unter `loop`, weil auch die Visuals die Form
+`shape/Contour.hpp` — nicht unter `loop`, weil auch die Visuals die Form
 lesen. Die Namen in der Datei hat Claude gesetzt:
 
 ```json
@@ -509,24 +509,24 @@ lesen. Die Namen in der Datei hat Claude gesetzt:
   einmal, eine Kontur ohne Pfad fällt weg, ein offener Pfad wird geschlossen,
   eine Brücke nur zwischen zwei verschiedenen Konturen, die es gibt. Eine
   Fassung von morgen liest das Programm nicht und sagt es.
-- **Die Rechnung:** `abtasten` (4096 Punkte in gleichem Abstand, y
-  umgedreht), `normiert` (um den Schwerpunkt, größter Ausschlag 1), `reihe`
+- **Die Rechnung:** `sample` (4096 Punkte in gleichem Abstand, y
+  umgedreht), `normalized` (um den Schwerpunkt, größter Ausschlag 1), `series`
   (Koeffizienten bis zur 512. Harmonischen, direkt gerechnet), `wert` und
-  `umriss` (ein Punkt, der ganze Zug, mit weichem Gewicht nach Z4 a). Kurven
+  `contour` (ein Punkt, der ganze Zug, mit weichem Gewicht nach Z4 a). Kurven
   werden vor dem Zerlegen groß gerechnet — Qt zerlegt mit einer festen
   Toleranz in den Einheiten des Pfads, eine kleine Zeichnung würde sonst
   eckig.
 - **Mitgeliefert** (`asset/contours`, aus `make_contours.py`): Circle,
   Square, Triangle, Star, Heart, und Heart and star mit zwei Konturen als ein
   Pfad.
-- **Tests:** `test_ShapeKontur.cpp`, sechs Fälle; `LUMIVIZ_SHAPE_BILD=<datei.png>`
+- **Tests:** `test_ShapeContour.cpp`, sechs Fälle; `LUMIVIZ_SHAPE_IMAGE=<datei.png>`
   legt ein Bild ab — je mitgelieferter Kontur die Form mit 1, 4, 16 und 64
   Teiltönen über der Zeichnung. Gemessen am Quadrat: die größte Abweichung
   ist 0,27 mit einem Teilton, 0,071 mit 8, 0,0089 mit 64, 0,0021 mit 256
   (bei einer halben Kantenlänge von 1).
 
 Noch nicht gebaut: eine Datei von irgendwo zu den eigenen kopieren (wie
-`nimmZuEigenen` der Samples) — kommt mit dem Fenster.
+`addToOwn` der Samples) — kommt mit dem Fenster.
 
 ---
 
@@ -559,7 +559,7 @@ mit Kurven, an seiner Stelle, mit seiner Füllfarbe als Farbe der Kontur. Ein
 offener Pfad wird gezeigt und beim Wählen mit einer geraden Strecke
 geschlossen.
 
-**Der Beleg** (`test_ShapeBelege.cpp`, Fall „Shape Beleg SVG", unter beiden
+**Der Beleg** (`test_ShapeEvidence.cpp`, Fall „Shape Beleg SVG", unter beiden
 Compilern grün): ein SVG mit einem Pfad mit Kurve, einem verschobenen
 Rechteck, einem Kreis in einer verschobenen und vergrößerten Gruppe und
 einer offenen Linie. Angekommen sind **vier Aufrufe** — zweimal `drawPath`,
@@ -817,7 +817,7 @@ Preview. Was Pen tut, steht seit S122 in §8 (Z1 a); Draw ist entfallen
 ### Wie das Fenster gebaut ist (Stufe 20a, S122)
 
 Nach der Skizze oben, mit Z1 a und Z2 a. `loop/FormFenster` (das Fenster,
-`FormFlaeche`, `FormVerlauf`), die Rechnung am Pfad in `shape/Zeichnen`
+`ShapeCanvas`, `ShapeCourse`), die Rechnung am Pfad in `shape/Zeichnen`
 (ohne Widget, ohne Qt-Anwendung).
 
 - **Pen:** ein Zug frei Hand wird mit einem gleitenden Mittel über fünf
@@ -848,18 +848,18 @@ Nach der Skizze oben, mit Z1 a und Z2 a. `loop/FormFenster` (das Fenster,
   Konturen gestrichelt. Harmonics wie im Creator (40 Schritte je
   Verdopplung), Vorgabe 24. **Play** spielt eine Sekunde aus 220 ganzen
   Umläufen (A3) in Dauerschleife, links x, rechts y, mit dem Pegel 0,4 —
-  über `AusschnittQuelle` des Fensters Record sample, ohne Blenden. Eine
+  über `ExcerptSource` des Fensters Record sample, ohne Blenden. Eine
   Änderung spielt sofort mit.
 - **Undo und Redo** (Ctrl+Z, Ctrl+Y), hundert Schritte — nicht in der
   Skizze.
 - **Save** und **Save as...** wie im Fenster Edit sample (Rückfrage mit den
   eigenen Instrumenten, die die Form spielen — neu
-  `eigeneInstrumenteMitForm`; ein vergebener Name geht bei Save as... nicht).
+  `ownInstrumentsWithShape`; ein vergebener Name geht bei Save as... nicht).
   Eine mitgelieferte Form oder eine Datei von irgendwo wird mit Save as... zu
   einer eigenen — das ist das Kopieren, das S121 hierher verschoben hatte.
-  Nach dem Schreiben zählt das Fenster `zaehleInstrumentFassung` weiter
-  (gerechnete Töne entstehen neu) und `Kontur.cpp` die neue
-  `zeichnungFassung` — der Knoten Shape (`rt.shapeFassung`) und der Creator
+  Nach dem Schreiben zählt das Fenster `countInstrumentRevision` weiter
+  (gerechnete Töne entstehen neu) und `Contour.cpp` die neue
+  `drawingVersion` — der Knoten Shape (`rt.shapeFassung`) und der Creator
   lesen danach neu, auch bei gleicher Nennung.
 - **Im Creator:** **Edit...** neben Browse... (grau, wenn die Form nicht
   gefunden wird) und **New shape...** am Ende des Menüs Browse... (Antwort auf
@@ -942,7 +942,7 @@ stört die Kante, ist ein Regler für die Dauer des Sprungs der erste Ausweg,
 der Weg a der zweite.
 
 **Gebaut und gemessen in Stufe 19c (S121), nicht gehört:** ein Sprung nimmt
-`kSprungAnteil` = 0,3 % des Umlaufs (von Claude gesetzt; die Probe hatte
+`kJumpShare` = 0,3 % des Umlaufs (von Claude gesetzt; die Probe hatte
 0,6 % für beide zusammen). Bei A2 sind das gut ein Abtastwert, bei A4 ein
 Drittel — der Sprung ist im Ton also eine **harte Stufe**, und eine Stufe
 hat Teiltöne über der halben Abtastrate, die als falsche Töne zurückfallen.
@@ -962,7 +962,7 @@ begann); von der letzten geht es zurück zum Tor der ersten.
 **Wie die drei Arten gebaut sind (Stufe 20d, S122):** der Weg des Stifts ist
 eine Folge von **Stücken** — eine Kontur einmal ganz, oder ein Teil von ihr —,
 zwischen zwei Stücken (und vom letzten zum ersten) ein Sprung von
-`kSprungAnteil`; jedes Stück bekommt so viel vom Umlauf, wie es lang ist, und
+`kJumpShare`; jedes Stück bekommt so viel vom Umlauf, wie es lang ist, und
 Harmonics gilt je Stück anteilig (ein Teil einer Kontur läuft schneller über
 ihre Reihe). **In list order** wie seit 19c. **Shortest**: jede Kontur einmal
 ganz, betreten und verlassen am selben Punkt; Reihenfolge und Tore aus einer
@@ -1137,12 +1137,12 @@ Meter (klein in der Ecke). Verworfen: zwei (b).
 - **`shape/Zeichenform`** (`lumi::shape`, ohne OpenGL und ohne Qt-Anwendung):
   bereitet eine Zeichnung zum Zeichnen auf. Die Reihe für den Klang liegt um
   den Nullpunkt und ist auf vollen Pegel gebracht; ein Bild braucht jede
-  Kontur **an ihrer Stelle**, alle im selben Maßstab. `zeichenform` legt die
+  Kontur **an ihrer Stelle**, alle im selben Maßstab. `drawShape` legt die
   ganze Zeichnung — auch die Konturen ohne Haken — in das Quadrat −1 … 1;
   welche Kontur gezeichnet wird, ändert deshalb nicht, wo die anderen stehen.
-  `gemeinteKonturen` (0 = jede mit Haken, sonst die eine Kennung, auch ohne
-  Haken), `umrissVon` (gemerkt, bis sich Harmonics oder die Punktzahl ändern),
-  `zeigerbild` (die Kreise in der Folge +1, −1, +2, −2, …; die Spitze des
+  `addressedContours` (0 = jede mit Haken, sonst die eine Kennung, auch ohne
+  Haken), `outlineOf` (gemerkt, bis sich Harmonics oder die Punktzahl ändern),
+  `phasorImage` (die Kreise in der Folge +1, −1, +2, −2, …; die Spitze des
   letzten Arms ist der Punkt des Umrisses).
 - **`ShapeParams`** in `EffectChain.hpp`, am Ende der Variante; Typschlüssel
   `shape`. Lage, Größe, Drehung und Harmonics sind Kommazahlen, damit ein

@@ -1,39 +1,39 @@
 /**
  ****************************************************************************************
  * @file   ScriptBaseKeys.hpp
- * @brief  SSOT der reservierten Namen des einheitlichen Lumi-Skript-Sets, mit
- *         Herkunft — Grundlage der Import-Kollisionsregel (Entscheid D2)
+ * @brief  SSOT of the reserved names of the unified Lumi script set, with
+ *         origin — basis of the import collision rule (decision D2)
  *
  * @author LumiPulse Team
  * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * `Vereinheitlichung_Konzept.md` §4: "Reserviert" wirkt **relativ zum
- * Import-Format**. Ein Name, der im Quellformat selbst Builtin-Bedeutung hat,
- * wird nie umbenannt — er bindet an das Builtin, das IST die Original-Semantik.
- * Umbenannt wird nur, was im Quellformat KEINE Builtin-Bedeutung hat und mit
- * dem Lumi-Set kollidiert.
+ * `Vereinheitlichung_Konzept.md` §4: "reserved" acts **relative to the
+ * import format**. A name that has a builtin meaning in the source format itself
+ * is never renamed — it binds to the builtin, which IS the original semantics.
+ * Renamed is only what has NO builtin meaning in the source format and collides
+ * with the Lumi set.
  *
- * Deshalb traegt jeder Eintrag ein Herkunfts-Feld. Fuer den .avs-Import sind
- * genau die Nicht-`Avs`-Eintraege Umbenennungs-Kandidaten.
+ * That is why every entry carries an origin field. For the .avs import exactly the
+ * non-`Avs` entries are candidates for renaming.
  *
- * Belegt an der AVS-Quelle (`ref/vis_avs`, `registerVar`): KEIN AVS-Effekt
- * registriert `bass`, `mid`, `treb`, `treble`, `vol`, `time` oder `dt` — dort
- * sind das gewoehnliche Preset-Variablen. `beat` registriert allein r_list
- * (r_list.cpp:378); die Effect-List-Codes laufen im Translator ueber einen
- * eigenen Pfad und werden deshalb nicht umbenannt.
+ * Evidenced by the AVS source (`ref/vis_avs`, `registerVar`): NO AVS effect
+ * registers `bass`, `mid`, `treb`, `treble`, `vol`, `time` or `dt` — there
+ * these are ordinary preset variables. `beat` is registered only by r_list
+ * (r_list.cpp:378); the effect list codes take a path of their own in the
+ * translator and are therefore not renamed.
  *
- * Anlass (S51): "Alien Alloy" fuehrt in `vol` einen Tiefpass
- * (`vol=vol*0.9+getspec(0.5,1,0)`), der Swirl-Staerke und Zeitschritt der
- * Dynamic Movement treibt. Weil die Injektions-Schicht `vol` je Frame setzt,
- * konnte der Akkumulator nie wachsen: der Inhalt wanderte nur halb so weit ins
- * Bild (34184 gegen 59043 gezeichnete Pixel).
+ * Occasion (S51): "Alien Alloy" runs a low-pass in `vol`
+ * (`vol=vol*0.9+getspec(0.5,1,0)`) that drives the swirl strength and time step of the
+ * Dynamic Movement. Because the injection layer sets `vol` per frame,
+ * the accumulator could never grow: the content moved only half as far into the
+ * image (34184 versus 59043 drawn pixels).
  *
- * Umfang: dieser Header beginnt bei den VARIABLEN, weil dort die Kollisionen
- * messbar aufgetreten sind. Funktions- und Konstanten-Kategorien kommen mit dem
- * Vereinheitlichungs-Paket dazu (Konzept §4, Verbraucher: beide Importer, die
- * Injektions-Schicht, der Skript-Editor, Tests).
+ * Scope: this header starts with the VARIABLES because that is where collisions
+ * measurably occurred. Function and constant categories come with the
+ * unification package (concept §4, consumers: both importers, the
+ * injection layer, the script editor, tests).
  ****************************************************************************************
  */
 
@@ -46,12 +46,12 @@
 
 namespace lumi::scripting {
 
-/// Woher ein reservierter Name stammt — entscheidet die Kollisionsregel.
+/// Where a reserved name comes from — decides the collision rule.
 enum class KeyOrigin
 {
     Avs,   ///< Builtin in AVS (r_*.cpp registerVar)
     Milk,  ///< Builtin in MilkDrop
-    Lumi   ///< LumiViz-Erweiterung, in keinem der beiden Formate Builtin
+    Lumi   ///< LumiViz extension, builtin in neither of the two formats
 };
 
 struct BaseKey
@@ -61,11 +61,11 @@ struct BaseKey
 };
 
 /**
- * @brief Die Namen, die die Injektions-Schicht auf JEDEM Skript-Modul setzt.
+ * @brief The names that the injection layer sets on EVERY script module.
  *
- * `beat` steht als `Avs` drin, weil r_list es registriert — die
- * Effect-List-Semantik ist damit die Original-Semantik und darf nicht
- * umbenannt werden.
+ * `beat` is included as `Avs` because r_list registers it — the
+ * effect list semantics are thus the original semantics and must not
+ * be renamed.
  */
 inline constexpr std::array<BaseKey, 8> kInjectedKeys = {{
     {"bass", KeyOrigin::Milk},
@@ -78,7 +78,7 @@ inline constexpr std::array<BaseKey, 8> kInjectedKeys = {{
     {"dt", KeyOrigin::Lumi},
 }};
 
-/// @brief EEL ist case-insensitiv — Vergleiche laufen ueber ASCII-Kleinschreibung.
+/// @brief EEL is case-insensitive — comparisons use ASCII lower case.
 [[nodiscard]] inline bool equalsIgnoreCase(std::string_view a, std::string_view b)
 {
     if (a.size() != b.size()) return false;
@@ -92,12 +92,12 @@ inline constexpr std::array<BaseKey, 8> kInjectedKeys = {{
 }
 
 /**
- * @brief Ist @p name beim .avs-Import ein Umbenennungs-Kandidat?
+ * @brief Is @p name a candidate for renaming in the .avs import?
  *
- * Wahr fuer reservierte Namen, die in AVS keine Builtin-Bedeutung haben. Damit
- * bleibt der Read-before-write-Fall exakt: eine umbenannte, nie geschriebene
- * Variable startet weiter uninitialisiert (= 0) statt den Injektionswert zu
- * liefern (Konzept §4, "semantik-erhaltend").
+ * True for reserved names that have no builtin meaning in AVS. This
+ * keeps the read-before-write case exact: a renamed variable that is never
+ * written still starts uninitialized (= 0) instead of delivering the injection
+ * value (concept §4, "semantics-preserving").
  */
 [[nodiscard]] inline bool collidesOnAvsImport(std::string_view name)
 {
@@ -112,12 +112,12 @@ inline constexpr std::array<BaseKey, 8> kInjectedKeys = {{
 }
 
 /**
- * @brief Die Registry-Schreibweise eines reservierten Namens (sonst @p name).
+ * @brief The registry spelling of a reserved name (otherwise @p name).
  *
- * Umbenennungs-Ziele MUESSEN kanonisch sein: EEL ist case-insensitiv, das
- * transpilierte Lua nicht. Wuerde ein Preset `VOL` in einem und `vol` in einem
- * anderen Slot schreiben, ergaeben `VOL_p` und `vol_p` zwei verschiedene
- * Lua-Variablen — der Zustand waere wieder zerteilt.
+ * Rename targets MUST be canonical: EEL is case-insensitive, the
+ * transpiled Lua is not. If a preset wrote `VOL` in one slot and `vol` in
+ * another, `VOL_p` and `vol_p` would be two different
+ * Lua variables — the state would be split again.
  */
 [[nodiscard]] inline std::string_view canonicalKey(std::string_view name)
 {
@@ -128,8 +128,8 @@ inline constexpr std::array<BaseKey, 8> kInjectedKeys = {{
     return name;
 }
 
-/// @brief Umbenennungs-Schema D2: `name` → `name_p`, bei erneuter Kollision
-///        `name_p2`, `name_p3`, … (@p attempt 0 = `_p`). Immer kanonisch.
+/// @brief Rename scheme D2: `name` → `name_p`, on a further collision
+///        `name_p2`, `name_p3`, … (@p attempt 0 = `_p`). Always canonical.
 [[nodiscard]] inline std::string privateName(std::string_view name, int attempt)
 {
     std::string out(canonicalKey(name));

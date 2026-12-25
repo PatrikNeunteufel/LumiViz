@@ -1,0 +1,694 @@
+# B9c: German names that look like English ones (was = what, form = shape, miss = measure ...), by the file they stand in.
+[projects/apps/LumiViz/include/UI/panels/ParameterBaum.hpp projects/apps/LumiViz/include/UI/panels/ParameterTree.hpp]
+male paint
+[projects/apps/LumiViz/include/UI/widgets/Achse.hpp projects/apps/LumiViz/include/UI/widgets/Axis.hpp]
+m_radRest m_wheelRest
+[projects/apps/LumiViz/include/composer/Bearbeiten.hpp projects/apps/LumiViz/include/composer/Editing.hpp]
+form shape
+[projects/apps/LumiViz/include/composer/ComposerPanel.hpp]
+form shape
+was what
+[projects/apps/LumiViz/include/composer/FormPresets.hpp]
+form shape
+[projects/apps/LumiViz/include/composer/Komposition.hpp projects/apps/LumiViz/include/composer/Composition.hpp]
+form shape
+quellMs sourceMs
+[projects/apps/LumiViz/include/composer/KurvenEditor.hpp projects/apps/LumiViz/include/composer/CurveEditor.hpp]
+Tu Action
+form shape
+m_form m_shape
+setForm setShape
+was what
+[projects/apps/LumiViz/include/composer/LautheitsDialog.hpp projects/apps/LumiViz/include/composer/LoudnessDialog.hpp]
+was what
+[projects/apps/LumiViz/include/composer/MuteKnopf.hpp projects/apps/LumiViz/include/composer/MuteButton.hpp]
+form shape
+[projects/apps/LumiViz/include/composer/Pegelform.hpp projects/apps/LumiViz/include/composer/LevelShape.hpp]
+form shape
+[projects/apps/LumiViz/include/composer/Wiedergabe.hpp projects/apps/LumiViz/include/composer/Playback.hpp]
+tu action
+[projects/apps/LumiViz/include/loop/AufnahmeFenster.hpp projects/apps/LumiViz/include/loop/RecordingWindow.hpp]
+m_quellHandle m_sourceHandle
+[projects/apps/LumiViz/include/loop/ClipEffektFenster.hpp projects/apps/LumiViz/include/loop/ClipEffectWindow.hpp]
+was what
+[projects/apps/LumiViz/include/loop/Deluxe.hpp]
+was what
+[projects/apps/LumiViz/include/loop/DrumEditor.hpp]
+m_radRest m_wheelRest
+tu action
+was what
+[projects/apps/LumiViz/include/loop/FormFenster.hpp projects/apps/LumiViz/include/loop/ShapeWindow.hpp]
+form shape
+m_form m_shape
+m_quellHandle m_sourceHandle
+setForm setShape
+[projects/apps/LumiViz/include/loop/GriffbildBild.hpp projects/apps/LumiViz/include/loop/ChordDiagramImage.hpp]
+m_brett m_fretboard
+[projects/apps/LumiViz/include/loop/Instrument.hpp]
+Form Shape
+Sinus Sine
+form shape
+[projects/apps/LumiViz/include/loop/InstrumentCreator.hpp]
+form shape
+m_formName m_shapeName
+m_formStereo m_shapeStereo
+setForm setShape
+tu action
+[projects/apps/LumiViz/include/loop/InstrumentEditor.hpp]
+m_radRest m_wheelRest
+was what
+[projects/apps/LumiViz/include/loop/KitFenster.hpp projects/apps/LumiViz/include/loop/KitWindow.hpp]
+tu action
+[projects/apps/LumiViz/include/loop/LoopPanel.hpp]
+was what
+[projects/apps/LumiViz/include/loop/SignalWeg.hpp projects/apps/LumiViz/include/loop/SignalPath.hpp]
+matt dimmed
+[projects/apps/LumiViz/include/loop/StegTon.hpp projects/apps/LumiViz/include/loop/BridgeTone.hpp]
+still silent
+[projects/apps/LumiViz/include/loop/Taktachse.hpp projects/apps/LumiViz/include/loop/BarRuler.hpp]
+m_faderRadRest m_faderWheelRest
+was what
+[projects/apps/LumiViz/include/loop/WaveEditor.hpp]
+was what
+[projects/apps/LumiViz/include/loop/WaveMuster.hpp projects/apps/LumiViz/include/loop/WavePattern.hpp]
+Moll Minor
+[projects/apps/LumiViz/include/shape/Tonform.hpp projects/apps/LumiViz/include/shape/ToneShape.hpp]
+form shape
+[projects/apps/LumiViz/include/shape/Zeichenform.hpp projects/apps/LumiViz/include/shape/DrawShape.hpp]
+form shape
+[projects/apps/LumiViz/include/visualizers/MultiEffectVisualizer.hpp]
+shapeForm drawnShape
+[projects/apps/LumiViz/include/visualizers/multieffect/EffectChain.hpp]
+LfoSinus LfoSine
+[projects/apps/LumiViz/src/UI/dialogs/DatensicherungDialoge.cpp projects/apps/LumiViz/src/UI/dialogs/BackupDialogs.cpp]
+was what
+[projects/apps/LumiViz/src/UI/panels/LyricsSyncPanel.cpp]
+msProPixel msPerPixel
+proPixel perPixel
+[projects/apps/LumiViz/src/UI/widgets/Achse.cpp projects/apps/LumiViz/src/UI/widgets/Axis.cpp]
+m_radRest m_wheelRest
+[projects/apps/LumiViz/src/audio/SongtextOnline.cpp projects/apps/LumiViz/src/audio/LyricsOnline.cpp]
+gast guest
+[projects/apps/LumiViz/src/audio/SongtextQuelle.cpp projects/apps/LumiViz/src/audio/LyricsSource.cpp]
+unsynchron unsynced
+[projects/apps/LumiViz/src/composer/Bearbeiten.cpp projects/apps/LumiViz/src/composer/Editing.cpp]
+form shape
+quellMs sourceMs
+[projects/apps/LumiViz/src/composer/ComposerPanel.cpp]
+form shape
+m_was m_what
+still silent
+was what
+xFall xShadow
+[projects/apps/LumiViz/src/composer/FormPresets.cpp]
+form shape
+[projects/apps/LumiViz/src/composer/Komposition.cpp projects/apps/LumiViz/src/composer/Composition.cpp]
+form shape
+quellMs sourceMs
+[projects/apps/LumiViz/src/composer/KurvenEditor.cpp projects/apps/LumiViz/src/composer/CurveEditor.cpp]
+Tu Action
+form shape
+m_form m_shape
+setForm setShape
+was what
+[projects/apps/LumiViz/src/composer/LautheitsDialog.cpp projects/apps/LumiViz/src/composer/LoudnessDialog.cpp]
+still silent
+was what
+[projects/apps/LumiViz/src/composer/MuteKnopf.cpp projects/apps/LumiViz/src/composer/MuteButton.cpp]
+form shape
+nameForm nameShape
+[projects/apps/LumiViz/src/composer/Pegelform.cpp projects/apps/LumiViz/src/composer/LevelShape.cpp]
+form shape
+[projects/apps/LumiViz/src/composer/SichttestAktionen.cpp projects/apps/LumiViz/src/composer/SichttestActions.cpp]
+was what
+[projects/apps/LumiViz/src/composer/Wiedergabe.cpp projects/apps/LumiViz/src/composer/Playback.cpp]
+tu action
+[projects/apps/LumiViz/src/core/Datensicherung.cpp projects/apps/LumiViz/src/core/DataBackup.cpp]
+was what
+[projects/apps/LumiViz/src/loop/Akkord.cpp projects/apps/LumiViz/src/loop/Chord.cpp]
+durMoll majorMinor
+[projects/apps/LumiViz/src/loop/AkkordFenster.cpp projects/apps/LumiViz/src/loop/ChordWindow.cpp]
+heu haystack
+[projects/apps/LumiViz/src/loop/AufnahmeFenster.cpp projects/apps/LumiViz/src/loop/RecordingWindow.cpp]
+m_quellHandle m_sourceHandle
+[projects/apps/LumiViz/src/loop/Autotune.cpp]
+kMoll kMinor
+[projects/apps/LumiViz/src/loop/ClipEffektFenster.cpp projects/apps/LumiViz/src/loop/ClipEffectWindow.cpp]
+was what
+[projects/apps/LumiViz/src/loop/Deluxe.cpp]
+was what
+[projects/apps/LumiViz/src/loop/DrumEditor.cpp]
+m_radRest m_wheelRest
+tu action
+was what
+[projects/apps/LumiViz/src/loop/FormFenster.cpp projects/apps/LumiViz/src/loop/ShapeWindow.cpp]
+form shape
+m_form m_shape
+m_quellHandle m_sourceHandle
+setForm setShape
+[projects/apps/LumiViz/src/loop/Freeze.cpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/src/loop/GriffbildBild.cpp projects/apps/LumiViz/src/loop/ChordDiagramImage.cpp]
+brett fretboard
+m_brett m_fretboard
+[projects/apps/LumiViz/src/loop/Instrument.cpp]
+Form Shape
+Sinus Sine
+form shape
+[projects/apps/LumiViz/src/loop/InstrumentCreator.cpp]
+Form Shape
+Sinus Sine
+form shape
+m_formName m_shapeName
+m_formStereo m_shapeStereo
+setForm setShape
+sinus sine
+tu action
+was what
+[projects/apps/LumiViz/src/loop/InstrumentEditor.cpp]
+form shape
+m_radRest m_wheelRest
+was what
+[projects/apps/LumiViz/src/loop/InstrumentEditorSpuren.cpp projects/apps/LumiViz/src/loop/InstrumentEditorLanes.cpp]
+form shape
+was what
+[projects/apps/LumiViz/src/loop/InstrumentEditorStimmen.cpp projects/apps/LumiViz/src/loop/InstrumentEditorVoices.cpp]
+was what
+[projects/apps/LumiViz/src/loop/InstrumentPalette.cpp]
+heu haystack
+[projects/apps/LumiViz/src/loop/KitFenster.cpp projects/apps/LumiViz/src/loop/KitWindow.cpp]
+tu action
+[projects/apps/LumiViz/src/loop/KoerperBauplan.cpp projects/apps/LumiViz/src/loop/BodyBuildPlan.cpp]
+oe opening
+[projects/apps/LumiViz/src/loop/Loop.cpp]
+spt perBar
+[projects/apps/LumiViz/src/loop/LoopPanel.cpp]
+m_was m_what
+was what
+[projects/apps/LumiViz/src/loop/MidiFenster.cpp projects/apps/LumiViz/src/loop/MidiWindow.cpp]
+still silent
+[projects/apps/LumiViz/src/loop/MidiLoop.cpp]
+still silent
+[projects/apps/LumiViz/src/loop/Mitschwingen.cpp projects/apps/LumiViz/src/loop/SympatheticResonance.cpp]
+form shape
+still silent
+[projects/apps/LumiViz/src/loop/SaitenBild.cpp projects/apps/LumiViz/src/loop/StringImage.cpp]
+matt dimmed
+[projects/apps/LumiViz/src/loop/SichttestAktionen.cpp projects/apps/LumiViz/src/loop/SichttestActions.cpp]
+was what
+[projects/apps/LumiViz/src/loop/SignalWeg.cpp projects/apps/LumiViz/src/loop/SignalPath.cpp]
+matt dimmed
+[projects/apps/LumiViz/src/loop/StegTon.cpp projects/apps/LumiViz/src/loop/BridgeTone.cpp]
+still silent
+[projects/apps/LumiViz/src/loop/Taktachse.cpp projects/apps/LumiViz/src/loop/BarRuler.cpp]
+form shape
+m_faderRadRest m_faderWheelRest
+was what
+[projects/apps/LumiViz/src/loop/TaktachseTempo.cpp projects/apps/LumiViz/src/loop/BarRulerTempo.cpp]
+form shape
+was what
+[projects/apps/LumiViz/src/loop/Tonspeicher.cpp projects/apps/LumiViz/src/loop/ToneCache.cpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/src/loop/WaveEditor.cpp]
+Moll Minor
+was what
+[projects/apps/LumiViz/src/loop/WaveMuster.cpp projects/apps/LumiViz/src/loop/WavePattern.cpp]
+Moll Minor
+[projects/apps/LumiViz/src/loop/Wellenform.cpp projects/apps/LumiViz/src/loop/Waveform.cpp]
+still silent
+[projects/apps/LumiViz/src/paket/Import.cpp projects/apps/LumiViz/src/package/Import.cpp]
+form shape
+um renaming
+[projects/apps/LumiViz/src/paket/Packen.cpp projects/apps/LumiViz/src/package/Packing.cpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/src/paket/Sammler.cpp projects/apps/LumiViz/src/package/Collector.cpp]
+Form Shape
+Was What
+absolut absolute
+form shape
+was what
+[projects/apps/LumiViz/src/shape/SvgKonturen.cpp projects/apps/LumiViz/src/shape/SvgContours.cpp]
+was what
+[projects/apps/LumiViz/src/shape/Tonform.cpp projects/apps/LumiViz/src/shape/ToneShape.cpp]
+form shape
+[projects/apps/LumiViz/src/shape/Zeichenform.cpp projects/apps/LumiViz/src/shape/DrawShape.cpp]
+form shape
+[projects/apps/LumiViz/src/sichttest/AppAktionen.cpp projects/apps/LumiViz/src/sichttest/AppActions.cpp]
+was what
+[projects/apps/LumiViz/src/visualizers/MultiEffectVisualizer.cpp]
+LfoSinus LfoSine
+male paint
+quellRt sourceRt
+shapeForm drawnShape
+[projects/apps/LumiViz/tests/common/TestSupport/HoerlistePegel.hpp projects/apps/LumiViz/tests/common/TestSupport/HoerlisteLevel.hpp]
+still silent
+[projects/apps/LumiViz/tests/common/TestSupport/PaketBestand.hpp projects/apps/LumiViz/tests/common/TestSupport/PackageInventory.hpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_AchseBilder.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_AxisImages.cpp]
+quellMs sourceMs
+rad wheel
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerAbgleich.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerMatching.cpp]
+quellMs sourceMs
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerClipLautheit.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerClipLoudness.cpp]
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerNahtMixer.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerSeamMixer.cpp]
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerPanel.cpp]
+fall testCase
+form shape
+quellMs sourceMs
+rad wheel
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerSichttestStart.cpp]
+Fall Case
+fall testCase
+fallName caseName
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerWiedergabe.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ComposerPlayback.cpp]
+form shape
+quellMs sourceMs
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_DatensicherungDialoge.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_BackupDialogs.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_FeldSteuerungGl.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_FieldControlGl.cpp]
+Fall Case
+LfoSinus LfoSine
+miss measureTone
+schnapp snapFile
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LangSnapshotFiles.cpp]
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAkkordDialog.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopChordDialog.cpp]
+brett fretboard
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAkkordFenster.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopChordWindow.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopArrangement.cpp]
+rad wheel
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAufnahme.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopRecording.cpp]
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopAustauschMenue.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopExchangeMenu.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBausteine.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEffectBlocks.cpp]
+Sinus Sine
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBelegeAufnahme.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEvidenceRecording.cpp]
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBlech.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopBrass.cpp]
+kueh kuehreihen
+miss measureTone
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopClipEffekte.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopClipEffects.cpp]
+matt dimmed
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopCreatorSaite.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopCreatorString.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopCreatorSpielweise.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopCreatorArticulation.cpp]
+Sinus Sine
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopDeluxe.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopDrumEditor.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorSaiten.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorStrings.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorSpielweise.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorArticulation.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorSpuren.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorLanes.cpp]
+sinus sine
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorStimmen.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorVoices.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorTab.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorVerbunden.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorConnected.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEditorZoom.cpp]
+rad wheel
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEffekteSchalter.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopEffectsSwitch.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopFreeze.cpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopGriffbild.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopChordDiagram.cpp]
+male paint
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopInstrument.cpp]
+Sinus Sine
+sinus sine
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopInstrumentEditor.cpp]
+Form Shape
+Sinus Sine
+fall testCase
+form shape
+matt dimmed
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopInstrumentPalette.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopKernEditor.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopCoreEditor.cpp]
+tu action
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopKits.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopMenues.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopMenus.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopMitschwingen.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSympatheticResonance.cpp]
+bytesStill60 bytesSilent60
+bytesStill80 bytesSilent80
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSaiteSpuren.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopStringLanes.cpp]
+fall testCase
+folger follower
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpieler.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopPlayer.cpp]
+quellMs sourceMs
+spt perBar
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSpielweiseKlang.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopArticulationSound.cpp]
+Form Shape
+Sinus Sine
+form shape
+sinus sine
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopSwingOffset.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopTempoZeile.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopTempoRow.cpp]
+form shape
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopTonauftrag.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopToneJob.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopWaveEditor.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopWaveTaktachse.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopWaveBarRuler.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopWiedergabe.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopPlayback.cpp]
+still silent
+um resampled
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopZupfKern.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_LoopPluckCore.cpp]
+Fall Case
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_MovementScheiben.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_MovementSlices.cpp]
+Fall Case
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_PaletteUi.cpp]
+fall testCase
+form shape
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_PublishDialoge.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_PublishDialogs.cpp]
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_PublishFreeze.cpp]
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_PublishPacken.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_PublishPacking.cpp]
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ScriptVariablesGl.cpp]
+stKoll stCollision
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeBelege.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeEvidence.cpp]
+was what
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeFenster.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeWindow.cpp]
+Form Shape
+Sinus Sine
+form shape
+formName shapeName
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeKnoten.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeNodes.cpp]
+form shape
+still silent
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeSpruenge.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeJumps.cpp]
+Form Shape
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_ShapeSvg.cpp]
+form shape
+[projects/apps/LumiViz/tests/integration/IntegrationTests/test_XyScopeKnoten.cpp projects/apps/LumiViz/tests/integration/IntegrationTests/test_XyScopeNode.cpp]
+still silent
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModels.cpp]
+filz felt
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsBlech.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsBrass.cpp]
+Fall Case
+fall testCase
+miss measureTone
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsBlechBausteine.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsBrassParts.cpp]
+form shape
+zylL cylinderL
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsMitschwingen.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsSympatheticResonance.cpp]
+still silent
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsStab.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsToneBar.cpp]
+form shape
+kal kalimba
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsZunge.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsReed.cpp]
+miss measureTone
+still silent
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsZupf.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsPluck.cpp]
+was what
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsZupfBezug.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_InstrumentModelsPluckReference.cpp]
+Fall Case
+fall testCase
+form shape
+miss measureTone
+still silent
+um resampled
+was what
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopDehnerPruefstein.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopTimeStretcherBenchmark.cpp]
+miss measureTone
+still silent
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopHammerTon.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopHammerTone.cpp]
+fall testCase
+form shape
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKlasse1.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopFamily1.cpp]
+htafel hammerTable
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLoch.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopBodyHole.cpp]
+form shape
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperLuftraum.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopBodyAirCavity.cpp]
+form shape
+rosetteGramm rosetteGrams
+was what
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopKoerperPlatte.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopBodyPlate.cpp]
+ast branch
+fak factorial
+form shape
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopLeiserAnschlag.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSoftStrike.cpp]
+Fall Case
+fall testCase
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamander.cpp]
+Fall Case
+miss measureTone
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderProbe.cpp]
+ho high
+hu low
+miss measureTone
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderStruktur.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderStructure.cpp]
+still silent
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderZiel.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderTarget.cpp]
+ho bandHigh
+hu bandLow
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopZunge.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopReed.cpp]
+miss measureTone
+was what
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ChainSerializer.cpp]
+LfoSinus LfoSine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerBearbeiten.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerEditing.cpp]
+form shape
+quellMs sourceMs
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerBegrenzer.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerLimiter.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerFormPresets.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerLautheit.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerLoudness.cpp]
+sinus sine
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerMute.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerPegelform.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerLevelShape.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerVorlagen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ComposerTemplates.cpp]
+quellMs sourceMs
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_FieldBindings.cpp]
+ob overrideBlend
+[projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentCore.cpp]
+form shape
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentMeasure.cpp]
+miss measureTone
+[projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentModelsHammerRueckwirkung.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_InstrumentModelsHammerBackReaction.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_IsfFilterWrapper.cpp]
+epilog epilogue
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopAustausch.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopExchange.cpp]
+Fall Case
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopAutotune.cpp]
+Moll Minor
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopDehner.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopTimeStretcher.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopDrumQuellen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopDrumSources.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopEffekte.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopEffects.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopExpression.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKern.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopCore.cpp]
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKleinEigen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSmallEigen.cpp]
+zer decomposition
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperAuswertung.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopBodyEvaluation.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperEigen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopBodyEigen.cpp]
+form shape
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopKoerperRohr.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopBodyTube.cpp]
+oe openings
+oe10 openings10
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopMitlaufen.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopFollowPlayhead.cpp]
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopPedal.cpp]
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteExpression.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopStringExpression.cpp]
+miss measureTone
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteKs.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopStringKs.cpp]
+dick thick
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSaiteWg.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopStringWg.cpp]
+miss measureTone
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopSample.cpp]
+sinus sine
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopTempo.cpp]
+Fall Case
+um resampled
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopVibratoPitch.cpp]
+fall testCase
+sinus sine
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_LoopWaveMuster.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_LoopWavePattern.cpp]
+Moll Minor
+[projects/apps/LumiViz/tests/unit/UnitTests/test_MilkdropFft.cpp]
+spek spectrum
+[projects/apps/LumiViz/tests/unit/UnitTests/test_MilkdropSamplerName.cpp]
+Fall Case
+[projects/apps/LumiViz/tests/unit/UnitTests/test_ShapeTon.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_ShapeTone.cpp]
+Form Shape
+form shape
+formInstrument shapeInstrument
+still silent
+[projects/apps/LumiViz/tests/unit/UnitTests/test_Teiltonmessung.cpp projects/apps/LumiViz/tests/unit/UnitTests/test_PartialMeasurement.cpp]
+fall testCase
+miss measureTone
+[projects/exec/InstrumentBodyTool/src/main.cpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/Auswertung.hpp projects/libs/InstrumentBody/include/InstrumentBody/Evaluation.hpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/Eigenloeser.hpp projects/libs/InstrumentBody/include/InstrumentBody/EigenSolver.hpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/EigenloeserSpectra.hpp projects/libs/InstrumentBody/include/InstrumentBody/EigenSolverSpectra.hpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/KoerperAmSteg.hpp projects/libs/InstrumentBody/include/InstrumentBody/BodyAtBridge.hpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/Luftraum.hpp projects/libs/InstrumentBody/include/InstrumentBody/AirCavity.hpp]
+form shape
+oe openings
+[projects/libs/InstrumentBody/include/InstrumentBody/Platte.hpp projects/libs/InstrumentBody/include/InstrumentBody/Plate.hpp]
+form shape
+[projects/libs/InstrumentBody/include/InstrumentBody/Verformungsenergie.hpp projects/libs/InstrumentBody/include/InstrumentBody/StrainEnergy.hpp]
+form shape
+[projects/libs/InstrumentCore/include/InstrumentCore/Steg.hpp projects/libs/InstrumentCore/include/InstrumentCore/Bridge.hpp]
+form shape
+[projects/libs/InstrumentCore/src/Steg.cpp projects/libs/InstrumentCore/src/Bridge.cpp]
+form shape
+[projects/libs/InstrumentMeasure/include/InstrumentMeasure/Teiltonmessung.hpp projects/libs/InstrumentMeasure/include/InstrumentMeasure/PartialMeasurement.hpp]
+miss measureTone
+[projects/libs/InstrumentMeasure/src/Anblasschwelle.cpp projects/libs/InstrumentMeasure/src/BlowingThreshold.cpp]
+anblasS blowS
+miss measureTone
+[projects/libs/InstrumentMeasure/src/BlechStimmen.cpp projects/libs/InstrumentMeasure/src/BrassTuning.cpp]
+miss measureTone
+[projects/libs/InstrumentMeasure/src/Dauerton.cpp projects/libs/InstrumentMeasure/src/SustainedTone.cpp]
+proBin perBin
+[projects/libs/InstrumentMeasure/src/Fluegelmessung.cpp projects/libs/InstrumentMeasure/src/GrandPianoMeasurement.cpp]
+miss measureTone
+[projects/libs/InstrumentMeasure/src/Hoerschwellen.cpp projects/libs/InstrumentMeasure/src/HearingThresholds.cpp]
+was what
+[projects/libs/InstrumentMeasure/src/Teiltonmessung.cpp projects/libs/InstrumentMeasure/src/PartialMeasurement.cpp]
+miss measureTone
+[projects/libs/InstrumentMeasure/src/UmlaufEntwurf.cpp projects/libs/InstrumentMeasure/src/RoundTripDesign.cpp]
+fak factor
+spek spectrum
+[projects/libs/InstrumentMeasure/src/ZungeStimmen.cpp projects/libs/InstrumentMeasure/src/ReedTuning.cpp]
+miss measureTone
+[projects/libs/InstrumentModels/include/InstrumentModels/blech/Blech.hpp projects/libs/InstrumentModels/include/InstrumentModels/brass/Brass.hpp]
+anblasS blowS
+[projects/libs/InstrumentModels/include/InstrumentModels/hammer/HammerTon.hpp projects/libs/InstrumentModels/include/InstrumentModels/hammer/HammerTone.hpp]
+form shape
+sinus sine
+[projects/libs/InstrumentModels/include/InstrumentModels/hammer/Mitschwingen.hpp projects/libs/InstrumentModels/include/InstrumentModels/hammer/SympatheticResonance.hpp]
+form shape
+[projects/libs/InstrumentModels/include/InstrumentModels/stab/Stab.hpp projects/libs/InstrumentModels/include/InstrumentModels/tonebar/ToneBar.hpp]
+form shape
+[projects/libs/InstrumentModels/src/blech/Blech.cpp projects/libs/InstrumentModels/src/brass/Brass.cpp]
+anblasS blowS
+[projects/libs/InstrumentModels/src/blech/BlechKern.cpp projects/libs/InstrumentModels/src/brass/BrassCore.cpp]
+anblasS blowS
+[projects/libs/InstrumentModels/src/gemeinsam/Membran.cpp projects/libs/InstrumentModels/src/common/Membrane.cpp]
+form shape
+[projects/libs/InstrumentModels/src/hammer/HammerTon.cpp projects/libs/InstrumentModels/src/hammer/HammerTone.cpp]
+form shape
+sinus sine
+still silent
+zer decomposition
+[projects/libs/InstrumentModels/src/hammer/Mitschwingen.cpp projects/libs/InstrumentModels/src/hammer/SympatheticResonance.cpp]
+form shape
+still silent
+[projects/libs/InstrumentModels/src/hammer/Rueckwirkung.cpp projects/libs/InstrumentModels/src/hammer/BackReaction.cpp]
+form shape
+[projects/libs/InstrumentModels/src/saite/Saite.cpp projects/libs/InstrumentModels/src/struckstring/StruckString.cpp]
+sinus sine
+[projects/libs/InstrumentModels/src/saite/SaiteKern.cpp projects/libs/InstrumentModels/src/struckstring/StruckStringCore.cpp]
+will wanted
+[projects/libs/InstrumentModels/src/saite/Vorgaben.cpp projects/libs/InstrumentModels/src/struckstring/Defaults.cpp]
+was what
+[projects/libs/InstrumentModels/src/stab/Stab.cpp projects/libs/InstrumentModels/src/tonebar/ToneBar.cpp]
+form shape
+[projects/libs/InstrumentModels/src/stab/Vorgaben.cpp projects/libs/InstrumentModels/src/tonebar/Defaults.cpp]
+mLot mSolder
+[projects/libs/InstrumentModels/src/trommel/Trommel.cpp projects/libs/InstrumentModels/src/drum/Drum.cpp]
+reso resonance
+[projects/libs/InstrumentModels/src/trommel/TrommelKern.cpp projects/libs/InstrumentModels/src/drum/DrumCore.cpp]
+will wanted
+[projects/libs/InstrumentModels/src/trommel/Vorgaben.cpp projects/libs/InstrumentModels/src/drum/Defaults.cpp]
+filz felt
+[projects/libs/InstrumentModels/src/zupf/Flageolett.cpp projects/libs/InstrumentModels/src/pluck/Flageolet.cpp]
+form shape
+[projects/libs/InstrumentModels/src/zupf/Schleife.cpp projects/libs/InstrumentModels/src/pluck/Loop.cpp]
+filz felt
+form shape
+[projects/libs/InstrumentModels/src/zupf/Zupf.cpp projects/libs/InstrumentModels/src/pluck/Pluck.cpp]
+form shape
+[projects/libs/InstrumentModels/src/zupf/ZupfKern.cpp projects/libs/InstrumentModels/src/pluck/PluckCore.cpp]
+still silent
+[projects/apps/LumiViz/tests/common/TestSupport/Suche.hpp projects/apps/LumiViz/tests/common/TestSupport/Search.hpp]
+"abklingS" "decayS"
+"abklingSpaetS" "decayLateS"
+"abklingHoch" "decayHigh"
+"verstimmungCent" "detuneCent"
+"stossLeise" "impulseSoft"
+"stossLaut" "impulseLoud"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"polarisationCent" "polarizationCent"
+"waagrechtVerhaeltnis" "horizontalRatio"
+" = kurveAusPunkten({" " = curveFromPoints({"
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSetzen.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderFitting.cpp]
+"abklingS" "decayS"
+"abklingHoch" "decayHigh"
+"abklingSpaetS" "decayLateS"
+"verstimmungCent" "detuneCent"
+"inharmonizitaet" "inharmonicity"
+"stegWinkelGrad" "bridgeAngleDegrees"
+"polarisationWinkelGrad" "polarizationAngleDegrees"
+"polarisationCent" "polarizationCent"
+"stossLeise" "impulseSoft"
+"stossLaut" "impulseLoud"
+"s.abklingS = kurveAusPunkten(" "s.decayS = curveFromPoints("
+"s.abklingSpaetS = kurveAusPunkten(" "s.decayLateS = curveFromPoints("
+"s.abklingHoch = kurveAusPunkten(" "s.decayHigh = curveFromPoints("
+"s.verstimmungCent = kurveAusPunkten(" "s.detuneCent = curveFromPoints("
+"s.inharmonizitaet = kurveAusPunkten(" "s.inharmonicity = curveFromPoints("
+"s.stegWinkelGrad = kurveAusPunkten(" "s.bridgeAngleDegrees = curveFromPoints("
+"s.polarisationWinkelGrad = kurveAusPunkten(" "s.polarizationAngleDegrees = curveFromPoints("
+"s.polarisationCent = kurveAusPunkten(" "s.polarizationCent = curveFromPoints("
+"s.stossLeise = kurveAusPunkten(" "s.impulseSoft = curveFromPoints("
+"s.stossLaut = kurveAusPunkten(" "s.impulseLoud = curveFromPoints("
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSuche.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopSalamanderSearch.cpp]
+"s.abklingS = kurveAusPunkten({{60, " "s.decayS = curveFromPoints({{60, "
+"Zeile 2" "line 2"
+[projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopPegel.cpp projects/apps/LumiViz/tests/reference/ReferenceTests/test_LoopLevel.cpp]
+"\\nBEZUG_LUFS = (-?[0-9.]+)\\n" "\\nREFERENCE_LUFS = (-?[0-9.]+)\\n"

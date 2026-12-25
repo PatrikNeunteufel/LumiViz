@@ -96,9 +96,9 @@ public:
     [[nodiscard]] float tempo() const override;
     void setTempo(float tempo) override;
 
-    // Pegel (Composer-Naht N17)
-    [[nodiscard]] float pegel() const override;
-    void setPegel(float pegel) override;
+    // Level (Composer seam N17)
+    [[nodiscard]] float level() const override;
+    void setLevel(float level) override;
 
     // State Queries
     [[nodiscard]] PlaybackState state() const override;
@@ -162,10 +162,10 @@ private:
     void handleTrackEnd();
 };
 
-/// Composer-Naht N14 (docs/ui/Composer_Konzept.md §12.2): die `TrackInfo` eines
-/// geoeffneten Streams — Dauer, Titel (ohne Tag der Dateiname), Kuenstler,
-/// Album, Jahr, Genre, Tracknummer, eingebettete Songtexte. `load` baut seine
-/// damit; der Composer liest so die Tags des laufenden Songs an einer Quelle
-/// seines Mixers.
-[[nodiscard]] TrackInfo leseTrackInfo(IAudioEngine& engine, AudioStreamHandle stream,
+/// Composer seam N14 (docs/ui/Composer_Konzept.md §12.2): the `TrackInfo` of an
+/// opened stream — duration, title (the file name if there is no tag), artist,
+/// album, year, genre, track number, embedded lyrics. `load` builds its own
+/// with it; the Composer uses it to read the tags of the running song from a source
+/// of its mixer.
+[[nodiscard]] TrackInfo readTrackInfo(IAudioEngine& engine, AudioStreamHandle stream,
                                       const QString& filePath);

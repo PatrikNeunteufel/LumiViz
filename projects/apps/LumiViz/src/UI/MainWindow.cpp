@@ -15,7 +15,7 @@
 
 #include "pch.h"
 #include "UI/MainWindow.hpp"
-#include "AppInfo.hpp"  // Name/Version aus Solution.json (S73)
+#include "AppInfo.hpp"  // Name/version from Solution.json (S73)
 #include "UI/managers/DockManager.hpp"
 #include "UI/managers/MenuManager.hpp"
 #include "UI/managers/ScreenshotManager.hpp"
@@ -24,26 +24,26 @@
 #include "UI/widgets/VisualizerWidget.hpp"
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
-#include "visualizers/multieffect/ChainSerializer.hpp"  // Karaoke-Ablage schreiben (S89)
-#include "UI/panels/KaraokePanel.hpp"                   // setzeKaraokeAn (KE4)
-#include "UI/PresetSpeichern.hpp"                       // Save gegen Save As (S89)
-#include "UI/PresetListen.hpp"                          // Favoriten / zuletzt (S89)
-#include "UI/StartDatei.hpp"                            // `LumiViz.exe <datei>` (S101)
-#include "UI/StartPreset.hpp"                           // laufendes Preset ueber den Neustart (S93)
-#include "composer/AppAnbindung.hpp"                    // Composer-Naht N8
-#include "loop/Offen.hpp"                               // Loop: Rueckfrage vor dem Beenden
-#include "loop/SichttestAktionen.hpp"                   // Loop: Aktionen der Sichttest-Steuerung
-#include "loop/Spieler.hpp"                             // Loop: Ton fuer die Visuals
-#include "loop/Tonspeicher.hpp"                         // Loop: Grenze aus den Settings (29f)
-#include "composer/SichttestAktionen.hpp"               // Composer-Naht N21
-#include "sichttest/Anbindung.hpp"                      // Composer-Naht N20
-#include "sichttest/AppAktionen.hpp"                    // Composer-Naht N20
+#include "visualizers/multieffect/ChainSerializer.hpp"  // write the karaoke store (S89)
+#include "UI/panels/KaraokePanel.hpp"                   // setKaraokeOn (KE4)
+#include "UI/PresetSaving.hpp"                       // Save versus Save As (S89)
+#include "UI/PresetLists.hpp"                          // Favorites / recent (S89)
+#include "UI/StartupFile.hpp"                            // `LumiViz.exe <file>` (S101)
+#include "UI/StartPreset.hpp"                           // running preset across the restart (S93)
+#include "composer/AppConnection.hpp"                    // Composer seam N8
+#include "loop/OpenLoops.hpp"                               // Loop: confirmation before quitting
+#include "loop/SichttestActions.hpp"                   // Loop: actions of the Sichttest control
+#include "loop/LoopPlayer.hpp"                             // Loop: sound for the visuals
+#include "loop/ToneCache.hpp"                         // Loop: limit from the settings (29f)
+#include "composer/SichttestActions.hpp"               // Composer seam N21
+#include "sichttest/Connection.hpp"                      // Composer seam N20
+#include "sichttest/AppActions.hpp"                    // Composer seam N20
 #include "services/ServiceContainer.hpp"
 #include "services/IEventBus.hpp"
 #include "services/EventBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/CommandBus.hpp"
-#include "services/LiveVideoFeed.hpp"  // Kamera-Stopp im closeEvent (S70)
+#include "services/LiveVideoFeed.hpp"  // camera stop in closeEvent (S70)
 #include "services/MenuRegistry.hpp"
 #include "services/events/UIEvents.hpp"
 
@@ -75,9 +75,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include "audio/SongtextOnline.hpp"  // Lyrics online (S86)
-#include "audio/Wiederaufnahme.hpp"  // Resume playback (S88)
-#include "audio/SongtextQuelle.hpp"  // Lyrics (S86)
+#include "audio/LyricsOnline.hpp"  // Lyrics online (S86)
+#include "audio/Resume.hpp"  // Resume playback (S88)
+#include "audio/LyricsSource.hpp"  // Lyrics (S86)
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QMutexLocker>
@@ -92,36 +92,36 @@
 namespace
 {
 
-/// Puffer-Wechsel-Default (S66) aus der App-Einstellung an den Host geben —
-/// unter renderMutex() VOR jedem loadMilk*-Aufruf (Muster: Render-Scale S47).
-/// Nodes mit eigenem Schalter ("Behalten"/"Löschen"/"Fading") ignorieren ihn.
-void applyMilkdropPufferWechselDefault(MultiEffectVisualizer& host)
+/// Pass the buffer change default (S66) from the app setting to the host —
+/// under renderMutex(), BEFORE every loadMilk* call (pattern: render scale S47).
+/// Nodes with a switch of their own ("Keep"/"Clear"/"Fading") ignore it.
+void applyMilkdropBufferSwapDefault(MultiEffectVisualizer& host)
 {
-    using lumi::multieffect::PufferWechsel;
+    using lumi::multieffect::BufferSwap;
     QSettings settings;
     const QString key =
-        settings.value(QStringLiteral("milkdrop/pufferWechsel"),
+        settings.value(QStringLiteral("milkdrop/bufferChange"),
                        QStringLiteral("behalten"))
             .toString();
-    const PufferWechsel modus = key == QLatin1String("loeschen")
-                                    ? PufferWechsel::Loeschen
+    const BufferSwap mode = key == QLatin1String("loeschen")
+                                    ? BufferSwap::Delete
                                 : key == QLatin1String("fading")
-                                    ? PufferWechsel::Fading
+                                    ? BufferSwap::Fading
                                 : key == QLatin1String("ausblenden")
-                                    ? PufferWechsel::Ausblenden
-                                    : PufferWechsel::Behalten;
+                                    ? BufferSwap::FadeOut
+                                    : BufferSwap::Keep;
     const double fading =
-        settings.value(QStringLiteral("milkdrop/pufferFadingProzent"), 50)
+        settings.value(QStringLiteral("milkdrop/bufferFadingPercent"), 50)
             .toInt() /
         100.0;
-    const double ausblendSek =
-        settings.value(QStringLiteral("milkdrop/pufferAusblendSek"), 2.0)
+    const double fadeOutSec =
+        settings.value(QStringLiteral("milkdrop/bufferFadeSec"), 2.0)
             .toDouble();
-    host.setMilkdropPufferWechselDefault(modus, fading, ausblendSek);
-    // Sicht-Blende (S67): ~0,5 s Schwarz-Einblendung ueber der Rausch-Saat
-    // (Kaltstart/Loeschen-Wipe) — Default AN, abschaltbar im Settings-Panel
-    host.setMilkdropSichtBlende(
-        settings.value(QStringLiteral("milkdrop/sichtBlende"), true).toBool());
+    host.setMilkdropBufferChangeDefault(mode, fading, fadeOutSec);
+    // View fade (S67): ~0.5 s fade-in from black over the noise seed
+    // (cold start/clear wipe) — ON by default, can be switched off in the settings panel
+    host.setMilkdropViewFade(
+        settings.value(QStringLiteral("milkdrop/viewBlend"), true).toBool());
 }
 
 } // anonymous namespace
@@ -135,21 +135,21 @@ MainWindow::MainWindow(QWidget* parent)
 {
     BasicLogger::logDebug("MainWindow constructor");
 
-    // Movement-Tabelle in Scheiben (S94): in der App entsteht die Tabelle des
-    // Knotens Movement ueber mehrere Bilder verteilt statt in einem Stueck
-    // (rund 0,5 s Stillstand je Knoten in Full HD). Standalones und Tests
-    // lassen die Vorgabe „sofort" stehen. Einstellungen → Performance →
-    // Movement Table schaltet auf „in einem Stueck" wie das AVS-Original;
-    // LUMIVIZ_MOVEMENT_SCHEIBE_MS stellt die Scheibe fuer eine Diagnose um
-    // (0 = sofort) und geht der Einstellung vor.
+    // Movement table in slices (S94): in the app the table of the Movement
+    // node is built spread over several frames instead of in one piece
+    // (about 0.5 s standstill per node in Full HD). Standalones and tests
+    // leave the default "immediate" in place. Settings → Performance →
+    // Movement Table switches to "in one piece" like the AVS original;
+    // LUMIVIZ_MOVEMENT_SLICE_MS changes the slice for a diagnosis
+    // (0 = immediate) and takes precedence over the setting.
     {
-        bool gesetzt = false;
-        const double wunsch =
-            qEnvironmentVariable("LUMIVIZ_MOVEMENT_SCHEIBE_MS").toDouble(&gesetzt);
-        const bool amStueck =
-            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementEinstellung), false).toBool();
-        MultiEffectVisualizer::setMovementScheibeMs(
-            gesetzt ? wunsch : (amStueck ? 0.0 : MultiEffectVisualizer::kMovementScheibeAppMs));
+        bool isSet = false;
+        const double request =
+            qEnvironmentVariable("LUMIVIZ_MOVEMENT_SLICE_MS").toDouble(&isSet);
+        const bool inOnePiece =
+            QSettings().value(QLatin1String(MultiEffectVisualizer::kMovementSetting), false).toBool();
+        MultiEffectVisualizer::setMovementSliceMs(
+            isSet ? request : (inOnePiece ? 0.0 : MultiEffectVisualizer::kMovementSliceAppMs));
     }
 
     // Create ServiceContainer
@@ -166,33 +166,33 @@ MainWindow::MainWindow(QWidget* parent)
     // Setup Audio Services
     setupAudioServices();
 
-    // Hotkey-Schicht (docs/ui/Hotkey_Konzept.md): Taste -> Aktion -> Ereignis.
-    // MUSS vor setupUi() stehen: der DockManager baut in seinem Konstruktor
-    // bereits die Panels, und das Settings-Panel loest den Manager beim Aufbau
-    // seines Hotkey-Tabs auf. Stand die Registrierung spaeter (setupMenuBar),
-    // fand das Panel nichts und zeigte "Hotkey layer not available".
+    // Hotkey layer (docs/ui/Hotkey_Konzept.md): key -> action -> event.
+    // MUST come before setupUi(): the DockManager already builds the panels in
+    // its constructor, and the settings panel resolves the manager while building
+    // its hotkey tab. When the registration came later (setupMenuBar), the panel
+    // found nothing and showed "Hotkey layer not available".
     //
-    // Der Container besitzt ihn, damit alle dieselbe Instanz sehen (eine
-    // Wahrheit fuer die aktive Belegung).
+    // The container owns it so that everyone sees the same instance (one
+    // truth for the active assignment).
     m_pServices->registerSingleton<ShortcutManager>(
         [](ServiceContainer& c) { return std::make_unique<ShortcutManager>(c); });
-    m_pServices->resolve<ShortcutManager>();  // jetzt erzeugen: Filter haengen
+    m_pServices->resolve<ShortcutManager>();  // create now: attach the filters
 
-    // Screenshot-Ablage: ein Ordner je Programmlauf. Die Startzeit wird HIER
-    // genommen und nicht erst beim ersten Bild — sonst hiesse der Ordner nach
-    // dem Zeitpunkt des ersten Tastendrucks (docs/ui/Screenshot_Ablage.md).
-    // Ohne Qt-Elternteil: der unique_ptr besitzt ihn allein (sonst loeschte Qt
-    // ihn ein zweites Mal).
+    // Screenshot store: one folder per program run. The start time is taken HERE
+    // and not only at the first image — otherwise the folder would be named after
+    // the time of the first key press (docs/ui/Screenshot_Ablage.md).
+    // Without a Qt parent: the unique_ptr is the sole owner (otherwise Qt would
+    // delete it a second time).
     m_pScreenshotManager =
         std::make_unique<ScreenshotManager>(QDateTime::currentDateTime());
 
-    // Der Loop fragt den Composer ueber loop/ComposerAbfragen (S128, N1 b) —
-    // vor setupUi(): das Panel Loop entsteht dort und fragt im Takt.
-    lumi::composer::meldeLoopAbfragenAn();
+    // The loop queries the Composer via loop/ComposerQueries (S128, N1 b) —
+    // before setupUi(): the Loop panel is created there and queries periodically.
+    lumi::composer::registerLoopQueries();
 
     setupUi();
 
-    // Erst jetzt gibt es Visualizer-Widgets, an die sich der Manager haengen kann.
+    // Only now are there visualizer widgets the manager can attach to.
     m_pScreenshotManager->attach(primaryVisualizer());
 
     // -------------------------------------------------------------------------
@@ -205,107 +205,107 @@ MainWindow::MainWindow(QWidget* parent)
     restoreSessionPlaylist();
 
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
-        // S88 „Resume playback": den Stand des Players festhalten, solange er
-        // noch spielt — VOR allem, was beim Beenden die Wiedergabe anhaelt
+        // S88 "Resume playback": record the state of the player while it is
+        // still playing — BEFORE anything that stops playback on quitting
         if (auto* pPlayer = m_pServices->tryResolve<IAudioPlayer>())
-            lumi::audio::speichereWiederaufnahme(lumi::audio::standZumBeenden(*pPlayer));
+            lumi::audio::saveResume(lumi::audio::statusAtQuit(*pPlayer));
         saveSessionPlaylist();
     });
 
-    // S93: das zuletzt aktive Preset wieder anwerfen — verzoegert ueber die
-    // Ereignisschleife, damit der Visualizer steht, wenn das Lade-Ereignis
-    // kommt. Bis S93 tat das der Effect Browser aus seinem Konstruktor, mit
-    // dem, was ER sich gemerkt hatte.
+    // S93: start the most recently active preset again — delayed via the
+    // event loop, so that the visualizer exists when the load event
+    // arrives. Until S93 the Effect Browser did this from its constructor, with
+    // what IT had remembered.
     //
-    // S101 (`LumiViz.exe <datei>`, Entscheid Patrik X1): eine Datei als
-    // Argument geht vor. Ein Preset laeuft dann statt des zuletzt aktiven;
-    // Karaoke-Preset und Komposition kommen weiter unten dazu.
-    const QString startDatei =
-        lumi::ui::startdatei::ausArgumenten(QCoreApplication::arguments());
-    const lumi::ui::startdatei::Art startArt = lumi::ui::startdatei::art(startDatei);
-    if (!startDatei.isEmpty())
-        BasicLogger::logInfo("Start: file given as argument: " + startDatei.toStdString());
-    QTimer::singleShot(0, this, [this, startDatei, startArt]() {
+    // S101 (`LumiViz.exe <file>`, decision Patrik X1): a file as
+    // argument takes precedence. A preset then runs instead of the most recently active one;
+    // karaoke preset and composition are added further below.
+    const QString startupFile =
+        lumi::ui::startupfile::fromArguments(QCoreApplication::arguments());
+    const lumi::ui::startupfile::Kind startKind = lumi::ui::startupfile::kind(startupFile);
+    if (!startupFile.isEmpty())
+        BasicLogger::logInfo("Start: file given as argument: " + startupFile.toStdString());
+    QTimer::singleShot(0, this, [this, startupFile, startKind]() {
         auto* bus = m_pServices->tryResolve<IEventBus>();
         if (bus == nullptr) return;
-        if (startArt == lumi::ui::startdatei::Art::Preset)
+        if (startKind == lumi::ui::startupfile::Kind::Preset)
         {
-            (void)lumi::ui::startdatei::oeffne(*bus, startDatei, /*beimStart=*/true);
+            (void)lumi::ui::startupfile::openFile(*bus, startupFile, /*atStartup=*/true);
             return;
         }
-        const QString pfad = lumi::ui::startpreset::waehle(lumi::ui::startpreset::mitgeliefert());
-        if (pfad.isEmpty()) return;
-        BasicLogger::logInfo("Start: restoring last preset: " + pfad.toStdString());
-        lumi::ui::startpreset::lade(*bus, pfad);
+        const QString filePath = lumi::ui::startpreset::select(lumi::ui::startpreset::bundled());
+        if (filePath.isEmpty()) return;
+        BasicLogger::logInfo("Start: restoring last preset: " + filePath.toStdString());
+        lumi::ui::startpreset::load(*bus, filePath);
     });
 
-    // Loop, Stufe 29f (TS1 a): die Grenze des Tonspeichers aus den Settings — vor
-    // allem, was Toene vorlaedt (die Komposition darunter, ein Loop als Argument)
-    lumi::loop::tonspeicher().setzeGrenze(static_cast<std::size_t>(lumi::loop::gemerkteTonspeicherGrenzeMb()) << 20);
+    // Loop, stage 29f (TS1 a): the limit of the tone cache from the settings — before
+    // anything that preloads tones (the composition below, a loop as argument)
+    lumi::loop::toneCache().setLimit(static_cast<std::size_t>(lumi::loop::rememberedToneCacheLimitMb()) << 20);
 
-    // Composer-Naht N4 (docs/ui/Composer_Konzept.md §12.2): war beim Beenden
-    // eine Komposition geladen, kommt sie wieder ins Panel — mit „Resume after
-    // restart" auch ihr Stand. Nach dem Preset der Kette: sie legt sich darueber.
+    // Composer seam N4 (docs/ui/Composer_Konzept.md §12.2): if a composition was
+    // loaded on quitting, it returns to the panel — with "Resume after
+    // restart" its state as well. After the preset of the chain: it goes on top of it.
     QTimer::singleShot(0, this, [this]() {
         if (VisualizerWidget* widget = primaryVisualizer())
-            (void)lumi::composer::stelleKompositionWiederHer(*widget);
+            (void)lumi::composer::restoreComposition(*widget);
     });
 
-    // S101: die Datei als Argument, soweit sie kein Preset der Kette ist —
-    // nach dem Preset der Kette und dem Wiederherstellen der Komposition.
-    QTimer::singleShot(0, this, [this, startDatei, startArt]() {
+    // S101: the file given as argument, unless it is a preset of the chain —
+    // after the preset of the chain and after restoring the composition.
+    QTimer::singleShot(0, this, [this, startupFile, startKind]() {
         auto* bus = m_pServices->tryResolve<IEventBus>();
         if (bus == nullptr) return;
-        if (startArt == lumi::ui::startdatei::Art::Karaoke)
-            (void)lumi::ui::startdatei::oeffne(*bus, startDatei, /*beimStart=*/true);
-        // Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S101): eine
-        // .lvcomp als Argument — derselbe Weg wie File → Open Composition
-        if (startArt == lumi::ui::startdatei::Art::Komposition)
-            bus->publish(lumi::composer::OpenCompositionEvent{startDatei.toStdString()});
+        if (startKind == lumi::ui::startupfile::Kind::Karaoke)
+            (void)lumi::ui::startupfile::openFile(*bus, startupFile, /*atStartup=*/true);
+        // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S101): a
+        // .lvcomp as argument — the same path as File → Open Composition
+        if (startKind == lumi::ui::startupfile::Kind::Composition)
+            bus->publish(lumi::composer::OpenCompositionEvent{startupFile.toStdString()});
     });
 
-    // S88 „Resume playback" (Wunsch Patrik): wurde beim letzten Mal waehrend
-    // des Abspielens beendet, dort weiterspielen — erst wenn die
-    // Ereignisschleife laeuft (Panels aktiv, Abonnenten des Titelwechsels da).
+    // S88 "Resume playback" (request Patrik): if the app was quit during
+    // playback last time, continue playing there — only once the
+    // event loop is running (panels active, subscribers to the track change present).
     QTimer::singleShot(0, this, [this]() {
-        if (!lumi::audio::wiederaufnahmeAn()) return;
+        if (!lumi::audio::resumeOn()) return;
         auto* pPlayer = m_pServices->tryResolve<IAudioPlayer>();
         if (pPlayer == nullptr) return;
-        const auto stand = lumi::audio::ladeWiederaufnahme();
-        if (lumi::audio::nimmWiederAuf(*pPlayer, stand))
-            BasicLogger::logInfo("Resume playback: " + stand.datei.toStdString() + " at " +
-                                 std::to_string(stand.positionMs / 1000) + " s");
+        const auto status = lumi::audio::loadResume();
+        if (lumi::audio::resumePlayback(*pPlayer, status))
+            BasicLogger::logInfo("Resume playback: " + status.file.toStdString() + " at " +
+                                 std::to_string(status.positionMs / 1000) + " s");
     });
 
-    // Composer-Naht N20 (docs/ui/Composer_Konzept.md §12.2): nur mit
-    // `--testing` die Sichttest-Steuerung laden und mit dem Tester verbinden —
-    // NACH allem oben, damit keine Aktion vom wiederhergestellten Startzustand
-    // ueberdeckt wird (Entscheid Patrik W1: der Start selbst bleibt, wie er ist).
-    if (lumi::sichttest::verlangt(QCoreApplication::arguments()))
+    // Composer seam N20 (docs/ui/Composer_Konzept.md §12.2): only with
+    // `--testing`, load the Sichttest control and connect it to the tester —
+    // AFTER everything above, so that no action is covered by the restored
+    // startup state (decision Patrik W1: the startup itself stays as it is).
+    if (lumi::sichttest::requested(QCoreApplication::arguments()))
         QTimer::singleShot(0, this, [this]() {
-            QString grund;
+            QString reason;
             m_pSichttest =
-                lumi::sichttest::Anbindung::lade(QCoreApplication::applicationVersion(), &grund);
+                lumi::sichttest::Connector::load(QCoreApplication::applicationVersion(), &reason);
             if (m_pSichttest == nullptr)
             {
                 BasicLogger::logWarning("Sichttest: --testing given, but no control: " +
-                                        grund.toStdString());
+                                        reason.toStdString());
                 return;
             }
-            // Composer-Naht N21: die Aktionen, die Composer-Code rufen
+            // Composer seam N21: the actions that call Composer code
             if (VisualizerWidget* widget = primaryVisualizer())
             {
-                lumi::composer::meldeSichttestAktionen(*m_pSichttest, *widget);
-                // Composer-Naht N20: Panels, Karaoke-Ebene, Playlist und Player
-                lumi::sichttest::meldeAppAktionen(*m_pSichttest, *widget);
+                lumi::composer::registerSichttestActions(*m_pSichttest, *widget);
+                // Composer seam N20: panels, karaoke layer, playlist and player
+                lumi::sichttest::registerAppActions(*m_pSichttest, *widget);
             }
-            // das Panel Loop: laden, Play und Stop, Drum-Editor
-            lumi::loop::meldeSichttestAktionen(*m_pSichttest);
+            // the Loop panel: load, play and stop, drum editor
+            lumi::loop::registerSichttestActions(*m_pSichttest);
             BasicLogger::logInfo("Sichttest: --testing, " +
-                                 std::to_string(m_pSichttest->aktionen().size()) +
+                                 std::to_string(m_pSichttest->actions().size()) +
                                  " actions registered, project root " +
                                  QDir::toNativeSeparators(m_pSichttest->root()).toStdString());
-            (void)m_pSichttest->verbinde();
+            (void)m_pSichttest->connect();
         });
 
     // -------------------------------------------------------------------------
@@ -347,7 +347,7 @@ MainWindow::~MainWindow()
         // S144 (LZ1 a): the ads::CDockManager is a child of this window — without this it
         // (and every panel in it) would only die in the base destructor, AFTER the services
         // below. A playing Loop panel then released its mixer on a dead audio engine.
-        m_pDockManager->baueAb();
+        m_pDockManager->tearDown();
         m_pDockManager.reset();
     }
 
@@ -504,12 +504,12 @@ void MainWindow::setupUi()
 
     BasicLogger::logDebug("  Window size: 1280x720 (min: 800x600)");
 
-    // Der Schalter der Karaoke-Ebene aus den Einstellungen — VOR dem Aufbau der
-    // Panels (S110, Befund Patrik): das Panel Composer liest ihn beim Aufbau
-    // aus dem Renderer. Bis S110 stand das in setupEventHandlers, also danach —
-    // der Haken Karaoke im Composer blieb leer, obwohl die Ebene an war, bis
-    // jemand sie schaltete (Panel Karaoke und Menue lesen die Einstellung selbst).
-    MultiEffectVisualizer::setKaraokeEbene(
+    // The switch of the karaoke layer from the settings — BEFORE the panels are
+    // built (S110, finding Patrik): the Composer panel reads it from the renderer
+    // while being built. Until S110 this was in setupEventHandlers, i.e. afterwards —
+    // the Karaoke checkbox in the Composer stayed empty although the layer was on, until
+    // someone toggled it (Karaoke panel and menu read the setting themselves).
+    MultiEffectVisualizer::setKaraokeLayer(
         QSettings().value(QStringLiteral("karaoke/enabled"), false).toBool());
 
     // -------------------------------------------------------------------------
@@ -519,13 +519,13 @@ void MainWindow::setupUi()
     // It takes over the central area of MainWindow.
 
     m_pDockManager = std::make_unique<DockManager>(*m_pServices, this);
-    // S89: der Wechsel des Visualizers verwirft die Effektkette — vorher die
-    // Rueckfrage zu ungespeicherten Aenderungen. Derselbe Visualizer noch
-    // einmal ist kein Wechsel (und kein Verlust).
-    m_pDockManager->setVisualizerWechselWaechter([this](const QString& vizId) {
+    // S89: changing the visualizer discards the effect chain — first the
+    // confirmation about unsaved changes. The same visualizer once
+    // more is not a change (and not a loss).
+    m_pDockManager->setVisualizerChangeGuard([this](const QString& vizId) {
         const VisualizerWidget* widget = primaryVisualizer();
         if (widget != nullptr && widget->currentVisualizerId() == vizId) return true;
-        return darfKetteErsetzen(tr("Change Visualizer"));
+        return mayReplaceChain(tr("Change Visualizer"));
     });
 
     // Connect signals
@@ -566,12 +566,12 @@ void MainWindow::setupMenuBar()
     // -------------------------------------------------------------------------
     // Qt6 Tutorial: Menu Bar Setup with Self-Registration
     // -------------------------------------------------------------------------
-    // Das Menü wird über das MenuRegistry-System aufgebaut.
-    // Die Default-Menüs werden automatisch beim ersten Zugriff auf
-    // MenuRegistry::instance() registriert (lazy-init in initDefaults()).
+    // The menu is built via the MenuRegistry system.
+    // The default menus are registered automatically on first access to
+    // MenuRegistry::instance() (lazy init in initDefaults()).
     //
-    // MenuManager baut die QMenuBar aus dem Registry auf und
-    // integriert DockManager für Panels/Perspectives.
+    // MenuManager builds the QMenuBar from the registry and
+    // integrates DockManager for panels/perspectives.
 
     // Create MenuManager
     m_pMenuManager = std::make_unique<MenuManager>(*m_pServices, this);
@@ -618,8 +618,8 @@ void MainWindow::setupStatusBar()
     // Initial message
     pStatusBar->showMessage(tr("Ready"));
 
-    // Rueckmeldung zum Screenshot: im Vollbild sieht man die Zeile nicht, aber
-    // dort ist ohnehin die Ablage der Beleg (fehler.log + Bild).
+    // Feedback on the screenshot: in fullscreen the line is not visible, but
+    // there the store is the evidence anyway (fehler.log + image).
     if (m_pScreenshotManager != nullptr)
     {
         connect(m_pScreenshotManager.get(), &ScreenshotManager::shotWritten, this,
@@ -653,10 +653,10 @@ void MainWindow::setupDefaultLayout()
 
     if (pVisualizer != nullptr)
     {
-        // Zuletzt gewaehlten Visualizer wiederherstellen (S73). Vorher stand
-        // hier fest "multieffect" — wer mit Superscope oder Pulsing arbeitete,
-        // landete nach jedem Start wieder im Multieffekt-Host. Der Multieffekt
-        // bleibt die Vorgabe fuer den allerersten Start (Ziel des AVS-Imports).
+        // Restore the most recently selected visualizer (S73). Previously
+        // "multieffect" was hard-coded here — anyone working with Superscope or Pulsing
+        // ended up in the multi-effect host again after every start. The multi-effect
+        // stays the default for the very first start (target of the AVS import).
         QSettings settings;
         const QString wanted =
             settings
@@ -665,9 +665,9 @@ void MainWindow::setupDefaultLayout()
                 .toString();
         pVisualizer->setVisualizer(wanted);
 
-        // Jede weitere Wahl mitschreiben. Bewusst NUR fuer den ersten
-        // Visualizer: weitere Fenster sind Beiwerk, sonst gewaenne das zuletzt
-        // umgeschaltete Nebenfenster die Vorgabe des naechsten Starts.
+        // Record every further selection. Deliberately ONLY for the first
+        // visualizer: further windows are accessories, otherwise the secondary window
+        // switched last would win the default for the next start.
         connect(pVisualizer, &VisualizerWidget::visualizerChanged, this,
                 [](const QString& id) {
                     if (id.isEmpty()) return;
@@ -735,11 +735,11 @@ void MainWindow::setupEventHandlers()
         }
     });
 
-    // Screenshot des Visuals (Hotkey Druck)
+    // Screenshot of the visual (hotkey Print)
     pEventBus->subscribe<ScreenshotRequestEvent>(
         [this](const ScreenshotRequestEvent&) {
             if (m_pScreenshotManager == nullptr) return;
-            // Im Vollbild ist ein anderes Widget im Bild als im Fenster.
+            // In fullscreen a different widget is showing than in the window.
             m_pScreenshotManager->attach(m_isFullscreen ? m_pFullscreenVisualizer
                                                         : primaryVisualizer());
             m_pScreenshotManager->requestShot();
@@ -779,8 +779,8 @@ void MainWindow::setupEventHandlers()
 
     pEventBus->subscribe<ImportAvsPresetEvent>(
         [this, findMultiEffect, pEventBus](const ImportAvsPresetEvent& ev) {
-            // ungespeichert? (S89) — ausser die Frage ist schon gestellt (S91)
-            if (!ev.confirmed && !darfKetteErsetzen(tr("Import AVS Preset"))) return;
+            // unsaved? (S89) — unless the question has already been asked (S91)
+            if (!ev.confirmed && !mayReplaceChain(tr("Import AVS Preset"))) return;
             // Auto-activate the Multi Effect host if it is not already active
             // (lets the Import Browser panel import without a manual switch).
             auto [widget, host] = findMultiEffect();
@@ -810,14 +810,14 @@ void MainWindow::setupEventHandlers()
             bool ok = false;
             {
                 QMutexLocker lock(&widget->renderMutex());
-                // Entscheid S47: Import-Render-Scale aus der App-Einstellung
-                // (Settings-Panel, Panels-Tab) — wirkt nur beim Import.
+                // Decision S47: import render scale from the app setting
+                // (settings panel, Panels tab) — only takes effect on import.
                 host->setImportRenderScaleDivisor(
                     QSettings()
                         .value(QStringLiteral("import/avsRenderScaleDivisor"), 1)
                         .toInt());
                 ok = host->loadAvsFile(path, &report);
-                if (ok) host->merkeKettenStand();  // frisch geladen = ungeaendert (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -826,18 +826,18 @@ void MainWindow::setupEventHandlers()
                 pEventBus->publish(AvsImportResultEvent{path.toStdString(), false, 0});
                 return;
             }
-            // Ab hier haengt das Bild an diesem Preset — der Screenshot soll es
-            // beim Namen nennen und seinen Pfad daneben legen.
+            // From here on the image depends on this preset — the screenshot should
+            // call it by name and put its path next to it.
             if (m_pScreenshotManager != nullptr)
             {
-                setzeLaufendesPreset(QFileInfo(path).absoluteFilePath());
+                setRunningPreset(QFileInfo(path).absoluteFilePath());
             }
             pEventBus->publish(EffectChainChangedEvent{});  // refresh the editor
-            // NUR Probleme (Parser, Passthrough, fehlende Dateien) kommen hier
-            // an — die planmaessigen Hinweise wie die `_p`-Umbenennungen stehen
-            // im "Import Notes"-Knoten der Kette (Entscheid Patrik S51). Vorher
-            // liefen beide durch diesen Dialog, und ein Dutzend Umbenennungen
-            // machte die echten Probleme unsichtbar.
+            // ONLY problems (parser, passthrough, missing files) arrive
+            // here — the expected hints such as the `_p` renames are
+            // in the "Import Notes" node of the chain (decision Patrik S51). Previously
+            // both went through this dialog, and a dozen renames
+            // made the real problems invisible.
             reportProblem(tr("Import AVS Preset"), report);
             pEventBus->publish(AvsImportResultEvent{
                 path.toStdString(), true, static_cast<int>(report.size())});
@@ -845,10 +845,10 @@ void MainWindow::setupEventHandlers()
 
     pEventBus->subscribe<ImportMilkPresetEvent>(
         [this, findMultiEffect, pEventBus](const ImportMilkPresetEvent& ev) {
-            // ungespeichert? (S89) — ausser die Frage ist schon gestellt (S91)
-            if (!ev.confirmed && !darfKetteErsetzen(tr("Import MilkDrop Preset"))) return;
-            // N2 (Entscheide E1/E2): .milk landet als Milkdrop-Chain-Node im
-            // MultiEffect-Host — der Standalone-Milkdrop ist Geschichte.
+            // unsaved? (S89) — unless the question has already been asked (S91)
+            if (!ev.confirmed && !mayReplaceChain(tr("Import MilkDrop Preset"))) return;
+            // N2 (decisions E1/E2): .milk ends up as a Milkdrop chain node in the
+            // MultiEffect host — the standalone Milkdrop is history.
             auto [widget, host] = findMultiEffect();
             if (host == nullptr && widget != nullptr)
             {
@@ -876,11 +876,11 @@ void MainWindow::setupEventHandlers()
             bool ok = false;
             {
                 QMutexLocker lock(&widget->renderMutex());
-                // Puffer-Wechsel-Default (S66) aus der App-Einstellung — greift
-                // fuer Nodes auf "App-Einstellung" (Muster: Render-Scale S47).
-                applyMilkdropPufferWechselDefault(*host);
+                // Buffer change default (S66) from the app setting — applies
+                // to nodes set to "App setting" (pattern: render scale S47).
+                applyMilkdropBufferSwapDefault(*host);
                 ok = host->loadMilkFile(path, &report);
-                if (ok) host->merkeKettenStand();  // frisch geladen = ungeaendert (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -890,10 +890,10 @@ void MainWindow::setupEventHandlers()
             }
             if (m_pScreenshotManager != nullptr)
             {
-                setzeLaufendesPreset(QFileInfo(path).absoluteFilePath());
+                setRunningPreset(QFileInfo(path).absoluteFilePath());
             }
             pEventBus->publish(EffectChainChangedEvent{});  // refresh the editor
-            // "ℹ"-Zeilen sind reine Bestaetigungen — nur echte Warnungen melden
+            // "ℹ" lines are mere confirmations — report only real warnings
             QStringList warnings;
             for (const QString& line : report)
             {
@@ -902,33 +902,33 @@ void MainWindow::setupEventHandlers()
             reportProblem(tr("Import MilkDrop Preset"), warnings);
         });
 
-    // Songwechsel -> Renderer (S82, Host Switcher: Song-Slot, „bei Songwechsel
-    // weiter"). Bis hierher erreichte TrackChangedEvent nur Player- und
-    // Playlist-Panel. Der Zaehler ist prozessweit und atomar — kein Lock.
-    // S86 (Entscheide 3a/4a): Online-Suche nach dem Songtext — Opt-in in den
-    // Einstellungen, erst wenn keine lokale Quelle etwas liefert; der Fund wird
-    // gespeichert und gilt nur, wenn derselbe Titel noch laeuft.
-    // S88 (KE1): Karaoke-Ebene — Songtext ueber jedem Preset; Schalter,
-    // Mischart und Staerke stehen seit S89 im Karaoke-Panel (die Mischart in
-    // den Knoten der Ebene, s. Application: uebernehmeAlteKaraokeMischung).
-    // Der Schalter selbst kommt schon in setupUi aus den Einstellungen — vor
-    // dem Aufbau der Panels (S110).
-    auto* songtextOnline = new lumi::audio::SongtextOnline(this);
-    auto laufenderSong = std::make_shared<QString>();
-    connect(songtextOnline, &lumi::audio::SongtextOnline::gefunden, this,
-            [laufenderSong](const QString& songPfad,
-                            const lumi::multieffect::lyrics::Songtext& text, const QString&) {
-                if (songPfad == *laufenderSong) MultiEffectVisualizer::setSongtext(text);
+    // Song change -> renderer (S82, Host Switcher: song slot, "advance on song
+    // change"). Until then TrackChangedEvent only reached the player and
+    // playlist panels. The counter is process-wide and atomic — no lock.
+    // S86 (decisions 3a/4a): online search for the lyrics — opt-in in the
+    // settings, only when no local source provides anything; the match is
+    // saved and only applies if the same track is still running.
+    // S88 (KE1): karaoke layer — lyrics above every preset; switch,
+    // blend mode and strength have been in the karaoke panel since S89 (the blend mode in
+    // the node of the layer, see Application: applyOldKaraokeMix).
+    // The switch itself already comes from the settings in setupUi — before
+    // the panels are built (S110).
+    auto* lyricsOnline = new lumi::audio::LyricsOnline(this);
+    auto runningSong = std::make_shared<QString>();
+    connect(lyricsOnline, &lumi::audio::LyricsOnline::found, this,
+            [runningSong](const QString& songPath,
+                            const lumi::multieffect::lyrics::Lyrics& text, const QString&) {
+                if (songPath == *runningSong) MultiEffectVisualizer::setLyrics(text);
             });
-    // S87: Stand des Abrufs fuer die Lyrics-Tabelle im Editor („…downloading…")
-    connect(songtextOnline, &lumi::audio::SongtextOnline::zustand, this,
-            [laufenderSong](const QString& songPfad, lumi::audio::SongtextAbruf stand) {
-                if (songPfad == *laufenderSong) MultiEffectVisualizer::setSongtextAbruf(stand);
+    // S87: status of the fetch for the lyrics table in the editor ("…downloading…")
+    connect(lyricsOnline, &lumi::audio::LyricsOnline::state, this,
+            [runningSong](const QString& songPath, lumi::audio::LyricsFetch status) {
+                if (songPath == *runningSong) MultiEffectVisualizer::setLyricsFetch(status);
             });
     pEventBus->subscribe<TrackChangedEvent>(
-        [songtextOnline, laufenderSong](const TrackChangedEvent& e) {
-            // S86: die Tags des Titels gehen mit — der Text-Knoten setzt sie in
-            // Vorlagen ein ({title}, {artist} …)
+        [lyricsOnline, runningSong](const TrackChangedEvent& e) {
+            // S86: the tags of the track go along — the text node inserts them into
+            // templates ({title}, {artist} …)
             lumi::multieffect::texttags::SongTags tags;
             tags.title = e.track.title.toStdString();
             tags.artist = e.track.artist.toStdString();
@@ -938,24 +938,24 @@ void MainWindow::setupEventHandlers()
             tags.track = e.track.trackNumber.toStdString();
             tags.file = QFileInfo(e.track.filePath).completeBaseName().toStdString();
             MultiEffectVisualizer::notifySongChanged(tags);
-            // S86: Songtext suchen (lokale Quellen in fester Reihenfolge) und
-            // die Abspielposition auf Anfang — der Lyrics-Knoten laeuft an ihr
-            const auto lokal = lumi::audio::findeSongtext(e.track);
-            MultiEffectVisualizer::setSongtext(lokal);
-            // S88: der Versatz, der nur fuer diesen Titel gilt (offsets.json)
-            MultiEffectVisualizer::setSongtextTitelVersatz(
-                lumi::audio::songtextTitelVersatzMs(e.track));
+            // S86: look for lyrics (local sources in a fixed order) and
+            // set the playback position to the start — the lyrics node runs on it
+            const auto local = lumi::audio::findLyrics(e.track);
+            MultiEffectVisualizer::setLyrics(local);
+            // S88: the offset that applies to this track only (offsets.json)
+            MultiEffectVisualizer::setLyricsTitleOffset(
+                lumi::audio::lyricsTitleOffsetMs(e.track));
             MultiEffectVisualizer::notifyPlayPosition(0);
-            *laufenderSong = e.track.filePath;
-            lumi::audio::setzeLaufendenTitel(e.track);  // S87: fuer „Alternatives…"
-            // neuer Titel: der Stand des vorigen Abrufs gilt nicht mehr
-            MultiEffectVisualizer::setSongtextAbruf(lumi::audio::SongtextAbruf::Ruhe);
-            // nichts Lokales: online fragen — die Suche prueft die Einstellung
-            // selbst und bricht eine noch laufende Anfrage ab
-            if (lokal.leer())
-                songtextOnline->suche(e.track);
+            *runningSong = e.track.filePath;
+            lumi::audio::setRunningTitle(e.track);  // S87: for "Alternatives…"
+            // new track: the status of the previous fetch no longer applies
+            MultiEffectVisualizer::setLyricsFetch(lumi::audio::LyricsFetch::Idle);
+            // nothing local: ask online — the search checks the setting
+            // itself and cancels a request that is still running
+            if (local.empty())
+                lyricsOnline->search(e.track);
             else
-                songtextOnline->suche(TrackInfo{});  // nur abbrechen
+                lyricsOnline->search(TrackInfo{});  // only cancel
         });
     pEventBus->subscribe<PlaybackPositionEvent>([](const PlaybackPositionEvent& e) {
         MultiEffectVisualizer::notifyPlayPosition(e.positionMs);
@@ -963,16 +963,16 @@ void MainWindow::setupEventHandlers()
     pEventBus->subscribe<PlaybackStateEvent>([](const PlaybackStateEvent& e) {
         MultiEffectVisualizer::notifyPlayState(e.state == PlaybackState::Playing);
     });
-    // S91: das Tempo geht in die Hochrechnung der Position zwischen zwei Meldungen
+    // S91: the tempo goes into the extrapolation of the position between two reports
     pEventBus->subscribe<PlaybackTempoEvent>([](const PlaybackTempoEvent& e) {
         MultiEffectVisualizer::notifyPlayTempo(static_cast<double>(e.tempo));
     });
 
     pEventBus->subscribe<NewEffectChainEvent>(
         [this, findMultiEffect, pEventBus](const NewEffectChainEvent&) {
-            // Leere Kette als Ausgangspunkt fuer ein neues Preset. Wie beim
-            // Import wird der Host bei Bedarf aktiviert — sonst muesste man
-            // erst den Visualizer wechseln, um „neu" anwaehlen zu koennen.
+            // Empty chain as the starting point for a new preset. As with the
+            // import, the host is activated if necessary — otherwise one would
+            // have to change the visualizer first to be able to select "new".
             auto [widget, host] = findMultiEffect();
             if (host == nullptr && widget != nullptr)
             {
@@ -985,10 +985,10 @@ void MainWindow::setupEventHandlers()
                                          tr("No visualizer available."));
                 return;
             }
-            // Eine Kette kann viel Arbeit sein — nicht kommentarlos wegwerfen.
-            // Seit S89 fragt das die gemeinsame Rueckfrage, und nur noch, wenn
-            // es wirklich ungespeicherte Aenderungen gibt.
-            if (!darfKetteErsetzen(tr("New Effect Chain"))) return;
+            // A chain can be a lot of work — do not throw it away without comment.
+            // Since S89 the shared confirmation asks this, and only
+            // when there really are unsaved changes.
+            if (!mayReplaceChain(tr("New Effect Chain"))) return;
 
             lumi::multieffect::ChainNode root;
             root.params = lumi::multieffect::ListParams{};
@@ -999,28 +999,28 @@ void MainWindow::setupEventHandlers()
             }
             if (m_pScreenshotManager != nullptr)
             {
-                setzeLaufendesPreset(QString());
+                setRunningPreset(QString());
             }
             pEventBus->publish(EffectChainChangedEvent{});  // refresh the editor
         });
 
-    // Karaoke an/aus aus dem Menue oder per Tastenkuerzel (KE4): derselbe Weg
-    // wie der Haken im Karaoke-Panel; der Menue-Haken zieht bei jedem Wechsel
-    // nach, egal wer geschaltet hat.
+    // Karaoke on/off from the menu or via shortcut (KE4): the same path
+    // as the checkbox in the karaoke panel; the menu check mark follows every
+    // change, no matter who toggled it.
     pEventBus->subscribe<KaraokeToggleEvent>([pEventBus](const KaraokeToggleEvent&) {
-        KaraokePanel::setzeKaraokeAn(pEventBus, !MultiEffectVisualizer::karaokeEbene());
+        KaraokePanel::setKaraokeOn(pEventBus, !MultiEffectVisualizer::karaokeLayer());
     });
     pEventBus->subscribe<KaraokeEnabledChangedEvent>(
         [this](const KaraokeEnabledChangedEvent& e) {
-            if (auto* aktion = findChild<QAction*>(QStringLiteral("menu.view.karaoke")))
-                aktion->setChecked(e.enabled);
+            if (auto* action = findChild<QAction*>(QStringLiteral("menu.view.karaoke")))
+                action->setChecked(e.enabled);
         });
 
-    // Karaoke-Preset (.lvkar) aus dem Effect Browser (S89): in die Karaoke-
-    // Ebene laden, nicht in die Kette. Der Stand wird zur laufenden Ebene
-    // (Ablage), das Karaoke-Panel liest ihn neu.
-    // Derselbe Weg wie im Karaoke-Panel: erst die Rueckfrage zu ungespeicherten
-    // Aenderungen der Ebene (Entscheid 5a), dann laden.
+    // Karaoke preset (.lvkar) from the Effect Browser (S89): load it into the karaoke
+    // layer, not into the chain. Its state becomes the running layer
+    // (store), the karaoke panel reads it anew.
+    // The same path as in the karaoke panel: first the confirmation about unsaved
+    // changes of the layer (decision 5a), then load.
     pEventBus->subscribe<LoadKaraokePresetEvent>(
         [this, findMultiEffect, pEventBus](const LoadKaraokePresetEvent& ev) {
             const QString path = QString::fromStdString(ev.path);
@@ -1032,25 +1032,25 @@ void MainWindow::setupEventHandlers()
                     tr("The karaoke layer works with the \"Multi Effect\" visualizer."));
                 return;
             }
-            const KaraokePanel::Ziel ziel{host, &widget->renderMutex(), pEventBus, this};
-            if (!KaraokePanel::darfKaraokeErsetzen(ziel, tr("Load Karaoke Preset"))) return;
+            const KaraokePanel::Target target{host, &widget->renderMutex(), pEventBus, this};
+            if (!KaraokePanel::mayReplaceKaraoke(target, tr("Load Karaoke Preset"))) return;
             QStringList report;
-            // S92 (1a): der Doppelklick schaltet die Ebene auch ein
-            if (!KaraokePanel::ladeUndZeigeKaraokeDatei(ziel, path, &report))
+            // S92 (1a): the double-click also switches the layer on
+            if (!KaraokePanel::loadAndShowKaraokeFile(target, path, &report))
                 reportProblem(tr("Load Karaoke Preset"),
                               tr("Could not load:\n%1\n%2").arg(path, report.join(QLatin1Char('\n'))));
         });
 
     pEventBus->subscribe<LoadEffectChainEvent>(
         [this, findMultiEffect, pEventBus](const LoadEffectChainEvent& ev) {
-            // ungespeichert? (S89) — Composer-Naht N24: ausser die Frage ist schon gestellt
-            if (!ev.confirmed && !darfKetteErsetzen(tr("Load Effect Chain"))) return;
+            // unsaved? (S89) — Composer seam N24: unless the question has already been asked
+            if (!ev.confirmed && !mayReplaceChain(tr("Load Effect Chain"))) return;
             QString path = QString::fromStdString(ev.path);
             if (path.isEmpty())
             {
-                // S91: „Load…" im Ketten-Panel bietet jedes Preset an — vorher nur
-                // .lvfx, und eine ueber „All Files" gewaehlte .avs/.milk wurde
-                // als Kette gelesen und scheiterte
+                // S91: "Load…" in the chain panel offers every preset — previously only
+                // .lvfx, and an .avs/.milk selected via "All Files" was
+                // read as a chain and failed
                 path = QFileDialog::getOpenFileName(
                     this, ev.anyPreset ? tr("Load Preset") : tr("Load Effect Chain"), QString(),
                     ev.anyPreset
@@ -1059,22 +1059,22 @@ void MainWindow::setupEventHandlers()
                         : tr("LumiViz Effect Chain (*.lvfx *.lvfx2);;All Files (*)"));
             }
             if (path.isEmpty()) return;
-            // eine .avs / .milk gehoert dem Import — auch wenn sie ueber „All
-            // Files" kam. Die Rueckfrage oben gilt, der Import fragt nicht noch einmal.
-            switch (lumi::ui::presetDateiArt(path))
+            // an .avs / .milk belongs to the import — even if it came via "All
+            // Files". The confirmation above applies, the import does not ask again.
+            switch (lumi::ui::presetFileKind(path))
             {
-                case lumi::ui::PresetDateiArt::Avs:
+                case lumi::ui::PresetFileKind::Avs:
                     pEventBus->publish(ImportAvsPresetEvent{path.toStdString(), true});
                     return;
-                case lumi::ui::PresetDateiArt::Milk:
+                case lumi::ui::PresetFileKind::Milk:
                     pEventBus->publish(ImportMilkPresetEvent{path.toStdString(), true});
                     return;
-                case lumi::ui::PresetDateiArt::Kette:
+                case lumi::ui::PresetFileKind::Chain:
                     break;
             }
 
             // .lvfx dispatch (M6/N2): a milkdrop sister document becomes a
-            // Milkdrop chain node in the MultiEffect host (Entscheid E1/E2).
+            // Milkdrop chain node in the MultiEffect host (decision E1/E2).
             if (lumi::milkdrop::isMilkdropFile(path))
             {
                 auto [widget, host] = findMultiEffect();
@@ -1093,10 +1093,10 @@ void MainWindow::setupEventHandlers()
                 bool ok = false;
                 {
                     QMutexLocker lock(&widget->renderMutex());
-                    // Puffer-Wechsel-Default (S66) — wie beim .milk-Import
-                    applyMilkdropPufferWechselDefault(*host);
+                    // Buffer change default (S66) — as in the .milk import
+                    applyMilkdropBufferSwapDefault(*host);
                     ok = host->loadMilkDocument(path, &report);
-                    if (ok) host->merkeKettenStand();  // frisch geladen = ungeaendert (S89)
+                    if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
                 }
                 if (!ok)
                 {
@@ -1106,7 +1106,7 @@ void MainWindow::setupEventHandlers()
                 }
                 if (m_pScreenshotManager != nullptr)
                 {
-                    setzeLaufendesPreset(
+                    setRunningPreset(
                         QFileInfo(path).absoluteFilePath());
                 }
                 pEventBus->publish(EffectChainChangedEvent{});  // refresh the editor
@@ -1137,12 +1137,12 @@ void MainWindow::setupEventHandlers()
             bool ok = false;
             {
                 QMutexLocker lock(&widget->renderMutex());
-                // Milkdrop-Defaults auch hier — die Kette kann Milkdrop-Nodes
-                // enthalten (Sicht-Blende S67 braucht den Stand VOR dem ersten
-                // Frame der frischen Runtime)
-                applyMilkdropPufferWechselDefault(*host);
+                // Milkdrop defaults here too — the chain can contain Milkdrop nodes
+                // (the view fade S67 needs the state BEFORE the first
+                // frame of the fresh runtime)
+                applyMilkdropBufferSwapDefault(*host);
                 ok = host->loadChainFile(path, &report);
-                if (ok) host->merkeKettenStand();  // frisch geladen = ungeaendert (S89)
+                if (ok) host->rememberChainRevision();  // freshly loaded = unchanged (S89)
             }
             if (!ok)
             {
@@ -1152,65 +1152,65 @@ void MainWindow::setupEventHandlers()
             }
             if (m_pScreenshotManager != nullptr)
             {
-                setzeLaufendesPreset(QFileInfo(path).absoluteFilePath());
+                setRunningPreset(QFileInfo(path).absoluteFilePath());
             }
             reportProblem(tr("Load Effect Chain"), report);
             pEventBus->publish(EffectChainChangedEvent{});  // refresh the editor
         });
 
-    // Save / Save As (S89, Entscheid Patrik 3a) — Regel: UI/PresetSpeichern.hpp
+    // Save / Save As (S89, decision Patrik 3a) — rule: UI/PresetSaving.hpp
     pEventBus->subscribe<SaveEffectChainEvent>([this](const SaveEffectChainEvent& ev) {
-        // Composer-Naht N11 (docs/ui/Composer_Konzept.md §12.2): haengt Effect
-        // Chain an einem Clip der Komposition, speichert der Composer dessen
-        // Kette — immer unter neuem Namen. Nur hier, beim Speichern von Hand:
-        // die Rueckfrage zur Kette der App (darfKetteErsetzen) bleibt bei ihr.
+        // Composer seam N11 (docs/ui/Composer_Konzept.md §12.2): if Effect
+        // Chain is attached to a clip of the composition, the Composer saves its
+        // chain — always under a new name. Only here, when saving by hand:
+        // the confirmation for the chain of the app (mayReplaceChain) stays with that chain.
         if (VisualizerWidget* widget = primaryVisualizer();
-            widget != nullptr && lumi::composer::clipKetteGebunden(*widget))
+            widget != nullptr && lumi::composer::isClipChainBound(*widget))
         {
-            (void)lumi::composer::speichereClipKette(*widget, this);
+            (void)lumi::composer::saveClipChain(*widget, this);
             return;
         }
-        (void)speichereKette(ev.saveAs);
+        (void)saveChain(ev.saveAs);
     });
 
-    // Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2): Menue File →
-    // Open / Close Composition; alles Weitere in composer/AppAnbindung
+    // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2): menu File →
+    // Open / Close Composition; everything else in composer/AppConnection
     pEventBus->subscribe<lumi::composer::OpenCompositionEvent>(
         [this](const lumi::composer::OpenCompositionEvent& ev) {
             if (VisualizerWidget* widget = primaryVisualizer())
-                (void)lumi::composer::oeffneKomposition(*widget, this,
+                (void)lumi::composer::openComposition(*widget, this,
                                                         QString::fromStdString(ev.path));
         });
     pEventBus->subscribe<lumi::composer::CloseCompositionEvent>(
         [this](const lumi::composer::CloseCompositionEvent&) {
             if (VisualizerWidget* widget = primaryVisualizer())
-                lumi::composer::schliesseKomposition(*widget);
+                lumi::composer::closeComposition(*widget);
         });
 
     BasicLogger::logDebug("  Event handlers registered");
 }
 
 // =============================================================================
-// Speichern und ungespeicherte Aenderungen (S89)
+// Saving and unsaved changes (S89)
 // =============================================================================
 
-QString MainWindow::laufendesPreset() const
+QString MainWindow::runningPreset() const
 {
     return m_pScreenshotManager != nullptr ? m_pScreenshotManager->currentPreset() : QString();
 }
 
-void MainWindow::setzeLaufendesPreset(const QString& absolutePath)
+void MainWindow::setRunningPreset(const QString& absolutePath)
 {
     if (m_pScreenshotManager != nullptr) m_pScreenshotManager->setCurrentPreset(absolutePath);
-    lumi::ui::PresetListen::setzeLaufendesKettenPreset(absolutePath);
-    // S93: fuer den naechsten Start festhalten — HIER, weil jeder Ladeweg
-    // hier durchkommt (Browser, Preset-Zeile, Load, Save As, Import). Leer
-    // (neue Kette) laesst das zuletzt benannte Preset stehen.
-    lumi::ui::startpreset::sichere(absolutePath);
-    // S89: geladen, importiert oder gespeichert — an die Spitze von „zuletzt",
-    // und die Preset-Zeile des Effect-Chain-Panels zieht nach
+    lumi::ui::PresetLists::setRunningChainPreset(absolutePath);
+    // S93: record for the next start — HERE, because every load path
+    // passes through here (browser, preset row, Load, Save As, import). Empty
+    // (new chain) leaves the most recently named preset in place.
+    lumi::ui::startpreset::savePath(absolutePath);
+    // S89: loaded, imported or saved — to the top of "recent",
+    // and the preset row of the effect chain panel follows
     if (!absolutePath.isEmpty())
-        lumi::ui::PresetListen::merkeBenutzt(lumi::ui::PresetArt::Kette, absolutePath);
+        lumi::ui::PresetLists::rememberUsed(lumi::ui::PresetKind::Chain, absolutePath);
     if (auto* bus = m_pServices->tryResolve<IEventBus>())
     {
         bus->publish(CurrentPresetChangedEvent{absolutePath.toStdString()});
@@ -1218,11 +1218,11 @@ void MainWindow::setzeLaufendesPreset(const QString& absolutePath)
     }
 }
 
-bool MainWindow::speichereKette(bool saveAs)
+bool MainWindow::saveChain(bool saveAs)
 {
-    // N2: Milkdrop lebt als Chain-Node — Speichern laeuft IMMER ueber den
-    // Chain-Serializer (Milkdrop-Nodes betten ihr Preset ein). Alte
-    // milkdrop-Schwester-Dokumente bleiben LADbar.
+    // N2: Milkdrop lives as a chain node — saving ALWAYS goes through the
+    // chain serializer (Milkdrop nodes embed their preset). Old
+    // milkdrop sister documents remain LOADable.
     VisualizerWidget* widget = primaryVisualizer();
     auto* host = widget != nullptr ? dynamic_cast<MultiEffectVisualizer*>(widget->visualizer())
                                    : nullptr;
@@ -1233,86 +1233,86 @@ bool MainWindow::speichereKette(bool saveAs)
         return false;
     }
 
-    // HG1 (Entwurf §6): Ketten mit mindestens einer Host-Gruppe speichern als
-    // .lvfx2 — flache Ketten bleiben .lvfx.
+    // HG1 (design §6): chains with at least one host group are saved as
+    // .lvfx2 — flat chains stay .lvfx.
     bool hasGroup = false;
     {
         QMutexLocker lock(&widget->renderMutex());
         hasGroup = lumi::multieffect::chainHasHostGroup(host->chain());
     }
-    const QString laufend = laufendesPreset();
+    const QString running = runningPreset();
 
     QString path;
-    if (!saveAs && lumi::ui::stillSpeicherbar(laufend, hasGroup, lumi::ui::mitgelieferteOrdner()))
+    if (!saveAs && lumi::ui::silentlySavable(running, hasGroup, lumi::ui::bundledFolders()))
     {
-        path = laufend;  // „Save": die eigene Datei, ohne Dialog
+        path = running;  // "Save": the user's own file, without a dialog
     }
     else
     {
-        // Namensvorschlag (Wunsch S65): das zuletzt geladene/importierte Preset
-        // — ein importiertes AVS/MilkDrop speichert so als gleichnamige Kette.
+        // Suggested name (request S65): the most recently loaded/imported preset
+        // — an imported AVS/MilkDrop is thus saved as a chain of the same name.
         QString suggestion;
-        if (!laufend.isEmpty())
+        if (!running.isEmpty())
         {
-            const QFileInfo last(laufend);
+            const QFileInfo last(running);
             suggestion = last.absolutePath() + QLatin1Char('/') + last.completeBaseName() +
-                         lumi::ui::kettenEndung(hasGroup);
+                         lumi::ui::chainExtension(hasGroup);
         }
         path = QFileDialog::getSaveFileName(this, tr("Save Effect Chain"), suggestion,
                                             tr("LumiViz Effect Chain (*.lvfx *.lvfx2)"));
         if (path.isEmpty()) return false;
         if (path.endsWith(".lvfx2", Qt::CaseInsensitive)) path.chop(6);
         else if (path.endsWith(".lvfx", Qt::CaseInsensitive)) path.chop(5);
-        path += lumi::ui::kettenEndung(hasGroup);
+        path += lumi::ui::chainExtension(hasGroup);
     }
 
     bool ok = false;
     {
         QMutexLocker lock(&widget->renderMutex());
         ok = host->saveChainFile(path);
-        if (ok) host->merkeKettenStand();  // ab jetzt gilt die Kette als gespeichert
+        if (ok) host->rememberChainRevision();  // from now on the chain counts as saved
     }
     if (!ok)
     {
         QMessageBox::warning(this, tr("Save Effect Chain"), tr("Could not save:\n%1").arg(path));
         return false;
     }
-    // die gespeicherte Datei ist jetzt das laufende Preset (bis S88 blieb es
-    // die zuletzt GELADENE — der naechste Dialog schlug den alten Namen vor)
-    setzeLaufendesPreset(QFileInfo(path).absoluteFilePath());
+    // the saved file is now the running preset (until S88 it remained
+    // the most recently LOADED one — the next dialog suggested the old name)
+    setRunningPreset(QFileInfo(path).absoluteFilePath());
     return true;
 }
 
-bool MainWindow::darfKetteErsetzen(const QString& title)
+bool MainWindow::mayReplaceChain(const QString& title)
 {
     VisualizerWidget* widget = primaryVisualizer();
     auto* host = widget != nullptr ? dynamic_cast<MultiEffectVisualizer*>(widget->visualizer())
                                    : nullptr;
-    if (host == nullptr) return true;  // keine Kette, nichts zu verlieren
-    bool geaendert = false;
+    if (host == nullptr) return true;  // no chain, nothing to lose
+    bool changed = false;
     {
         QMutexLocker lock(&widget->renderMutex());
-        geaendert = host->ketteGeaendert();
+        changed = host->chainChanged();
     }
-    if (!geaendert) return true;
+    if (!changed) return true;
 
-    // Vollbild: keine Dialoge (S52) — aber ungespeichert ein Preset weiter ist
-    // hoechstwahrscheinlich ein Unfall: Vollbild verlassen, dann fragen.
+    // Fullscreen: no dialogs (S52) — but going one preset further with unsaved
+    // changes is most probably an accident: leave fullscreen, then ask.
     if (m_isFullscreen) exitFullscreen();
 
-    const QString laufend = laufendesPreset();
+    const QString running = runningPreset();
     const QString name =
-        laufend.isEmpty() ? tr("The new effect chain") : QFileInfo(laufend).fileName();
-    QMessageBox frage(this);
-    frage.setIcon(QMessageBox::Question);
-    frage.setWindowTitle(title);
-    frage.setText(tr("%1 has unsaved changes.").arg(name));
-    frage.setInformativeText(tr("Save them before continuing?"));
-    frage.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-    frage.setDefaultButton(QMessageBox::Save);
-    switch (frage.exec())
+        running.isEmpty() ? tr("The new effect chain") : QFileInfo(running).fileName();
+    QMessageBox prompt(this);
+    prompt.setIcon(QMessageBox::Question);
+    prompt.setWindowTitle(title);
+    prompt.setText(tr("%1 has unsaved changes.").arg(name));
+    prompt.setInformativeText(tr("Save them before continuing?"));
+    prompt.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+    prompt.setDefaultButton(QMessageBox::Save);
+    switch (prompt.exec())
     {
-        case QMessageBox::Save: return speichereKette(false);  // abgebrochen = zurueck
+        case QMessageBox::Save: return saveChain(false);  // cancelled = go back
         case QMessageBox::Discard: return true;
         default: return false;
     }
@@ -1347,19 +1347,19 @@ void MainWindow::onAudioUpdate()
             if (audioPlayer != nullptr)
             {
                 AudioStreamHandle stream = audioPlayer->currentStream();
-                // Composer-Naht N13 (docs/ui/Composer_Konzept.md §12.2): fuehrt
-                // der Composer Ton, kommen Spektrum und Wellenform von seinem
-                // Mixer — die Summe der Songs mit ihren Pegeln, dasselbe, was
-                // zu hoeren ist. Sonst der Stream des Players wie immer.
-                if (const AudioStreamHandle mixer = lumi::composer::tonMixer();
+                // Composer seam N13 (docs/ui/Composer_Konzept.md §12.2): if the
+                // Composer leads the sound, spectrum and waveform come from its
+                // mixer — the sum of the songs with their levels, the same as
+                // what can be heard. Otherwise the stream of the player as always.
+                if (const AudioStreamHandle mixer = lumi::composer::audioMixer();
                     mixer != INVALID_STREAM)
                 {
                     stream = mixer;
                 }
-                // Loop (docs/audio/Loop_Konzept.md, L4): spielt das Loop-Panel
-                // allein, kommen Spektrum und Wellenform von seinem Mixer. Der
-                // Composer steht darueber — fuehrt er, spielt der Loop nicht.
-                else if (const AudioStreamHandle loopMixer = lumi::loop::tonMixer();
+                // Loop (docs/audio/Loop_Konzept.md, L4): if the Loop panel plays
+                // alone, spectrum and waveform come from its mixer. The
+                // Composer stands above it — if it leads, the loop does not play.
+                else if (const AudioStreamHandle loopMixer = lumi::loop::audioMixer();
                          loopMixer != INVALID_STREAM)
                 {
                     stream = loopMixer;
@@ -1378,16 +1378,16 @@ void MainWindow::onAudioUpdate()
                     bool hasSpectrum = pEngine->getFFTData(stream, spectrum.data(), FFT_SIZE);
                     bool hasWaveform = pEngine->getWaveformData(stream, waveform.data(), WAVEFORM_SIZE);
 
-                    // Composer-Naht N13, waechst mit N17 (S101): der Mute fuer
-                    // Durchsagen sitzt an der Lautstaerke, und die aendert das
-                    // Spektrum nicht. Traegt das Mute-Profil „Visuals follow",
-                    // gehen Spektrum und Wellenform hier mit dem Ton zurueck —
-                    // sonst ist der Faktor 1 und nichts wird angefasst.
-                    const float muteSicht = lumi::composer::muteFaktorFuerVisuals();
-                    if (muteSicht < 1.0f)
+                    // Composer seam N13, grows with N17 (S101): the mute for
+                    // announcements acts on the volume, and that does not change the
+                    // spectrum. If the mute profile has "Visuals follow",
+                    // spectrum and waveform recede here along with the sound —
+                    // otherwise the factor is 1 and nothing is touched.
+                    const float muteVisibility = lumi::composer::muteFactorForVisuals();
+                    if (muteVisibility < 1.0f)
                     {
-                        for (float& wert : spectrum) wert *= muteSicht;
-                        for (float& wert : waveform) wert *= muteSicht;
+                        for (float& value : spectrum) value *= muteVisibility;
+                        for (float& value : waveform) value *= muteVisibility;
                     }
 
                     if (hasSpectrum || hasWaveform)
@@ -1433,9 +1433,9 @@ void MainWindow::onAudioUpdate()
                                 stream, specI.data(), FFT_SIZE);
                             if (hasStereoFFT)
                             {
-                                // Composer-Naht N13 / N17: wie oben
-                                if (muteSicht < 1.0f)
-                                    for (float& wert : specI) wert *= muteSicht;
+                                // Composer seam N13 / N17: as above
+                                if (muteVisibility < 1.0f)
+                                    for (float& value : specI) value *= muteVisibility;
                                 for (auto* pViz : visualizers())
                                 {
                                     if (pViz != nullptr)
@@ -1677,14 +1677,14 @@ void MainWindow::enterFullscreen(VisualizerWidget* requested)
     // TRUE fullscreen: take the widget OUT of the dock and show it as a
     // borderless top-level window — no tab bar, no dock title, no side tabs.
     // The main window stays untouched behind it. The GL surface is recreated
-    // by the reparenting; the render thread handles that (Entwurf §4).
+    // by the reparenting; the render thread handles that (design §4).
     // Hide BEFORE reparenting: no transient top-level flash / stale regions.
-    // Diagnose (S84, Befund „Freeze beim Vollbild-Wechsel"): Dauer je Schritt.
-    QElapsedTimer uhr;
-    uhr.start();
-    std::string schritte;
+    // Diagnosis (S84, finding "freeze when switching to fullscreen"): duration per step.
+    QElapsedTimer clock;
+    clock.start();
+    std::string steps;
     const auto mark = [&](const char* name) {
-        schritte += std::string(" ") + name + "=" + std::to_string(uhr.restart()) + "ms";
+        steps += std::string(" ") + name + "=" + std::to_string(clock.restart()) + "ms";
     };
     visualizer->hide();
     mark("hide");
@@ -1702,7 +1702,7 @@ void MainWindow::enterFullscreen(VisualizerWidget* requested)
     visualizer->activateGLWindow();
     mark("focus");
 
-    BasicLogger::logInfo("Entered fullscreen mode (top-level visualizer);" + schritte);
+    BasicLogger::logInfo("Entered fullscreen mode (top-level visualizer);" + steps);
 }
 
 void MainWindow::reportProblem(const QString& title, const QString& problem)
@@ -1714,9 +1714,9 @@ void MainWindow::reportProblem(const QString& title, const QStringList& problems
 {
     if (problems.isEmpty()) return;
 
-    // Vollbild: KEIN Dialog. Er landete hinter dem randlosen Fenster, blockierte
-    // die Vorfuehrung und war beim Durchblaettern nach jedem zweiten Preset im
-    // Weg (Vorgabe Patrik, Session 52). Stattdessen Protokoll + Bild.
+    // Fullscreen: NO dialog. It ended up behind the borderless window, blocked
+    // the show and got in the way after every second preset while browsing
+    // (requirement Patrik, Session 52). Instead log + image.
     if (m_isFullscreen && m_pScreenshotManager != nullptr)
     {
         m_pScreenshotManager->attach(m_pFullscreenVisualizer);
@@ -1745,12 +1745,12 @@ void MainWindow::exitFullscreen()
     // drop the fullscreen state invisibly — showNormal() on the still
     // top-level widget briefly showed a plain window and left stale
     // native-window regions behind.
-    // Diagnose (S84, Befund „Freeze beim Vollbild-Wechsel"): Dauer je Schritt.
-    QElapsedTimer uhr;
-    uhr.start();
-    std::string schritte;
+    // Diagnosis (S84, finding "freeze when switching to fullscreen"): duration per step.
+    QElapsedTimer clock;
+    clock.start();
+    std::string steps;
     const auto mark = [&](const char* name) {
-        schritte += std::string(" ") + name + "=" + std::to_string(uhr.restart()) + "ms";
+        steps += std::string(" ") + name + "=" + std::to_string(clock.restart()) + "ms";
     };
     if (m_pFullscreenVisualizer != nullptr && m_pFullscreenDock != nullptr)
     {
@@ -1786,7 +1786,7 @@ void MainWindow::exitFullscreen()
     m_pFullscreenVisualizer = nullptr;
     m_pFullscreenDock = nullptr;
 
-    BasicLogger::logInfo("Exited fullscreen mode;" + schritte);
+    BasicLogger::logInfo("Exited fullscreen mode;" + steps);
 }
 
 void MainWindow::keyPressEvent(QKeyEvent* event)
@@ -1805,60 +1805,60 @@ void MainWindow::keyPressEvent(QKeyEvent* event)
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
-    // S89: ungespeicherte Aenderungen an der Kette? Cancel haelt das Fenster offen.
-    if (!darfKetteErsetzen(tr("Quit LumiViz")))
+    // S89: unsaved changes to the chain? Cancel keeps the window open.
+    if (!mayReplaceChain(tr("Quit LumiViz")))
     {
         event->ignore();
         return;
     }
-    // Composer-Naht N10 (docs/ui/Composer_Konzept.md §12.2): dieselbe Frage
-    // fuer eine bearbeitete Komposition
+    // Composer seam N10 (docs/ui/Composer_Konzept.md §12.2): the same question
+    // for an edited composition
     if (VisualizerWidget* widget = primaryVisualizer();
         widget != nullptr &&
-        !lumi::composer::darfKompositionErsetzen(*widget, this, tr("Quit LumiViz")))
+        !lumi::composer::mayReplaceComposition(*widget, this, tr("Quit LumiViz")))
     {
         event->ignore();
         return;
     }
-    // und fuer einen bearbeiteten Loop im Loop-Panel (docs/audio/Loop_Konzept.md §4c)
-    if (!lumi::loop::darfBeenden(tr("Quit LumiViz")))
+    // and for an edited loop in the Loop panel (docs/audio/Loop_Konzept.md §4c)
+    if (!lumi::loop::mayQuit(tr("Quit LumiViz")))
     {
         event->ignore();
         return;
     }
     BasicLogger::logInfo("MainWindow closed - quitting application");
-    // Kamera-Feeds werden hier bewusst NICHT gestoppt (S70, dritter Anlauf):
-    // eine STERBENDE MF-/D3D-Pipeline waehrend des GL-Teardowns verklemmt
-    // den GPU-Kanal (Haupt-Thread hing in nvoglv64). Reihenfolge jetzt:
-    // Riegel bei aboutToQuit (keine Neustarts mehr), GL/Fenster abbauen
-    // waehrend die Kamera normal weiterlaeuft, DANACH der Kamera-Stopp in
-    // Application::shutdown (LiveVideoFeed::herunterfahren).
+    // Camera feeds are deliberately NOT stopped here (S70, third attempt):
+    // a DYING MF/D3D pipeline during the GL teardown jams
+    // the GPU channel (the main thread hung in nvoglv64). Order now:
+    // barrier at aboutToQuit (no more restarts), tear down GL/windows
+    // while the camera keeps running normally, AFTER THAT the camera stop in
+    // Application::shutdown (LiveVideoFeed::shutDown).
     QMainWindow::closeEvent(event);
     QCoreApplication::quit();
 }
 
 // =============================================================================
-// Eine Datei von einem weiteren Start (S101, core/EinzelInstanz)
+// A file from another start (S101, core/SingleInstance)
 // =============================================================================
 
-void MainWindow::oeffneUebergebeneDatei(const QString& datei)
+void MainWindow::openHandedOverFile(const QString& file)
 {
-    // nach vorn — auch aus dem minimierten Zustand
+    // to the front — also from the minimized state
     setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
     show();
     raise();
     activateWindow();
 
-    if (datei.isEmpty()) return;
-    BasicLogger::logInfo("File handed over by another start: " + datei.toStdString());
+    if (file.isEmpty()) return;
+    BasicLogger::logInfo("File handed over by another start: " + file.toStdString());
     auto* bus = m_pServices->tryResolve<IEventBus>();
     if (bus == nullptr) return;
-    // Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2; S101): eine .lvcomp —
-    // derselbe Weg wie File → Open Composition, mit der Rueckfrage bei Ungespeichertem
-    if (lumi::ui::startdatei::art(datei) == lumi::ui::startdatei::Art::Komposition)
+    // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2; S101): a .lvcomp —
+    // the same path as File → Open Composition, with the confirmation if there is anything unsaved
+    if (lumi::ui::startupfile::kind(file) == lumi::ui::startupfile::Kind::Composition)
     {
-        bus->publish(lumi::composer::OpenCompositionEvent{datei.toStdString()});
+        bus->publish(lumi::composer::OpenCompositionEvent{file.toStdString()});
         return;
     }
-    (void)lumi::ui::startdatei::oeffne(*bus, datei, /*beimStart=*/false);
+    (void)lumi::ui::startupfile::openFile(*bus, file, /*atStartup=*/false);
 }

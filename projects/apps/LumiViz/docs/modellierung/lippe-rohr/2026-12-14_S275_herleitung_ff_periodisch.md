@@ -13,7 +13,7 @@
 ## 1. Ergebnis in Kürze
 
 1. **Die Ursache liegt nicht an der Lippe, sondern an der Rechnung des Stoßes im Zylinder** (Schmettern,
-   `Wellenschleife::nachher`). Ohne Schmettern ist jede der sieben geprüften Tasten im ff periodisch (−33 … −63 dB neben
+   `WaveLoop::after`). Ohne Schmettern ist jede der sieben geprüften Tasten im ff periodisch (−33 … −63 dB neben
    den Teiltönen statt −8 … −26 dB); mit Güte, Kontakt der Lippen oder Lippenfluss wird es nicht periodisch (§2).
 2. Es sind **zwei Fehler** (§3):
    - **Faltung (Aliasing).** Im ff bildet sich im Zylinder je Periode eine Stoßfront. Der Kern tastet sie am Takt ab,
@@ -41,7 +41,7 @@
 ## 2. Woran es hängt (Probe `k1_ursache`)
 
 Der Zeitschritt des Kerns ist in der Probe aus den öffentlichen Bausteinen nachgestellt (größte Abweichung gegen
-`rechneBlechTon`: 0 Pa). Je Taste der ff-Ton an der gestimmten Lippe, 3 s, letzte Sekunde; je Fall genau ein Schalter.
+`computeBrassTone`: 0 Pa). Je Taste der ff-Ton an der gestimmten Lippe, 3 s, letzte Sekunde; je Fall genau ein Schalter.
 Energie neben den Teiltönen in dB:
 
 | Fall | Tr 60 | Tr 68 | Tr 74 | Tr 80 | Po 41 | Po 62 | Po 72 | Alphorn 61 / 70 |
@@ -64,7 +64,7 @@ Energie neben den Teiltönen in dB:
 
 ### 3.1 Was der Kern rechnet
 
-`Wellenschleife::nachher` gibt jedem Takt der hinlaufenden Welle eine Ankunftszeit am Ende des Zylinders,
+`WaveLoop::after` gibt jedem Takt der hinlaufenden Welle eine Ankunftszeit am Ende des Zylinders,
 n + L / (c + β_eff · (p⁺ − p⁺₀) / (ρc)) · f_s, und liest dazwischen linear. Kommt ein späterer Takt früher an als der
 vorige („überholt“), wird seine Ankunft auf die letzte gesetzt: der Stoß sitzt dort, wo die langsamste Welle vor der
 Front ankommt, und springt auf den Wert der überholenden Welle. Gelesen wird am ganzen Takt.
@@ -342,7 +342,7 @@ sie sind danach von Hand änderbar. Eine Oberfläche dazu braucht vorher eine ge
 
 ### SS1 — Abhilfe für das ff
 
-- **Ort:** `gemeinsam/Wellenschleife` (`nachher`, `bereite`), Kern `lipReed`; Konzept §6 (34m), LR12 a / LR13 a.
+- **Ort:** `gemeinsam/Wellenschleife` (`after`, `prepare`), Kern `lipReed`; Konzept §6 (34m), LR12 a / LR13 a.
 - **Heute:** „eine überholende Ankunft wird auf die letzte gesetzt: Stoß, die Werte verschmelzen“; gelesen am Takt.
 - **Problem:** Im ff klingen 26 von 29 Trompeten- und 26 von 35 Posaunentasten mit Nebentönen über −40 dB. Ursache sind
   die Faltung der Stoßfront und eine Stoßregel, die der Flächenregel widerspricht (§3).
@@ -401,7 +401,7 @@ später niemand mehr prüft. c färbt nicht mit dem Rohr und pulst nicht mit der
 
 ### AT3 — Bedeutung der Spuren *Atem* und *Lippe*
 
-- **Ort:** Kern `lipReed` (`BlechAnschlag`), Planung des Loops; später alle Blasinstrumente. Oberfläche erst nach Skizze.
+- **Ort:** Kern `lipReed` (`BrassStroke`), Planung des Loops; später alle Blasinstrumente. Oberfläche erst nach Skizze.
 - **Heute:** eine Spur Expression wählt Blasdruck und Lippe gemeinsam.
 - **Problem:** Zwei Stellgrößen des Spielers hängen an einer Spur; Lippendruck in Newton und Lungenvolumen haben im Kern
   keine Entsprechung.

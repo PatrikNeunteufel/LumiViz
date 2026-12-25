@@ -40,14 +40,14 @@
 
 ## 2. Ausgangslage im Kern
 
-`simuliere` (`Blech.cpp`) nimmt `BlechAnschlag::kette`: ab `Glied::abS` gilt die Lippe der nächsten Note (`lippeJeNote`,
-gestimmt), der Zug läuft mit `zugMaxM / zugBewegungS` auf ihre Länge, Ventile springen. `anschlagAus` (`BlechKern.cpp`) füllt
-die Kette aus `Tonauftrag::noten` — `KettenNote::bindung` liest niemand, und die Planung der App bildet Ketten nur aus
+`simulate` (`Brass.cpp`) nimmt `BrassStroke::kette`: ab `ChainLink::fromS` gilt die Lippe der nächsten Note (`lipPerNote`,
+gestimmt), der Zug läuft mit `slideMaxM / slideMotionS` auf ihre Länge, Ventile springen. `strokeFrom` (`BrassCore.cpp`) füllt
+die Kette aus `ToneJob::notes` — `ChainNote::bindung` liest niemand, und die Planung der App bildet Ketten nur aus
 Griffen eines Saitensatzes (`Saitenplan`), am Blech also nie. Jede Note ist heute ein eigener Ton mit Zungenstoß; zwei
 Töne überlappen im Nachklang des ersten.
 
-Aus der ersten Note der Kette stammen heute: der Blasdruck (`druckMax`, `schwelleFest`, `endeFest`), Stärke und Rest der
-Anschlagstufe (`stufeBei(spiel, erste.note, auftrag.stufe)`; die Kette hat eine einzige Stufe), der Schub (`stufeMitFaktor`).
+Aus der ersten Note der Kette stammen heute: der Blasdruck (`pressureMax`, `fixedThreshold`, `fixedEnd`), Stärke und Rest der
+Anschlagstufe (`levelAt(spiel, erste.note, auftrag.stufe)`; die Kette hat eine einzige Stufe), der Schub (`levelWithFactor`).
 Je Note stimmen schon: Lippe bei pp / mf / ff, Zusatzlänge, Growl.
 
 Mit den **Linien allein** (*lip*, *pitch*) geht die Bindung nicht: *lip* stellt die Lippe gegen die gestimmte der *gespielten*
@@ -79,8 +79,8 @@ Posaune und Alphorn nicht; das Alphorn (3,40 m) liegt dem Horn in D (4,42 m) am 
 ## 4. Die Probe
 
 `2026-12-20_S294_bindung_probe.cpp` stellt den Zeitschritt des Kerns für eine Kette aus zwei Noten nach (ohne Growl, Dämpfer,
-Zufall) und lässt Lippe, Blasdruck, Zug und Ventile je für sich über die Zeit führen. Die Fassung `kern` ist Abtastwert für
-Abtastwert gleich `rechneBlechTonGesteuert` (größte Abweichung 0 in 261 Läufen). Gestimmte Instrumente aus
+Zufall) und lässt Lippe, Blasdruck, Zug und Ventile je für sich über die Zeit führen. Die Fassung `core_models` ist Abtastwert für
+Abtastwert gleich `computeBrassToneControlled` (größte Abweichung 0 in 261 Läufen). Gestimmte Instrumente aus
 `werte/blech_ic.txt`; Wechsel nach 1,5 s (Alphorn 2,5 s); Stärken e = 0,2 / 0,5 / 0,9.
 
 Paare: Posaune 32 (Lippe bei fast gleichem Zug, Zug auf demselben Teilton, beides; mit Pedalton), Trompete 24 (Lippe bei
@@ -95,10 +95,10 @@ Grundton und Oktave); dort gilt das Bild.
 
 ## 5. Lippe und Blasdruck (Runden 1, 2, 5)
 
-Fassungen: `kern` wie heute; `p0` Blasdruck in 200 ms auf den der zweiten Note, Mitte am Wechsel, Lippe springt; `p30` / `p80`
+Fassungen: `core_models` wie heute; `p0` Blasdruck in 200 ms auf den der zweiten Note, Mitte am Wechsel, Lippe springt; `p30` / `p80`
 dazu die Lippe gleitend in 30 / 80 ms.
 
-| Instrument, Art | Richtung | `kern` Mulde Median / tiefste | `p0` | `p30` | `p80` | Abriss `p0` / `p30` / `p80` | `p0` an Median / größte |
+| Instrument, Art | Richtung | `core_models` Mulde Median / tiefste | `p0` | `p30` | `p80` | Abriss `p0` / `p30` / `p80` | `p0` an Median / größte |
 |---|---|---|---|---|---|---|---|
 | Posaune, Lippe | auf | −7,1 / −10,9 dB | −5,9 / −8,8 | −8,9 / −13,6 | −18,7 / −34,7 | 0 / 0 / 6 von 24 | 35 / 56 ms |
 | Posaune, Lippe | ab | −9,4 / −15,3 | −8,8 / −13,2 | −15,8 / −25,1 | −27,9 / −44,5 | 0 / 1 / 15 von 24 | 40 / 76 |
@@ -117,7 +117,7 @@ findet keine Last — in der Tiefe, wo die Resonanzen eine Quarte bis Quinte aus
 reißt der Ton; in der Höhe (Alphorn ab dem 6., Trompete) kaum. Das ist dieselbe Lücke, die S286 am Wechsel des Naturtons über
 die Linie *lip* fand, nur wird sie beim Sprung nicht durchlaufen.
 
-**Der Blasdruck.** `kern` hält den Druck der ersten Note. Aufwärts im pp fällt er unter die Schwelle der zweiten: Posaune
+**Der Blasdruck.** `core_models` hält den Druck der ersten Note. Aufwärts im pp fällt er unter die Schwelle der zweiten: Posaune
 58 → 65 (e 0,2) Pegel der zweiten Note −20,5 dB, Alphorn 54 → 66 −75 dB, 61 → 70 −76 dB (der Ton stirbt). Mit `p0` stehen alle.
 Ob der Druck springt oder in 30 oder 200 ms geht, ändert Mulde und Ankunft um weniger als 1 dB und 5 ms (Runde 1, `d0` / `d30`);
 die 200 ms sind die der Messung. Die Mulde von 20 % vor dem Aufwärtssprung (`pdip`, Logie Abb. 4.3 oben) ändert nichts Messbares.
@@ -167,7 +167,7 @@ Belegkraft: Annahme mit schwacher Quelle.
 
 ## 7. Der Zug der Posaune (Runden 3 bis 5)
 
-**Zeit.** `zugBewegungS` = 0,05 s für die ganze Zusatzlänge (1,06 m) heißt: die Hand legt 0,53 m in 50 ms zurück, 10,6 m/s.
+**Zeit.** `slideMotionS` = 0,05 s für die ganze Zusatzlänge (1,06 m) heißt: die Hand legt 0,53 m in 50 ms zurück, 10,6 m/s.
 Gemessen sind 2–2,5 m/s Spitze. Aus Ekdahl Abb. 5.4 (Lage 2 ↔ 6: 0,43 m, Spitze 2,3–2,5 m/s) und Kemp Abb. 2 (0,3 m in 0,3 s, ±10 m/s²)
 folgt für eine schnelle Bewegung — erst beschleunigen, dann bremsen —
 
@@ -242,15 +242,15 @@ Abgeleitet (ohne Entscheid, es gibt je nur einen sauberen Weg):
 
 1. **Blasdruck je Note.** Schwelle, Ende der Kennlinie und Lippe je Stärke gelten je Glied; am Wechsel geht der Druck in 200 ms
    über (Mitte am Wechsel, log zwischen den Schwellen), die laufende Expression liegt darüber wie heute.
-2. **Stufe je Note.** Gebundene Noten haben eigene Anschlagstärken; Stärke und Rest (`stufeBei`, `stufeMitFaktor`) hängen an den
-   Kurven *jeder* Taste. `KettenNote` bekommt eine Stufe in dB (ohne Angabe die des Auftrags — Bit für Bit wie heute);
+2. **Stufe je Note.** Gebundene Noten haben eigene Anschlagstärken; Stärke und Rest (`levelAt`, `levelWithFactor`) hängen an den
+   Kurven *jeder* Taste. `ChainNote` bekommt eine Stufe in dB (ohne Angabe die des Auftrags — Bit für Bit wie heute);
    `InstrumentCore` 0.22.0. Der Kern `pluckedString` liest sie nicht (seine Kette schlägt nur einmal an).
 3. **Ventile** gleiten 20 ms ab dem Wechsel (Tafelwert `valveTime`, Annahme nach der IWK-Angabe 20–30 ms). **Berichtigt S297 (BH4 a): 10 ms** —
    mit 20 ms brechen leise Ventilbindungen der Trompete ein; unter den 24 Paaren von §4 fehlten die betroffenen, und die 20–30 ms sind der
    hörbare Effekt, nicht der Weg des Ventils ([Protokoll S297](proben/2026-12-20_S297_boegen_messung.md) §3).
 4. **Zug in der Kette:** Zeit der Hand T = 2 · √(Weg / a), a = 13 m/s² (Tafelwert `slideAcceleration`, abgelesen an Ekdahl Abb. 5.4 und
    Kemp Abb. 2), halber Kosinus, Mitte am Wechsel; frühestens ab dem vorigen Wechsel. Innerhalb einer Note (Linie *pitch*, Vibrato)
-   bleibt `zugBewegungS` — sonst klänge jeder bestehende Loop mit *pitch* an der Posaune anders; als Unstimmigkeit vermerkt
+   bleibt `slideMotionS` — sonst klänge jeder bestehende Loop mit *pitch* an der Posaune anders; als Unstimmigkeit vermerkt
    (§10).
 5. **Ketten in der App:** für einen Kern mit dauernder Anregung und Rechenweg Kette bildet die Planung Ketten aus den
    Artikulationen der Noten, ohne Saitensatz; eine Kette endet an einem Atemzeichen, an einer Pause und an einer Note ohne
@@ -265,11 +265,11 @@ fester Bohrung (BH3 a).
 
 | Schritt | Inhalt | Schwelle |
 |---|---|---|
-| 34m-10h-1 | Kern: Blasdruck, Stufe, Schub je Glied; Druck über den Wechsel 200 ms; `KettenNote::stufe` (`InstrumentCore` 0.22.0, `pruefeAuftrag`); Ventile 20 ms; Zug mit der Zeit der Hand; die Probe wird Messkette (`InstrumentMeasure/Bindung`: Mulde, Abriss, an, Sprung, Ziel) | Ton mit einem Glied Bit für Bit (`blech_ic.txt`); die 87 Paare mal 3 Stärken: kein falscher Ton (Ziel ±15 Cent gegen die Note allein), kein Abriss, Mulde ≥ −23 dB (Median ≥ −10 dB), an ≤ 150 ms (Trompete ≤ 40 ms; Alphorn vom / auf den 2. Naturton als bekannte Abweichung mit Wert), Sprung an Ventilpaaren ≤ +20 dB, Pegel der zweiten Note ±1 dB gegen die Note allein |
-| 34m-10h-2 | Kern liest `KettenNote::bindung`: Legato, Slide (Zug: gestimmte Lage, Ausweichlage, sonst Legato; feste Bohrung nach BH3), weicher Stoß nach BH1; Tafelwerte mit Quelle und Belegkraft, Rechenfassung 5 nur, wenn ein Ton ohne Kette sich ändert (nicht erwartet) | Glissando über den Zug: Mulde ≥ −3 dB, Ziel ±20 Cent (gestimmte Lage ±5); weicher Stoß: Mulde im Band der Tafel in §7; Rechenzeit einer Kette je Sekunde wie ein einzelner Ton (Taktprobe) |
-| 34m-10h-3 | App: Ketten für Kerne mit dauernder Anregung (Planung, Tonname, Tonspeicher, Freeze-Abdruck), Lunge und Atemzeichen über Ketten, Streuung je Note; neue Artikulation *Soft tongue* an der Note (BH1 a), `.lvloop` neue Fassung | Loop ohne Bindung: `Loop Werte` und Klangfassung unverändert; ein Loop mit Kette gleicht dem Kern (Abtastwert für Abtastwert) |
+| 34m-10h-1 | Kern: Blasdruck, Stufe, Schub je Glied; Druck über den Wechsel 200 ms; `ChainNote::stufe` (`InstrumentCore` 0.22.0, `checkJob`); Ventile 20 ms; Zug mit der Zeit der Hand; die Probe wird Messkette (`InstrumentMeasure/Bindung`: Mulde, Abriss, an, Sprung, Ziel) | Ton mit einem Glied Bit für Bit (`blech_ic.txt`); die 87 Paare mal 3 Stärken: kein falscher Ton (Ziel ±15 Cent gegen die Note allein), kein Abriss, Mulde ≥ −23 dB (Median ≥ −10 dB), an ≤ 150 ms (Trompete ≤ 40 ms; Alphorn vom / auf den 2. Naturton als bekannte Abweichung mit Wert), Sprung an Ventilpaaren ≤ +20 dB, Pegel der zweiten Note ±1 dB gegen die Note allein |
+| 34m-10h-2 | Kern liest `ChainNote::bindung`: Legato, Slide (Zug: gestimmte Lage, Ausweichlage, sonst Legato; feste Bohrung nach BH3), weicher Stoß nach BH1; Tafelwerte mit Quelle und Belegkraft, Rechenfassung 5 nur, wenn ein Ton ohne Kette sich ändert (nicht erwartet) | Glissando über den Zug: Mulde ≥ −3 dB, Ziel ±20 Cent (gestimmte Lage ±5); weicher Stoß: Mulde im Band der Tafel in §7; Rechenzeit einer Kette je Sekunde wie ein einzelner Ton (Taktprobe) |
+| 34m-10h-3 | App: Ketten für Kerne mit dauernder Anregung (Planung, Tonname, Tonspeicher, Freeze-Abdruck), Lunge und Atemzeichen über Ketten, Streuung je Note; neue Artikulation *Soft tongue* an der Note (BH1 a), `.lvloop` neue Fassung | Loop ohne Bindung: `Loop Values` und Klangfassung unverändert; ein Loop mit Kette gleicht dem Kern (Abtastwert für Abtastwert) |
 | 34m-10h-4 (gebaut S296, XB2 a) | Instrument-Editor: Legato und Slide (und nach BH1 der weiche Stoß) an Blech-Noten nach Skizze (erst billigen lassen), Creator-Zeile mit den Werten des Instruments, Handbuch | je Bindungsart ein Fall durch den Editor, Bild |
-| 34m-10h-5 (erledigt S297) | Bindebögen von Arban, Guilmant, Kühreihen aus der Partitur in die Schreiber; Prüfstein: eine Kopie von `Alphorn_PN_edit_lip_F4` mit Bindung (Patriks Datei bleibt); Loop-Werte, Spitzen, Balance, Kipper der Stücke; Hörliste gebunden gegen gestoßen | kein Ton der Stücke kippt (`LUMIVIZ_KIPPER_MESSUNG`), Spitze ≤ −1 dBFS, Balance im Band von GL1 a / KH3 a / AR4 a |
+| 34m-10h-5 (erledigt S297) | Bindebögen von Arban, Guilmant, Kühreihen aus der Partitur in die Schreiber; Prüfstein: eine Kopie von `Alphorn_PN_edit_lip_F4` mit Bindung (Patriks Datei bleibt); Loop-Werte, Spitzen, Balance, Kipper der Stücke; Hörliste gebunden gegen gestoßen | kein Ton der Stücke kippt (`LUMIVIZ_FLIPS_MEASUREMENT`), Spitze ≤ −1 dBFS, Balance im Band von GL1 a / KH3 a / AR4 a |
 | 34m-10h-6 (erledigt S297) | Enger Satz unter beiden Compilern, Modul-Doku, Journal, Bericht | `*34m-*`, Leser der Loops und des Editors grün |
 
 ## 10. Bekannte Abweichungen und Offenes
@@ -291,11 +291,11 @@ fester Bohrung (BH3 a).
 
 ### BH1 — Was *Legato* am Blech heißt und wo der weiche Stoß sitzt
 
-**Ort:** `KettenNote::bindung` (Neu / Legato / Slide, ZG3 b); Artikulationen *Legato* und *Slide* an der Note im Instrument-Editor;
+**Ort:** `ChainNote::bindung` (Neu / Legato / Slide, ZG3 b); Artikulationen *Legato* und *Slide* an der Note im Instrument-Editor;
 Zeile 34m-10h im Konzept §6.
 
 **Heutiger Wortlaut (Konzept, Zeile 34m-10h):** „Legato mit weichem Stoß, Lippenbindung (alle drei Instrumente, ‚lip glissando‘ nach
-Boutin u. a. 2020) ohne Stoß, Glissando der Posaune über den Zug … Kern `lipReed` liest `KettenNote::bindung` (Neu / Legato /
+Boutin u. a. 2020) ohne Stoß, Glissando der Posaune über den Zug … Kern `lipReed` liest `ChainNote::bindung` (Neu / Legato /
 Slide, ZG3 b)“.
 
 **Problem:** Das sind drei Arten zu binden, die Schnittstelle kennt zwei. Ob gebunden mit oder ohne Zunge gespielt wird, ist in
@@ -303,7 +303,7 @@ den Noten eine Angabe an der Note (Bogen gegen Bogen mit Strichen); an der Posau
 weicher Zunge gespielt wird, sobald der Zug läuft, weil sonst das Schmieren zu hören ist.
 
 - **a (Empfehlung): beides — eine dritte Artikulation an der Note und der Stoß der Posaune von selbst.** „*Legato* bindet ohne
-  Zunge: Lippe, Blasdruck, Ventile bzw. Zug wechseln im laufenden Ton. *Soft tongue* (neu, an der Note; `Bindung::Weich`) bindet mit
+  Zunge: Lippe, Blasdruck, Ventile bzw. Zug wechseln im laufenden Ton. *Soft tongue* (neu, an der Note; `Slur::Soft`) bindet mit
   weichem Stoß: dazu sinkt der Blasdruck am Wechsel kurz ab (Werte des Instruments *Soft tongue depth* 50 %, *width* 60 ms). An der
   Posaune bekommt auch *Legato* einen leichten Stoß, wo der Zug läuft (*Slide legato tongue* 30 %; 0 = ohne). *Slide* ist das
   Glissando.“
@@ -318,7 +318,7 @@ weicher Zunge gespielt wird, sobald der Zug läuft, weil sonst das Schmieren zu 
 | Trompete, *Soft tongue* 50 %: Mulde Median auf / ab | −12,4 / −10,6 dB | nur, wenn das ganze Instrument so gestellt ist | −12,4 / −10,6 dB |
 | Alphorn, *Soft tongue* 50 % | −10,3 / −9,3 dB | wie Trompete | −10,3 / −9,3 dB |
 | falscher Ton, Abriss ohne Stoß (Läufe) | 0 von 261 | 0 von 261 | 0 von 261 |
-| Schnittstelle | `Bindung::Weich`, eine Artikulation mehr, `.lvloop` neue Fassung, drei Tafelwerte | ein Tafelwert | `Bindung::Weich`, Artikulation, `.lvloop` neue Fassung, zwei Tafelwerte |
+| Schnittstelle | `Slur::Soft`, eine Artikulation mehr, `.lvloop` neue Fassung, drei Tafelwerte | ein Tafelwert | `Slur::Soft`, Artikulation, `.lvloop` neue Fassung, zwei Tafelwerte |
 | Belegkraft der Werte des Stoßes | Annahme (keine Messung am Blech) | Annahme | Annahme |
 
 *Warum die Empfehlung:* Den Ausschlag gibt die fachliche Treue an zwei Stellen zugleich. Mit und ohne Zunge zu binden sind zwei
@@ -326,7 +326,7 @@ Spielweisen, die im selben Stück nebeneinander stehen (Arban bindet und stößt
 nicht an das Instrument; b kann es nicht. Und die Posaune stößt im Legato von selbst weich an, weil ihr Zug 0,16–0,36 s braucht
 und in dieser Zeit die Tonhöhe schmiert (gerechnet bis 80 Cent über 150 ms) — das gehört an das Instrument, sonst müsste jede
 gebundene Posaunennote von Hand markiert werden; c lässt es weg. Für b spricht, dass es die Schnittstelle nicht anfasst; das
-wiegt weniger, weil `Bindung` und die Artikulationen ohnehin für dieses Blech gelesen werden und eine neue Dateifassung hier
+wiegt weniger, weil `Slur` und die Artikulationen ohnehin für dieses Blech gelesen werden und eine neue Dateifassung hier
 nichts kostet, was später fehlte. Für c spricht die klare Regel „was an der Note steht, wird gespielt“; es wiegt weniger, weil
 die übertragenen Bögen der Posaunenstimmen dann anders klingen, als ein Posaunist sie spielt. Die Empfehlung kippt zu b, wenn
 die weich gestoßene Bindung im Editor nie einzeln gesetzt werden soll; zu c, wenn der Hörtest den Stoß der Posaune von selbst
@@ -370,7 +370,7 @@ noch die Stufen. Die Empfehlung kippt zu b, wenn der Hörtest die Bindung abwär
 
 ### BH3 — Was *Slide* an fester Bohrung heißt (Trompete, Alphorn, Posaune über den Zug hinaus)
 
-**Ort:** `Bindung::Slide` am Kern `lipReed`; Artikulation *Slide* an Blech-Noten.
+**Ort:** `Slur::Slide` am Kern `lipReed`; Artikulation *Slide* an Blech-Noten.
 
 **Heutiger Wortlaut (Konzept, Zeile 34m-10h):** „Glissando der Posaune über den Zug“; für Trompete und Alphorn steht nichts.
 
@@ -411,7 +411,7 @@ mit ganzen Stücken 16 min (gemessen). Für BH2 b / c und BH3 c kämen je eine R
 
 Patrik, 2026-12-20: „Alle nach Empfehlung“.
 
-- ✅ **BH1 a:** *Legato* bindet ohne Zunge. *Soft tongue* ist eine neue Artikulation an der Note (`Bindung::Weich`): der Blasdruck sinkt
+- ✅ **BH1 a:** *Legato* bindet ohne Zunge. *Soft tongue* ist eine neue Artikulation an der Note (`Slur::Soft`): der Blasdruck sinkt
   am Wechsel kurz ab (Werte des Instruments, Vorgabe 50 % über 60 ms). An der Posaune bekommt auch *Legato* einen leichten Stoß, wo der
   Zug läuft (Vorgabe 30 %; 0 = ohne). *Slide* ist das Glissando. Die Tiefen sind Annahmen und im Creator stellbar.
 - ✅ **BH2 a:** Die Lippe springt in beiden Richtungen auf die gestimmte Lippe der neuen Note; die Dauer des Übergangs ergibt die

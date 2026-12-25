@@ -8,27 +8,27 @@
  * @version 2.0.0
  *
  * @details
- * ## Qt6 Tutorial: Widget-Basisklasse (Template)
+ * ## Qt6 Tutorial: Widget Base Class (Template)
  *
- * WidgetBase ist jetzt ein Template, das verschiedene Qt-Widget-Basisklassen
- * unterstützt. Dies ermöglicht einheitlichen ServiceContainer/EventBus-Zugriff
- * für alle Widget-Typen.
+ * WidgetBase is now a template that supports various Qt widget base
+ * classes. This allows uniform ServiceContainer/EventBus access
+ * for all widget types.
  *
- * ### Unterstützte Basisklassen
+ * ### Supported base classes
  *
- * | Basisklasse       | Include                    | Verwendung                    |
+ * | Base class        | Include                    | Usage                         |
  * |-------------------|----------------------------|-------------------------------|
- * | QWidget           | `<QWidget>`                | Standard-Widgets              |
- * | QOpenGLWidget     | `<QOpenGLWidget>`          | OpenGL-Rendering              |
- * | QFrame            | `<QFrame>`                 | Widgets mit Rahmen            |
- * | QAbstractScrollArea | `<QAbstractScrollArea>`  | Scrollbare Bereiche           |
- * | QGraphicsView     | `<QGraphicsView>`          | 2D-Szenen                     |
- * | QQuickWidget      | `<QQuickWidget>`           | QML-Integration               |
+ * | QWidget           | `<QWidget>`                | Standard widgets              |
+ * | QOpenGLWidget     | `<QOpenGLWidget>`          | OpenGL rendering              |
+ * | QFrame            | `<QFrame>`                 | Widgets with a frame          |
+ * | QAbstractScrollArea | `<QAbstractScrollArea>`  | Scrollable areas              |
+ * | QGraphicsView     | `<QGraphicsView>`          | 2D scenes                     |
+ * | QQuickWidget      | `<QQuickWidget>`           | QML integration               |
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // Standard-Widget
+ * // Standard widget
  * class VolumeWidget : public WidgetBase<QWidget> {
  *     Q_OBJECT
  * public:
@@ -37,7 +37,7 @@
  *     {}
  * };
  *
- * // OpenGL-Widget
+ * // OpenGL widget
  * class VisualizerWidget : public WidgetBase<QOpenGLWidget>,
  *                          protected QOpenGLFunctions {
  *     Q_OBJECT

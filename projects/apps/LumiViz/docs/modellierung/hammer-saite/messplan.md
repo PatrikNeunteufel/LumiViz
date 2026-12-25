@@ -6,7 +6,7 @@
 > **Bezug:** [modell.md](modell.md) §2 (welche Größe vorläufig ist), `docs/audio/Spielweisen_Konzept.md` §4.1.
 > **Teil A entschieden (S151):** UF1 a bis UF7 a und der feste Plan 31d im `Spielweisen_Konzept` §4.1 — Salamander
 > setzt, was keine Quelle hat, und vergleicht den Rest; das Original 48 kHz/24 bit; das Werkzeug ist C++ im Testbaum
-> (`Teiltonmessung.hpp`, `LUMIVIZ_SALAMANDER`); Boden und Pegel relativ (Verhältnis je Taste gegen das Mittel der
+> (`PartialMeasurement.hpp`, `LUMIVIZ_SALAMANDER`); Boden und Pegel relativ (Verhältnis je Taste gegen das Mittel der
 > Tastatur); der Stufenschritt nach Patriks Hörurteil. Wo dieser Plan davon abweicht, gilt das Konzept.
 
 ## A. An *Salamander* (Yamaha C5, CC BY 3.0) — Stufe 31d
@@ -18,7 +18,7 @@ verfolgt (Frequenz, Hüllkurve) — in den Unit-Tests oder als Werkzeug unter `t
 | Größe im Modell | Messung | Gilt als gemessen, wenn |
 |---|---|---|
 | B (`inharmonicity`) | Teiltonfrequenzen f_k, Ausgleich f_k = k f0 √(1+Bk²) | je Taste B mit Streuung; Kurve in Rigauds Form passt auf ±10 % |
-| `decay`, `lateDecay` | Hüllkurve des Grundtons, zwei Geraden in dB — seit N1 a (S152) auf der Kurve nach Schroeder; **seit HU2 a (S159) die Hüllkurve vorwärts** (`Vorwaerts`: Gerade der ersten 0,5 s nach der Spitze, Tiefe des Knicks als Energie ab dem Knick; dazu der ganze Ton ab der Spitze bis −20/−30/−40 dB), aus dem Kanalmittel in der Energie | erste und zweite Stufe je Taste getrennt erkennbar; die Prüfgröße vorwärts an Modell und *Salamander* mit derselben Rechnung |
+| `decay`, `lateDecay` | Hüllkurve des Grundtons, zwei Geraden in dB — seit N1 a (S152) auf der Kurve nach Schroeder; **seit HU2 a (S159) die Hüllkurve vorwärts** (`Forward`: Gerade der ersten 0,5 s nach der Spitze, Tiefe des Knicks als Energie ab dem Knick; dazu der ganze Ton ab der Spitze bis −20/−30/−40 dB), aus dem Kanalmittel in der Energie | erste und zweite Stufe je Taste getrennt erkennbar; die Prüfgröße vorwärts an Modell und *Salamander* mit derselben Rechnung |
 | `highDecay` | Abklingen der Teiltöne über der Frequenz | Gesetz σ(f) = b1 + b3 ω² passt (Bank 2010, Gl. 7) |
 | `detune` | Schwebungsfrequenz der ersten Teiltöne | je Taste ein Wert in Cent |
 | Hammer (p, Q0, Masse) | Helligkeit (Teilton n zum Grundton) über den 16 Stufen | Steigung je Teilton gegen die Rechnung; entscheidet HT2 (Kipppunkt Stulov) |

@@ -1,34 +1,34 @@
 /**
  ****************************************************************************************
  * @file   test_LoopBounce.cpp
- * @brief  Loop, Stufe 15k-2: *Bounce to wave clip* (docs/audio/Loop_Konzept.md §4p;
- *         Entscheid Patrik WV7 a)
+ * @brief  Loop, stage 15k-2: *Bounce to wave clip* (docs/audio/Loop_Konzept.md §4p;
+ *         decision Patrik WV7 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * - Ohne Fenster: die Laenge (Clip plus Nachklang, hoechstens bis zum naechsten Clip), das
- *   Ersetzen an seinem Ort (eine Wiederholung, keine Effekte, keine Expression), die Herkunft,
- *   *source changed*, *Revert to source* (auch wenn das Muster fehlt), *Bounce again*.
- * - Ueber das Loop-Panel wie im Programm: das Menue am Clip, im Hintergrund gerechnet, die Datei
- *   als eigenes Sample in einem Wegwerf-Ordner, ein Undo-Schritt, die Marke *source changed*,
- *   *Bounce again* mit neuer Datei, *Revert to source*. Ohne Audio-Engine (die Toene des Klaviers
- *   werden gerechnet), Einstellungen unter `LumiVizTest` / `LoopBounce`.
+ * - Without a window: the length (clip plus tail, at most up to the next clip), the
+ *   replacement in place (one repeat, no effects, no expression), the origin,
+ *   *source changed*, *Revert to source* (also if the pattern is missing), *Bounce again*.
+ * - Through the loop panel as in the program: the menu at the clip, computed in the background, the
+ *   file as an own sample in a throwaway folder, one undo step, the marker *source changed*,
+ *   *Bounce again* with a new file, *Revert to source*. Without an audio engine (the tones of the
+ *   piano are computed), settings under `LumiVizTest` / `LoopBounce`.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "UI/widgets/Bedienhilfe.hpp"
-#include "audio/WavDatei.hpp"
-#include "loop/Austausch.hpp"  // clipDatei
+#include "UI/widgets/OperationHelp.hpp"
+#include "audio/WavFile.hpp"
+#include "loop/Exchange.hpp"  // clipFile
 #include "loop/Bounce.hpp"
 #include "loop/Loop.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/Sample.hpp"
-#include "loop/Taktachse.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/BarRuler.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"
@@ -46,50 +46,50 @@ using namespace lumi::loop;
 namespace
 {
 
-/// Keys (Klavier, ein Takt) zweimal ab Takt 0 mit Echo und Expression; dahinter im selben Kanal
-/// ab Takt 4 ein zweiter Clip. 120 BPM, 4/4: ein Takt sind 2 s.
+/// Keys (piano, one bar) twice from bar 0 with echo and expression; behind it in the same channel
+/// a second clip from bar 4. 120 BPM, 4/4: one bar is 2 s.
 Loop probeLoop()
 {
-    Muster keys;
+    Pattern keys;
     keys.name = QStringLiteral("Keys");
-    keys.art = MusterArt::Instrument;
+    keys.kind = PatternKind::Instrument;
     keys.instrument = QStringLiteral("piano");
-    keys.takte = 1;
-    keys.noten = {Note{0, 4, 60}, Note{8, 4, 64}};
-    Muster bass = keys;
+    keys.bars = 1;
+    keys.notes = {Note{0, 4, 60}, Note{8, 4, 64}};
+    Pattern bass = keys;
     bass.name = QStringLiteral("Bass");
-    bass.noten = {Note{0, 8, 36}};
+    bass.notes = {Note{0, 8, 36}};
     LoopClip clip(QStringLiteral("Keys"), 0, 2);
-    clip.effekte.reihe = {ClipEcho{}};
+    clip.effects.series = {ClipEcho{}};
     clip.expression = {{0.0, 0.5}, {2.0, 1.0}};
     Loop loop;
     loop.bpm = 120.0;
-    loop.muster = {keys, bass};
-    loop.kanaele = {{QStringLiteral("Keys"), true, {clip, {QStringLiteral("Bass"), 4, 1}}}};
-    loop.richte();
+    loop.pattern = {keys, bass};
+    loop.channels = {{QStringLiteral("Keys"), true, {clip, {QStringLiteral("Bass"), 4, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
-/// Eine Wellenform von `sekunden` (stumm) — fuer die Laenge reicht die Zahl der Abtastwerte.
-Wellenform welleVon(double sekunden)
+/// A waveform of `seconds` (silent) — for the length the number of samples is enough.
+Waveform waveOf(double seconds)
 {
-    Wellenform w;
+    Waveform w;
     w.rate = 44100;
-    w.klang.daten.assign(static_cast<std::size_t>(2 * std::llround(sekunden * w.rate)), 0.0f);
+    w.sound.data.assign(static_cast<std::size_t>(2 * std::llround(seconds * w.rate)), 0.0f);
     return w;
 }
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("LoopBounce"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -97,37 +97,37 @@ struct EigeneEinstellungen
     }
 };
 
-/// Faengt das naechste Menue: seine Eintraege, und waehlt `waehle`, wenn es ihn gibt.
-struct MenueFang
+/// Catches the next menu: its entries, and selects `select` if it exists.
+struct MenuCatcher
 {
-    QStringList texte;
-    QString waehle;
-    MenueFang()
+    QStringList texts;
+    QString select;
+    MenuCatcher()
     {
-        lumi::ui::setzeMenueBeobachterFuerTests([this](QMenu& menue) -> QAction* {
-            texte.clear();
-            QAction* gewaehlt = nullptr;
-            for (QAction* a : menue.actions())
+        lumi::ui::setMenuObserverForTests([this](QMenu& menu) -> QAction* {
+            texts.clear();
+            QAction* selected = nullptr;
+            for (QAction* a : menu.actions())
             {
                 if (a->isSeparator()) continue;
-                texte << a->text();
-                if (a->text() == waehle) gewaehlt = a;
+                texts << a->text();
+                if (a->text() == select) selected = a;
             }
-            return gewaehlt;
+            return selected;
         });
     }
-    ~MenueFang() { lumi::ui::setzeMenueBeobachterFuerTests({}); }
+    ~MenuCatcher() { lumi::ui::setMenuObserverForTests({}); }
 };
 
-void rechts(QWidget& ziel, QPoint ort)
+void right(QWidget& target, QPoint place)
 {
-    QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, ziel.mapToGlobal(ort));
-    QCoreApplication::sendEvent(&ziel, &ereignis);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, place, target.mapToGlobal(place));
+    QCoreApplication::sendEvent(&target, &event);
 }
 
-const Muster& musterVon(const Loop& loop, const QString& name)
+const Pattern& patternOf(const Loop& loop, const QString& name)
 {
-    const Muster* m = loop.findeMuster(name);
+    const Pattern* m = loop.findPattern(name);
     REQUIRE(m != nullptr);
     return *m;
 }
@@ -136,217 +136,217 @@ const Muster& musterVon(const Loop& loop, const QString& name)
 
 TEST_SUITE("LoopBounce")
 {
-    TEST_CASE("Loop Bounce 15k-2: Laenge, Ersetzen, Herkunft, source changed, Revert, Bounce again")
+    TEST_CASE("Loop bounce 15k-2: length; replacing; origin; source changed; Revert; Bounce again")
     {
-        const Loop vorher = probeLoop();
-        const ClipOrt ort{0, 0};
-        CHECK(bounceMoeglich(vorher, ort));
+        const Loop previous = probeLoop();
+        const ClipPlace place{0, 0};
+        CHECK(bouncePossible(previous, place));
 
-        // die Laenge: zwei Takte Clip, Nachklang bis 5,2 s = 3 Takte; der naechste Clip ab Takt 4 laesst sie
-        bool abgeschnitten = true;
-        CHECK(bounceTakte(vorher, ort, welleVon(5.2), &abgeschnitten) == 3);
-        CHECK_FALSE(abgeschnitten);
-        CHECK(bounceTakte(vorher, ort, welleVon(3.0)) == 2);  // nie kuerzer als der Clip
-        CHECK(bounceTakte(vorher, ort, welleVon(9.5), &abgeschnitten) == 4);  // bis zum naechsten Clip
-        CHECK(abgeschnitten);
+        // the length: two bars of clip, tail until 5.2 s = 3 bars; the next clip from bar 4 leaves room for it
+        bool cutOff = true;
+        CHECK(bounceBars(previous, place, waveOf(5.2), &cutOff) == 3);
+        CHECK_FALSE(cutOff);
+        CHECK(bounceBars(previous, place, waveOf(3.0)) == 2);  // never shorter than the clip
+        CHECK(bounceBars(previous, place, waveOf(9.5), &cutOff) == 4);  // up to the next clip
+        CHECK(cutOff);
 
-        Loop loop = vorher;
-        const QString name = setzeBounceEin(loop, ort, QStringLiteral("user:keys_bounce"), welleVon(9.5));
+        Loop loop = previous;
+        const QString name = insertBounce(loop, place, QStringLiteral("user:keys_bounce"), waveOf(9.5));
         CHECK(name == QStringLiteral("Keys bounce"));
-        const Muster& wave = musterVon(loop, name);
-        CHECK(wave.art == MusterArt::Wave);
-        CHECK(wave.takte == 4);
-        CHECK(wave.wave.datei == QStringLiteral("user:keys_bounce"));
-        CHECK(wave.wave.bezugBpm == 120.0);
-        CHECK_FALSE(wave.wave.folgtTempo);
-        CHECK(wave.wave.fadeOutMs == kBounceBlendeMs);  // am naechsten Clip abgeschnitten
-        // der Clip an seinem Ort: eine Wiederholung, keine Effekte, keine Expression; das Muster bleibt
-        const LoopClip& clip = loop.kanaele[0].clips[0];
-        CHECK(clip.muster == name);
-        CHECK(clip.startTakt == 0);
-        CHECK(clip.wiederholungen == 1);
-        CHECK(clip.effekte.reihe.empty());
+        const Pattern& wave = patternOf(loop, name);
+        CHECK(wave.kind == PatternKind::Wave);
+        CHECK(wave.bars == 4);
+        CHECK(wave.wave.file == QStringLiteral("user:keys_bounce"));
+        CHECK(wave.wave.referenceBpm == 120.0);
+        CHECK_FALSE(wave.wave.followsTempo);
+        CHECK(wave.wave.fadeOutMs == kBounceFadeMs);  // cut off at the next clip
+        // the clip in place: one repeat, no effects, no expression; the pattern stays
+        const LoopClip& clip = loop.channels[0].clips[0];
+        CHECK(clip.pattern == name);
+        CHECK(clip.startBar == 0);
+        CHECK(clip.repeats == 1);
+        CHECK(clip.effects.series.empty());
         CHECK(clip.expression.empty());
-        CHECK(loop.findeMuster(QStringLiteral("Keys")) != nullptr);
-        // die Herkunft ist der Ursprungsclip wie in einer .lvclip
-        REQUIRE(hatQuelle(wave));
-        CHECK(wave.wave.herkunft.clip() == *clipDatei(vorher, 0, 0));
-        CHECK_FALSE(quelleGeaendert(loop, wave));
-        CHECK(Taktachse::waveMarke(wave, loop).isEmpty());
-        CHECK_FALSE(bounceMoeglich(loop, ort));  // ein Wave-Clip bounct nicht
-        // ein zweiter Bounce desselben Musters bekommt einen freien Namen
-        Loop zwei = vorher;
-        zwei.muster.push_back(wave);
-        CHECK(setzeBounceEin(zwei, ort, QStringLiteral("user:x"), welleVon(1.0)) == QStringLiteral("Keys bounce 2"));
+        CHECK(loop.findPattern(QStringLiteral("Keys")) != nullptr);
+        // the origin is the original clip as in a .lvclip
+        REQUIRE(hasSource(wave));
+        CHECK(wave.wave.origin.clip() == *clipFile(previous, 0, 0));
+        CHECK_FALSE(sourceChanged(loop, wave));
+        CHECK(BarRuler::waveMarker(wave, loop).isEmpty());
+        CHECK_FALSE(bouncePossible(loop, place));  // a wave clip does not bounce
+        // a second bounce of the same pattern gets a free name
+        Loop two = previous;
+        two.pattern.push_back(wave);
+        CHECK(insertBounce(two, place, QStringLiteral("user:x"), waveOf(1.0)) == QStringLiteral("Keys bounce 2"));
 
-        SUBCASE("source changed: das Muster geaendert oder geloescht")
+        SUBCASE("source changed: the pattern changed or deleted")
         {
-            Loop geaendert = loop;
-            musterIn(geaendert, QStringLiteral("Keys"))->noten[1].hoehe = 67;
-            CHECK(quelleGeaendert(geaendert, musterVon(geaendert, name)));
-            CHECK(Taktachse::waveMarke(musterVon(geaendert, name), geaendert) == QStringLiteral("source changed"));
-            Loop ohne = loop;
-            ohne.muster.erase(std::remove_if(ohne.muster.begin(), ohne.muster.end(),
-                                             [](const Muster& m) { return m.name == QStringLiteral("Keys"); }),
-                              ohne.muster.end());
-            CHECK(quelleGeaendert(ohne, musterVon(ohne, name)));
+            Loop changed = loop;
+            patternIn(changed, QStringLiteral("Keys"))->notes[1].height = 67;
+            CHECK(sourceChanged(changed, patternOf(changed, name)));
+            CHECK(BarRuler::waveMarker(patternOf(changed, name), changed) == QStringLiteral("source changed"));
+            Loop without = loop;
+            without.pattern.erase(std::remove_if(without.pattern.begin(), without.pattern.end(),
+                                             [](const Pattern& m) { return m.name == QStringLiteral("Keys"); }),
+                              without.pattern.end());
+            CHECK(sourceChanged(without, patternOf(without, name)));
         }
-        SUBCASE("Revert to source: der Ursprungsclip zurueck, mit dem jetzigen Muster; fehlt es, aus der Herkunft")
+        SUBCASE("Revert to source: the original clip back with the present pattern; if that is missing from the origin")
         {
-            Loop zurueck = loop;
-            musterIn(zurueck, QStringLiteral("Keys"))->noten[1].hoehe = 67;
-            REQUIRE(setzeQuelleZurueck(zurueck, ort));
-            const LoopClip& c = zurueck.kanaele[0].clips[0];
-            CHECK(c.muster == QStringLiteral("Keys"));
-            CHECK(c.wiederholungen == 2);
-            CHECK(c.effekte.reihe.size() == 1);
+            Loop back = loop;
+            patternIn(back, QStringLiteral("Keys"))->notes[1].height = 67;
+            REQUIRE(restoreSource(back, place));
+            const LoopClip& c = back.channels[0].clips[0];
+            CHECK(c.pattern == QStringLiteral("Keys"));
+            CHECK(c.repeats == 2);
+            CHECK(c.effects.series.size() == 1);
             CHECK(c.expression.size() == 2);
-            CHECK(musterVon(zurueck, QStringLiteral("Keys")).noten[1].hoehe == 67);  // das jetzige
-            CHECK(zurueck.findeMuster(name) != nullptr);  // das Wave-Muster bleibt
-            Loop ohne = loop;
-            ohne.muster.erase(std::remove_if(ohne.muster.begin(), ohne.muster.end(),
-                                             [](const Muster& m) { return m.name == QStringLiteral("Keys"); }),
-                              ohne.muster.end());
-            REQUIRE(setzeQuelleZurueck(ohne, ort));
-            CHECK(musterVon(ohne, QStringLiteral("Keys")) == musterVon(vorher, QStringLiteral("Keys")));
-            // laenger geworden, passt nicht mehr vor den naechsten Clip: nichts
-            Loop eng = loop;
-            musterIn(eng, QStringLiteral("Keys"))->takte = 3;
-            eng.richte();
-            CHECK_FALSE(setzeQuelleZurueck(eng, ort));
-            CHECK_FALSE(setzeQuelleZurueck(eng, ClipOrt{0, 4}));  // ein Clip ohne Herkunft
+            CHECK(patternOf(back, QStringLiteral("Keys")).notes[1].height == 67);  // the present one
+            CHECK(back.findPattern(name) != nullptr);  // the wave pattern stays
+            Loop without = loop;
+            without.pattern.erase(std::remove_if(without.pattern.begin(), without.pattern.end(),
+                                             [](const Pattern& m) { return m.name == QStringLiteral("Keys"); }),
+                              without.pattern.end());
+            REQUIRE(restoreSource(without, place));
+            CHECK(patternOf(without, QStringLiteral("Keys")) == patternOf(previous, QStringLiteral("Keys")));
+            // has become longer, no longer fits before the next clip: nothing
+            Loop narrow = loop;
+            patternIn(narrow, QStringLiteral("Keys"))->bars = 3;
+            narrow.sanitize();
+            CHECK_FALSE(restoreSource(narrow, place));
+            CHECK_FALSE(restoreSource(narrow, ClipPlace{0, 4}));  // a clip without an origin
         }
-        SUBCASE("Bounce again: neue Datei, neue Herkunft, neue Laenge")
+        SUBCASE("Bounce again: new file; new origin; new length")
         {
-            Loop neu = loop;
-            musterIn(neu, QStringLiteral("Keys"))->noten[1].hoehe = 67;
-            Loop quelle = neu;
-            REQUIRE(setzeQuelleZurueck(quelle, ort));
-            REQUIRE(erneuereBounce(neu, name, quelle, ort, QStringLiteral("user:keys_bounce_2"), welleVon(5.0)));
-            const Muster& w = musterVon(neu, name);
-            CHECK(w.wave.datei == QStringLiteral("user:keys_bounce_2"));
-            CHECK(w.takte == 3);
+            Loop fresh = loop;
+            patternIn(fresh, QStringLiteral("Keys"))->notes[1].height = 67;
+            Loop source = fresh;
+            REQUIRE(restoreSource(source, place));
+            REQUIRE(renewBounce(fresh, name, source, place, QStringLiteral("user:keys_bounce_2"), waveOf(5.0)));
+            const Pattern& w = patternOf(fresh, name);
+            CHECK(w.wave.file == QStringLiteral("user:keys_bounce_2"));
+            CHECK(w.bars == 3);
             CHECK(w.wave.fadeOutMs == 0.0);
-            CHECK_FALSE(quelleGeaendert(neu, w));
+            CHECK_FALSE(sourceChanged(fresh, w));
         }
     }
 
-    TEST_CASE("Loop Bounce 15k-2: ueber das Loop-Panel — Menue, Rechnung, Sample, Undo, Bounce again, Revert")
+    TEST_CASE("Loop bounce 15k-2: through the Loop panel — menu; calculation; sample; Undo; Bounce again; Revert")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
-        QTemporaryDir ordner;
-        REQUIRE(ordner.isValid());
-        setzeEigenenSampleOrdnerFuerTests(ordner.filePath(QStringLiteral("samples")));
-        tonspeicher().leere();
-        const QString pfad = ordner.filePath(QStringLiteral("probe.lvloop"));
-        // mit Hall (1,8 s) und dem Bass erst ab Takt 8: der Nachklang hat Platz
-        Loop mitHall = probeLoop();
-        mitHall.kanaele[0].clips[0].effekte.reihe = {ClipHall{true, 0.5, 1.8, 0.4, 0.25}};
-        mitHall.kanaele[0].clips[1].startTakt = 8;
-        mitHall.richte();
-        REQUIRE(speichereLoop(mitHall, pfad));
+        OwnSettings settings;
+        QTemporaryDir folder;
+        REQUIRE(folder.isValid());
+        setOwnSampleFolderForTests(folder.filePath(QStringLiteral("samples")));
+        toneCache().clear();
+        const QString filePath = folder.filePath(QStringLiteral("probe.lvloop"));
+        // with reverb (1.8 s) and the bass only from bar 8: the tail has room
+        Loop withReverb = probeLoop();
+        withReverb.channels[0].clips[0].effects.series = {ClipHall{true, 0.5, 1.8, 0.4, 0.25}};
+        withReverb.channels[0].clips[1].startBar = 8;
+        withReverb.sanitize();
+        REQUIRE(saveLoop(withReverb, filePath));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
         {
-            LoopPanel panel(dienste);  // nicht gezeigt: kein Fenster
+            LoopPanel panel(services);  // not shown: no window
             panel.resize(1000, 320);
-            REQUIRE(panel.lade(pfad));
-            Taktachse& achse = *panel.taktachse();
-            achse.resize(1000, 240);
-            MenueFang fang;
+            REQUIRE(panel.load(filePath));
+            BarRuler& axis = *panel.barRuler();
+            axis.resize(1000, 240);
+            MenuCatcher capture;
 
-            // im Menue des Clips, gleich hinter Freeze clip
-            achse.waehle(0, 0);
-            fang.waehle = QStringLiteral("Bounce to wave clip");
-            rechts(achse, achse.clipRechteck(0, 0).center());
-            CHECK(fang.texte.indexOf(QStringLiteral("Bounce to wave clip")) == fang.texte.indexOf(QStringLiteral("Freeze clip")) + 1);
-            CHECK(panel.bouncet());
-            panel.warteAufBounce();
-            CHECK_FALSE(panel.bouncet());
-            CHECK(panel.bounceBericht().isEmpty());
+            // in the menu of the clip, right after Freeze clip
+            axis.select(0, 0);
+            capture.select = QStringLiteral("Bounce to wave clip");
+            right(axis, axis.clipRectangle(0, 0).center());
+            CHECK(capture.texts.indexOf(QStringLiteral("Bounce to wave clip")) == capture.texts.indexOf(QStringLiteral("Freeze clip")) + 1);
+            CHECK(panel.isBouncing());
+            panel.waitForBounce();
+            CHECK_FALSE(panel.isBouncing());
+            CHECK(panel.bounceReport().isEmpty());
             CHECK(bus->undoDescription() == "Bounce to wave clip");
-            const LoopClip& clip = panel.loop().kanaele[0].clips[0];
-            const Muster& wave = musterVon(panel.loop(), clip.muster);
-            REQUIRE(wave.art == MusterArt::Wave);
-            CHECK(clip.muster == QStringLiteral("Keys bounce"));
-            CHECK(wave.wave.datei.startsWith(QStringLiteral("user:")));
-            const QString datei = sampleDatei(wave.wave.datei);
-            CHECK(QFileInfo(datei).isFile());
-            CHECK(QFileInfo(datei).absolutePath() == QFileInfo(ordner.filePath(QStringLiteral("samples"))).absoluteFilePath());
-            CHECK(wave.takte >= 3);  // der Hall klingt ueber das Ende des Clips (4 s) hinaus
-            CHECK(wave.takte <= 8);
-            const QString ersteDatei = wave.wave.datei;
-            // meldet nur Zahlen: wie lang die Datei ist und wann der Nachklang unter −60 dB faellt (WV7 a nennt
-            // −60 dB, Freeze und Export rechnen bis −96 dB, `kNachklangStilleDb`)
-            if (const auto inhalt = lumi::audio::liesWav(datei))
+            const LoopClip& clip = panel.loop().channels[0].clips[0];
+            const Pattern& wave = patternOf(panel.loop(), clip.pattern);
+            REQUIRE(wave.kind == PatternKind::Wave);
+            CHECK(clip.pattern == QStringLiteral("Keys bounce"));
+            CHECK(wave.wave.file.startsWith(QStringLiteral("user:")));
+            const QString file = sampleFile(wave.wave.file);
+            CHECK(QFileInfo(file).isFile());
+            CHECK(QFileInfo(file).absolutePath() == QFileInfo(folder.filePath(QStringLiteral("samples"))).absoluteFilePath());
+            CHECK(wave.bars >= 3);  // the reverb sounds beyond the end of the clip (4 s)
+            CHECK(wave.bars <= 8);
+            const QString firstFile = wave.wave.file;
+            // only reports numbers: how long the file is and when the tail falls below −60 dB (WV7 a names
+            // −60 dB, freeze and export compute down to −96 dB, `kTailSilenceDb`)
+            if (const auto content = lumi::audio::readWav(file))
             {
-                const auto n = static_cast<std::int64_t>(inhalt->stereo.size() / 2);
-                std::int64_t letzte = 0;
+                const auto n = static_cast<std::int64_t>(content->stereo.size() / 2);
+                std::int64_t last = 0;
                 for (std::int64_t i = 0; i < n; ++i)
-                    if (std::abs(inhalt->stereo[static_cast<std::size_t>(2 * i)]) > 0.001f) letzte = i;
-                MESSAGE("Bounce: Datei " << static_cast<double>(n) / inhalt->rate << " s, ueber -60 dBFS bis "
-                                         << static_cast<double>(letzte) / inhalt->rate << " s, Takte " << wave.takte
-                                         << " (ein Takt 2 s, der Clip 4 s)");
+                    if (std::abs(content->stereo[static_cast<std::size_t>(2 * i)]) > 0.001f) last = i;
+                MESSAGE("Bounce: file " << static_cast<double>(n) / content->rate << " s, above -60 dBFS until "
+                                         << static_cast<double>(last) / content->rate << " s, bars " << wave.bars
+                                         << " (one bar 2 s, the clip 4 s)");
             }
 
-            // am Wave-Clip: Bounce again und Revert to source
-            fang.waehle.clear();
-            rechts(achse, achse.clipRechteck(0, 0).center());
-            CHECK(fang.texte.contains(QStringLiteral("Bounce again")));
-            CHECK(fang.texte.contains(QStringLiteral("Revert to source")));
-            CHECK_FALSE(fang.texte.contains(QStringLiteral("Bounce to wave clip")));
+            // at the wave clip: Bounce again and Revert to source
+            capture.select.clear();
+            right(axis, axis.clipRectangle(0, 0).center());
+            CHECK(capture.texts.contains(QStringLiteral("Bounce again")));
+            CHECK(capture.texts.contains(QStringLiteral("Revert to source")));
+            CHECK_FALSE(capture.texts.contains(QStringLiteral("Bounce to wave clip")));
 
-            // das Muster geaendert: source changed; Bounce again rechnet neu, mit neuer Datei
-            Loop geaendert = panel.loop();
-            musterIn(geaendert, QStringLiteral("Keys"))->noten[1].hoehe = 67;
-            panel.bearbeite(geaendert, QStringLiteral("Edit notes"));
-            CHECK(Taktachse::waveMarke(musterVon(panel.loop(), QStringLiteral("Keys bounce")), panel.loop()) ==
+            // the pattern changed: source changed; Bounce again computes anew, with a new file
+            Loop changed = panel.loop();
+            patternIn(changed, QStringLiteral("Keys"))->notes[1].height = 67;
+            panel.edit(changed, QStringLiteral("Edit notes"));
+            CHECK(BarRuler::waveMarker(patternOf(panel.loop(), QStringLiteral("Keys bounce")), panel.loop()) ==
                   QStringLiteral("source changed"));
-            fang.waehle = QStringLiteral("Bounce again");
-            rechts(achse, achse.clipRechteck(0, 0).center());
-            panel.warteAufBounce();
+            capture.select = QStringLiteral("Bounce again");
+            right(axis, axis.clipRectangle(0, 0).center());
+            panel.waitForBounce();
             CHECK(bus->undoDescription() == "Bounce again");
-            const Muster& neu = musterVon(panel.loop(), QStringLiteral("Keys bounce"));
-            CHECK(neu.wave.datei != ersteDatei);
-            CHECK(QFileInfo(sampleDatei(neu.wave.datei)).isFile());
-            CHECK_FALSE(quelleGeaendert(panel.loop(), neu));
-            // Undo: wieder die erste Datei, die noch da ist
+            const Pattern& fresh = patternOf(panel.loop(), QStringLiteral("Keys bounce"));
+            CHECK(fresh.wave.file != firstFile);
+            CHECK(QFileInfo(sampleFile(fresh.wave.file)).isFile());
+            CHECK_FALSE(sourceChanged(panel.loop(), fresh));
+            // Undo: the first file again, which is still there
             REQUIRE(bus->undo());
-            CHECK(musterVon(panel.loop(), QStringLiteral("Keys bounce")).wave.datei == ersteDatei);
-            CHECK(QFileInfo(sampleDatei(ersteDatei)).isFile());
+            CHECK(patternOf(panel.loop(), QStringLiteral("Keys bounce")).wave.file == firstFile);
+            CHECK(QFileInfo(sampleFile(firstFile)).isFile());
             REQUIRE(bus->redo());
 
-            // Revert to source: der Klavier-Clip zurueck, mit seinen Wiederholungen und Effekten
-            fang.waehle = QStringLiteral("Revert to source");
-            rechts(achse, achse.clipRechteck(0, 0).center());
+            // Revert to source: the piano clip back, with its repeats and effects
+            capture.select = QStringLiteral("Revert to source");
+            right(axis, axis.clipRectangle(0, 0).center());
             CHECK(bus->undoDescription() == "Revert to source");
-            CHECK(panel.loop().kanaele[0].clips[0].muster == QStringLiteral("Keys"));
-            CHECK(panel.loop().kanaele[0].clips[0].wiederholungen == 2);
-            CHECK(panel.loop().kanaele[0].clips[0].effekte.reihe.size() == 1);
+            CHECK(panel.loop().channels[0].clips[0].pattern == QStringLiteral("Keys"));
+            CHECK(panel.loop().channels[0].clips[0].repeats == 2);
+            CHECK(panel.loop().channels[0].clips[0].effects.series.size() == 1);
 
-            // S171: aendert sich der Clip waehrend des Rechnens, ersetzt Bounce nichts — und die
-            // Berichtzeile des Panels sagt es (bis S171 stand es nur in `bounceBericht()`)
-            auto* bericht = panel.findChild<QLabel*>(QStringLiteral("loopReport"));
-            REQUIRE(bericht != nullptr);
-            fang.waehle = QStringLiteral("Bounce to wave clip");
-            rechts(achse, achse.clipRechteck(0, 0).center());
-            REQUIRE(panel.bouncet());
-            Loop waehrenddessen = panel.loop();
-            musterIn(waehrenddessen, QStringLiteral("Keys"))->noten[1].hoehe = 69;
-            panel.bearbeite(waehrenddessen, QStringLiteral("Edit notes"));
-            panel.warteAufBounce();
-            CHECK(panel.loop().kanaele[0].clips[0].muster == QStringLiteral("Keys"));
-            CHECK(panel.bounceBericht().contains(QStringLiteral("The clip changed while bouncing — nothing was replaced")));
-            CHECK(bericht->text().contains(QStringLiteral("The clip changed while bouncing — nothing was replaced")));
+            // S171: if the clip changes during computing, Bounce replaces nothing — and the
+            // report line of the panel says so (until S171 it was only in `bounceReport()`)
+            auto* report = panel.findChild<QLabel*>(QStringLiteral("loopReport"));
+            REQUIRE(report != nullptr);
+            capture.select = QStringLiteral("Bounce to wave clip");
+            right(axis, axis.clipRectangle(0, 0).center());
+            REQUIRE(panel.isBouncing());
+            Loop meanwhile = panel.loop();
+            patternIn(meanwhile, QStringLiteral("Keys"))->notes[1].height = 69;
+            panel.edit(meanwhile, QStringLiteral("Edit notes"));
+            panel.waitForBounce();
+            CHECK(panel.loop().channels[0].clips[0].pattern == QStringLiteral("Keys"));
+            CHECK(panel.bounceReport().contains(QStringLiteral("The clip changed while bouncing — nothing was replaced")));
+            CHECK(report->text().contains(QStringLiteral("The clip changed while bouncing — nothing was replaced")));
         }
-        tonspeicher().leere();
-        setzeEigenenSampleOrdnerFuerTests({});
+        toneCache().clear();
+        setOwnSampleFolderForTests({});
     }
 }

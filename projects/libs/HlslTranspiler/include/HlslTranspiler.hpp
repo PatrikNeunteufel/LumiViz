@@ -1,61 +1,61 @@
 /**
  ****************************************************************************************
  * @file   HlslTranspiler.hpp
- * @brief  HLSL(ps_2/3-Teilmenge) → GLSL-330-Transpiler für MilkDrop-Preset-Shader
- *         (Import-Phase Stufe C1 — Entscheid E4, Session 40)
+ * @brief  HLSL (ps_2/3 subset) → GLSL 330 transpiler for MilkDrop preset shaders
+ *         (import phase stage C1 — decision E4, Session 40)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.7.0
  *
  * @details
- * Übersetzt NUR den Preset-Anteil eines warp_/comp_-Shaders (Deklarationen +
- * `shader_body { ... }`) — die MilkDrop-Umgebung (include.fx: sampler_*,
- * GetBlurN, q1–q32, bass/mid/treb, rand_*, …) stellt der Host als
- * handgeschriebene GLSL-Präambel mit #defines bereit. Vertragsgrenze wie bei
- * EelTranspiler: Text → Text, kein GL, keine Qt — voll unit-testbar.
+ * Translates ONLY the preset part of a warp_/comp_ shader (declarations +
+ * `shader_body { ... }`) — the MilkDrop environment (include.fx: sampler_*,
+ * GetBlurN, q1–q32, bass/mid/treb, rand_*, …) is provided by the host as a
+ * handwritten GLSL preamble with #defines. Contract boundary as in
+ * EelTranspiler: text → text, no GL, no Qt — fully unit-testable.
  *
- * C1-Teilmenge: Ausdrücke (Arithmetik, Vergleiche, &&/||, ?:), Zuweisungen
- * (= += -= *= /=), lokale Deklarationen, if/else, Swizzles, Konstruktoren
- * (floatN → vecN), Intrinsics (lerp→mix, frac→fract, saturate→clamp, tex2D→
- * texture, mul→*, …) mit Typ-Inferenz und GLSL-Promotions (skalar→vecN bei
- * Zuweisung/pow/mix; float-Literale bekommen einen Dezimalpunkt; numerische
- * Bedingungen werden zu `!= 0.0`). Globale `sampler`-/`float4 texsize_*`-
- * Deklarationen werden zu Uniforms und als Feature gemeldet.
+ * C1 subset: expressions (arithmetic, comparisons, &&/||, ?:), assignments
+ * (= += -= *= /=), local declarations, if/else, swizzles, constructors
+ * (floatN → vecN), intrinsics (lerp→mix, frac→fract, saturate→clamp, tex2D→
+ * texture, mul→*, …) with type inference and GLSL promotions (scalar→vecN for
+ * assignment/pow/mix; float literals get a decimal point; numeric
+ * conditions become `!= 0.0`). Global `sampler`/`float4 texsize_*`
+ * declarations become uniforms and are reported as a feature.
  *
- * C3 (Session 43, komplett): for/while/do-while + break/continue + ++/--,
- * Arrays (lokal/global, Index mit int()-Cast), tex3D auf die eingebauten
- * noisevol_lq/hq-Sampler (3D-Texturen + Uniforms liefert der Host),
- * include.fx-Konstanten (M_PI, M_PI_2 = 2π, M_INV_PI_2) + q-Bänke _qa–_qh,
- * #if/#ifdef/#else/#endif (konstante Bedingungen), Alias- und
- * Statement-#defines, Nicht-Quadrat-Matrizen (float2x3/float3x2 mit
- * transponierter Konstruktor-Emission), mul()-Formen inkl. Vektor·Vektor
- * (dot), out/inout-Parameter, Vektor-Vergleiche (lessThan-Familie),
- * HLSL-Implicit-Truncation in Zuweisungen UND Intrinsics, bool↔float,
- * q-Schattenkopien bei Schreibzugriff.
+ * C3 (Session 43, complete): for/while/do-while + break/continue + ++/--,
+ * arrays (local/global, index with int() cast), tex3D on the built-in
+ * noisevol_lq/hq samplers (3D textures + uniforms are supplied by the host),
+ * include.fx constants (M_PI, M_PI_2 = 2π, M_INV_PI_2) + q banks _qa–_qh,
+ * #if/#ifdef/#else/#endif (constant conditions), alias and
+ * statement #defines, non-square matrices (float2x3/float3x2 with
+ * transposed constructor emission), mul() forms incl. vector·vector
+ * (dot), out/inout parameters, vector comparisons (lessThan family),
+ * HLSL implicit truncation in assignments AND intrinsics, bool↔float,
+ * q shadow copies on write access.
  *
- * Session 52: die 24 **Rotationsmatrizen** `rot_{s,d,f,vf,uf,rand}1..4` als
- * Builtins vom Typ `float4x3` (= GLSL `mat3x4`), Host liefert die Uniforms.
- * Dazu **Matrix-Indizierung** `M[i]`: das ist in HLSL die ZEILE, in GLSL die
- * SPALTE — emittiert wird `transpose(M)[i]`. Beides zusammen, weil alle neun
- * Presets des Packs, die `rot_*` benutzen, es über den Index tun und keines
- * über `mul()`.
+ * Session 52: the 24 **rotation matrices** `rot_{s,d,f,vf,uf,rand}1..4` as
+ * builtins of type `float4x3` (= GLSL `mat3x4`), the host supplies the uniforms.
+ * In addition **matrix indexing** `M[i]`: in HLSL that is the ROW, in GLSL the
+ * COLUMN — `transpose(M)[i]` is emitted. Both together, because all nine
+ * presets of the pack that use `rot_*` do so via the index and none
+ * via `mul()`.
  *
- * NICHT unterstützt (sauberer Fehler): #elif, Nicht-Literal-#if.
+ * NOT supported (clean error): #elif, non-literal #if.
  *
- * 1.5.0 (Strang R, S65): TranspileOptions mit `d3d9Div` (Default true = der
- * S64-Divisionsvertrag). false ⇒ roher `/`-Operator (Modern-Regelwerk, IEEE).
+ * 1.5.0 (strand R, S65): TranspileOptions with `d3d9Div` (default true = the
+ * S64 division contract). false ⇒ raw `/` operator (modern ruleset, IEEE).
  *
- * 1.6.0 (LumiViz S130, Entscheide WP1/WP2): TranspileOptions mit `referenzRaum`
- * (Default false = unverändert). true ⇒ `tex2D`/`tex2Dlod` werden zu
- * `lv_tex2D`/`lv_tex2Dlod`; der Host rechnet dort aus dem Raum der Referenz
- * (y nach unten) in die Lage seiner Texturen um.
+ * 1.6.0 (LumiViz S130, decisions WP1/WP2): TranspileOptions with `referenceSpace`
+ * (default false = unchanged). true ⇒ `tex2D`/`tex2Dlod` become
+ * `lv_tex2D`/`lv_tex2Dlod`; there the host converts from the space of the reference
+ * (y down) to the orientation of its textures.
  *
- * 1.7.0 (LumiViz S131, Entscheid S2 a): TranspileOptions mit
- * `quadratMatrixZeilenweise` (Default false = unverändert). true ⇒ `float2x2`,
- * `float3x3`, `float4x4` aus Zeilen-Vektoren oder Skalaren werden wie die
- * Nicht-Quadrat-Matrizen transponiert emittiert; ohne war jede selbst gebaute
- * quadratische Matrix in GLSL transponiert (Rotationen drehten andersherum).
+ * 1.7.0 (LumiViz S131, decision S2 a): TranspileOptions with
+ * `squareMatrixRowWise` (default false = unchanged). true ⇒ `float2x2`,
+ * `float3x3`, `float4x4` from row vectors or scalars are emitted transposed like
+ * the non-square matrices; without it, every self-built
+ * square matrix was transposed in GLSL (rotations turned the other way round).
  ****************************************************************************************
  */
 
@@ -82,27 +82,27 @@ enum class ShaderKind
 };
 
 /**
- * @brief Emissions-Optionen (Strang R, S65)
+ * @brief Emission options (strand R, S65)
  *
- * d3d9Div = der S64-Divisionsvertrag: `/` und `/=` emittieren `_div(a, b)`
- * (Host-Gerüst definiert die Overloads), weil D3D9 Legacy-Float rechnet
- * (0·INF=0, rcp(0) endlich) und IEEE-`0/0`-NaN jede Summe vergiftet.
- * false ⇒ roher `/`-Operator (Modern-Regelwerk).
+ * d3d9Div = the S64 division contract: `/` and `/=` emit `_div(a, b)`
+ * (the host scaffold defines the overloads), because D3D9 computes legacy float
+ * (0·INF=0, rcp(0) finite) and IEEE `0/0` NaN poisons every sum.
+ * false ⇒ raw `/` operator (modern ruleset).
  */
 struct TranspileOptions
 {
     bool d3d9Div = true;
-    /// Texturkoordinaten im Raum der Referenz (y nach unten, LumiViz S130): `tex2D`
-    /// und `tex2Dlod` werden zu `lv_tex2D` / `lv_tex2Dlod` — der Host definiert sie
-    /// und rechnet dort in die Lage seiner Texturen um. Aus = `texture` /
-    /// `textureLod` wie bisher.
-    bool referenzRaum = false;
-    /// Quadratische Matrix-Konstruktoren (`float2x2`, `float3x3`, `float4x4` aus
-    /// Zeilen-Vektoren oder Skalaren) zeilenweise wie HLSL emittieren — so wie
-    /// schon die Nicht-Quadrat-Matrizen (LumiViz S131, Entscheid S2 a). Aus = der
-    /// Text geht unverändert an GLSL, das spaltenweise füllt: die Matrix ist
-    /// transponiert, eine Rotation dreht andersherum (der Look bis S129).
-    bool quadratMatrixZeilenweise = false;
+    /// Texture coordinates in the space of the reference (y down, LumiViz S130): `tex2D`
+    /// and `tex2Dlod` become `lv_tex2D` / `lv_tex2Dlod` — the host defines them
+    /// and converts there to the orientation of its textures. Off = `texture` /
+    /// `textureLod` as before.
+    bool referenceSpace = false;
+    /// Emit square matrix constructors (`float2x2`, `float3x3`, `float4x4` from
+    /// row vectors or scalars) row by row like HLSL — as is already done for
+    /// the non-square matrices (LumiViz S131, decision S2 a). Off = the
+    /// text goes unchanged to GLSL, which fills column by column: the matrix is
+    /// transposed, a rotation turns the other way round (the look up to S129).
+    bool squareMatrixRowWise = false;
 };
 
 /**
@@ -112,11 +112,11 @@ struct HlslResult
 {
     bool ok = false;
     std::string glslBody;     ///< translated shader_body statements (no braces)
-    std::string glslGlobals;  ///< const-Deklarationen des Presets (vor main)
-    std::vector<std::string> customSamplers;  ///< user sampler_XXX (Uniform macht der Host)
-    std::vector<std::string> customTexsizes;  ///< user texsize_XXX (Uniform macht der Host)
+    std::string glslGlobals;  ///< const declarations of the preset (before main)
+    std::vector<std::string> customSamplers;  ///< user sampler_XXX (the host makes the uniform)
+    std::vector<std::string> customTexsizes;  ///< user texsize_XXX (the host makes the uniform)
     bool usesTex3d = false;   ///< referenced a 3D sampler / tex3D (C3)
-    std::string error;        ///< first parse/typing error ("Zeile N: ...")
+    std::string error;        ///< first parse/typing error ("Line N: ...")
 };
 
 namespace detail {
@@ -137,9 +137,9 @@ enum class Base
     Mat2,
     Mat3,
     Mat4,
-    Mat2x3,  ///< HLSL float2x3 (2 Zeilen x 3 Spalten) = GLSL mat3x2
-    Mat3x2,  ///< HLSL float3x2 (3 Zeilen x 2 Spalten) = GLSL mat2x3
-    Mat4x3,  ///< HLSL float4x3 (4 Zeilen x 3 Spalten) = GLSL mat3x4 — die rot_*-Matrizen
+    Mat2x3,  ///< HLSL float2x3 (2 rows x 3 columns) = GLSL mat3x2
+    Mat3x2,  ///< HLSL float3x2 (3 rows x 2 columns) = GLSL mat2x3
+    Mat4x3,  ///< HLSL float4x3 (4 rows x 3 columns) = GLSL mat3x4 — the rot_* matrices
     Sampler2D,
     Sampler3D
 };
@@ -147,7 +147,7 @@ enum class Base
 struct Type
 {
     Base base = Base::Unknown;
-    int arraySize = 0;  ///< >0 = Array dieses Elementtyps (C3-Rest)
+    int arraySize = 0;  ///< >0 = array of this element type (rest of C3)
 
     [[nodiscard]] bool isVec() const
     {
@@ -219,7 +219,7 @@ struct Type
         case Base::Mat2: return "mat2";
         case Base::Mat3: return "mat3";
         case Base::Mat4: return "mat4";
-        // GLSL benennt matSPALTENxZEILEN — HLSL floatZEILENxSPALTEN
+        // GLSL names matCOLUMNSxROWS — HLSL floatROWSxCOLUMNS
         case Base::Mat2x3: return "mat3x2";
         case Base::Mat3x2: return "mat2x3";
         case Base::Mat4x3: return "mat3x4";
@@ -228,7 +228,7 @@ struct Type
     }
 };
 
-/// HLSL type keyword → Type (int/half werden zu float — ps2-Semantik)
+/// HLSL type keyword → Type (int/half become float — ps2 semantics)
 [[nodiscard]] inline bool typeFromKeyword(std::string_view s, Type& out)
 {
     if (s == "float" || s == "int" || s == "half" || s == "bool" || s == "float1" ||
@@ -250,7 +250,7 @@ struct Type
     return true;
 }
 
-/// Eingebauter Volumen-Noise-Sampler? (sampler_[fc_|pc_|fw_|pw_]noisevol_lq/hq)
+/// Built-in volume noise sampler? (sampler_[fc_|pc_|fw_|pw_]noisevol_lq/hq)
 [[nodiscard]] inline bool isNoiseVolSampler(std::string_view name)
 {
     if (name.rfind("sampler_", 0) != 0) return false;
@@ -277,7 +277,7 @@ struct Type
 }
 
 // =============================================================================
-// Fehler (intern per Exception, nach außen als HlslResult::error)
+// Errors (internally via exception, to the outside as HlslResult::error)
 // =============================================================================
 
 struct TranspileError
@@ -287,11 +287,11 @@ struct TranspileError
 
 [[noreturn]] inline void fail(int line, const std::string& what)
 {
-    throw TranspileError{"Zeile " + std::to_string(line) + ": " + what};
+    throw TranspileError{"Line " + std::to_string(line) + ": " + what};
 }
 
 // =============================================================================
-// Praeprozessor-Vorlauf: #define-Makros (Objekt- und Funktionsform)
+// Preprocessor pass: #define macros (object and function form)
 // =============================================================================
 
 struct Macro
@@ -307,7 +307,7 @@ struct Macro
            c == '_';
 }
 
-/// Kommentare aus einem Makro-Body entfernen (sonst frisst // den Restausdruck)
+/// Remove comments from a macro body (otherwise // eats the rest of the expression)
 [[nodiscard]] inline std::string stripLineComment(std::string_view s)
 {
     const std::size_t pos = s.find("//");
@@ -317,7 +317,7 @@ struct Macro
     return out;
 }
 
-/// Ein Expansions-Durchlauf; liefert true, wenn etwas ersetzt wurde
+/// One expansion pass; returns true if something was replaced
 inline bool expandMacrosOnce(std::string& text,
                              const std::unordered_map<std::string, Macro>& macros)
 {
@@ -346,10 +346,10 @@ inline bool expandMacrosOnce(std::string& text,
         const Macro& m = it->second;
         if (!m.functionLike)
         {
-            // Klammern schuetzen nur AUSDRUCKS-Makros (Praezedenz). Nackte
-            // Bezeichner (#define sat saturate → Aufruf folgt) und
-            // STATEMENT-Makros (#define go ret1=...;) muessen unverpackt
-            // bleiben, sonst entsteht unparsebarer Text (S43-Befunde)
+            // Parentheses protect only EXPRESSION macros (precedence). Bare
+            // identifiers (#define sat saturate → a call follows) and
+            // STATEMENT macros (#define go ret1=...;) must stay
+            // unwrapped, otherwise unparsable text results (S43 findings)
             bool loneIdent = !m.body.empty();
             for (const char bc : m.body)
                 if (!isIdentChar(bc)) { loneIdent = false; break; }
@@ -362,12 +362,12 @@ inline bool expandMacrosOnce(std::string& text,
             changed = true;
             continue;
         }
-        // Funktionsform: Argumente bis zur passenden Klammer einsammeln
+        // Function form: collect the arguments up to the matching parenthesis
         std::size_t j = i;
         while (j < text.size() && (text[j] == ' ' || text[j] == '\t')) ++j;
         if (j >= text.size() || text[j] != '(')
         {
-            out += word;  // Name ohne Aufruf → unveraendert
+            out += word;  // Name without a call → unchanged
             continue;
         }
         ++j;
@@ -391,11 +391,11 @@ inline bool expandMacrosOnce(std::string& text,
             }
             current += a;
         }
-        if (depth != 0) fail(1, "Makro '" + word + "': Klammern unbalanciert");
+        if (depth != 0) fail(1, "Makro '" + word + "': unbalanced parentheses");
         args.push_back(current);
         if (args.size() != m.params.size())
-            fail(1, "Makro '" + word + "': falsche Argumentzahl");
-        // Parameter wortweise ersetzen
+            fail(1, "Makro '" + word + "': wrong number of arguments");
+        // Replace parameters word by word
         std::string expanded;
         std::size_t k = 0;
         while (k < m.body.size())
@@ -429,7 +429,7 @@ inline bool expandMacrosOnce(std::string& text,
     return changed;
 }
 
-/// #define-Zeilen extrahieren + Makros expandieren; andere Direktiven → Fehler
+/// Extract #define lines + expand macros; other directives → error
 [[nodiscard]] inline std::string preprocess(std::string_view src)
 {
     std::unordered_map<std::string, Macro> macros;
@@ -437,8 +437,8 @@ inline bool expandMacrosOnce(std::string& text,
     out.reserve(src.size());
     std::size_t pos = 0;
     int line = 1;
-    // #if-Zustand (C3-Rest): nur KONSTANTE Bedingungen (#if 0/1, #ifdef) —
-    // condStack = aktiver Zweig je Ebene, takenStack = Zweig schon genommen?
+    // #if state (rest of C3): only CONSTANT conditions (#if 0/1, #ifdef) —
+    // condStack = active branch per level, takenStack = branch already taken?
     std::vector<bool> condStack;
     std::vector<bool> takenStack;
     const auto active = [&] {
@@ -481,7 +481,7 @@ inline bool expandMacrosOnce(std::string& text,
                 const char* b = a.c_str();
                 char* endp = nullptr;
                 v = std::strtod(b, &endp);
-                if (endp == b) fail(line, "#if: nur konstante Bedingungen (0/1)");
+                if (endp == b) fail(line, "#if: constant conditions only (0/1)");
                 const bool cond = v != 0.0;
                 condStack.push_back(cond);
                 takenStack.push_back(cond);
@@ -489,25 +489,25 @@ inline bool expandMacrosOnce(std::string& text,
             }
             else if (trimmed.rfind("else", 0) == 0)
             {
-                if (condStack.empty()) fail(line, "#else ohne #if");
+                if (condStack.empty()) fail(line, "#else without #if");
                 condStack.back() = !takenStack.back();
                 takenStack.back() = true;
                 out += "\n";
             }
             else if (trimmed.rfind("endif", 0) == 0)
             {
-                if (condStack.empty()) fail(line, "#endif ohne #if");
+                if (condStack.empty()) fail(line, "#endif without #if");
                 condStack.pop_back();
                 takenStack.pop_back();
                 out += "\n";
             }
             else if (trimmed.rfind("define", 0) != 0)
             {
-                fail(line, "Praeprozessor-Direktive wird nicht unterstuetzt");
+                fail(line, "preprocessor directive is not supported");
             }
             else if (!active())
             {
-                out += "\n";  // #define im inaktiven Zweig ignorieren
+                out += "\n";  // Ignore #define in an inactive branch
             }
             else
             {
@@ -516,7 +516,7 @@ inline bool expandMacrosOnce(std::string& text,
                 trimmed.remove_prefix(1);
             std::size_t n = 0;
             while (n < trimmed.size() && isIdentChar(trimmed[n])) ++n;
-            if (n == 0) fail(line, "#define ohne Namen");
+            if (n == 0) fail(line, "#define without a name");
             Macro m;
             const std::string name(trimmed.substr(0, n));
             trimmed.remove_prefix(n);
@@ -539,7 +539,7 @@ inline bool expandMacrosOnce(std::string& text,
                         param += c;
                     }
                 }
-                if (trimmed.empty()) fail(line, "#define: ')' fehlt");
+                if (trimmed.empty()) fail(line, "#define: ')' missing");
                 trimmed.remove_prefix(1);
                 if (!param.empty()) m.params.push_back(param);
             }
@@ -547,21 +547,21 @@ inline bool expandMacrosOnce(std::string& text,
             while (!m.body.empty() && (m.body.front() == ' ' || m.body.front() == '\t'))
                 m.body.erase(m.body.begin());
             if (!m.body.empty() && m.body.back() == '\\')
-                fail(line, "mehrzeilige #define werden nicht unterstuetzt");
+                fail(line, "multi-line #define is not supported");
             macros[name] = std::move(m);
-            out += "\n";  // Zeilennummern stabil halten
+            out += "\n";  // Keep line numbers stable
             }
         }
         else
         {
-            if (active()) out.append(raw);  // inaktive #if-Zweige fallen weg
+            if (active()) out.append(raw);  // inactive #if branches are dropped
             out += "\n";
         }
         if (nl == std::string_view::npos) break;
         pos = nl + 1;
         ++line;
     }
-    if (!condStack.empty()) fail(line, "#endif fehlt");
+    if (!condStack.empty()) fail(line, "#endif missing");
     if (!macros.empty())
     {
         for (int pass = 0; pass < 8; ++pass)
@@ -595,8 +595,8 @@ public:
 
     [[nodiscard]] const Token& peek() const { return m_current; }
     [[nodiscard]] const Token& peek2() const { return m_ahead; }
-    // BEWUSST ohne [[nodiscard]]: next() dient auch als reines Weiterschalten
-    // (viele Aufrufer verwerfen das Token — MSVC C4834-Rauschen sonst)
+    // DELIBERATELY without [[nodiscard]]: next() also serves to simply advance
+    // (many callers discard the token — MSVC C4834 noise otherwise)
     Token next()
     {
         Token t = m_current;
@@ -633,7 +633,7 @@ private:
             {
                 ++m_pos;
             }
-            // f/h-Suffix schlucken (GLSL kennt ihn nicht)
+            // Swallow the f/h suffix (GLSL does not know it)
             if (m_pos < m_src.size() &&
                 (m_src[m_pos] == 'f' || m_src[m_pos] == 'F' || m_src[m_pos] == 'h' ||
                  m_src[m_pos] == 'H'))
@@ -647,7 +647,7 @@ private:
             out.text = std::string(m_src.substr(start, m_pos - start));
             return out;
         }
-        // Mehrzeichen-Operatoren zuerst
+        // Multi-character operators first
         static constexpr std::array<std::string_view, 12> kMulti = {
             "+=", "-=", "*=", "/=", "==", "!=", "<=", ">=", "&&", "||", "++", "--"};
         for (std::string_view op : kMulti)
@@ -747,24 +747,24 @@ struct Stmt
     Kind kind = Kind::ExprStmt;
     // Decl
     Type declType;
-    std::vector<std::pair<std::string, Expr>> decls;  // name, init (init.kind==Number&&text empty → keiner)
+    std::vector<std::pair<std::string, Expr>> decls;  // name, init (init.kind==Number&&text empty → none)
     std::vector<bool> hasInit;
-    std::vector<int> declArray;  ///< je Deklarator: Array-Groesse (0 = keins)
-    // ExprStmt / If-/While-/For-Bedingung / Return-Wert
+    std::vector<int> declArray;  ///< per declarator: array size (0 = none)
+    // ExprStmt / if/while/for condition / return value
     Expr expr;
-    bool hasExpr = false;  // Return: mit Wert? / For: Bedingung vorhanden?
-    // If/While/For: thenBody = Rumpf; If: elseBody = else-Zweig,
-    // For: elseBody = Init-Statement(s) (C3)
-    std::vector<Stmt> thenBody;  // auch Block-Inhalt
+    bool hasExpr = false;  // Return: with value? / For: condition present?
+    // If/While/For: thenBody = body; If: elseBody = else branch,
+    // For: elseBody = init statement(s) (C3)
+    std::vector<Stmt> thenBody;  // also block content
     std::vector<Stmt> elseBody;
     bool hasElse = false;
-    // For: Schritt-Ausdruck (i++, i+=2, …)
+    // For: step expression (i++, i+=2, …)
     Expr stepExpr;
     bool hasStep = false;
     int line = 0;
 };
 
-/// Hilfsfunktion vor shader_body (z. B. complex_mul) — wird GLSL-Funktion
+/// Helper function before shader_body (e.g. complex_mul) — becomes a GLSL function
 struct FunctionDef
 {
     Type returnType;
@@ -776,7 +776,7 @@ struct FunctionDef
 };
 
 // =============================================================================
-// Parser (Praezedenz-Kaskade)
+// Parser (precedence cascade)
 // =============================================================================
 
 class Parser
@@ -784,7 +784,7 @@ class Parser
 public:
     explicit Parser(std::string_view src) : m_lex(src) {}
 
-    /// Preset-Text: globale Deklarationen + Funktionen + shader_body-Block
+    /// Preset text: global declarations + functions + shader_body block
     void parseProgram(std::vector<Stmt>& globals, std::vector<FunctionDef>& functions,
                       std::vector<Stmt>& body)
     {
@@ -797,15 +797,15 @@ public:
                 continue;
             }
             if (t.kind != Token::Kind::Ident)
-                fail(t.line, "Deklaration oder shader_body erwartet ('" + t.text + "')");
+                fail(t.line, "expected a declaration or shader_body ('" + t.text + "')");
             if (t.text == "shader_body")
             {
                 m_lex.next();
                 expectPunct("{");
                 parseStmtList(body, "}");
-                return;  // Rest (Kommentare etc.) ist bereits vom Lexer geschluckt
+                return;  // The rest (comments etc.) has already been swallowed by the lexer
             }
-            // const/static ueberspringen
+            // skip const/static
             while (m_lex.peek().kind == Token::Kind::Ident &&
                    (m_lex.peek().text == "const" || m_lex.peek().text == "static"))
             {
@@ -816,11 +816,11 @@ public:
             if (typeTok.kind != Token::Kind::Ident ||
                 !typeFromKeyword(typeTok.text, declType))
             {
-                fail(typeTok.line, "unbekannter Typ '" + typeTok.text + "'");
+                fail(typeTok.line, "unknown type '" + typeTok.text + "'");
             }
             const Token nameTok = m_lex.next();
             if (nameTok.kind != Token::Kind::Ident)
-                fail(nameTok.line, "Bezeichner erwartet");
+                fail(nameTok.line, "expected an identifier");
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "(")
             {
                 functions.push_back(parseFunctionRest(declType, nameTok));
@@ -830,7 +830,7 @@ public:
                 globals.push_back(parseDeclTail(declType, nameTok));
             }
         }
-        fail(m_lex.peek().line, "shader_body nicht gefunden");
+        fail(m_lex.peek().line, "shader_body not found");
     }
 
 private:
@@ -839,7 +839,7 @@ private:
         while (!(m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == endPunct))
         {
             if (m_lex.peek().kind == Token::Kind::End)
-                fail(m_lex.peek().line, "unerwartetes Ende (fehlt '}')");
+                fail(m_lex.peek().line, "unexpected end (missing '}')");
             out.push_back(parseStmt());
         }
         m_lex.next();  // endPunct
@@ -854,7 +854,7 @@ private:
         if (t.kind == Token::Kind::Punct && t.text == ";")
         {
             m_lex.next();
-            s.kind = Stmt::Kind::Block;  // leer
+            s.kind = Stmt::Kind::Block;  // empty
             return s;
         }
         if (t.kind == Token::Kind::Punct && t.text == "{")
@@ -877,7 +877,7 @@ private:
                 parseBranch(s.thenBody);
                 if (!(m_lex.peek().kind == Token::Kind::Ident &&
                       m_lex.peek().text == "while"))
-                    fail(s.line, "do: 'while' erwartet");
+                    fail(s.line, "do: expected 'while'");
                 m_lex.next();
                 expectPunct("(");
                 s.expr = parseExpr();
@@ -929,7 +929,7 @@ private:
         {
             for (;;)
             {
-                // optionale in/out/inout-Qualifier — GLSL kennt sie nativ
+                // optional in/out/inout qualifiers — GLSL knows them natively
                 std::uint8_t qual = 0;
                 if (m_lex.peek().kind == Token::Kind::Ident && m_lex.peek().text == "in")
                     m_lex.next();
@@ -944,11 +944,11 @@ private:
                 if (pType.kind != Token::Kind::Ident ||
                     !typeFromKeyword(pType.text, paramType))
                 {
-                    fail(pType.line, "Parametertyp erwartet");
+                    fail(pType.line, "expected a parameter type");
                 }
                 const Token pName = m_lex.next();
                 if (pName.kind != Token::Kind::Ident)
-                    fail(pName.line, "Parametername erwartet");
+                    fail(pName.line, "expected a parameter name");
                 skipSemantic();  // ": TEXCOORD0" etc.
                 fn.params.emplace_back(pName.text, paramType);
                 fn.paramQual.push_back(qual);
@@ -961,13 +961,13 @@ private:
             }
         }
         expectPunct(")");
-        skipSemantic();  // ": COLOR0" am Funktionskopf
+        skipSemantic();  // ": COLOR0" at the function header
         expectPunct("{");
         parseStmtList(fn.body, "}");
         return fn;
     }
 
-    /// HLSL-Semantik-Anhaengsel (": IDENT" oder ": register(c0)") ueberspringen
+    /// Skip HLSL semantic suffixes (": IDENT" or ": register(c0)")
     void skipSemantic()
     {
         if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == ":")
@@ -975,14 +975,14 @@ private:
             m_lex.next();
             const Token sem = m_lex.next();
             if (sem.kind != Token::Kind::Ident)
-                fail(sem.line, "Semantik-Bezeichner erwartet");
+                fail(sem.line, "expected a semantic identifier");
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "(")
             {
                 int depth = 0;
                 do {
                     const Token t = m_lex.next();
                     if (t.kind == Token::Kind::End)
-                        fail(sem.line, "')' fehlt in Semantik");
+                        fail(sem.line, "')' missing in the semantic");
                     if (t.kind == Token::Kind::Punct && t.text == "(") ++depth;
                     if (t.kind == Token::Kind::Punct && t.text == ")") --depth;
                 } while (depth > 0);
@@ -1000,19 +1000,19 @@ private:
         for (;;)
         {
             if (nameTok.kind != Token::Kind::Ident)
-                fail(nameTok.line, "Bezeichner erwartet");
+                fail(nameTok.line, "expected an identifier");
             int arraySize = 0;  // C3-Rest: `float w[4]`
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "[")
             {
                 m_lex.next();
                 const Token n = m_lex.next();
                 if (n.kind != Token::Kind::Number)
-                    fail(nameTok.line, "Array-Groesse: Zahl erwartet");
+                    fail(nameTok.line, "array size: expected a number");
                 arraySize = std::atoi(n.text.c_str());
-                if (arraySize <= 0) fail(nameTok.line, "Array-Groesse > 0 erwartet");
+                if (arraySize <= 0) fail(nameTok.line, "expected an array size > 0");
                 expectPunct("]");
             }
-            skipSemantic();  // ": register(cN)" an globalen Deklarationen
+            skipSemantic();  // ": register(cN)" on global declarations
             Expr init;
             bool has = false;
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "=")
@@ -1020,7 +1020,7 @@ private:
                 m_lex.next();
                 if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == "{")
                 {
-                    // Initialisierer-Liste { a, b, ... } → Konstruktor des Zieltyps
+                    // Initializer list { a, b, ... } → constructor of the target type
                     m_lex.next();
                     init.kind = Expr::Kind::Ctor;
                     init.text = declType.glsl();
@@ -1078,7 +1078,7 @@ private:
         return s;
     }
 
-    /// C3: for(init; cond; step) / while(cond) — Rumpf via parseBranch
+    /// C3: for(init; cond; step) / while(cond) — body via parseBranch
     Stmt parseLoop(bool isFor)
     {
         Stmt s;
@@ -1088,8 +1088,8 @@ private:
         if (isFor)
         {
             s.kind = Stmt::Kind::For;
-            // Init (Decl/Ausdruck/leer) — parseStmt konsumiert das ';' selbst;
-            // landet im Init-Slot (elseBody, s. Stmt-Doku)
+            // Init (decl/expression/empty) — parseStmt consumes the ';' itself;
+            // ends up in the init slot (elseBody, see Stmt docs)
             if (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == ";")
                 m_lex.next();
             else
@@ -1132,7 +1132,7 @@ private:
 
     Stmt parseDecl()
     {
-        // const/static ueberspringen
+        // skip const/static
         while (m_lex.peek().kind == Token::Kind::Ident &&
                (m_lex.peek().text == "const" || m_lex.peek().text == "static"))
         {
@@ -1141,14 +1141,14 @@ private:
         const Token typeTok = m_lex.next();
         Type declType;
         if (!typeFromKeyword(typeTok.text, declType))
-            fail(typeTok.line, "unbekannter Typ '" + typeTok.text + "'");
+            fail(typeTok.line, "unknown type '" + typeTok.text + "'");
         return parseDeclTail(declType, m_lex.next());
     }
 
     Expr parseExpr()
     {
         Expr e = parseAssign();
-        // Komma-Operator (Sequenz) — existiert in GLSL genauso
+        // Comma operator (sequence) — exists the same way in GLSL
         while (m_lex.peek().kind == Token::Kind::Punct && m_lex.peek().text == ",")
         {
             Expr seq;
@@ -1233,7 +1233,7 @@ private:
     Expr parseUnary()
     {
         const Token& t = m_lex.peek();
-        // C3: Praefix-Inkrement/-Dekrement (GLSL kann beides auf float)
+        // C3: prefix increment/decrement (GLSL can do both on float)
         if (t.kind == Token::Kind::Punct && (t.text == "++" || t.text == "--"))
         {
             Expr e;
@@ -1266,7 +1266,7 @@ private:
                 m_lex.next();
                 const Token member = m_lex.next();
                 if (member.kind != Token::Kind::Ident)
-                    fail(member.line, "Swizzle/Member erwartet");
+                    fail(member.line, "expected a swizzle/member");
                 Expr m;
                 m.kind = Expr::Kind::Member;
                 m.text = member.text;
@@ -1276,7 +1276,7 @@ private:
             }
             else if (t.kind == Token::Kind::Punct && t.text == "[")
             {
-                // C3-Rest: Array-/Vektor-Index
+                // Rest of C3: array/vector index
                 const int ln = t.line;
                 m_lex.next();
                 Expr idx = parseExpr();
@@ -1291,7 +1291,7 @@ private:
             else if (t.kind == Token::Kind::Punct &&
                      (t.text == "++" || t.text == "--"))
             {
-                // C3: Postfix-Inkrement/-Dekrement (n++ in Schleifen)
+                // C3: postfix increment/decrement (n++ in loops)
                 Expr u;
                 u.kind = Expr::Kind::Unary;
                 u.text = "post" + t.text;
@@ -1319,8 +1319,8 @@ private:
         }
         if (t.kind == Token::Kind::Punct && t.text == "(")
         {
-            // C-Style-Cast "(float3)expr" — nur wenn direkt ')' folgt (sonst ist
-            // es ein Konstruktor-Ausdruck in Klammern, z. B. "(float3(...))")
+            // C-style cast "(float3)expr" — only if ')' follows directly (otherwise it
+            // is a constructor expression in parentheses, e.g. "(float3(...))")
             if (m_lex.peek().kind == Token::Kind::Ident &&
                 m_lex.peek2().kind == Token::Kind::Punct && m_lex.peek2().text == ")")
             {
@@ -1375,21 +1375,21 @@ private:
             e.line = t.line;
             return e;
         }
-        fail(t.line, "unerwartetes Token '" + t.text + "'");
+        fail(t.line, "unexpected token '" + t.text + "'");
     }
 
     void expectPunct(const char* p)
     {
         const Token t = m_lex.next();
         if (t.kind != Token::Kind::Punct || t.text != p)
-            fail(t.line, std::string("'") + p + "' erwartet, gefunden '" + t.text + "'");
+            fail(t.line, std::string("'") + p + "' expected, found '" + t.text + "'");
     }
 
     Lexer m_lex;
 };
 
 // =============================================================================
-// CodeGen mit Typ-Inferenz
+// CodeGen with type inference
 // =============================================================================
 
 struct EmitResult
@@ -1413,14 +1413,14 @@ public:
         for (const Stmt& s : globals)
         {
             if (s.kind != Stmt::Kind::Decl)
-                fail(s.line, "nur Deklarationen vor shader_body erlaubt");
+                fail(s.line, "only declarations are allowed before shader_body");
             if (s.declType.base == Base::Sampler2D || s.declType.base == Base::Sampler3D)
             {
                 for (const auto& [name, init] : s.decls)
                 {
-                    // Redeklaration der eingebauten Volumen-Noise-Sampler
-                    // (haeufig als `sampler sampler_noisevol_hq;`): Builtin-Typ
-                    // sampler3D behalten, KEIN Custom-Sampler (C3, S43)
+                    // Redeclaration of the built-in volume noise samplers
+                    // (often as `sampler sampler_noisevol_hq;`): keep the builtin type
+                    // sampler3D, NO custom sampler (C3, S43)
                     if (isNoiseVolSampler(name))
                     {
                         m_out.usesTex3d = true;
@@ -1431,22 +1431,22 @@ public:
                     {
                         m_out.usesTex3d = true;
                         fail(s.line,
-                             "sampler3D: nur die eingebauten noisevol-Sampler");
+                             "sampler3D: only the built-in noisevol samplers");
                     }
                     m_out.customSamplers.push_back(name);
                 }
                 continue;
             }
-            // float4 texsize_XXX → Host-Uniform. Numerische Globals werden GLSL-
-            // Globals mit Null-Init; ihre Initialisierer laufen am main-Anfang
-            // (GLSL-Global-Initialisierer muessen konstant sein — q1 & Co. nicht).
+            // float4 texsize_XXX → host uniform. Numeric globals become GLSL
+            // globals with zero init; their initializers run at the start of main
+            // (GLSL global initializers must be constant — q1 & co. are not).
             for (std::size_t i = 0; i < s.decls.size(); ++i)
             {
                 const auto& [name, init] = s.decls[i];
                 registerRename(name);
                 m_userDeclared[name] = true;
                 const int arr = i < s.declArray.size() ? s.declArray[i] : 0;
-                if (arr > 0)  // C3-Rest: globales Array
+                if (arr > 0)  // Rest of C3: global array
                 {
                     Type at = s.declType;
                     at.arraySize = arr;
@@ -1455,9 +1455,9 @@ public:
                                     "[" + std::to_string(arr) + "]";
                     if (s.hasInit[i])
                     {
-                        // {…}-Liste → GLSL-Array-Konstruktor (Literal-Init)
+                        // {…} list → GLSL array constructor (literal init)
                         if (init.kind != Expr::Kind::Ctor)
-                            fail(s.line, "Array-Init: {…}-Liste erwartet");
+                            fail(s.line, "array init: expected a {…} list");
                         g += " = " + std::string(s.declType.glsl()) + "[" +
                              std::to_string(arr) + "](";
                         Expr initCopy = init;
@@ -1477,7 +1477,7 @@ public:
                 if (name.rfind("texsize_", 0) == 0)
                 {
                     m_out.customTexsizes.push_back(name);
-                    continue;  // Uniform kommt vom Host
+                    continue;  // The uniform comes from the host
                 }
                 m_out.glslGlobals += std::string(s.declType.glsl()) + " " + outName(name) +
                                      " = " + s.declType.glsl() + "(0.0);\n";
@@ -1497,13 +1497,13 @@ public:
         for (const FunctionDef& fn : functions)
         {
             if (m_functions.count(fn.name) != 0)
-                fail(fn.line, "Funktion '" + fn.name + "' doppelt definiert");
+                fail(fn.line, "function '" + fn.name + "' defined twice");
             FunctionSig sig;
             sig.returnType = fn.returnType;
             for (const auto& [pname, ptype] : fn.params) sig.params.push_back(ptype);
             sig.paramQual = fn.paramQual;
             m_functions[fn.name] = sig;
-            // GLSL-Builtin-Kollisionen (float2 noise3(...), …) → Alias
+            // GLSL builtin collisions (float2 noise3(...), …) → alias
             registerRename(fn.name);
             m_userDeclared[fn.name] = true;
 
@@ -1520,7 +1520,7 @@ public:
             }
             head += ")";
 
-            // Body in eigenem Scope mit Parametern; Ausgabe in glslGlobals
+            // Body in its own scope with parameters; output in glslGlobals
             pushScope();
             for (const auto& [pname, ptype] : fn.params) declare(pname, ptype);
             m_returnType = fn.returnType;
@@ -1544,33 +1544,33 @@ public:
         for (const Stmt& s : body) emitStmt(s, 1);
     }
 
-    /// Schattenkopien fuer beschriebene Uniforms — VOR den Body stellen
+    /// Shadow copies for written uniforms — put them BEFORE the body
     [[nodiscard]] std::string shadowProlog() const
     {
         std::vector<std::string> names;
         names.reserve(m_shadow.size());
         for (const auto& [name, used] : m_shadow)
             if (used) names.push_back(name);
-        std::sort(names.begin(), names.end());  // deterministische Emission
+        std::sort(names.begin(), names.end());  // deterministic emission
         std::string s;
         for (const std::string& name : names)
         {
             Type t;
             if (!lookup(name, t)) continue;
             s += "    " + std::string(t.glsl()) + " " + name + " = " + name +
-                 ";  // Preset schreibt Uniform\n";
+                 ";  // preset writes the uniform\n";
         }
         return s;
     }
 
 private:
-    // --- Symboltabelle ------------------------------------------------------------------
+    // --- Symbol table -------------------------------------------------------------------
     void pushScope() { m_scopes.emplace_back(); }
     void popScope() { m_scopes.pop_back(); }
     void declare(const std::string& name, Type t) { m_scopes.back()[name] = t; }
 
-    /// GLSL-Builtin-/Schluesselwoerter, die HLSL-Presets als Bezeichner nutzen
-    /// (float3 mod; float2 noise3(...); …) — werden bei Deklaration umbenannt
+    /// GLSL builtins/keywords that HLSL presets use as identifiers
+    /// (float3 mod; float2 noise3(...); …) — are renamed on declaration
     [[nodiscard]] static bool isGlslReservedName(const std::string& n)
     {
         static const std::array<const char*, 12> kReserved = {
@@ -1581,13 +1581,13 @@ private:
         return false;
     }
 
-    /// Deklarations-Hook: reservierte Namen bekommen einen GLSL-Aliasnamen
+    /// Declaration hook: reserved names get a GLSL alias name
     void registerRename(const std::string& name)
     {
         if (isGlslReservedName(name)) m_rename[name] = name + "_hl";
     }
 
-    /// Emissions-Name eines Bezeichners (Alias, falls umbenannt)
+    /// Emission name of an identifier (alias if renamed)
     [[nodiscard]] std::string outName(const std::string& name) const
     {
         const auto it = m_rename.find(name);
@@ -1641,9 +1641,9 @@ private:
         v4("roam_sin");
         v4("slow_roam_cos");
         v4("slow_roam_sin");
-        // 24 Rotationsmatrizen (plugin.cpp:3241-3264). HLSL float4x3, benutzt
-        // als mul(float4, rot_xx) -> float3. Reihenfolge = Drehgeschwindigkeit:
-        // s(tatic) < d(rift) < f(ast) < vf < uf, dazu rand (jeden Frame neu).
+        // 24 rotation matrices (plugin.cpp:3241-3264). HLSL float4x3, used
+        // as mul(float4, rot_xx) -> float3. Order = rotation speed:
+        // s(tatic) < d(rift) < f(ast) < vf < uf, plus rand (new every frame).
         for (const char* group : {"s", "d", "f", "vf", "uf", "rand"})
         {
             for (int i = 1; i <= 4; ++i)
@@ -1684,17 +1684,17 @@ private:
         }
         v4("texsize_noisevol_lq");
         v4("texsize_noisevol_hq");
-        // include.fx-Konstanten (Werte liefert die GLSL-Praeambel des Hosts;
-        // Referenz: M_PI_2 ist dort 2*pi, NICHT pi/2!)
+        // include.fx constants (the values come from the host's GLSL preamble;
+        // reference: M_PI_2 is 2*pi there, NOT pi/2!)
         f("M_PI");
         f("M_PI_2");
         f("M_INV_PI_2");
-        // rohe q-Baenke (_qa.._qh = q1-4 .. q29-32)
+        // raw q banks (_qa.._qh = q1-4 .. q29-32)
         for (char bank = 'a'; bank <= 'h'; ++bank)
             v4((std::string("_q") + bank).c_str());
 
-        // Schreibbare HLSL-Globals = GLSL-Uniforms → Schattenkopie-Kandidaten
-        // (HLSL erlaubt Zuweisungen an globale Konstanten, GLSL nicht)
+        // Writable HLSL globals = GLSL uniforms → shadow copy candidates
+        // (HLSL allows assignments to global constants, GLSL does not)
         for (const char* n :
              {"time", "fps", "frame", "progress", "bass", "mid", "treb", "vol",
               "bass_att", "mid_att", "treb_att", "vol_att", "aspect", "texsize",
@@ -1737,7 +1737,7 @@ private:
                 registerRename(name);
                 m_userDeclared[name] = true;
                 const int arr = i < s.declArray.size() ? s.declArray[i] : 0;
-                if (arr > 0)  // C3-Rest: lokales Array
+                if (arr > 0)  // Rest of C3: local array
                 {
                     Type at = s.declType;
                     at.arraySize = arr;
@@ -1747,7 +1747,7 @@ private:
                     if (s.hasInit[i])
                     {
                         if (init.kind != Expr::Kind::Ctor)
-                            fail(s.line, "Array-Init: {…}-Liste erwartet");
+                            fail(s.line, "array init: expected a {…} list");
                         std::string ctor = std::string(s.declType.glsl()) + "[" +
                                            std::to_string(arr) + "](";
                         Expr initCopy = init;
@@ -1831,8 +1831,8 @@ private:
         }
         case Stmt::Kind::For:
         {
-            // Init-Statement(s) in einen umschliessenden Block, dann
-            // for(; cond; step) — so bleibt die Decl-Emission wiederverwendet
+            // Init statement(s) into an enclosing block, then
+            // for(; cond; step) — this way the decl emission is reused
             m_out.glslBody += pad + "{\n";
             pushScope();
             for (const Stmt& t : s.elseBody) emitStmt(t, indent + 1);
@@ -1868,7 +1868,7 @@ private:
         case Stmt::Kind::Return:
         {
             if (!m_inFunction)
-                fail(s.line, "return im shader_body wird nicht unterstuetzt");
+                fail(s.line, "return in shader_body is not supported");
             if (s.hasExpr)
             {
                 Expr e = s.expr;
@@ -1885,13 +1885,13 @@ private:
         }
     }
 
-    // --- Konvertierungen ----------------------------------------------------------------
+    // --- Conversions --------------------------------------------------------------------
     [[nodiscard]] static std::string numberToFloat(const std::string& text)
     {
         if (text.find('.') != std::string::npos || text.find('e') != std::string::npos ||
             text.find('E') != std::string::npos)
         {
-            // ".5" → "0.5", "5." → "5.0" (GLSL akzeptiert beide, aber sauber ist sauber)
+            // ".5" → "0.5", "5." → "5.0" (GLSL accepts both, but clean is clean)
             std::string t = text;
             if (t.front() == '.') t.insert(0, "0");
             if (t.back() == '.') t += "0";
@@ -1900,7 +1900,7 @@ private:
         return text + ".0";
     }
 
-    /// Ausdruck in Zieltyp bringen (Skalar→vecN splatten, vecM→vecN kuerzen)
+    /// Bring an expression to the target type (splat scalar→vecN, truncate vecM→vecN)
     [[nodiscard]] EmitResult convertTo(EmitResult r, Type target, int line) const
     {
         if (r.type.base == target.base) return r;
@@ -1912,14 +1912,14 @@ private:
         }
         if (target.base == Base::Bool && r.type.base == Base::Float)
         {
-            // HLSL: numerisch -> bool implizit (`bool b = f;`)
+            // HLSL: numeric -> bool implicitly (`bool b = f;`)
             r.code = "((" + r.code + ") != 0.0)";
             r.type = {Base::Bool};
             return r;
         }
         if (target.isVec() && r.type.base == Base::Bool)
         {
-            // bool -> vecN ueber den Float-Umweg (`ret = above(a,b);`-Muster)
+            // bool -> vecN via the float detour (`ret = above(a,b);` pattern)
             r = convertTo(std::move(r), {Base::Float}, line);
         }
         if (target.isVec() && r.type.base == Base::Float)
@@ -1943,8 +1943,8 @@ private:
         }
         if (target.isMat() && r.type.base == Base::Float)
         {
-            // HLSL: Skalar→Matrix REPLIZIERT in alle Elemente — GLSL matN(s)
-            // waere nur die Diagonale → Spaltenvektoren explizit splatten
+            // HLSL: scalar→matrix REPLICATES into all elements — GLSL matN(s)
+            // would be only the diagonal → splat column vectors explicitly
             const Type colVec = Type::vec(target.matRows());
             std::string code = std::string(target.glsl()) + "(";
             for (int c = 0; c < target.matCols(); ++c)
@@ -1957,14 +1957,14 @@ private:
             r.type = target;
             return r;
         }
-        fail(line, std::string("Typkonflikt: ") + r.type.glsl() + " -> " + target.glsl());
+        fail(line, std::string("type conflict: ") + r.type.glsl() + " -> " + target.glsl());
     }
 
     [[nodiscard]] std::string boolify(EmitResult& r, int line) const
     {
         if (r.type.base == Base::Bool) return r.code;
         if (r.type.base == Base::Float) return "((" + r.code + ") != 0.0)";
-        fail(line, "Bedingung muss skalar sein (Vektor-Vergleiche sind Stufe C3)");
+        fail(line, "the condition must be scalar (vector comparisons are stage C3)");
     }
 
     // --- Expressions --------------------------------------------------------------------
@@ -1978,7 +1978,7 @@ private:
         case Expr::Kind::Ident:
         {
             Type t;
-            if (!lookup(e.text, t)) fail(e.line, "unbekannter Bezeichner '" + e.text + "'");
+            if (!lookup(e.text, t)) fail(e.line, "unknown identifier '" + e.text + "'");
             return {outName(e.text), t};
         }
 
@@ -1993,8 +1993,8 @@ private:
 
         case Expr::Kind::Index:
         {
-            // C3-Rest: Array-Element (auch vec[i] — HLSL erlaubt beides);
-            // GLSL-Index ist int, unsere Zahlen sind float → int()-Cast
+            // Rest of C3: array element (also vec[i] — HLSL allows both);
+            // the GLSL index is int, our numbers are float → int() cast
             EmitResult base = emitExpr(e.args[0]);
             EmitResult idx = emitExpr(e.args[1]);
             idx = convertTo(idx, {Base::Float}, e.line);
@@ -2010,18 +2010,18 @@ private:
             }
             else if (base.type.isMat())
             {
-                // HLSL `M[i]` ist die ZEILE i (Laenge = Spaltenzahl), GLSL `m[i]`
-                // die SPALTE. Unsere GLSL-Matrix ist die transponierte HLSL-Matrix
-                // (matSpaltenxZeilen), also liefert `transpose(m)[i]` genau die
-                // HLSL-Zeile — und wertet den Ausdruck nur einmal aus.
-                // Alle neun Presets des Packs, die rot_* benutzen, tun es so
-                // (`rot_f3[0] * .1`), keines ueber mul() (Session 52).
+                // HLSL `M[i]` is ROW i (length = number of columns), GLSL `m[i]`
+                // the COLUMN. Our GLSL matrix is the transposed HLSL matrix
+                // (matColumnsxRows), so `transpose(m)[i]` yields exactly the
+                // HLSL row — and evaluates the expression only once.
+                // All nine presets of the pack that use rot_* do it this way
+                // (`rot_f3[0] * .1`), none via mul() (Session 52).
                 elem = Type::vec(base.type.matCols());
                 return {"transpose(" + base.code + ")[int(" + idx.code + ")]", elem};
             }
             else
             {
-                fail(e.line, "Index auf Nicht-Array");
+                fail(e.line, "index on a non-array");
             }
             return {base.code + "[int(" + idx.code + ")]", elem};
         }
@@ -2034,10 +2034,10 @@ private:
                 std::string cond = boolify(a, e.line);
                 return {"(!" + cond + ")", {Base::Bool}};
             }
-            // C3: Postfix ++/-- (Praefix laeuft ueber den generischen Zweig)
+            // C3: postfix ++/-- (prefix goes through the generic branch)
             if (e.text == "post++" || e.text == "post--")
                 return {"(" + a.code + e.text.substr(4) + ")", a.type};
-            // HLSL: -(a>b) numerisch — GLSL kennt kein Minus auf bool
+            // HLSL: -(a>b) is numeric — GLSL has no minus on bool
             if (a.type.base == Base::Bool && (e.text == "-" || e.text == "+"))
                 a = convertTo(a, {Base::Float}, e.line);
             return {"(" + e.text + a.code + ")", a.type};
@@ -2061,7 +2061,7 @@ private:
             return emitAssign(e);
 
         default:
-            fail(e.line, "nicht unterstuetzter Ausdruck");
+            fail(e.line, "unsupported expression");
         }
     }
 
@@ -2070,14 +2070,14 @@ private:
         EmitResult base = emitExpr(e.args[0]);
         const std::string& sw = e.text;
         if (!base.type.isVec() && base.type.base != Base::Float)
-            fail(e.line, "Swizzle auf Nicht-Vektor");
+            fail(e.line, "swizzle on a non-vector");
         for (char c : sw)
         {
             if (std::string("xyzwrgba").find(c) == std::string::npos)
-                fail(e.line, "unbekanntes Swizzle '" + sw + "'");
+                fail(e.line, "unknown swizzle '" + sw + "'");
         }
-        if (sw.size() > 4) fail(e.line, "Swizzle zu lang");
-        // float.xxx (HLSL erlaubt Splat-Swizzle auf Skalar) → Konstruktor
+        if (sw.size() > 4) fail(e.line, "swizzle too long");
+        // float.xxx (HLSL allows a splat swizzle on a scalar) → constructor
         if (base.type.base == Base::Float)
         {
             const Type target = Type::vec(static_cast<int>(sw.size()));
@@ -2104,17 +2104,17 @@ private:
             if (a.type.base == Base::Bool) a = convertTo(a, {Base::Float}, e.line);
             args.push_back(std::move(a));
         }
-        // Nicht-Quadrat-Matrizen (C3-Rest): HLSL konstruiert ZEILENweise,
-        // GLSL SPALTENweise — transponierte Emission (Zeilen-Vektoren oder
-        // Skalare in Zeilen-Major-Reihenfolge). Quadratische ebenso, wenn die
-        // Option gesetzt ist (S131, S2 a); eine Umwandlung aus EINEM Argument
-        // (Matrix, Splat) bleibt, wie sie ist.
-        const bool quadratisch =
-            m_opts.quadratMatrixZeilenweise &&
+        // Non-square matrices (rest of C3): HLSL constructs by ROW,
+        // GLSL by COLUMN — transposed emission (row vectors or
+        // scalars in row-major order). Square ones likewise if the
+        // option is set (S131, S2 a); a conversion from ONE argument
+        // (matrix, splat) stays as it is.
+        const bool isSquare =
+            m_opts.squareMatrixRowWise &&
             (target.base == Base::Mat2 || target.base == Base::Mat3 || target.base == Base::Mat4) &&
             (static_cast<int>(args.size()) == target.matRows() ||
              static_cast<int>(args.size()) == target.matRows() * target.matCols());
-        if (target.base == Base::Mat2x3 || target.base == Base::Mat3x2 || quadratisch)
+        if (target.base == Base::Mat2x3 || target.base == Base::Mat3x2 || isSquare)
         {
             const int rows = target.matRows();
             const int cols = target.matCols();
@@ -2143,7 +2143,7 @@ private:
             }
             else
             {
-                fail(e.line, e.text + ": Zeilen-Vektoren oder Skalare erwartet");
+                fail(e.line, e.text + ": expected row vectors or scalars");
             }
             code += ")";
             return {code, target};
@@ -2158,8 +2158,8 @@ private:
         return {code, target};
     }
 
-    /// Nenner-Check fuer die _div-Emission: nur ein nachweislich von Null
-    /// verschiedenes Zahlen-Literal (ggf. mit Vorzeichen) ist gefahrlos.
+    /// Denominator check for the _div emission: only a number literal that is
+    /// provably nonzero (possibly signed) is safe.
     [[nodiscard]] static bool isNonZeroNumberLiteral(const Expr& e)
     {
         const Expr* n = &e;
@@ -2175,7 +2175,7 @@ private:
         EmitResult b = emitExpr(e.args[1]);
         const std::string& op = e.text;
 
-        if (op == ",")  // Sequenz-Operator (GLSL-nativ)
+        if (op == ",")  // Sequence operator (native in GLSL)
             return {"(" + a.code + ", " + b.code + ")", b.type};
         if (op == "&&" || op == "||")
         {
@@ -2184,8 +2184,8 @@ private:
         }
         if (op == "==" || op == "!=" || op == "<" || op == ">" || op == "<=" || op == ">=")
         {
-            // C3: Vektor-Vergleiche — HLSL liefert komponentenweise 0/1;
-            // GLSL-Aequivalent: lessThan()-Familie + Vektor-Konstruktor
+            // C3: vector comparisons — HLSL yields 0/1 per component;
+            // GLSL equivalent: lessThan() family + vector constructor
             if (a.type.isVec() || b.type.isVec())
             {
                 const Type common = commonType(a.type, b.type, e.line);
@@ -2205,7 +2205,7 @@ private:
         }
         if (op == "%")
         {
-            // HLSL % auf floats → GLSL mod(); Operanden harmonisieren
+            // HLSL % on floats → GLSL mod(); harmonize the operands
             if (a.type.base == Base::Bool) a = convertTo(a, {Base::Float}, e.line);
             if (b.type.base == Base::Bool) b = convertTo(b, {Base::Float}, e.line);
             const Type common = commonType(a.type, b.type, e.line);
@@ -2214,16 +2214,16 @@ private:
             return {"mod(" + a.code + ", " + b.code + ")", common};
         }
 
-        // HLSL: bool-Operanden in Arithmetik implizit numerisch (`x * (a>b)`,
-        // beliebtes Gate-Muster) — GLSL lehnt bool-Arithmetik ab (C3-Rest)
+        // HLSL: bool operands in arithmetic are implicitly numeric (`x * (a>b)`,
+        // a popular gate pattern) — GLSL rejects bool arithmetic (rest of C3)
         if (a.type.base == Base::Bool) a = convertTo(a, {Base::Float}, e.line);
         if (b.type.base == Base::Bool) b = convertTo(b, {Base::Float}, e.line);
 
-        // Division ueber _div (Host-Geruest): D3D9 rechnet Legacy-Float
-        // (0*INF=0, rcp(0) endlich) — IEEE-`0/0` ergibt NaN und vergiftet
-        // jede Summe (S64, Rainbow Attack NEON: Vollschwarz). Beweisbar
-        // ungefaehrliche Literal-Nenner bleiben rohe Division. Unter dem
-        // Modern-Regelwerk (d3d9Div=false, Strang R) entfaellt der Vertrag.
+        // Division via _div (host scaffold): D3D9 computes legacy float
+        // (0*INF=0, rcp(0) finite) — IEEE `0/0` yields NaN and poisons
+        // every sum (S64, Rainbow Attack NEON: fully black). Provably
+        // harmless literal denominators stay raw division. Under the
+        // modern ruleset (d3d9Div=false, strand R) the contract does not apply.
         if (op == "/" && m_opts.d3d9Div && !a.type.isMat() && !b.type.isMat() &&
             !isNonZeroNumberLiteral(e.args[1]))
         {
@@ -2233,7 +2233,7 @@ private:
             return {"_div(" + a.code + ", " + b.code + ")", common};
         }
 
-        // Arithmetik: mat*vec / vec*mat / mat*mat gehen in GLSL direkt
+        // Arithmetic: mat*vec / vec*mat / mat*mat work directly in GLSL
         if (a.type.isMat() || b.type.isMat())
         {
             Type result = a.type.isMat() && b.type.isMat()
@@ -2242,7 +2242,7 @@ private:
             return {"(" + a.code + " " + op + " " + b.code + ")", result};
         }
         const Type common = commonType(a.type, b.type, e.line);
-        // HLSL-Implicit-Truncation: beide Vektoren auf die gemeinsame Groesse
+        // HLSL implicit truncation: both vectors to the common size
         if (a.type.isVec() && b.type.isVec() && a.type.base != b.type.base)
         {
             a = convertTo(a, common, e.line);
@@ -2255,21 +2255,21 @@ private:
     {
         if (a.base == Base::Bool) a = {Base::Float};
         if (b.base == Base::Bool) b = {Base::Float};
-        if (!a.isNumeric() || !b.isNumeric()) fail(line, "numerischer Ausdruck erwartet");
+        if (!a.isNumeric() || !b.isNumeric()) fail(line, "expected a numeric expression");
         if (a.base == b.base) return a;
         if (a.base == Base::Float) return b;
         if (b.base == Base::Float) return a;
-        // vecN op vecM: HLSL kuerzt implizit auf den kleineren Vektor
+        // vecN op vecM: HLSL implicitly truncates to the smaller vector
         return Type::vec(std::min(a.size(), b.size()));
     }
 
     EmitResult emitAssign(Expr& e)
     {
-        // Zuweisung an eine Uniform (q25=…, texsize.xy=…): im main-Prolog eine
-        // lokale Schattenkopie anlegen (GLSL-Scope-Regel: `vec4 texsize =
-        // texsize;` liest im Initializer noch die Uniform) — fxc erlaubte
-        // Schreibzugriffe auf globale Konstanten. Vom Preset selbst
-        // deklarierte gleichnamige Locals brauchen keinen Schatten.
+        // Assignment to a uniform (q25=…, texsize.xy=…): create a local shadow
+        // copy in the main prologue (GLSL scope rule: `vec4 texsize =
+        // texsize;` still reads the uniform in the initializer) — fxc allowed
+        // write access to global constants. Locals of the same name declared by
+        // the preset itself need no shadow.
         const Expr* root = &e.args[0];
         while ((root->kind == Expr::Kind::Member || root->kind == Expr::Kind::Index) &&
                !root->args.empty())
@@ -2287,20 +2287,20 @@ private:
             rhs = convertTo(rhs, lhs.type, e.line);
             return {lhs.code + " = " + rhs.code, lhs.type};
         }
-        // += -= *= /= : vec op float ist in GLSL erlaubt; float op vec nicht sinnvoll
+        // += -= *= /= : vec op float is allowed in GLSL; float op vec makes no sense
         if (lhs.type.base == Base::Float && rhs.type.isVec())
             rhs = convertTo(rhs, {Base::Float}, e.line);
         if (rhs.type.base == Base::Bool) rhs = convertTo(rhs, {Base::Float}, e.line);
-        // HLSL-Implicit-Truncation auch bei Compound-Zuweisungen: breiterer
-        // RHS-Vektor wird auf die LHS-Breite gekuerzt (`ret -= tex2D(...)`,
-        // `ret.xy *= 1-GetBlur1(...)` — fxc warnte nur, GLSL lehnt ab)
+        // HLSL implicit truncation for compound assignments, too: a wider
+        // RHS vector is truncated to the LHS width (`ret -= tex2D(...)`,
+        // `ret.xy *= 1-GetBlur1(...)` — fxc only warned, GLSL rejects it)
         if (lhs.type.isVec() && rhs.type.isVec() &&
             rhs.type.size() > lhs.type.size())
         {
             rhs = convertTo(rhs, lhs.type, e.line);
         }
-        // `/=` unter dem D3D9-Divisionsvertrag (s. emitBinary) — Literal-Nenner
-        // bleibt rohe Division
+        // `/=` under the D3D9 division contract (see emitBinary) — a literal denominator
+        // stays raw division
         if (e.text == "/=" && m_opts.d3d9Div && !lhs.type.isMat() &&
             !isNonZeroNumberLiteral(e.args[1]))
         {
@@ -2316,18 +2316,18 @@ private:
         const std::string& name = e.text;
         const std::string lower = toLower(name);  // fxc war case-insensitiv (tex2d!)
 
-        // Nutzerfunktionen (vor shader_body definiert) zuerst
+        // User functions (defined before shader_body) first
         if (const auto fn = m_functions.find(name); fn != m_functions.end())
         {
             if (e.args.size() != fn->second.params.size())
                 fail(e.line, name + ": " + std::to_string(fn->second.params.size()) +
-                                 " Argument(e) erwartet");
+                                 " argument(s) expected");
             std::string code = outName(name) + "(";
             for (std::size_t i = 0; i < e.args.size(); ++i)
             {
                 EmitResult a = emitExpr(e.args[i]);
-                // out/inout-Argumente muessen L-Values bleiben — keine
-                // Konvertierungs-Wrapper (C3-Rest)
+                // out/inout arguments must remain L-values — no
+                // conversion wrappers (rest of C3)
                 const bool isOut = i < fn->second.paramQual.size() &&
                                    fn->second.paramQual[i] != 0;
                 if (!isOut) a = convertTo(a, fn->second.params[i], e.line);
@@ -2343,32 +2343,32 @@ private:
         {
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
-            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2D: Sampler erwartet");
+            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2D: expected a sampler");
             EmitResult uvArg = emitExpr(e.args[1]);
             uvArg = convertTo(uvArg, {Base::Vec2}, e.line);
-            return {std::string(m_opts.referenzRaum ? "lv_tex2D(" : "texture(") + s.code + ", " + uvArg.code + ")",
+            return {std::string(m_opts.referenceSpace ? "lv_tex2D(" : "texture(") + s.code + ", " + uvArg.code + ")",
                     {Base::Vec4}};
         }
         if (lower == "tex2dlod")
         {
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
-            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2Dlod: Sampler erwartet");
+            if (s.type.base != Base::Sampler2D) fail(e.line, "tex2Dlod: expected a sampler");
             EmitResult a = emitExpr(e.args[1]);
             a = convertTo(a, {Base::Vec4}, e.line);
-            return {std::string(m_opts.referenzRaum ? "lv_tex2Dlod(" : "textureLod(") + s.code + ", (" + a.code +
+            return {std::string(m_opts.referenceSpace ? "lv_tex2Dlod(" : "textureLod(") + s.code + ", (" + a.code +
                         ").xy, (" + a.code + ").w)",
                     {Base::Vec4}};
         }
         if (lower == "tex3d" || lower == "tex3dbias")
         {
-            // C3: Volumen-Noise — Koordinate ist vec3; akzeptiert auch als
-            // `sampler` (2D) redeklarierte noisevol-Namen (Uniform ist 3D)
+            // C3: volume noise — the coordinate is vec3; also accepts noisevol names
+            // redeclared as `sampler` (2D) (the uniform is 3D)
             m_out.usesTex3d = true;
             requireArgs(e, 2);
             EmitResult s = emitExpr(e.args[0]);
             if (s.type.base != Base::Sampler3D && s.type.base != Base::Sampler2D)
-                fail(e.line, "tex3D: Sampler erwartet");
+                fail(e.line, "tex3D: expected a sampler");
             EmitResult c = emitExpr(e.args[1]);
             c = convertTo(c, {Base::Vec3}, e.line);
             return {"texture(" + s.code + ", " + c.code + ")", {Base::Vec4}};
@@ -2397,7 +2397,7 @@ private:
             }
             else if (a.type.isVec() && b.type.isVec())
             {
-                // HLSL mul(vektor, vektor) = Skalarprodukt (C3-Rest)
+                // HLSL mul(vector, vector) = dot product (rest of C3)
                 const Type common = commonType(a.type, b.type, e.line);
                 a = convertTo(a, common, e.line);
                 b = convertTo(b, common, e.line);
@@ -2410,7 +2410,7 @@ private:
             return {"(" + a.code + " * " + b.code + ")", result};
         }
 
-        // Praeambel-Makros (GetBlurN un-biased etc.)
+        // Preamble macros (GetBlurN un-biased etc.)
         if (name == "GetMain" || name == "GetPixel" || name == "GetBlur1" ||
             name == "GetBlur2" || name == "GetBlur3")
         {
@@ -2431,9 +2431,9 @@ private:
         {
             const char* hlsl;
             const char* glsl;
-            int args;        // -1 = 1..2 (min/max-artig fix 2; hier: exakt)
+            int args;        // -1 = 1..2 (like min/max fixed at 2; here: exact)
             int resultRule;  // 0=Arg0, 1=Float, 2=MaxArgs
-            bool promoteAll; // Argumente auf gemeinsamen Vektortyp heben
+            bool promoteAll; // Lift the arguments to a common vector type
         };
         static constexpr std::array<Intrinsic, 38> kIntrinsics = {{
             {"sin", "sin", 1, 0, false},       {"cos", "cos", 1, 0, false},
@@ -2457,31 +2457,31 @@ private:
             {"cross", "cross", 2, 0, true},    {"reflect", "reflect", 2, 0, true},
             {"lerp", "mix", 3, 2, false},      {"clamp", "clamp", 3, 0, false},
             {"smoothstep", "smoothstep", 3, 3, false},
-            {"modf", "modf", 2, 0, false},  // out-Param 2 wird durchgereicht
+            {"modf", "modf", 2, 0, false},  // out param 2 is passed through
         }};
 
         for (const Intrinsic& in : kIntrinsics)
         {
             if (lower != in.hlsl) continue;
             if (static_cast<int>(e.args.size()) != in.args)
-                fail(e.line, name + ": " + std::to_string(in.args) + " Argument(e) erwartet");
+                fail(e.line, name + ": " + std::to_string(in.args) + " argument(s) expected");
 
             std::vector<EmitResult> args;
             args.reserve(e.args.size());
-            int minVec = 0;  // kleinste Vektor-Breite unter den Argumenten
+            int minVec = 0;  // smallest vector width among the arguments
             for (Expr& a : e.args)
             {
                 EmitResult r = emitExpr(a);
                 if (r.type.base == Base::Bool) r = convertTo(r, {Base::Float}, e.line);
-                if (!r.type.isNumeric()) fail(e.line, name + ": numerisches Argument erwartet");
+                if (!r.type.isNumeric()) fail(e.line, name + ": expected a numeric argument");
                 if (r.type.isVec())
                     minVec = (minVec == 0) ? r.type.size()
                                            : std::min(minVec, r.type.size());
                 args.push_back(std::move(r));
             }
-            // HLSL-Implicit-Truncation (S43): gemischte Vektor-Breiten werden
-            // auf die KLEINSTE Breite gekuerzt (lerp(vec3, tex2D(...)), …) —
-            // fxc warnte nur, GLSL braucht exakte Breiten
+            // HLSL implicit truncation (S43): mixed vector widths are
+            // truncated to the SMALLEST width (lerp(vec3, tex2D(...)), …) —
+            // fxc only warned, GLSL needs exact widths
             if (minVec > 0)
             {
                 for (EmitResult& r : args)
@@ -2493,17 +2493,17 @@ private:
             {
                 for (EmitResult& r : args) r = convertTo(r, common, e.line);
             }
-            // lerp/mix: a und b muessen gleich sein, t darf float bleiben
+            // lerp/mix: a and b must be the same, t may stay float
             if (lower == "lerp")
             {
                 const int abSize = std::max(args[0].type.size(), args[1].type.size());
-                const Type ab = Type::vec(abSize);
-                args[0] = convertTo(args[0], ab, e.line);
-                args[1] = convertTo(args[1], ab, e.line);
-                // vektorielles t skaliert HLSL komponentenweise — GLSL auch (vec-mix)
-                if (args[2].type.isVec()) args[2] = convertTo(args[2], ab, e.line);
+                const Type from = Type::vec(abSize);
+                args[0] = convertTo(args[0], from, e.line);
+                args[1] = convertTo(args[1], from, e.line);
+                // HLSL scales a vector t per component — so does GLSL (vec mix)
+                if (args[2].type.isVec()) args[2] = convertTo(args[2], from, e.line);
             }
-            // min/max/fmod/step: (vec, float) ist in GLSL erlaubt, (float, vec) NICHT
+            // min/max/fmod/step: (vec, float) is allowed in GLSL, (float, vec) is NOT
             if ((lower == "min" || lower == "max" || lower == "fmod" || lower == "step") &&
                 args[0].type.base == Base::Float && args[1].type.isVec())
             {
@@ -2513,7 +2513,7 @@ private:
             // saturate → clamp(x, 0.0, 1.0)
             if (lower == "saturate")
                 return {"clamp(" + args[0].code + ", 0.0, 1.0)", args[0].type};
-            // log10 → log(x)/ln(10) — GLSL 330 hat kein log10 (komponentenweise)
+            // log10 → log(x)/ln(10) — GLSL 330 has no log10 (per component)
             if (lower == "log10")
                 return {"(log(" + args[0].code + ") * 0.43429448190325176)",
                         args[0].type};
@@ -2531,7 +2531,7 @@ private:
             {
             case 0: result = args[0].type; break;
             case 1: result = {Base::Float}; break;
-            case 3: result = args.back().type; break;  // smoothstep: Typ von x
+            case 3: result = args.back().type; break;  // smoothstep: type of x
             default:
                 result = (lower == "lerp") ? Type::vec(std::max(args[0].type.size(),
                                                                 args[1].type.size()))
@@ -2541,13 +2541,13 @@ private:
             return {code, result};
         }
 
-        fail(e.line, "unbekannte Funktion '" + name + "'");
+        fail(e.line, "unknown function '" + name + "'");
     }
 
     static void requireArgs(const Expr& e, std::size_t n)
     {
         if (e.args.size() != n)
-            fail(e.line, e.text + ": " + std::to_string(n) + " Argument(e) erwartet");
+            fail(e.line, e.text + ": " + std::to_string(n) + " argument(s) expected");
     }
 
     struct FunctionSig
@@ -2561,13 +2561,13 @@ private:
     TranspileOptions m_opts;
     std::vector<std::unordered_map<std::string, Type>> m_scopes;
     std::unordered_map<std::string, FunctionSig> m_functions;
-    std::string m_globalInit;       ///< Initialisierer mutabler Globals (main-Anfang)
-    Type m_returnType{Base::Float}; ///< aktuelle Funktions-Signatur
+    std::string m_globalInit;       ///< Initializers of mutable globals (start of main)
+    Type m_returnType{Base::Float}; ///< current function signature
     bool m_inFunction = false;
-    std::unordered_map<std::string, bool> m_shadow;        ///< beschriebene Uniforms
+    std::unordered_map<std::string, bool> m_shadow;        ///< written uniforms
     std::unordered_map<std::string, bool> m_uniformNames;  ///< Uniform-Builtins
-    std::unordered_map<std::string, bool> m_userDeclared;  ///< Preset-eigene Namen
-    std::unordered_map<std::string, std::string> m_rename; ///< reservierte Namen
+    std::unordered_map<std::string, bool> m_userDeclared;  ///< names of the preset's own
+    std::unordered_map<std::string, std::string> m_rename; ///< reserved names
 };
 
 } // namespace detail

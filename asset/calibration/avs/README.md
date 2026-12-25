@@ -28,13 +28,13 @@ Die Pfade stehen in `compare_avsref.py` (`REF_EXE`, `LUMI_EXE`);
 
 ### Fester Bildschirm für alle Läufe
 
-AvsStandalone liest `LUMIVIZ_REF_BILDSCHIRM` (S81) und öffnet sein Fenster
+AvsStandalone liest `LUMIVIZ_REF_SCREEN` (S81) und öffnet sein Fenster
 dann oben links auf diesem Monitor. AvsRef rendert fensterlos und meldet die
 Variable nur („ohne Wirkung"). Die Skripte reichen die Umgebung durch —
 einmal setzen genügt:
 
 ```bash
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/avs/compare_avsref.py
+LUMIVIZ_REF_SCREEN=DISPLAY2 python asset/calibration/avs/compare_avsref.py
 ```
 
 Wert: Gerätename `DISPLAYn` (Ziffer aus Windows „Anzeige → Identifizieren“)
@@ -65,26 +65,26 @@ Je Preset ein AvsRef- und ein AvsStandalone-Prozess, Endbild-Vergleich
 | `--tests` | aus | zusätzlich `../tests/*.avs` (P-Presets) |
 | `--frames N` | 120 | Frames je Preset |
 | `--size WxH` | 320x240 | Rendergröße beider Seiten |
-| `--formate LISTE` | aus | S81: derselbe Vergleich in mehreren Formaten (ersetzt `--size`), s. u. |
+| `--formats LIST` | aus | S81: derselbe Vergleich in mehreren Formaten (ersetzt `--size`), s. u. |
 | `--ape-dir DIR` | `…\cmake\VisualsPresets\avs` | APE-Sammlung für AvsRef (leer = keine APEs) |
 | `--beat-period N` | 30 | deterministischer Beat auf beiden Seiten; 0 = eigene Detektoren (**nicht reproduzierbar**) |
 | `--tick-hz N` | 60 | gettime()-Frame-Uhr für AvsRef; 0 = Wanduhr (bei gettime-Presets nicht vergleichbar) |
-| `--audio-muster klassisch\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
+| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
 | `--out DIR` | `out/avsref_compare` | Ausgabe |
 
-**Formate (S81).** `--formate` nimmt Komma-getrennte Bausteine aus
+**Formate (S81).** `--formats` nimmt Komma-getrennte Bausteine aus
 [`../messlauf.py`](../messlauf.py): `aspekt` (1:1, 4:3, 16:9, 3,4:1, 3:4 hoch
 bei ~gleicher Pixelzahl — nur die Form ändert sich), `monitor` (physische
-Größe des Monitors aus `LUMIVIZ_REF_BILDSCHIRM`), `monitor:DISPLAYn`, `WxH`.
+Größe des Monitors aus `LUMIVIZ_REF_SCREEN`), `monitor:DISPLAYn`, `WxH`.
 Je Format ein vollständiger Lauf mit `report.md` in `<out>/<WxH>/`, danach
 `<out>/formate.md`: Preset × Format mit Urteil und MAE, dazu das
 Format-Urteil — **FORMATABHAENGIG**, wenn ein Format grün ist
-(MAE ≤ `OK_MAE` 0,03) und ein anderes ein Befund (MAE > `BEFUND_MAE` 0,06),
+(MAE ≤ `OK_MAE` 0,03) und ein anderes ein Befund (MAE > `FINDING_MAE` 0,06),
 sonst die Spanne der MAE; Fehlergründe je Format in der Spalte Hinweise.
-Ohne `--formate` verhält sich das Skript wie vorher.
+Ohne `--formats` verhält sich das Skript wie vorher.
 
 ```bash
-LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/avs/compare_avsref.py <presets …> --formate aspekt,monitor
+LUMIVIZ_REF_SCREEN=DISPLAY2 python asset/calibration/avs/compare_avsref.py <presets …> --formats aspekt,monitor
 ```
 
 - **Kein Render-Scale-Divisor.** Beide Seiten rendern nativ in der
@@ -107,7 +107,7 @@ LUMIVIZ_REF_BILDSCHIRM=DISPLAY2 python asset/calibration/avs/compare_avsref.py <
 
 | Skript | Zweck | Argumente |
 |---|---|---|
-| `run_matrix.py` | Modul-Matrix (`matrix/`) in **zwei** Größen (320x240 + 740x460) oder in Formaten; Spalte Format-Urteil (FORMATABHAENGIG wie `compare_avsref.py`) | `[präfixe …]` (Matrix-Ordner, z. B. `29`), `--frames N` (120), `--beat-period N` (20), `--formate LISTE` (S81, statt der zwei Größen, mindestens zwei Formate), `--out DIR` (`out/matrix_compare`) |
+| `run_matrix.py` | Modul-Matrix (`matrix/`) in **zwei** Größen (320x240 + 740x460) oder in Formaten; Spalte Format-Urteil (FORMATABHAENGIG wie `compare_avsref.py`) | `[präfixe …]` (Matrix-Ordner, z. B. `29`), `--frames N` (120), `--beat-period N` (20), `--formats LIST` (S81, statt der zwei Größen, mindestens zwei Formate), `--out DIR` (`out/matrix_compare`) |
 | `run_module_probes.py` | Modul-Sonden (`probes/`), Urteil über Vordergrund-Pixel statt dMean | `[ordner …]` (Unterordner von `probes/`), `--frames N` (60), `--size WxH` (320x240), `--beat-period N` (30), `--out DIR` (`out/module_probes`) |
 | `analyse_colormap.py` | Color-Map-Kennlinie je Renderer messen | keine |
 | `bisect_avs.py` | Teil-Presets eines `.avs` erzeugen (kumulativ oder `--solo`), danach durch `compare_avsref.py` | `<preset.avs> <zielordner> [indexpfad] [--solo] [--raster raster.avs]` |

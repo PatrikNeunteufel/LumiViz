@@ -3,10 +3,10 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/InstrumentTuneTool/src/Source.cmake
-# Target:   InstrumentTuneTool — stimmt die gestimmten Werte einer .lvinst und
-#           setzt ihren Bezug (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
-#           Stufe 34f-3). Die Dateischicht der Kern-Werte kommt aus loop/ der
-#           App, direkt mitkompiliert (Executables laufen vor den Apps).
+# Target:   InstrumentTuneTool — tunes the tuned values of an .lvinst and
+#           sets their reference (Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a;
+#           stage 34f-3). The file layer of the core values comes from the app's
+#           loop/, compiled in directly (executables run before the apps).
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -16,7 +16,7 @@ dbg(${DBG_OFTEN}
 set(_lumiviz_src "${CMAKE_SOURCE_DIR}/projects/apps/LumiViz/src")
 set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
-    "${_lumiviz_src}/loop/KernDatei.cpp"
+    "${_lumiviz_src}/loop/CoreFile.cpp"
 )
 set(_local_headers
 )

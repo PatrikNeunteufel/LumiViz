@@ -1,14 +1,14 @@
 # ZV12 a: Klangfarbe über dem Druck am Kern `freeReed` — Befund und Vorlage ZV14
 
 > **Datum:** 2026-11-12 (Session 192) · **Auftrag:** ZV12 a (Konzept `docs/audio/Instrumente_IC_Konzept.md` §6)
-> **Messung:** [`proben/2026-11-12_S192_messung_zv12.md`](proben/2026-11-12_S192_messung_zv12.md) (`LUMIVIZ_ZV12_MESSUNG`
+> **Messung:** [`proben/2026-11-12_S192_messung_zv12.md`](proben/2026-11-12_S192_messung_zv12.md) (`LUMIVIZ_ZV12_MEASUREMENT`
 > in `test_InstrumentModelsZunge`, unter einer Sekunde) · **Quellen:** Agentenbericht
 > [`recherche/2026-11-12_S192_klangfarbe_ueber_druck.md`](recherche/2026-11-12_S192_klangfarbe_ueber_druck.md), die
 > tragende Aussage bei Puranik & Scavone 2023 (FA 2023) selbst nachgelesen (PDF S. 2–3, gedr. S. 1810–1811).
 
 ## 1. Der Befund S191 war größtenteils ein Fehler der Messung
 
-S191 las die Teiltöne bei h · Sollfrequenz der Taste (`band(t, …, h * hzVon(n))`, ebenso `schwerpunktHz(x, …, 440.0)` in
+S191 las die Teiltöne bei h · Sollfrequenz der Taste (`band(t, …, h * hzOf(n))`, ebenso `centroidHz(x, …, 440.0)` in
 `test_LoopZunge`). Die Tonhöhe folgt aber dem Druck (ZV5 a): bei pp bis +4,8, bei ff bis −24 Cent. Das Fenster (Hann,
 9 600 Werte) ist rund ±10 Hz breit; der 20. Teilton von A4 liegt bei −16,7 Cent schon 85 Hz daneben. Die hohen Teiltöne
 fielen bei ff aus dem Fenster — ein Ton wirkte dunkler, als er ist.

@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   TapPreviewWidget.cpp
- * @brief  TapPreviewWidget implementation (Phase 4 Schritt 6)
+ * @brief  TapPreviewWidget implementation (Phase 4 step 6)
  *
  * @author LumiPulse Team
  * @date   July 2026

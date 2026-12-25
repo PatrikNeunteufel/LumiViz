@@ -1,11 +1,11 @@
 /**
  * @file FormPresets.cpp
- * @brief Composer: Kurvenformen als Presets (Stufe C4 Teil 2)
+ * @brief Composer: curve shapes as presets (stage C4 part 2)
  */
 
 #include "composer/FormPresets.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "visualizers/multieffect/NodePresetStore.hpp"
 
 #include <QCoreApplication>
@@ -28,138 +28,138 @@ namespace
 const QString kFormat = QStringLiteral("lumiviz-curve");
 constexpr int kVersion = 1;
 
-/// Test-Wurzel (leer = normales Verhalten). Nur ueber setzeWurzelFuerTests gesetzt.
-QString& testWurzel()
+/// Test root (empty = normal behavior). Set only through setRootForTests.
+QString& testRoot()
 {
-    static QString wurzel;
-    return wurzel;
+    static QString root;
+    return root;
 }
 
-QString unterordner(FormArt art)
+QString subfolder(ShapeKind kind)
 {
-    return art == FormArt::Stueck ? QStringLiteral("composer/shapes") : QStringLiteral("composer/fades");
+    return kind == ShapeKind::Piece ? QStringLiteral("composer/shapes") : QStringLiteral("composer/fades");
 }
 
-/// Alle Presets eines Verzeichnisses als Eintraege, nach Namen sortiert.
-void sammle(const QString& ordner, FormArt art, bool mitgeliefert, std::vector<Eintrag>& aus)
+/// All presets of a directory as entries, sorted by name.
+void collect(const QString& folder, ShapeKind kind, bool bundled, std::vector<Entry>& out)
 {
-    if (ordner.isEmpty()) return;
-    const QDir dir(ordner);
+    if (folder.isEmpty()) return;
+    const QDir dir(folder);
     if (!dir.exists()) return;
-    const QStringList dateien = dir.entryList({QLatin1Char('*') + QLatin1String(endung(art))},
+    const QStringList files = dir.entryList({QLatin1Char('*') + QLatin1String(extension(kind))},
                                               QDir::Files, QDir::Name | QDir::IgnoreCase);
-    for (const QString& datei : dateien)
-        aus.push_back({QFileInfo(datei).completeBaseName(), dir.filePath(datei), mitgeliefert});
+    for (const QString& file : files)
+        out.push_back({QFileInfo(file).completeBaseName(), dir.filePath(file), bundled});
 }
 
-/// Neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114).
-QString sucheAsset(const QString& unter)
+/// Next to the exe or in the project folder (core/Bundled.hpp, S114).
+QString findAsset(const QString& below)
 {
-    return lumi::core::mitgeliefert::ordner(unter);
+    return lumi::core::bundled::folder(below);
 }
 
 }  // namespace
 
-const char* endung(FormArt art)
+const char* extension(ShapeKind kind)
 {
-    return art == FormArt::Stueck ? ".lvshape" : ".lvfade";
+    return kind == ShapeKind::Piece ? ".lvshape" : ".lvfade";
 }
 
-QString assetOrdner(FormArt art)
+QString assetFolder(ShapeKind kind)
 {
-    if (!testWurzel().isEmpty())
-        return QDir(testWurzel()).filePath(QStringLiteral("asset/") + unterordner(art));
-    // einmal aufgeloest und gemerkt
-    static const QString kBlenden = sucheAsset(unterordner(FormArt::Blende));
-    static const QString kStuecke = sucheAsset(unterordner(FormArt::Stueck));
-    return art == FormArt::Stueck ? kStuecke : kBlenden;
+    if (!testRoot().isEmpty())
+        return QDir(testRoot()).filePath(QStringLiteral("asset/") + subfolder(kind));
+    // resolved once and remembered
+    static const QString kFades = findAsset(subfolder(ShapeKind::Fade));
+    static const QString kPieces = findAsset(subfolder(ShapeKind::Piece));
+    return kind == ShapeKind::Piece ? kPieces : kFades;
 }
 
-QString benutzerOrdner(FormArt art)
+QString userFolder(ShapeKind kind)
 {
-    if (!testWurzel().isEmpty())
-        return QDir(testWurzel()).filePath(QStringLiteral("user/") + unterordner(art));
+    if (!testRoot().isEmpty())
+        return QDir(testRoot()).filePath(QStringLiteral("user/") + subfolder(kind));
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (basis.isEmpty()) return {};
-    return QDir(basis).filePath(unterordner(art));
+    return QDir(basis).filePath(subfolder(kind));
 }
 
-std::vector<Eintrag> liste(FormArt art)
+std::vector<Entry> list(ShapeKind kind)
 {
-    std::vector<Eintrag> eigene;
-    sammle(benutzerOrdner(art), art, false, eigene);
-    std::vector<Eintrag> aus;
-    sammle(assetOrdner(art), art, true, aus);
-    // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
-    aus.erase(std::remove_if(aus.begin(), aus.end(),
-                             [&eigene](const Eintrag& e) {
-                                 return std::any_of(eigene.cbegin(), eigene.cend(), [&e](const Eintrag& o) {
+    std::vector<Entry> own;
+    collect(userFolder(kind), kind, false, own);
+    std::vector<Entry> out;
+    collect(assetFolder(kind), kind, true, out);
+    // one of the user's own with the name of a bundled one displaces it
+    out.erase(std::remove_if(out.begin(), out.end(),
+                             [&own](const Entry& e) {
+                                 return std::any_of(own.cbegin(), own.cend(), [&e](const Entry& o) {
                                      return QString::compare(o.name, e.name, Qt::CaseInsensitive) == 0;
                                  });
                              }),
-              aus.end());
-    aus.insert(aus.end(), eigene.begin(), eigene.end());
-    return aus;
+              out.end());
+    out.insert(out.end(), own.begin(), own.end());
+    return out;
 }
 
-Eintrag finde(FormArt art, const QString& name)
+Entry find(ShapeKind kind, const QString& name)
 {
-    for (const Eintrag& e : liste(art))
+    for (const Entry& e : list(kind))
         if (QString::compare(e.name, name, Qt::CaseInsensitive) == 0) return e;
     return {};
 }
 
-bool lade(const QString& pfad, FormArt art, Pegelform& form)
+bool load(const QString& filePath, ShapeKind kind, LevelShape& shape)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return false;
-    QJsonParseError fehler;
-    const QJsonDocument doc = QJsonDocument::fromJson(datei.readAll(), &fehler);
-    if (fehler.error != QJsonParseError::NoError || !doc.isObject()) return false;
-    const QJsonObject wurzel = doc.object();
-    if (wurzel.value(QStringLiteral("format")).toString() != kFormat) return false;
-    Pegelform gelesen;
-    if (!formAusJson(wurzel, gelesen) || gelesen.art != art) return false;
-    form = std::move(gelesen);
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    QJsonParseError errorText;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &errorText);
+    if (errorText.error != QJsonParseError::NoError || !doc.isObject()) return false;
+    const QJsonObject root = doc.object();
+    if (root.value(QStringLiteral("format")).toString() != kFormat) return false;
+    LevelShape loaded;
+    if (!shapeFromJson(root, loaded) || loaded.kind != kind) return false;
+    shape = std::move(loaded);
     return true;
 }
 
-bool speichere(const QString& name, const Pegelform& form, QString* pfad)
+bool save(const QString& name, const LevelShape& shape, QString* filePath)
 {
-    const QString sauber = lumi::multieffect::nodepresets::sanitize(name);
-    const QString ordner = benutzerOrdner(form.art);
-    if (sauber.isEmpty() || ordner.isEmpty()) return false;
-    if (!QDir().mkpath(ordner)) return false;
+    const QString clean = lumi::multieffect::nodepresets::sanitize(name);
+    const QString folder = userFolder(shape.kind);
+    if (clean.isEmpty() || folder.isEmpty()) return false;
+    if (!QDir().mkpath(folder)) return false;
 
-    Pegelform gerichtet = form;
-    gerichtet.richte();
-    QJsonObject wurzel = formAlsJson(gerichtet);
-    wurzel.insert(QStringLiteral("format"), kFormat);
-    wurzel.insert(QStringLiteral("version"), kVersion);
+    LevelShape sanitized = shape;
+    sanitized.sanitize();
+    QJsonObject root = shapeAsJson(sanitized);
+    root.insert(QStringLiteral("format"), kFormat);
+    root.insert(QStringLiteral("version"), kVersion);
 
-    const QString ziel = QDir(ordner).filePath(sauber + QLatin1String(endung(form.art)));
-    QSaveFile datei(ziel);
-    if (!datei.open(QIODevice::WriteOnly)) return false;
-    if (datei.write(QJsonDocument(wurzel).toJson(QJsonDocument::Indented)) < 0 || !datei.commit())
+    const QString target = QDir(folder).filePath(clean + QLatin1String(extension(shape.kind)));
+    QSaveFile file(target);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    if (file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 || !file.commit())
         return false;
-    if (pfad != nullptr) *pfad = ziel;
+    if (filePath != nullptr) *filePath = target;
     return true;
 }
 
-bool loesche(FormArt art, const Eintrag& eintrag)
+bool deleteEntry(ShapeKind kind, const Entry& entry)
 {
-    if (eintrag.mitgeliefert || eintrag.pfad.isEmpty()) return false;
-    // nur, was wirklich im Benutzerordner liegt
-    const QString ordner = QDir::cleanPath(benutzerOrdner(art));
-    if (ordner.isEmpty() || QDir::cleanPath(QFileInfo(eintrag.pfad).absolutePath())
-                                    .compare(ordner, Qt::CaseInsensitive) != 0)
+    if (entry.bundled || entry.filePath.isEmpty()) return false;
+    // only what really is in the user folder
+    const QString folder = QDir::cleanPath(userFolder(kind));
+    if (folder.isEmpty() || QDir::cleanPath(QFileInfo(entry.filePath).absolutePath())
+                                    .compare(folder, Qt::CaseInsensitive) != 0)
         return false;
-    return QFile::remove(eintrag.pfad);
+    return QFile::remove(entry.filePath);
 }
 
-void setzeWurzelFuerTests(const QString& wurzel)
+void setRootForTests(const QString& root)
 {
-    testWurzel() = wurzel;
+    testRoot() = root;
 }
 
 }  // namespace lumi::composer::formpresets

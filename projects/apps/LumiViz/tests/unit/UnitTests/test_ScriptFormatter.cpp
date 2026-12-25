@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   test_ScriptFormatter.cpp
- * @brief  Unit-Tests fuer die Beautify-Kerne (Offene_Punkte §7, Session 69):
- *         EEL-Statement-Umbruch mit Klammertiefen-Einzug, GLSL/HLSL-Brace-
- *         Re-Indent, Format-Optionen (Einzugsbreite, Operator-Abstaende,
- *         Leerzeilen-Klemme) und Token-Erhaltung (Whitespace-only-Vertrag)
+ * @brief  Unit tests for the Beautify cores (Offene_Punkte §7, Session 69):
+ *         EEL statement breaking with indentation by bracket depth, GLSL/HLSL brace
+ *         re-indent, format options (indent width, operator spacing,
+ *         blank line clamp) and token preservation (whitespace-only contract)
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -26,8 +26,8 @@ using lumi::scripting::FormatOptions;
 namespace
 {
 
-/// Whitespace-only-Vertrag: Eingabe und Ausgabe muessen ohne Weissraum
-/// byte-identisch sein — Beautify darf nie Token veraendern.
+/// Whitespace-only contract: input and output must be byte-identical without
+/// whitespace — Beautify must never change tokens.
 std::string stripWs(const std::string& s)
 {
     std::string out;
@@ -42,13 +42,13 @@ std::string stripWs(const std::string& s)
 // EEL
 // =============================================================================
 
-TEST_CASE("EEL: ein Statement pro Zeile")
+TEST_CASE("EEL: one statement per line")
 {
     const std::string in = "x=1; y=2;z=x+y;";
     CHECK(beautifyEel(in) == "x = 1;\ny = 2;\nz = x + y;");
 }
 
-TEST_CASE("EEL: Einzug nach Klammertiefe (loop mit Statement-Liste)")
+TEST_CASE("EEL: indent by bracket depth (loop with statement list)")
 {
     const std::string in = "loop(8, x=x+1; megabuf(x)=0; );";
     const FormatOptions opt{2, true, 2};
@@ -58,7 +58,7 @@ TEST_CASE("EEL: Einzug nach Klammertiefe (loop mit Statement-Liste)")
           ");");
 }
 
-TEST_CASE("EEL: verschachtelte Bloecke ruecken mehrstufig ein")
+TEST_CASE("EEL: nested blocks indent by several levels")
 {
     const std::string in = "if(above(a,0), exec2(b=1;c=2;), d=3);";
     const FormatOptions opt{2, true, 2};
@@ -68,52 +68,52 @@ TEST_CASE("EEL: verschachtelte Bloecke ruecken mehrstufig ein")
           "  ), d = 3);");
 }
 
-TEST_CASE("EEL: Operator-Abstaende abschaltbar (kompakt)")
+TEST_CASE("EEL: operator spacing can be switched off (compact)")
 {
-    const FormatOptions kompakt{4, false, 2};
-    CHECK(beautifyEel("x = 1 + 2;", kompakt) == "x=1+2;");
-    CHECK(beautifyEel("a>=b; c&&d;", kompakt) == "a>=b;\nc&&d;");
+    const FormatOptions compact{4, false, 2};
+    CHECK(beautifyEel("x = 1 + 2;", compact) == "x=1+2;");
+    CHECK(beautifyEel("a>=b; c&&d;", compact) == "a>=b;\nc&&d;");
 }
 
-TEST_CASE("EEL: unaeres Minus klebt am Operanden")
+TEST_CASE("EEL: unary minus sticks to the operand")
 {
     CHECK(beautifyEel("x=-1; y=a-b; z=(-c);") ==
           "x = -1;\ny = a - b;\nz = (-c);");
     CHECK(beautifyEel("w=rand(100)*-0.5;") == "w = rand(100) * -0.5;");
 }
 
-TEST_CASE("EEL: Exponenten-Zahlen bleiben ein Token")
+TEST_CASE("EEL: numbers with an exponent stay one token")
 {
     CHECK(beautifyEel("x=1e-5; y=2E+3;") == "x = 1e-5;\ny = 2E+3;");
 }
 
-TEST_CASE("EEL: Zeilenkommentar bleibt bei seinem Statement")
+TEST_CASE("EEL: a line comment stays with its statement")
 {
     const std::string in = "n=5; // fuenf Punkte\nx=0;";
     CHECK(beautifyEel(in) == "n = 5;  // fuenf Punkte\nx = 0;");
 }
 
-TEST_CASE("EEL: alleinstehender Kommentar behaelt seine Zeile")
+TEST_CASE("EEL: a standalone comment keeps its line")
 {
     const std::string in = "// Setup\nn=5;";
     CHECK(beautifyEel(in) == "// Setup\nn = 5;");
 }
 
-TEST_CASE("EEL: Block-Kommentar wird inline erhalten")
+TEST_CASE("EEL: a block comment is kept inline")
 {
     CHECK(beautifyEel("x=/*alt*/5;") == "x = /*alt*/ 5;");
 }
 
-TEST_CASE("EEL: Leerzeilen zwischen Statements geklemmt")
+TEST_CASE("EEL: blank lines between statements are clamped")
 {
     const std::string in = "a=1;\n\n\n\n\nb=2;";
     const FormatOptions opt{4, true, 2};
     CHECK(beautifyEel(in, opt) == "a = 1;\n\n\nb = 2;");
-    const FormatOptions keine{4, true, 0};
-    CHECK(beautifyEel(in, keine) == "a = 1;\nb = 2;");
+    const FormatOptions none{4, true, 0};
+    CHECK(beautifyEel(in, none) == "a = 1;\nb = 2;");
 }
 
-TEST_CASE("EEL: einzeiliger Preset-Wust wird lesbar (Milkdrop-Stil)")
+TEST_CASE("EEL: a one-line preset jumble becomes readable (Milkdrop style)")
 {
     const std::string in =
         "q1=bass_att*0.5;q2=q1+treb;wave_r=0.5+0.5*sin(q1);";
@@ -123,12 +123,12 @@ TEST_CASE("EEL: einzeiliger Preset-Wust wird lesbar (Milkdrop-Stil)")
           "wave_r = 0.5 + 0.5 * sin(q1);");
 }
 
-TEST_CASE("EEL: mehrzeiliges Statement wird zusammengezogen")
+TEST_CASE("EEL: a multi-line statement is pulled together")
 {
     CHECK(beautifyEel("x =\n  1 +\n  2;") == "x = 1 + 2;");
 }
 
-TEST_CASE("EEL: Whitespace-only-Vertrag (Token byte-identisch)")
+TEST_CASE("EEL: whitespace-only contract (tokens byte-identical)")
 {
     const std::string in =
         "// kopf\nn=800;t=0; loop(4, megabuf(t)=t*1e-3; t=t+1;);\n"
@@ -140,14 +140,14 @@ TEST_CASE("EEL: Whitespace-only-Vertrag (Token byte-identisch)")
     }
 }
 
-TEST_CASE("EEL: Beautify ist idempotent")
+TEST_CASE("EEL: beautify is idempotent")
 {
     const std::string in = "loop(8, x=x+1; y=y-2;);\n\nz=sin(x)*-1;";
     const std::string once = beautifyEel(in);
     CHECK(beautifyEel(once) == once);
 }
 
-TEST_CASE("EEL: leer und Weissraum")
+TEST_CASE("EEL: empty and whitespace")
 {
     CHECK(beautifyEel("").empty());
     CHECK(beautifyEel("   \n\n\t ").empty());
@@ -157,7 +157,7 @@ TEST_CASE("EEL: leer und Weissraum")
 // GLSL / HLSL
 // =============================================================================
 
-TEST_CASE("GLSL: Brace-Re-Indent")
+TEST_CASE("GLSL: brace re-indent")
 {
     const std::string in =
         "void mainImage(out vec4 o, in vec2 f) {\n"
@@ -180,13 +180,13 @@ TEST_CASE("GLSL: Brace-Re-Indent")
           "}");
 }
 
-TEST_CASE("GLSL: Zeileninhalt bleibt unangetastet (nur Einzug)")
+TEST_CASE("GLSL: line content stays untouched (indent only)")
 {
     const std::string in = "  float a=1.0+2.0;   ";
     CHECK(beautifyGlsl(in) == "float a=1.0+2.0;");
 }
 
-TEST_CASE("GLSL: Praeprozessor auf Spalte 0")
+TEST_CASE("GLSL: preprocessor at column 0")
 {
     const std::string in =
         "void f() {\n"
@@ -202,7 +202,7 @@ TEST_CASE("GLSL: Praeprozessor auf Spalte 0")
           "}");
 }
 
-TEST_CASE("GLSL: Braces in Kommentaren zaehlen nicht")
+TEST_CASE("GLSL: braces in comments do not count")
 {
     const std::string in =
         "void f() {\n"
@@ -216,7 +216,7 @@ TEST_CASE("GLSL: Braces in Kommentaren zaehlen nicht")
           "}");
 }
 
-TEST_CASE("GLSL: Block-Kommentar-Inneres bleibt roh")
+TEST_CASE("GLSL: the inside of a block comment stays raw")
 {
     const std::string in =
         "void f() {\n"
@@ -234,14 +234,14 @@ TEST_CASE("GLSL: Block-Kommentar-Inneres bleibt roh")
           "}");
 }
 
-TEST_CASE("GLSL: Leerzeilen geklemmt")
+TEST_CASE("GLSL: blank lines are clamped")
 {
     const std::string in = "int a;\n\n\n\n\nint b;";
     const FormatOptions opt{4, true, 1};
     CHECK(beautifyGlsl(in, opt) == "int a;\n\nint b;");
 }
 
-TEST_CASE("GLSL: einzeilige Bloecke und Mehrfach-Closer")
+TEST_CASE("GLSL: one-line blocks and multiple closers")
 {
     const std::string in =
         "void f() {\n"
@@ -257,14 +257,14 @@ TEST_CASE("GLSL: einzeilige Bloecke und Mehrfach-Closer")
           "    }}");
 }
 
-TEST_CASE("GLSL: Einzugsbreite einstellbar")
+TEST_CASE("GLSL: indent width is adjustable")
 {
     const std::string in = "void f() {\nint x;\n}";
-    const FormatOptions zwei{2, true, 2};
-    CHECK(beautifyGlsl(in, zwei) == "void f() {\n  int x;\n}");
+    const FormatOptions two{2, true, 2};
+    CHECK(beautifyGlsl(in, two) == "void f() {\n  int x;\n}");
 }
 
-TEST_CASE("GLSL: Beautify ist idempotent")
+TEST_CASE("GLSL: beautify is idempotent")
 {
     const std::string in =
         "void f() {\nif (a) {\nb();\n}\n\n\nc();\n}";
@@ -272,14 +272,14 @@ TEST_CASE("GLSL: Beautify ist idempotent")
     CHECK(beautifyGlsl(once) == once);
 }
 
-TEST_CASE("GLSL: Whitespace-only-Vertrag")
+TEST_CASE("GLSL: whitespace-only contract")
 {
     const std::string in =
         "#define K 3\nvoid f() {\n/* block { */\nint x=K; // { \n}";
     CHECK(stripWs(beautifyGlsl(in)) == stripWs(in));
 }
 
-TEST_CASE("GLSL: leer")
+TEST_CASE("GLSL: empty")
 {
     CHECK(beautifyGlsl("").empty());
     CHECK(beautifyGlsl("\n\n\n").empty());

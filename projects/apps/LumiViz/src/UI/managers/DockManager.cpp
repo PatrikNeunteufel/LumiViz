@@ -20,6 +20,7 @@
 #include "services/IEventBus.hpp"
 #include "services/WidgetRegistry.hpp"
 #include "services/events/UIEvents.hpp"
+#include "core/Language.hpp"
 
 // Qt-ADS
 #include <DockManager.h>
@@ -43,6 +44,8 @@
 
 // BasicLogger
 #include <BasicLogger.h>
+
+using lumi::core::language::trTable;
 
 // =============================================================================
 // Private Implementation
@@ -74,7 +77,7 @@ struct DockManager::Impl
 
     // Event subscription IDs
     std::vector<int> subscriptionIds;
-    std::function<bool(const QString&)> wechselWaechter;  ///< S89, s. setVisualizerWechselWaechter
+    std::function<bool(const QString&)> changeGuard;  ///< S89, see setVisualizerChangeGuard
 
     // Debounce flag for the native-handle resync after dock layout changes
     bool nativeResyncPending{false};
@@ -197,7 +200,7 @@ DockManager::DockManager(ServiceContainer& services, QMainWindow* pMainWindow)
     // Otherwise Qt-ADS cannot restore positions for widgets that don't exist yet.
     
     // -------------------------------------------------------------------------
-    // Subscribe to Events (dezentral - keine MainWindow Änderungen nötig)
+    // Subscribe to Events (decentralized - no MainWindow changes needed)
     // -------------------------------------------------------------------------
     
     subscribeToEvents();
@@ -294,7 +297,7 @@ VisualizerWidget* DockManager::createVisualizer(
             auto* viz = qobject_cast<VisualizerWidget*>(pDock->widget());
             if (viz)
             {
-                QString vizName = viz->currentVisualizerName();
+                QString vizName = trTable(viz->currentVisualizerName());
                 QString newTitle;
                 if (vizName.isEmpty())
                 {
@@ -456,9 +459,9 @@ std::vector<VisualizerWidget*> DockManager::visualizers() const
     return m_impl->visualizers;
 }
 
-void DockManager::setVisualizerWechselWaechter(std::function<bool(const QString& vizId)> waechter)
+void DockManager::setVisualizerChangeGuard(std::function<bool(const QString& vizId)> guard)
 {
-    m_impl->wechselWaechter = std::move(waechter);
+    m_impl->changeGuard = std::move(guard);
 }
 
 ads::CDockWidget* DockManager::dockWidget(const QString& title) const
@@ -572,7 +575,7 @@ void DockManager::populatePanelsMenu(QMenu* pMenu)
 
 void DockManager::addVisualizerToPanelsMenu(ads::CDockWidget* pDock)
 {
-    // Vor populatePanelsMenu() erzeugte Visualizer nimmt dessen Schleife mit.
+    // Visualizers created before populatePanelsMenu() are picked up by its loop.
     QMenu* pMenu = m_impl->pPanelsMenu;
     if (pMenu == nullptr || pDock == nullptr)
     {
@@ -583,7 +586,7 @@ void DockManager::addVisualizerToPanelsMenu(ads::CDockWidget* pDock)
         m_impl->pVisualizerMenuSeparator =
             pMenu->insertSeparator(pMenu->actions().constFirst());
     }
-    // nullptr-Separator (leeres Menue) haengt einfach an
+    // nullptr separator (empty menu) simply appends
     pMenu->insertAction(m_impl->pVisualizerMenuSeparator, pDock->toggleViewAction());
 }
 
@@ -656,8 +659,8 @@ void DockManager::ensureVisualizersDocked()
             continue;
         }
 
-        // Neben die vorhandenen Docks statt als Tab dahinter — sonst bliebe
-        // der Visualizer hinter der Effektkette versteckt.
+        // Beside the existing docks instead of as a tab behind them — otherwise
+        // the visualizer would stay hidden behind the effect chain.
         const bool hasDockedArea =
             !m_impl->pAdsDockManager->openedDockAreas().isEmpty();
         m_impl->pAdsDockManager->addDockWidget(
@@ -683,14 +686,14 @@ void DockManager::closeAll()
     m_impl->visualizers.clear();
 }
 
-void DockManager::baueAb()
+void DockManager::tearDown()
 {
     if (m_impl->pAdsDockManager == nullptr) return;
-    BasicLogger::logDebug("DockManager::baueAb() - panels go before the services");
-    // keine Rueckrufe mehr waehrend des Abbaus (dockWidgetRemoved, floatingWidgetCreated …)
+    BasicLogger::logDebug("DockManager::tearDown() - panels go before the services");
+    // no more callbacks during the teardown (dockWidgetRemoved, floatingWidgetCreated …)
     m_impl->pAdsDockManager->disconnect(this);
     m_impl->visualizers.clear();
-    // mit ihm gehen alle Dock-Widgets, ihre Panels und die schwebenden Fenster
+    // with it go all dock widgets, their panels and the floating windows
     delete m_impl->pAdsDockManager;
     m_impl->pAdsDockManager = nullptr;
 }
@@ -699,9 +702,9 @@ bool DockManager::restoreLayout()
 {
     BasicLogger::logDebug("DockManager::restoreLayout() called");
 
-    // Das Werks-Layout VOR dem Wiederherstellen festhalten: "Reset Layout"
-    // soll dorthin zurueck. Vorher wurde hier der gespeicherte Zustand zum
-    // Default — ein kaputtes Layout liess sich so nie zuruecksetzen (S77).
+    // Record the factory layout BEFORE restoring: "Reset Layout"
+    // should go back there. Previously the saved state became the
+    // default here — a broken layout could thus never be reset (S77).
     if (m_impl->pPanelManager != nullptr)
     {
         m_impl->pPanelManager->applyDefaultVisibility();
@@ -781,9 +784,9 @@ void DockManager::subscribeToEvents()
             
             // Apply to first visualizer (TODO: apply to focused one)
             QString vizId = QString::fromStdString(e.visualizerId);
-            // S89: der Wechsel verwirft die Effektkette — erst den Waechter
-            // fragen (ungespeicherte Aenderungen), dann wechseln
-            if (m_impl->wechselWaechter && !m_impl->wechselWaechter(vizId))
+            // S89: the change discards the effect chain — ask the guard
+            // first (unsaved changes), then change
+            if (m_impl->changeGuard && !m_impl->changeGuard(vizId))
             {
                 BasicLogger::logInfo("Visualizer change cancelled: " + e.visualizerId);
                 return;

@@ -1,21 +1,21 @@
 /**
  ****************************************************************************************
  * @file   test_LoopFft.cpp
- * @brief  Loop, Stufe 31c-7: die reelle FFT hinter `lumi::kern::Fft` und die Faltung
- *         (docs/audio/Spielweisen_Konzept.md §4.1, Entscheide Patrik S149/S150: FT1 a, FF1 a)
+ * @brief  Loop, stage 31c-7: the real FFT behind `lumi::core::Fft` and the convolution
+ *         (docs/audio/Spielweisen_Konzept.md §4.1, decisions Patrik S149/S150: FT1 a, FF1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton, ohne Engine, ohne Qt-Anwendung. Jeder Fall laeuft gegen jede Umsetzung aus
- * `fftUmsetzungen()` (Memory „Externals austauschbar einbinden“).
+ * Without sound, without engine, without a Qt application. Every case runs against every implementation from
+ * `fftImplementations()` (memory "Externals austauschbar einbinden").
  *
- * - Hin und zurueck gibt das Signal wieder, fuer Zweierpotenzen und andere Laengen.
- * - Das Spektrum gegen die direkte DFT (Summe von Hand).
- * - Die Faltung gegen die direkte Faltung an kurzen Signalen; ein Bezugswert von Hand; der
- *   Impuls laesst ein Signal, wie es ist.
- * - `zweierpotenzAb`.
+ * - There and back returns the signal, for powers of two and other lengths.
+ * - The spectrum against the direct DFT (sum by hand).
+ * - The convolution against the direct convolution on short signals; a reference value by hand; the
+ *   impulse leaves a signal as it is.
+ * - `powerOfTwoFrom`.
  ****************************************************************************************
  */
 
@@ -29,19 +29,19 @@
 #include <numbers>
 #include <vector>
 
-using namespace lumi::kern;
+using namespace lumi::core_models;
 
 namespace
 {
 
-/// Zahlen in [−1, 1), auf jedem Rechner dieselben (SplitMix64).
-std::vector<double> zufall(std::size_t n, std::uint64_t samen)
+/// Numbers in [−1, 1), the same on every computer (SplitMix64).
+std::vector<double> random(std::size_t n, std::uint64_t seed)
 {
     std::vector<double> x(n);
     for (double& v : x)
     {
-        samen += 0x9E3779B97F4A7C15ull;
-        std::uint64_t z = samen;
+        seed += 0x9E3779B97F4A7C15ull;
+        std::uint64_t z = seed;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
         z ^= z >> 31;
@@ -50,7 +50,7 @@ std::vector<double> zufall(std::size_t n, std::uint64_t samen)
     return x;
 }
 
-std::vector<double> direkteFaltung(const std::vector<double>& a, const std::vector<double>& b)
+std::vector<double> directConvolution(const std::vector<double>& a, const std::vector<double>& b)
 {
     std::vector<double> y(a.size() + b.size() - 1, 0.0);
     for (std::size_t i = 0; i < a.size(); ++i)
@@ -60,88 +60,88 @@ std::vector<double> direkteFaltung(const std::vector<double>& a, const std::vect
 
 }  // namespace
 
-TEST_CASE("Loop Fft 31c-7 hin und zurueck")
+TEST_CASE("Loop Fft 31c-7 there and back")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
         for (const std::size_t n : {1u, 2u, 7u, 8u, 1000u, 1024u, 65536u})
         {
             CAPTURE(n);
-            const std::vector<double> x = zufall(n, n);
-            std::vector<std::complex<double>> spektrum(n / 2 + 1);
-            u->vorwaerts(x, spektrum);
-            std::vector<double> zurueck(n);
-            u->rueckwaerts(spektrum, zurueck);
-            double groesste = 0.0;
-            for (std::size_t t = 0; t < n; ++t) groesste = std::max(groesste, std::abs(zurueck[t] - x[t]));
-            CHECK(groesste < 1e-12);
+            const std::vector<double> x = random(n, n);
+            std::vector<std::complex<double>> spectrum(n / 2 + 1);
+            u->forward(x, spectrum);
+            std::vector<double> back(n);
+            u->backward(spectrum, back);
+            double largest = 0.0;
+            for (std::size_t t = 0; t < n; ++t) largest = std::max(largest, std::abs(back[t] - x[t]));
+            CHECK(largest < 1e-12);
         }
     }
 }
 
-TEST_CASE("Loop Fft 31c-7 gegen die direkte DFT")
+TEST_CASE("Loop Fft 31c-7 against the direct DFT")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
         for (const std::size_t n : {16u, 15u, 64u})
         {
             CAPTURE(n);
-            const std::vector<double> x = zufall(n, 100 + n);
-            std::vector<std::complex<double>> spektrum(n / 2 + 1);
-            u->vorwaerts(x, spektrum);
+            const std::vector<double> x = random(n, 100 + n);
+            std::vector<std::complex<double>> spectrum(n / 2 + 1);
+            u->forward(x, spectrum);
             for (std::size_t k = 0; k <= n / 2; ++k)
             {
-                std::complex<double> soll{0.0, 0.0};
+                std::complex<double> target{0.0, 0.0};
                 for (std::size_t t = 0; t < n; ++t)
-                    soll += x[t] * std::polar(1.0, -2.0 * std::numbers::pi * static_cast<double>(k * t) / static_cast<double>(n));
-                CHECK_MESSAGE(std::abs(spektrum[k] - soll) < 1e-12 * static_cast<double>(n), "k = ", k);
+                    target += x[t] * std::polar(1.0, -2.0 * std::numbers::pi * static_cast<double>(k * t) / static_cast<double>(n));
+                CHECK_MESSAGE(std::abs(spectrum[k] - target) < 1e-12 * static_cast<double>(n), "k = ", k);
             }
         }
     }
 }
 
-TEST_CASE("Loop Fft 31c-7 Faltung")
+TEST_CASE("Loop Fft 31c-7 Convolution")
 {
-    for (const auto& u : fftUmsetzungen())
+    for (const auto& u : fftImplementations())
     {
         CAPTURE(u->name());
-        // ein Bezugswert von Hand: (1, 2, 3) * (0, 1, 0,5) = (0, 1, 2,5, 4, 1,5)
-        const std::vector<double> hand = falte(*u, std::vector<double>{1.0, 2.0, 3.0}, std::vector<double>{0.0, 1.0, 0.5});
-        const std::vector<double> sollHand{0.0, 1.0, 2.5, 4.0, 1.5};
-        REQUIRE(hand.size() == sollHand.size());
-        for (std::size_t i = 0; i < hand.size(); ++i) CHECK(hand[i] == doctest::Approx(sollHand[i]).epsilon(1e-12));
-        // gegen die direkte Faltung an kurzen Signalen verschiedener Laenge
+        // a reference value by hand: (1, 2, 3) * (0, 1, 0.5) = (0, 1, 2.5, 4, 1.5)
+        const std::vector<double> hand = convolve(*u, std::vector<double>{1.0, 2.0, 3.0}, std::vector<double>{0.0, 1.0, 0.5});
+        const std::vector<double> expectedByHand{0.0, 1.0, 2.5, 4.0, 1.5};
+        REQUIRE(hand.size() == expectedByHand.size());
+        for (std::size_t i = 0; i < hand.size(); ++i) CHECK(hand[i] == doctest::Approx(expectedByHand[i]).epsilon(1e-12));
+        // against the direct convolution on short signals of different length
         for (std::size_t la = 1; la <= 33; la += 4)
             for (std::size_t lb = 1; lb <= 70; lb += 23)
             {
                 CAPTURE(la);
                 CAPTURE(lb);
-                const std::vector<double> a = zufall(la, la), b = zufall(lb, 1000 + lb);
-                const std::vector<double> ist = falte(*u, a, b), soll = direkteFaltung(a, b);
-                REQUIRE(ist.size() == soll.size());
-                double groesste = 0.0;
-                for (std::size_t i = 0; i < ist.size(); ++i) groesste = std::max(groesste, std::abs(ist[i] - soll[i]));
-                CHECK(groesste < 1e-12);
+                const std::vector<double> a = random(la, la), b = random(lb, 1000 + lb);
+                const std::vector<double> actual = convolve(*u, a, b), target = directConvolution(a, b);
+                REQUIRE(actual.size() == target.size());
+                double largest = 0.0;
+                for (std::size_t i = 0; i < actual.size(); ++i) largest = std::max(largest, std::abs(actual[i] - target[i]));
+                CHECK(largest < 1e-12);
             }
-        // der Impuls laesst ein Signal, wie es ist; leer bleibt leer
-        const std::vector<double> x = zufall(500, 7);
-        const std::vector<double> gleich = falte(*u, x, std::vector<double>{1.0});
-        REQUIRE(gleich.size() == x.size());
-        for (std::size_t i = 0; i < x.size(); ++i) CHECK(gleich[i] == doctest::Approx(x[i]).epsilon(1e-12));
-        CHECK(falte(*u, x, std::vector<double>{}).empty());
+        // the impulse leaves a signal as it is; empty stays empty
+        const std::vector<double> x = random(500, 7);
+        const std::vector<double> same = convolve(*u, x, std::vector<double>{1.0});
+        REQUIRE(same.size() == x.size());
+        for (std::size_t i = 0; i < x.size(); ++i) CHECK(same[i] == doctest::Approx(x[i]).epsilon(1e-12));
+        CHECK(convolve(*u, x, std::vector<double>{}).empty());
     }
-    CHECK(fft().name() == fftUmsetzungen().front()->name());
+    CHECK(fft().name() == fftImplementations().front()->name());
 }
 
-TEST_CASE("Loop Fft 31c-7 zweierpotenzAb")
+TEST_CASE("Loop Fft 31c-7 powerOfTwoFrom")
 {
-    CHECK(zweierpotenzAb(0) == 1);
-    CHECK(zweierpotenzAb(1) == 1);
-    CHECK(zweierpotenzAb(2) == 2);
-    CHECK(zweierpotenzAb(3) == 4);
-    CHECK(zweierpotenzAb(1024) == 1024);
-    CHECK(zweierpotenzAb(1025) == 2048);
-    CHECK(zweierpotenzAb(48000 * 9) == 524288);
+    CHECK(powerOfTwoFrom(0) == 1);
+    CHECK(powerOfTwoFrom(1) == 1);
+    CHECK(powerOfTwoFrom(2) == 2);
+    CHECK(powerOfTwoFrom(3) == 4);
+    CHECK(powerOfTwoFrom(1024) == 1024);
+    CHECK(powerOfTwoFrom(1025) == 2048);
+    CHECK(powerOfTwoFrom(48000 * 9) == 524288);
 }

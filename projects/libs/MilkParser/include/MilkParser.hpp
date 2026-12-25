@@ -131,7 +131,7 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
     const auto [it, inserted] = lines.emplace(index, std::string(value));
     if (!inserted)
     {
-        warn(result, "doppelte Code-Zeile '" + std::string(key) + "' — erste gewinnt");
+        warn(result, "duplicate code line '" + std::string(key) + "' — the first one wins");
     }
 }
 
@@ -155,17 +155,17 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
         if (backtick) value.remove_prefix(1);
         if (!backtick)
         {
-            // Original-Kommentarregel (StripLinefeedCharsAndComments,
-            // state.cpp:1525): '//' UND '\\' kommentieren bis zum ORIGINAL-
-            // Zeilenende. Da ohne Umbruch konkateniert wird, MUSS das vor dem
-            // Join passieren — sonst frisst der Kommentar den restlichen Code.
+            // Original comment rule (StripLinefeedCharsAndComments,
+            // state.cpp:1525): '//' AND '\\' comment out to the end of the ORIGINAL
+            // line. Since concatenation is without line breaks, this MUST happen before
+            // the join — otherwise the comment eats the remaining code.
             const std::size_t cut = std::min(value.find("//"), value.find("\\\\"));
             if (cut != std::string_view::npos) value = value.substr(0, cut);
         }
         if (out.size() + value.size() + 1 > kMaxCodeSize)
         {
-            warn(result, std::string(familyName) + ": Code-Block überschreitet " +
-                             std::to_string(kMaxCodeSize) + " Bytes — abgeschnitten");
+            warn(result, std::string(familyName) + ": code block exceeds " +
+                             std::to_string(kMaxCodeSize) + " bytes — truncated");
             break;
         }
         out += value;
@@ -174,9 +174,9 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
     const int consumed = next - 1;
     if (consumed < static_cast<int>(lines.size()))
     {
-        warn(result, std::string(familyName) + ": Lücke bei Index " + std::to_string(next) +
+        warn(result, std::string(familyName) + ": gap at Index " + std::to_string(next) +
                          " — " + std::to_string(lines.size() - consumed) +
-                         " weitere Zeile(n) ignoriert (Original bricht bei Lücken ab)");
+                         " more line(s) ignored (the original stops at gaps)");
     }
     return out;
 }
@@ -244,7 +244,7 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
             const std::size_t close = line.find(']');
             if (close == std::string_view::npos)
             {
-                warn(result, "Abschnittszeile ohne ']': '" + std::string(line) + "'");
+                warn(result, "section line without ']': '" + std::string(line) + "'");
                 continue;
             }
             std::string name(line.substr(1, close - 1));
@@ -270,7 +270,7 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
             }
             else
             {
-                warn(result, "unbekannter Abschnitt [" + name + "] — Inhalt ignoriert");
+                warn(result, "unknown section [" + name + "] — content ignored");
                 mode = Mode::SkipSection;
             }
             continue;
@@ -344,8 +344,8 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
             {
                 if (!waveIndexWarned)
                 {
-                    warn(result, "Wave-Index " + std::to_string(idx) + " über Superset-Cap " +
-                                     std::to_string(kMaxWaves) + " — ignoriert");
+                    warn(result, "Wave-Index " + std::to_string(idx) + " above Superset-Cap " +
+                                     std::to_string(kMaxWaves) + " — ignored");
                     waveIndexWarned = true;
                 }
             }
@@ -360,8 +360,8 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
             {
                 if (!shapeIndexWarned)
                 {
-                    warn(result, "Shape-Index " + std::to_string(idx) + " über Superset-Cap " +
-                                     std::to_string(kMaxShapes) + " — ignoriert");
+                    warn(result, "Shape-Index " + std::to_string(idx) + " above Superset-Cap " +
+                                     std::to_string(kMaxShapes) + " — ignored");
                     shapeIndexWarned = true;
                 }
             }
@@ -393,7 +393,7 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
 
     if (linesWithoutEquals > 0)
     {
-        warn(result, std::to_string(linesWithoutEquals) + " Zeile(n) ohne '=' ignoriert (erste: '" +
+        warn(result, std::to_string(linesWithoutEquals) + " line(s) without '=' ignored (first: '" +
                          firstLineWithoutEquals + "')");
     }
 
@@ -449,12 +449,12 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
     if (result.params.empty() && !anyCode)
     {
         result.ok = false;
-        result.error = "keine MilkDrop-Preset-Daten erkennbar (keine key=value-Zeilen)";
+        result.error = "no MilkDrop preset data detectable (no key=value lines)";
         return result;
     }
     if (!result.hadPresetSection)
     {
-        warn(result, "kein [preset00]-Abschnitt — Datei als Preset-Rumpf interpretiert");
+        warn(result, "no [preset00] section — file read as a preset body");
     }
     result.ok = true;
     return result;
@@ -477,7 +477,7 @@ inline void storeCodeLine(CodeLines& lines, int index, std::string_view value,
     if (!file)
     {
         ParseResult result;
-        result.error = "Datei nicht lesbar: " + path.string();
+        result.error = "File not readable: " + path.string();
         return result;
     }
     std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());

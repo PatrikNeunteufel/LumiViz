@@ -91,7 +91,7 @@ public:
             }
             else if (peek().kind != Tok::End)
             {
-                fail("';' oder Ende erwartet");
+                fail("expected ';' or the end");
                 return nullptr;
             }
         }
@@ -140,7 +140,7 @@ private:
                 advance();
                 auto a = parseExpr(0);
                 if (a == nullptr) return nullptr;
-                if (peek().kind != Tok::Colon) { fail("':' im ?:-Ausdruck erwartet"); return nullptr; }
+                if (peek().kind != Tok::Colon) { fail("expected ':' in the ?: expression"); return nullptr; }
                 advance();
                 auto b = parseExpr(lbp);  // right-assoc: same bp
                 if (b == nullptr) return nullptr;
@@ -155,7 +155,7 @@ private:
 
             if (isAssignOp(t))  // right-assoc, target must be lvalue
             {
-                if (!isLvalue(*left)) { fail("Zuweisungsziel ist kein L-Wert"); return nullptr; }
+                if (!isLvalue(*left)) { fail("the assignment target is not an lvalue"); return nullptr; }
                 advance();
                 auto value = parseExpr(lbp);  // right-assoc
                 if (value == nullptr) return nullptr;
@@ -233,7 +233,7 @@ private:
             advance();
             auto idx = parseExpr(0);
             if (idx == nullptr) return nullptr;
-            if (peek().kind != Tok::RBracket) { fail("']' erwartet"); return nullptr; }
+            if (peek().kind != Tok::RBracket) { fail("expected ']'"); return nullptr; }
             advance();
             auto node = Node::make(NodeKind::Index);
             node->line = base->line;
@@ -272,10 +272,10 @@ private:
                 {
                     while (true)
                     {
-                        // MilkDrop-Dialekt: ein Argument darf eine ';'-Statement-
-                        // Sequenz sein — `if(bt, t0=time; pk=vol, 0)` — inklusive
-                        // Leer-Statements wie `o9=0;,0)` (ns-eel2-Verhalten;
-                        // Wert der Sequenz = letztes Statement)
+                        // MilkDrop dialect: an argument may be a ';' statement
+                        // sequence — `if(bt, t0=time; pk=vol, 0)` — including
+                        // empty statements such as `o9=0;,0)` (ns-eel2 behaviour;
+                        // value of the sequence = last statement)
                         auto argList = Node::make(NodeKind::StmtList);
                         argList->line = peek().line;
                         while (true)
@@ -290,7 +290,7 @@ private:
                         }
                         if (argList->kids.empty())
                         {
-                            fail("leeres Argument im Funktionsaufruf");
+                            fail("empty argument in the function call");
                             return nullptr;
                         }
                         node->kids.push_back(argList->kids.size() == 1
@@ -300,7 +300,7 @@ private:
                         break;
                     }
                 }
-                if (peek().kind != Tok::RParen) { fail("')' im Funktionsaufruf erwartet"); return nullptr; }
+                if (peek().kind != Tok::RParen) { fail("expected ')' in the function call"); return nullptr; }
                 advance();
                 return node;
             }
@@ -326,9 +326,9 @@ private:
                 if (peek().kind == Tok::Semi) { advance(); continue; }
                 break;
             }
-            if (peek().kind != Tok::RParen) { fail("')' erwartet"); return nullptr; }
+            if (peek().kind != Tok::RParen) { fail("expected ')'"); return nullptr; }
             advance();
-            if (list->kids.empty()) { fail("leerer Klammerausdruck"); return nullptr; }
+            if (list->kids.empty()) { fail("empty parentheses"); return nullptr; }
             if (list->kids.size() == 1)  // plain parenthesized expression
             {
                 return std::move(list->kids.front());
@@ -336,7 +336,7 @@ private:
             return list;
         }
 
-        fail("Ausdruck erwartet");
+        fail("expected an expression");
         return nullptr;
     }
 
@@ -347,7 +347,7 @@ private:
     {
         if (m_error.empty())
         {
-            m_error = "Zeile " + std::to_string(peek().line) + ": " + msg;
+            m_error = "Line " + std::to_string(peek().line) + ": " + msg;
         }
     }
 

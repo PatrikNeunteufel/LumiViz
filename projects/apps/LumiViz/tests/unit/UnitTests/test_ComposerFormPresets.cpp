@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerFormPresets.cpp
- * @brief  Composer, Stufe C4 Teil 2: Kurvenformen als Presets — Blenden und Stuecke
+ * @brief  Composer, stage C4 part 2: curve shapes as presets — fades and segments
  *         (docs/ui/Composer_Konzept.md §9)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Kein Fenster. Speichern, Listen, Laden und Loeschen in einer Test-Wurzel; die
- * zwei Arten liegen getrennt und lassen sich nicht vertauschen; ein eigenes
- * Preset verdraengt ein mitgeliefertes gleichen Namens, mitgelieferte bleiben
- * geschuetzt. Dazu: jedes mitgelieferte Preset des Repos laedt.
+ * No window. Saving, listing, loading and deleting in a test root; the
+ * two kinds are stored separately and cannot be mixed up; a user's own
+ * preset displaces a bundled one of the same name, bundled ones stay
+ * protected. In addition: every bundled preset of the repo loads.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
@@ -31,74 +31,74 @@ using namespace lumi::composer;
 namespace
 {
 
-/// Setzt die Test-Wurzel und nimmt sie am Ende wieder weg.
-struct Wurzel
+/// Sets the test root and removes it again at the end.
+struct Root
 {
-    explicit Wurzel(const QString& pfad) { formpresets::setzeWurzelFuerTests(pfad); }
-    ~Wurzel() { formpresets::setzeWurzelFuerTests({}); }
-    Wurzel(const Wurzel&) = delete;
-    Wurzel& operator=(const Wurzel&) = delete;
+    explicit Root(const QString& filePath) { formpresets::setRootForTests(filePath); }
+    ~Root() { formpresets::setRootForTests({}); }
+    Root(const Root&) = delete;
+    Root& operator=(const Root&) = delete;
 };
 
-QStringList namen(FormArt art)
+QStringList names(ShapeKind kind)
 {
-    QStringList aus;
-    for (const formpresets::Eintrag& e : formpresets::liste(art))
-        aus << (e.mitgeliefert ? QStringLiteral("[%1]").arg(e.name) : e.name);
-    return aus;
+    QStringList out;
+    for (const formpresets::Entry& e : formpresets::list(kind))
+        out << (e.bundled ? QStringLiteral("[%1]").arg(e.name) : e.name);
+    return out;
 }
 
 }  // namespace
 
-TEST_SUITE("ComposerFormPresets")
+TEST_SUITE("ComposerShapePresets")
 {
-    TEST_CASE("Speichern, listen, laden, loeschen — je Art im eigenen Ordner")
+    TEST_CASE("Save; list; load; delete — per kind in its own folder")
     {
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const Wurzel wurzel(dir.path());
-        CHECK(formpresets::liste(FormArt::Blende).empty());
+        const Root root(dir.path());
+        CHECK(formpresets::list(ShapeKind::Fade).empty());
 
-        Pegelform blende = einfacheBlende(Kurvenform::Bezier, {0.2, 0.9, 0.5, 1.0});
-        blende.punkte.insert(blende.punkte.begin() + 1, FormPunkt{0.6, 0.4});
-        QString pfad;
-        REQUIRE(formpresets::speichere(QStringLiteral("Mein Anlauf"), blende, &pfad));
-        CHECK(pfad.endsWith(QStringLiteral("user/composer/fades/Mein Anlauf.lvfade")));
-        REQUIRE(formpresets::speichere(QStringLiteral("Tal"), delle()));
+        LevelShape fade = simpleFade(CurveShape::Bezier, {0.2, 0.9, 0.5, 1.0});
+        fade.points.insert(fade.points.begin() + 1, ShapePoint{0.6, 0.4});
+        QString filePath;
+        REQUIRE(formpresets::save(QStringLiteral("Mein Anlauf"), fade, &filePath));
+        CHECK(filePath.endsWith(QStringLiteral("user/composer/fades/Mein Anlauf.lvfade")));
+        REQUIRE(formpresets::save(QStringLiteral("Tal"), dip()));
 
-        // getrennte Listen
-        CHECK(namen(FormArt::Blende) == QStringList{QStringLiteral("Mein Anlauf")});
-        CHECK(namen(FormArt::Stueck) == QStringList{QStringLiteral("Tal")});
+        // separate lists
+        CHECK(names(ShapeKind::Fade) == QStringList{QStringLiteral("Mein Anlauf")});
+        CHECK(names(ShapeKind::Piece) == QStringList{QStringLiteral("Tal")});
 
-        Pegelform gelesen;
-        REQUIRE(formpresets::lade(pfad, FormArt::Blende, gelesen));
-        CHECK(gleich(gelesen, blende));
-        // die andere Art wird abgelehnt, die Form bleibt, wie sie war
-        Pegelform unberuehrt = delle();
-        CHECK_FALSE(formpresets::lade(pfad, FormArt::Stueck, unberuehrt));
-        CHECK(gleich(unberuehrt, delle()));
+        LevelShape loaded;
+        REQUIRE(formpresets::load(filePath, ShapeKind::Fade, loaded));
+        CHECK(same(loaded, fade));
+        // the other kind is rejected, the shape stays as it was
+        LevelShape untouched = dip();
+        CHECK_FALSE(formpresets::load(filePath, ShapeKind::Piece, untouched));
+        CHECK(same(untouched, dip()));
 
-        // der Name wird bereinigt; ein leerer ist keiner
-        REQUIRE(formpresets::speichere(QStringLiteral("  a/b:c  "), einfacheBlende(), &pfad));
-        CHECK(QFileInfo(pfad).completeBaseName() == QStringLiteral("a_b_c"));
-        CHECK_FALSE(formpresets::speichere(QStringLiteral("   "), einfacheBlende()));
+        // the name is cleaned up; an empty one is none
+        REQUIRE(formpresets::save(QStringLiteral("  a/b:c  "), simpleFade(), &filePath));
+        CHECK(QFileInfo(filePath).completeBaseName() == QStringLiteral("a_b_c"));
+        CHECK_FALSE(formpresets::save(QStringLiteral("   "), simpleFade()));
 
-        // finden ohne Gross / Klein, loeschen
-        const formpresets::Eintrag tal = formpresets::finde(FormArt::Stueck, QStringLiteral("TAL"));
-        REQUIRE_FALSE(tal.pfad.isEmpty());
-        CHECK(formpresets::finde(FormArt::Blende, QStringLiteral("Tal")).pfad.isEmpty());
-        CHECK(formpresets::loesche(FormArt::Stueck, tal));
-        CHECK(formpresets::liste(FormArt::Stueck).empty());
+        // find regardless of case, delete
+        const formpresets::Entry valley = formpresets::find(ShapeKind::Piece, QStringLiteral("TAL"));
+        REQUIRE_FALSE(valley.filePath.isEmpty());
+        CHECK(formpresets::find(ShapeKind::Fade, QStringLiteral("Tal")).filePath.isEmpty());
+        CHECK(formpresets::deleteEntry(ShapeKind::Piece, valley));
+        CHECK(formpresets::list(ShapeKind::Piece).empty());
     }
 
-    TEST_CASE("Ein eigenes Preset verdraengt das mitgelieferte; mitgelieferte sind geschuetzt")
+    TEST_CASE("An own preset displaces the bundled one; bundled ones are protected")
     {
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const Wurzel wurzel(dir.path());
+        const Root root(dir.path());
 
-        // zwei mitgelieferte: von Hand in den Asset-Ordner der Test-Wurzel
-        const QString asset = formpresets::assetOrdner(FormArt::Blende);
+        // two bundled ones: by hand into the asset folder of the test root
+        const QString asset = formpresets::assetFolder(ShapeKind::Fade);
         REQUIRE(QDir().mkpath(asset));
         for (const char* name : {"Linear", "Weich"})
         {
@@ -107,86 +107,86 @@ TEST_SUITE("ComposerFormPresets")
             f.write(R"({"format":"lumiviz-curve","version":1,"kind":"fade",)"
                     R"("points":[{"x":0,"y":0,"curve":0},{"x":1,"y":1,"curve":0}]})");
         }
-        CHECK(namen(FormArt::Blende) == QStringList{QStringLiteral("[Linear]"), QStringLiteral("[Weich]")});
+        CHECK(names(ShapeKind::Fade) == QStringList{QStringLiteral("[Linear]"), QStringLiteral("[Weich]")});
 
-        REQUIRE(formpresets::speichere(QStringLiteral("weich"), einfacheBlende(Kurvenform::SKurve)));
-        CHECK(namen(FormArt::Blende) == QStringList{QStringLiteral("[Linear]"), QStringLiteral("weich")});
-        Pegelform gelesen;
-        REQUIRE(formpresets::lade(formpresets::finde(FormArt::Blende, QStringLiteral("Weich")).pfad,
-                                  FormArt::Blende, gelesen));
-        CHECK(gelesen.punkte.front().form == Kurvenform::SKurve);  // das eigene
+        REQUIRE(formpresets::save(QStringLiteral("weich"), simpleFade(CurveShape::SCurve)));
+        CHECK(names(ShapeKind::Fade) == QStringList{QStringLiteral("[Linear]"), QStringLiteral("weich")});
+        LevelShape loaded;
+        REQUIRE(formpresets::load(formpresets::find(ShapeKind::Fade, QStringLiteral("Weich")).filePath,
+                                  ShapeKind::Fade, loaded));
+        CHECK(loaded.points.front().shape == CurveShape::SCurve);  // the user's own
 
-        // ein mitgeliefertes loescht die App nicht
-        const formpresets::Eintrag linear = formpresets::finde(FormArt::Blende, QStringLiteral("Linear"));
-        REQUIRE(linear.mitgeliefert);
-        CHECK_FALSE(formpresets::loesche(FormArt::Blende, linear));
-        CHECK(QFile::exists(linear.pfad));
-        // und auch nichts ausserhalb des Benutzerordners, selbst wenn der Eintrag es behauptet
-        formpresets::Eintrag falsch = linear;
-        falsch.mitgeliefert = false;
-        CHECK_FALSE(formpresets::loesche(FormArt::Blende, falsch));
+        // the app does not delete a bundled one
+        const formpresets::Entry linear = formpresets::find(ShapeKind::Fade, QStringLiteral("Linear"));
+        REQUIRE(linear.bundled);
+        CHECK_FALSE(formpresets::deleteEntry(ShapeKind::Fade, linear));
+        CHECK(QFile::exists(linear.filePath));
+        // and nothing outside the user folder either, even if the entry claims so
+        formpresets::Entry wrong = linear;
+        wrong.bundled = false;
+        CHECK_FALSE(formpresets::deleteEntry(ShapeKind::Fade, wrong));
 
-        // unlesbar oder fremd: abgelehnt
-        QFile kaputt(QDir(asset).filePath(QStringLiteral("Kaputt.lvfade")));
-        REQUIRE(kaputt.open(QIODevice::WriteOnly));
-        kaputt.write("{ kein json");
-        kaputt.close();
-        CHECK_FALSE(formpresets::lade(kaputt.fileName(), FormArt::Blende, gelesen));
-        QFile fremd(QDir(asset).filePath(QStringLiteral("Fremd.lvfade")));
-        REQUIRE(fremd.open(QIODevice::WriteOnly));
-        fremd.write(R"({"format":"etwas-anderes","points":[]})");
-        fremd.close();
-        CHECK_FALSE(formpresets::lade(fremd.fileName(), FormArt::Blende, gelesen));
+        // unreadable or foreign: rejected
+        QFile broken(QDir(asset).filePath(QStringLiteral("Kaputt.lvfade")));
+        REQUIRE(broken.open(QIODevice::WriteOnly));
+        broken.write("{ kein json");
+        broken.close();
+        CHECK_FALSE(formpresets::load(broken.fileName(), ShapeKind::Fade, loaded));
+        QFile foreign(QDir(asset).filePath(QStringLiteral("Fremd.lvfade")));
+        REQUIRE(foreign.open(QIODevice::WriteOnly));
+        foreign.write(R"({"format":"etwas-anderes","points":[]})");
+        foreign.close();
+        CHECK_FALSE(formpresets::load(foreign.fileName(), ShapeKind::Fade, loaded));
     }
 
-    TEST_CASE("Jedes mitgelieferte Kurven-Preset laedt und ist von seiner Art")
+    TEST_CASE("Every bundled curve preset loads and is of its kind")
     {
-        for (const FormArt art : {FormArt::Blende, FormArt::Stueck})
+        for (const ShapeKind kind : {ShapeKind::Fade, ShapeKind::Piece})
         {
-            const QString ordner = formpresets::assetOrdner(art);
-            REQUIRE_MESSAGE(!ordner.isEmpty(), "asset/composer nicht gefunden");
-            int mitgeliefert = 0;
-            for (const formpresets::Eintrag& e : formpresets::liste(art))
+            const QString folder = formpresets::assetFolder(kind);
+            REQUIRE_MESSAGE(!folder.isEmpty(), "asset/composer not found");
+            int bundled = 0;
+            for (const formpresets::Entry& e : formpresets::list(kind))
             {
-                if (!e.mitgeliefert) continue;
-                ++mitgeliefert;
+                if (!e.bundled) continue;
+                ++bundled;
                 CAPTURE(e.name.toStdString());
-                Pegelform form;
-                REQUIRE(formpresets::lade(e.pfad, art, form));
-                CHECK(form.art == art);
-                CHECK(form.punkte.size() >= 2);
-                if (art == FormArt::Blende)
+                LevelShape shape;
+                REQUIRE(formpresets::load(e.filePath, kind, shape));
+                CHECK(shape.kind == kind);
+                CHECK(shape.points.size() >= 2);
+                if (kind == ShapeKind::Fade)
                 {
-                    CHECK(form.wert(0.0) == doctest::Approx(0.0));
-                    CHECK(form.wert(1.0) == doctest::Approx(1.0));
+                    CHECK(shape.value(0.0) == doctest::Approx(0.0));
+                    CHECK(shape.value(1.0) == doctest::Approx(1.0));
                 }
                 else if (e.name == QLatin1String("Late fade in"))
                 {
-                    // Entscheid Patrik S100 (a): gedacht fuer den Clip-ANFANG — es beginnt
-                    // unten (der Clip laeuft unsichtbar) und endet auf dem Grundpegel.
-                    // Mitten im Clip gaebe es an seinem Anfang einen Sprung auf null.
-                    CHECK(form.wert(0.0) == doctest::Approx(0.0));
-                    CHECK(form.wert(0.5) == doctest::Approx(0.0));
-                    CHECK(form.wert(0.8) == doctest::Approx(0.5));
-                    CHECK(form.wert(1.0) == doctest::Approx(1.0));
+                    // Decision Patrik S100 (a): meant for the START of the clip — it begins
+                    // at the bottom (the clip runs invisibly) and ends at the base level.
+                    // In the middle of the clip there would be a jump to zero at its beginning.
+                    CHECK(shape.value(0.0) == doctest::Approx(0.0));
+                    CHECK(shape.value(0.5) == doctest::Approx(0.0));
+                    CHECK(shape.value(0.8) == doctest::Approx(0.5));
+                    CHECK(shape.value(1.0) == doctest::Approx(1.0));
                 }
                 else
                 {
-                    // ein Stueck beginnt und endet auf dem Grundpegel — kein Sprung an den Raendern
-                    CHECK(form.wert(0.0) == doctest::Approx(1.0));
-                    CHECK(form.wert(1.0) == doctest::Approx(1.0));
+                    // a segment begins and ends at the base level — no jump at the edges
+                    CHECK(shape.value(0.0) == doctest::Approx(1.0));
+                    CHECK(shape.value(1.0) == doctest::Approx(1.0));
                 }
             }
-            CHECK(mitgeliefert == (art == FormArt::Blende ? 7 : 4));
+            CHECK(bundled == (kind == ShapeKind::Fade ? 7 : 4));
         }
-        // die sieben Formen aus C4 Teil 1 sind als Blenden da
-        Pegelform bezier;
-        REQUIRE(formpresets::lade(formpresets::finde(FormArt::Blende, QStringLiteral("Bezier")).pfad,
-                                  FormArt::Blende, bezier));
-        CHECK(gleich(bezier, einfacheBlende(Kurvenform::Bezier)));
-        Pegelform weich;
-        REQUIRE(formpresets::lade(formpresets::finde(FormArt::Stueck, QStringLiteral("Dip Soft")).pfad,
-                                  FormArt::Stueck, weich));
-        CHECK(gleich(weich, delle()));
+        // the seven shapes from C4 part 1 are present as fades
+        LevelShape bezier;
+        REQUIRE(formpresets::load(formpresets::find(ShapeKind::Fade, QStringLiteral("Bezier")).filePath,
+                                  ShapeKind::Fade, bezier));
+        CHECK(same(bezier, simpleFade(CurveShape::Bezier)));
+        LevelShape soft;
+        REQUIRE(formpresets::load(formpresets::find(ShapeKind::Piece, QStringLiteral("Dip Soft")).filePath,
+                                  ShapeKind::Piece, soft));
+        CHECK(same(soft, dip()));
     }
 }

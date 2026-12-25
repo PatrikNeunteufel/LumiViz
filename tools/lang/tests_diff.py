@@ -8,10 +8,13 @@
     python tools/lang/tests_diff.py --compare before.json after.json [--map <file>]
         Per case the same number of checks and the same result; a case that was red stays
         red with the same values. No case missing, none new. The map of code_diff.py holds
-        renamed cases ("old name" "new name") and renamed files.
+        renamed cases ("old name" "new name") and renamed files; of a name that the code writes
+        as two strings in a row, both parts.
 
     A case whose number of checks depends on the clock or on the machine is listed in
     tests_varying.txt ("<case name> # reason"). For it only the result counts.
+    A difference made on purpose, such as a new case, is listed in expected_tests.txt in the
+    way of expected_changes.txt (snapshot_diff.py). Entries of a program that did not run rest.
 
 Exit 0 = the same, 2 = differences, 3 = a file cannot be read (a run that broke off).
 """
@@ -26,8 +29,10 @@ from pathlib import Path
 
 import lexer
 from code_diff import NameMap
+from snapshot_diff import without_expected
 
 VARYING_FILE = Path(__file__).with_name("tests_varying.txt")
+EXPECTED_FILE = Path(__file__).with_name("expected_tests.txt")
 BROKE_OFF = "(broke off) "      # tools/ci/collect.py: a test file whose process did not end, with its path
 
 
@@ -90,6 +95,14 @@ def varying(listing: str) -> set[str]:
     return result
 
 
+def joined(case: str, texts: dict[str, str]) -> str:
+    """The new name of a case whose name is written as several strings in a row: the map holds each of them."""
+    for end in range(len(case), 0, -1):
+        if case[:end] in texts:
+            return texts[case[:end]] + joined(case[end:], texts)
+    return case
+
+
 def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, free: set[str]) -> list[str]:
     texts = {lexer.literal_value(o, "cpp"): lexer.literal_value(n[0], "cpp") for o, n in names.entries() if o[0] == '"'}
 
@@ -102,6 +115,10 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, fre
     problems, rest, found = [], dict(after), set()
     for key, old in before.items():
         now_key = renamed(key)
+        if now_key not in rest:
+            program, suite, case = key.split(" | ", 2)
+            whole = f"{program} | {texts.get(suite, suite)} | {joined(case, texts)}"
+            now_key = whole if whole in rest else now_key
         now = rest.pop(now_key, None)
         if now is None:
             problems.append(f"missing: {now_key}")
@@ -120,6 +137,12 @@ def compare(before: dict[str, dict], after: dict[str, dict], names: NameMap, fre
             problems.append(f"in another file: {now_key}: {old['file']} -> {now['file']}")
     problems += [f"new: {k}" for k in rest]
     return problems
+
+
+def expected(listing: list[str], after: dict[str, dict]) -> list[str]:
+    """The entries of the programs that ran, with the lines of their reasons."""
+    ran = {k.split(" | ")[0] for k in after}
+    return [e for e in listing if e.startswith("#") or " | " not in e or any(f" {p} | " in e for p in ran)]
 
 
 def main() -> int:
@@ -145,6 +168,8 @@ def main() -> int:
     before, after = (json.loads(p.read_text("utf-8")) for p in a.compare)
     free = varying(VARYING_FILE.read_text("utf-8")) if VARYING_FILE.is_file() else set()
     problems = compare(before, after, names, free)
+    if EXPECTED_FILE.is_file():
+        problems = without_expected(problems, expected(EXPECTED_FILE.read_text("utf-8").splitlines(), after), EXPECTED_FILE)
     for p in problems[:a.limit]:
         print(p)
     if len(problems) > a.limit:

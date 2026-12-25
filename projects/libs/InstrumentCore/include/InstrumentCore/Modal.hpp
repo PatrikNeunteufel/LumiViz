@@ -1,33 +1,33 @@
 /**
  * @file Modal.hpp
- * @brief InstrumentCore: der modale Kern — Moden als komplexe Pole mit Anteil vom Anreger zum Abnehmer,
- *        Impulsinvarianz, Summe der Moden als Ton, Nachklang aus der schwaechsten Daempfung; dazu die
- *        Anreger-Schnittstelle fuer einen Stoss (Hammer, Schlaegel, Stock) im Zeitbereich gegen die Auslenkung des
- *        Kerns (IC AUFTRAG_BAU §3)
+ * @brief InstrumentCore: the modal core — modes as complex poles with a share from the exciter to the pickup,
+ *        impulse invariance, sum of the modes as the tone, tail from the weakest damping; plus the
+ *        exciter interface for an impulse (hammer, mallet, stick) in the time domain against the displacement of the
+ *        core (IC AUFTRAG_BAU §3)
  *
- * Uebernommen aus IC `rechnung/gemeinsam/Modal.hpp` (`bb7e6d6`); nur Namensraum und dieser Kopf geaendert
- * (Instrumente_IC_Konzept.md IK2-2 a, KN2 a; Uebernahme-Journal). In LumiViz bis 34d ohne Nutzer — der Hammer-Ton
- * rechnet seine Moden selbst (`src/loop/HammerTon.cpp`, bleibt wortgleich, IK2-2 a); Nutzer sind die Kerne der
- * Klassen 4 und 5 (34g, 34h).
+ * Adopted from IC `rechnung/gemeinsam/Modal.hpp` (`bb7e6d6`); only namespace and this header changed
+ * (Instrumente_IC_Konzept.md IK2-2 a, KN2 a; adoption journal). Without users in LumiViz until 34d — the hammer tone
+ * computes its modes itself (`src/loop/HammerTone.cpp`, stays verbatim, IK2-2 a); the users are the cores of
+ * classes 4 and 5 (34g, 34h).
  *
- * Nach dem Vorbild `HammerTon.cpp` der App (Bank, Zambon & Fontana 2010): je Mode ein Zustand z (komplex), die Auslenkung
- * ist Im(z), ein Schritt ist z ← p·(z + e·F·Δt) mit p = e^(λΔt) — die Mode sieht die Kraft erst im naechsten
- * Schritt (Impulsinvarianz, Bank 2010 Gl. 10), keine verzoegerungsfreie Schleife mit dem Anreger. Waehrend des
- * Kontakts rechnet der Stoss `ueberabtastung`-fach feiner (Vorbild: achtfach; Rucz & Ulveczki 2021 nennen fuer den
- * Schlaegel „an oversampling of 100–200 times“ — die Klasse waehlt).
+ * Modelled on `HammerTone.cpp` of the app (Bank, Zambon & Fontana 2010): one state z (complex) per mode, the displacement
+ * is Im(z), one step is z ← p·(z + e·F·Δt) with p = e^(λΔt) — the mode sees the force only in the next
+ * step (impulse invariance, Bank 2010 eq. 10), no delay-free loop with the exciter. During the
+ * contact the impulse is computed `oversampling` times finer (original: eight times; Rucz & Ulveczki 2021 name for the
+ * mallet "an oversampling of 100–200 times" — the class chooses).
  *
- * **Eine Mode** (Einheiten): eine Kraft F [N] am Anregungspunkt treibt die modale Koordinate q mit
- * q̈ + 2σq̇ + ω²q = φ_ein·F/m. Mit λ = −σ + iω_d ist die Impulsantwort der Auslenkung am Abnehmer
- * h(t) = (φ_ein·φ_aus / (m·ω_d))·e^(−σt)·sin(ω_d t) = Im(e·e^(λt))·φ_aus mit e = φ_ein/(m·ω_d). Der Ausgang einer
- * Mode ist `aus`·Im(z) — Auslenkung, Kraft am Steg oder Abstrahlgewicht, je nach Klasse.
+ * **One mode** (units): a force F [N] at the excitation point drives the modal coordinate q with
+ * q̈ + 2σq̇ + ω²q = φ_in·F/m. With λ = −σ + iω_d the impulse response of the displacement at the pickup is
+ * h(t) = (φ_in·φ_out / (m·ω_d))·e^(−σt)·sin(ω_d t) = Im(e·e^(λt))·φ_out with e = φ_in/(m·ω_d). The output of a
+ * mode is `out`·Im(z) — displacement, force at the bridge or radiation weight, depending on the class.
  *
- * Der Kontakt (`Stossanreger`): eine Masse m_A mit Geschwindigkeit v0 gegen die Auslenkung y(x_s) = Σ φ_n q_n; die
- * Kraft aus der Eindrueckung δ = y_A − y(x_s) [mm] nach Stulov (Hysterese, wie der Hammer des Vorbilds, HU3-1 c):
- * F = F0·[φ − (ε/τ)·∫φ·e^(−(t−ξ)/τ)dξ], φ = δ₊^p, F0 = Q0/(1 − ε); mit ε = 0 die Hertz-Feder F = Q0·δ^p (Schlaegel nach
- * Rucz & Ulveczki 2021 Gl. 6: p = 3/2). Unter null zieht der Filz nicht. Eine zweite Form nach Hunt–Crossley
- * F = k·δ^α·(1 + λ_HC·δ̇) steht als Schalter bereit (Filz/Neopren beim Rhodes, Pfeifle 2017 — nur Bericht).
+ * The contact (`ImpulseExciter`): a mass m_A with velocity v0 against the displacement y(x_s) = Σ φ_n q_n; the
+ * force from the compression δ = y_A − y(x_s) [mm] after Stulov (hysteresis, like the hammer of the original, HU3-1 c):
+ * F = F0·[φ − (ε/τ)·∫φ·e^(−(t−ξ)/τ)dξ], φ = δ₊^p, F0 = Q0/(1 − ε); with ε = 0 the Hertz spring F = Q0·δ^p (mallet after
+ * Rucz & Ulveczki 2021 eq. 6: p = 3/2). Below zero the felt does not pull. A second form after Hunt–Crossley
+ * F = k·δ^α·(1 + λ_HC·δ̇) is available as a switch (felt/neoprene in the Rhodes, Pfeifle 2017 — report only).
  *
- * Derselbe Aufruf ergibt dieselben Werte (feste Reihenfolge, E1 a). Reines C++.
+ * The same call gives the same values (fixed order, E1 a). Pure C++.
  */
 #pragma once
 
@@ -36,125 +36,125 @@
 #include <cstdint>
 #include <vector>
 
-namespace lumi::kern
+namespace lumi::core_models
 {
 
-using Komplex = std::complex<double>;
+using Complex = std::complex<double>;
 
 /// −60 dB: e^(−σ·T60) = 1/1000.
 inline constexpr double kLn1000 = 6.907755278982137;
 
-/// σ aus einer Abklingzeit T60 in s.
-[[nodiscard]] inline double sigmaAusT60(double t60S) { return kLn1000 / t60S; }
+/// σ from a decay time T60 in s.
+[[nodiscard]] inline double sigmaFromT60(double t60S) { return kLn1000 / t60S; }
 
-/// Eine Mode beim Rechnen.
+/// A mode during the calculation.
 struct Mode
 {
-    Komplex lambda;            ///< −σ + iω_d in 1/s
-    Komplex eingang;           ///< so viel bringt eine Kraft von 1 N·s am Anregungspunkt (φ_ein/(m·ω_d), oder komplex)
-    double abnahme = 0.0;      ///< φ am Kontaktpunkt: die Auslenkung dort je Einheit von Im(z)
-    /// Gewicht am Ausgang: der Ausgang ist Im(aus·z) — reell fuer die Auslenkung (Abnehmer, Steg), λ·g fuer die
-    /// Geschwindigkeit, λ²·g fuer die Beschleunigung (Abstrahlung) einer frei schwingenden Mode
-    Komplex aus{0.0, 0.0};
-    Komplex zustand{0.0, 0.0};
+    Complex lambda;            ///< −σ + iω_d in 1/s
+    Complex input;           ///< what a force impulse of 1 N·s at the excitation point yields (φ_in/(m·ω_d), or complex)
+    double pickupPoint = 0.0;      ///< φ at the contact point: the displacement there per unit of Im(z)
+    /// weight at the output: the output is Im(out·z) — real for the displacement (pickup, bridge), λ·g for the
+    /// velocity, λ²·g for the acceleration (radiation) of a freely oscillating mode
+    Complex out{0.0, 0.0};
+    Complex state{0.0, 0.0};
 };
 
-/// Was der Ausgang einer Mode ist.
-enum class Ausgang
+/// What the output of a mode is.
+enum class Output
 {
-    Auslenkung,
-    Geschwindigkeit,
-    Beschleunigung,
+    Displacement,
+    Velocity,
+    Acceleration,
 };
 
-/// Eine Mode aus ihren reellen Groessen: Frequenz f [Hz] (gedaempft), Abklingzeit T60 [s], modale Masse m [kg],
-/// Formwert am Anregungspunkt, am Kontaktpunkt (meist derselbe) und Gewicht am Ausgang (mal λ bzw. λ²).
-[[nodiscard]] Mode modeAus(double hz, double t60S, double masseKg, double phiEin, double phiKontakt, double gewichtAus,
-                           Ausgang ausgang = Ausgang::Auslenkung);
+/// A mode from its real quantities: frequency f [Hz] (damped), decay time T60 [s], modal mass m [kg],
+/// shape value at the excitation point, at the contact point (usually the same) and weight at the output (times λ or λ²).
+[[nodiscard]] Mode modeFrom(double hz, double t60S, double massKg, double phiIn, double phiContact, double weightOut,
+                           Output output = Output::Displacement);
 
-/// Eine Bank von Moden mit Impulsinvarianz.
+/// A bank of modes with impulse invariance.
 class ModalBank
 {
 public:
     ModalBank() = default;
-    ModalBank(std::vector<Mode> moden, double rate);
+    ModalBank(std::vector<Mode> modes, double rate);
 
-    [[nodiscard]] const std::vector<Mode>& moden() const { return m_moden; }
-    [[nodiscard]] std::vector<Mode>& moden() { return m_moden; }
+    [[nodiscard]] const std::vector<Mode>& modes() const { return m_modes; }
+    [[nodiscard]] std::vector<Mode>& modes() { return m_modes; }
     [[nodiscard]] double rate() const { return m_rate; }
 
-    /// Die Auslenkung am Kontaktpunkt: Σ abnahme·Im(z).
-    [[nodiscard]] double auslenkung() const;
-    /// Der Ausgang: Σ Im(aus·z).
-    [[nodiscard]] double ausgang() const;
-    /// Ein Schritt der Laenge Δt = 1/(rate·teilung) mit der Kraft F [N] am Anregungspunkt.
-    void schritt(double kraft, int teilung = 1);
-    /// Ein Schritt ohne Kraft.
-    void frei();
-    /// Die Daempfung jeder Mode auf mindestens `sigma` heben (Daempfer: er verkuerzt, nie verlaengert er; Bank 2010
-    /// S. 12). Mit `sigma` ≤ 0 die urspruengliche.
-    void daempfe(double sigma);
+    /// The displacement at the contact point: Σ pickup·Im(z).
+    [[nodiscard]] double displacement() const;
+    /// The output: Σ Im(out·z).
+    [[nodiscard]] double output() const;
+    /// One step of length Δt = 1/(rate·division) with the force F [N] at the excitation point.
+    void step(double force, int division = 1);
+    /// One step without force.
+    void stepFree();
+    /// Raise the damping of every mode to at least `sigma` (damper: it shortens, it never lengthens; Bank 2010
+    /// p. 12). With `sigma` ≤ 0 the original one.
+    void damp(double sigma);
 
-    /// Die Moden frei ausklingen lassen, je Mode ein Zeiger (wie im Vorbild): addiert in `summe` ab `ab`
-    /// `frames − ab` Werte des Ausgangs; ein Daempfer greift ab `daempferAb` mit `sigmaDaempfer` (≤ 0: keiner).
-    /// Eine Mode endet, wenn sie 140 dB unter dem Ganzen liegt.
-    void klingeAus(std::vector<double>& summe, std::int64_t ab, std::int64_t frames, std::int64_t daempferAb = -1,
-                   double sigmaDaempfer = 0.0) const;
+    /// Let the modes ring out freely, one phasor per mode (as in the original): adds
+    /// `frames − ab` values of the output into `sum` from `ab` on; a damper acts from `damperStart` on with
+    /// `sigmaDamper` (≤ 0: none). A mode ends when it lies 140 dB below the whole.
+    void ringOut(std::vector<double>& sum, std::int64_t from, std::int64_t frames, std::int64_t damperStart = -1,
+                   double sigmaDamper = 0.0) const;
 
 private:
-    void richtePole();
-    std::vector<Mode> m_moden;
-    std::vector<Komplex> m_pol;
-    std::vector<Komplex> m_polFein;
-    std::vector<Komplex> m_polDaempfer;
-    int m_teilungFein = 0;
+    void setUpPoles();
+    std::vector<Mode> m_modes;
+    std::vector<Complex> m_pol;
+    std::vector<Complex> m_poleFine;
+    std::vector<Complex> m_poleDamper;
+    int m_divisionFine = 0;
     double m_rate = 48000.0;
 };
 
-/// Die Impulsantwort des Ausgangs auf einen Kraftstoss von 1 N·s, `frames` Werte (ohne Kontakt).
-[[nodiscard]] std::vector<double> impulsantwort(const std::vector<Mode>& moden, double rate, std::int64_t frames);
+/// The impulse response of the output to a force impulse of 1 N·s, `frames` values (without contact).
+[[nodiscard]] std::vector<double> impulseResponse(const std::vector<Mode>& modes, double rate, std::int64_t frames);
 
-/// So viele Abtastwerte, bis die schwaechst gedaempfte Mode um `db` gefallen ist (hoechstens `maxFrames`).
-[[nodiscard]] std::int64_t nachklangFrames(const std::vector<Mode>& moden, double rate, double db, std::int64_t maxFrames);
+/// This many samples until the least damped mode has fallen by `db` (at most `maxFrames`).
+[[nodiscard]] std::int64_t tailFrames(const std::vector<Mode>& modes, double rate, double db, std::int64_t maxFrames);
 
-// --- ein gekoppeltes Paar (Naeherung rotierender Wellen) ------------------------------------------------------
+// --- a coupled pair (rotating-wave approximation) ------------------------------------------------------------
 
-/// Die exakte Exponentialmatrix eines Paars ż = M·z mit M = [[λ_a, −iκ], [−iκ, λ_b]] ueber Δt (zeilenweise
-/// e00, e01, e10, e11). Zwei Moden fast gleicher Frequenz, ueber κ [1/s] gekoppelt (Resonator, Tonebar, Steg des
-/// Hackbretts); die Eigenwerte (λ_a + λ_b)/2 ± √(((λ_a − λ_b)/2)² − κ²). Bei κ = |σ_a − σ_b|/2 fallen sie zusammen
-/// (Entartung, L11) — die geschlossene Form bleibt dort stetig.
-[[nodiscard]] std::array<Komplex, 4> paarSchritt(Komplex lambdaA, Komplex lambdaB, double kappa, double dt);
-/// Dasselbe mit beliebiger (symmetrischer) Kopplung c auf der Nebendiagonale: M = [[λ_a, c], [c, λ_b]] — etwa der
-/// Verlust am Steg c = −σ_V zwischen zwei Saiten wie im Chor des Vorbilds.
-[[nodiscard]] std::array<Komplex, 4> paarSchrittMit(Komplex lambdaA, Komplex lambdaB, Komplex c, double dt);
+/// The exact exponential matrix of a pair ż = M·z with M = [[λ_a, −iκ], [−iκ, λ_b]] over Δt (row by row
+/// e00, e01, e10, e11). Two modes of almost equal frequency, coupled through κ [1/s] (resonator, tonebar, bridge of the
+/// hammered dulcimer); the eigenvalues (λ_a + λ_b)/2 ± √(((λ_a − λ_b)/2)² − κ²). At κ = |σ_a − σ_b|/2 they coincide
+/// (degeneracy, L11) — the closed form stays continuous there.
+[[nodiscard]] std::array<Complex, 4> pairStep(Complex lambdaA, Complex lambdaB, double kappa, double dt);
+/// The same with an arbitrary (symmetric) coupling c on the off-diagonal: M = [[λ_a, c], [c, λ_b]] — e.g. the
+/// loss at the bridge c = −σ_V between two strings as in the course of the original.
+[[nodiscard]] std::array<Complex, 4> pairStepWith(Complex lambdaA, Complex lambdaB, Complex c, double dt);
 
-// --- der Stoss ------------------------------------------------------------------------------------------------
+// --- the impulse ----------------------------------------------------------------------------------------------
 
-/// Die Groessen eines stossenden Anregers (Hammer, Schlaegel, Stock).
-struct Stossanreger
+/// The quantities of a striking exciter (hammer, mallet, stick).
+struct ImpulseExciter
 {
-    double masseKg = 0.025;  ///< die Masse des Kopfes
-    double q0 = 1.0;         ///< Steife in N/mm^p (bei langsamer Last)
+    double massKg = 0.025;  ///< the mass of the head
+    double q0 = 1.0;         ///< stiffness in N/mm^p (under slow load)
     double p = 1.5;          ///< Exponent
-    double eps = 0.0;        ///< Hysterese ε (Stulov), 0 … 0,999
+    double eps = 0.0;        ///< hysteresis ε (Stulov), 0 … 0.999
     double tauS = 0.0;       ///< Relaxation τ in s
-    bool huntCrossley = false;  ///< statt Stulov: F = q0·δ^p·(1 + lambdaHc·δ̇[mm/s])
+    bool huntCrossley = false;  ///< instead of Stulov: F = q0·δ^p·(1 + lambdaHc·δ̇[mm/s])
     double lambdaHc = 0.0;   ///< s/mm
 };
 
-/// Was beim Stoss geschah.
-struct StossMessung
+/// What happened during the impulse.
+struct ImpulseMeasurement
 {
-    double kontaktS = 0.0;      ///< vom ersten bis zum letzten Druck
-    double kraftSpitzeN = 0.0;
-    std::int64_t frames = 0;    ///< so viele Abtastwerte hat der Stoss gerechnet (Ausgang in `summe`)
-    int kontakte = 0;           ///< wie oft der Kopf neu anlag (Doppelschlag ≥ 2)
+    double contactS = 0.0;      ///< from the first to the last pressure
+    double forcePeakN = 0.0;
+    std::int64_t frames = 0;    ///< this many samples the impulse computed (output in `sum`)
+    int contacts = 0;           ///< how many times the head made contact anew (double strike ≥ 2)
 };
 
-/// Den Stoss rechnen: der Kopf trifft mit `tempo` [m/s] die Bank am Kontaktpunkt; je grober Takt der Ausgang in
-/// `summe` (ab 0), feiner gerechnet mit `ueberabtastung`; endet, wenn der Kopf `freiS` frei ist und sich entfernt,
-/// spaetestens nach `maxS`. Die Bank behaelt ihren Zustand (danach `klingeAus`).
-StossMessung stosse(ModalBank& bank, const Stossanreger& anreger, double tempo, std::vector<double>& summe, int ueberabtastung,
-                    double maxS = 0.03, double freiS = 0.001);
+/// Compute the impulse: the head hits the bank at the contact point with `tempo` [m/s]; per coarse sample the output
+/// goes into `sum` (from 0 on), computed more finely with `oversampling`; ends when the head has been free for `freeS`
+/// and moves away, at the latest after `maxS`. The bank keeps its state (then `ringOut`).
+ImpulseMeasurement applyImpulse(ModalBank& bank, const ImpulseExciter& exciter, double tempo, std::vector<double>& sum, int oversampling,
+                    double maxS = 0.03, double freeS = 0.001);
 
-}  // namespace lumi::kern
+}  // namespace lumi::core_models

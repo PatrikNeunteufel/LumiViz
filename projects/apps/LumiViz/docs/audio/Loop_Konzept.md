@@ -57,13 +57,13 @@ Vorgaben (Patrik S108):
 | Baustein | Stand | Nutzen für den Loop |
 |---|---|---|
 | **Mixer der Engine** (Naht N12) | `createMixer`, `mixerAddSource` — eine Quelle ist heute eine **Datei** (`BassEngine.cpp`) | der Loop wird eine zweite Art Quelle |
-| **Tonführung** | die Uhr führt, Quellen laufen frei, nachgesetzt wird ab 80 ms (`Tonfuehrung.hpp`) | hängt für `.lvloop` den Klangerzeuger ein statt einer Datei |
-| **Clip** | ein Typ für Bild und Ton, verweist auf eine Datei; die Endung sagt, was er ist (`Komposition.hpp`) | ein Loop-Clip braucht keinen neuen Kanal-Typ und kein neues Feld |
-| **Pfade in `.lvcomp`** | relativ unter dem Ordner der Datei, sonst absolut; „File not found" beim Laden (`Komposition.cpp`) | dieselbe Regel für Samples in `.lvloop` |
+| **Tonführung** | die Uhr führt, Quellen laufen frei, nachgesetzt wird ab 80 ms (`AudioRouting.hpp`) | hängt für `.lvloop` den Klangerzeuger ein statt einer Datei |
+| **Clip** | ein Typ für Bild und Ton, verweist auf eine Datei; die Endung sagt, was er ist (`Composition.hpp`) | ein Loop-Clip braucht keinen neuen Kanal-Typ und kein neues Feld |
+| **Pfade in `.lvcomp`** | relativ unter dem Ordner der Datei, sonst absolut; „File not found" beim Laden (`Composition.cpp`) | dieselbe Regel für Samples in `.lvloop` |
 | **Spektrum des Tonführenden** (Naht N13) | die Visuals lesen vom Player oder vom Mixer des Composers (`MainWindow.cpp`) | wächst auf drei: dazu der Loop |
 
 Nicht vorhanden: Sequencer, Sampler, ein Tempo oder Taktraster (die
-Komposition kennt nur `rasterSekunden`), eigener Code im Ton-Thread.
+Komposition kennt nur `gridSeconds`), eigener Code im Ton-Thread.
 
 ---
 
@@ -79,7 +79,7 @@ Komposition kennt nur `rasterSekunden`), eigener Code im Ton-Thread.
 | **L5 a** | **Das mitgelieferte Kit wird gerechnet**, nicht bezogen: ein Skript erzeugt die WAV-Dateien, sie liegen unter `asset/`. Jede Spur kann stattdessen eine eigene Sample-Datei laden. |
 | **L7 a** | **Play im Loop-Panel ist gesperrt, solange der Composer den Ton hat**, und sagt, warum. Liegt der Loop als Clip in der Komposition, ist jede Änderung über den Composer zu hören. Spielte das Loop-Panel gerade allein, hält es an. |
 | **L6 a** | **Luft nach oben statt Begrenzer.** Die Spuren addieren sich, der Kern begrenzt nicht — wie zwei Songs im Mixer des Composers. Ein neuer Loop beginnt mit Lautstärke 0,5; das Panel bekommt eine Anzeige, die rot wird, sobald die Summe über 1 geht (Stufe 6). |
-| **W1 b** (S109) | **Das Loop-Panel und der Composer teilen sich die Achse.** Maßstab, Zoom, Rollen, Mausrad, Schwenken und Mitlaufen liegen in einer gemeinsamen Basis (`lumi::ui::Achse`, `UI/widgets/Achse.hpp`), herausgezogen aus der `Zeitachse` des Composers; die Achse des Loop-Panels erbt davon und rechnet in Takten. Grund (Patrik): kurz sind nur die Drums — Instrumente werden länger, und kommt Gesang dazu, sind es mehrere Minuten; dafür braucht das Panel den vollen Zoom. |
+| **W1 b** (S109) | **Das Loop-Panel und der Composer teilen sich die Achse.** Maßstab, Zoom, Rollen, Mausrad, Schwenken und Mitlaufen liegen in einer gemeinsamen Basis (`lumi::ui::Axis`, `UI/widgets/Axis.hpp`), herausgezogen aus der `Timeline` des Composers; die Achse des Loop-Panels erbt davon und rechnet in Takten. Grund (Patrik): kurz sind nur die Drums — Instrumente werden länger, und kommt Gesang dazu, sind es mehrere Minuten; dafür braucht das Panel den vollen Zoom. |
 | **T1 a** (S109) | **Ein Loop-Clip bleibt an der Uhr wie ein Song.** Gesetzt wird er beim Einstieg, nach einem Sprung der Uhr und bei mehr als 80 ms Abweichung — verglichen wird die Stelle des Klangerzeugers selbst. So folgen alle Quellen einem Herrn: nach einem Aussetzer landen Songs und Loops wieder an derselben Uhr. Gemessen (§6a): der Abstand schwankt um wenige Millisekunden, aus Drift wären 80 ms erst nach 40 bis 90 Minuten erreicht. |
 | **T2** (S109) | **Ein Loop-Clip zählt als laufender Song**, und die `.lvloop` trägt dasselbe Tag-Schema wie ein Song (Titel, Künstler, Album, Jahr, Genre, Nummer, Songtext) — das Player-Panel, die Text-Vorlagen und Karaoke lesen dort, was sie bei einer MP3 aus der Datei lesen. |
 | **I1 c** (S110) | **Der Klang eines Instrument-Clips kommt aus beiden Quellen: gerechnet oder aus einem Sample — zuerst gerechnet.** Ein gerechnetes Instrument ist ein Satz Einstellungen für einen Klangerzeuger: Schwingung (der Funktionsgenerator), Hüllkurve, Filter, Vibrato, Verstimmung, dazu eine gezupfte Saite als eigene Art. Ein Instrument aus einem Sample ist eine Tondatei, die je Note in der Tonhöhe umgerechnet wird. Die Piano-Rolle ist für beide dieselbe. Der **Instrument-Creator** ist der Editor der gerechneten Art; ein Funktionsgenerator allein ist nur deren erster Baustein. |
@@ -158,7 +158,7 @@ Komposition kennt nur `rasterSekunden`), eigener Code im Ton-Thread.
 - **Eigene Achse für das Loop-Panel, der Composer bleibt unberührt** (W1 a):
   Geometrie, Zoom und Rollen entstünden ein zweites Mal — tragbar nur,
   solange ein Loop kurz bleibt.
-- **Die `Zeitachse` selbst benutzen und den Loop in eine `Komposition`
+- **Die `Timeline` selbst benutzen und den Loop in eine `Composition`
   übersetzen** (W1 c): ein Clip hat dort eine freie Länge in Millisekunden,
   der Loop verlangt ganze Vielfache eines Musters; jede Geste wäre
   zurückzuübersetzen, und die Achse bekäme Schalter für alles, was der Loop
@@ -226,7 +226,7 @@ Komposition kennt nur `rasterSekunden`), eigener Code im Ton-Thread.
 
 ## 4. Datei `.lvloop` und Rechenkern (gebaut)
 
-Gebaut in `include/loop` und `src/loop` (`Loop.hpp`, `Rechenkern.hpp`),
+Gebaut in `include/loop` und `src/loop` (`Loop.hpp`, `ComputeCore.hpp`),
 Namensraum `lumi::loop`. **Fassung 2** (S108): das Arrangement aus Kanälen
 und Clips, das Kit im Muster. Fassung 1 (Kit am Loop, Abfolge als Liste) gab
 es nur einen Tag; sie wird nicht gelesen. **Fassung 3** (S113, F2 a): die
@@ -329,7 +329,7 @@ eine neue Basis umwandeln" kopiert das Muster unter einem neuen Namen.
 **Ein Durchlauf** endet am Ende des letzten Clips, gleich ob sein Kanal an
 ist; Lücken sind Stille. Ohne Clips ist er ein Takt lang.
 
-**Beim Laden** (`Loop::richte`): Werte kommen in ihre Grenzen, jede Zeile auf
+**Beim Laden** (`Loop::sanitize`): Werte kommen in ihre Grenzen, jede Zeile auf
 volle Länge, ein Muster ohne Namen heißt „Pattern N"; Clips werden nach Start
 sortiert, bei Überlappung im selben Kanal beginnt der spätere, wo der frühere
 endet. Im Bericht steht: `File not found: …` (Sample fehlt, die Spur bleibt
@@ -339,22 +339,22 @@ Muster einer Art, die diese Fassung nicht kennt — es bleibt weg).
 
 **Rechenkern:**
 
-- `plane(loop, rate)` übersetzt den Loop in einen `Ablauf`: je **Stimme** die
+- `plane(loop, rate)` übersetzt den Loop in einen `Procedure`: je **Stimme** die
   Schläge eines Durchlaufs mit Stelle in Abtastwerten und Lautstärke links
   und rechts. Eine Stimme ist eine Spur eines Musters in einem Kanal. Der
-  Ablauf nennt die Klänge, die er braucht (`klangNamen`), jeden einmal.
+  Ablauf nennt die Klänge, die er braucht (`soundNames`), jeden einmal.
   Ändert sich der Loop, entsteht ein neuer Ablauf.
-- `rechne(ablauf, klaenge, von, frames, aus)` füllt einen Block. **Ohne
+- `compute(ablauf, klaenge, von, frames, aus)` füllt einen Block. **Ohne
   Gedächtnis:** derselbe Bereich ergibt dieselben Werte, gleich in welchen
   Blöcken und von wo gerechnet wird — so lässt sich die Stelle frei setzen
   (§6). Kein Speicher, keine Datei: darf im Ton-Thread laufen.
 - Die Klänge bekommt der Kern fertig in der Abtastrate des Ablaufs
-  (`Klang`, Stereo), je Name einen.
+  (`Sound`, Stereo), je Name einen.
 
 **Von mir gesetzt, nicht entschieden:**
 
 - Ein neuer Schlag schneidet den klingenden **derselben Stimme** ab, mit
-  einer Blende über 64 Abtastwerte (`kSchnittFrames`) — wie eine
+  einer Blende über 64 Abtastwerte (`kCutFrames`) — wie eine
   Drum-Maschine; auch über die Wiederholungen eines Clips und über Clips
   desselben Musters im Kanal hinweg. Verschiedene Stimmen addieren sich.
 - Vor dem Abtastwert 0 gibt es nichts: der erste Durchlauf beginnt ohne
@@ -379,7 +379,7 @@ Spur, ein eigenes Raster je Muster.
   jede Quelle (`setSourcePaused`, `mixerRemoveSource`). `decodeStereo(datei,
   rate, maxSekunden)` dekodiert eine Datei ganz, Stereo, auf die Abtastrate
   umgerechnet.
-- **`Klangerzeuger`** (`loop/Klangerzeuger.hpp`): hält ein **Programm**
+- **`SoundGenerator`** (`loop/SoundGenerator.hpp`): hält ein **Programm**
   (übersetzter Loop und seine Klänge, unveränderlich) und die **Stelle**.
   Ein neues Programm gilt ab dem nächsten Block. Ändert sich das Tempo, bleibt
   die Stelle im Takt (auf die neue Schrittlänge umgerechnet). Der Ton-Thread
@@ -388,7 +388,7 @@ Spur, ein eigenes Raster je Muster.
 - **`Kit`** (`loop/Kit.hpp`): `kit:<Name>` wird zu
   `asset/loop/kit/<Name>.wav`, der Ordner vom Programmordner aufwärts gesucht
   (Anker `asset/loop/README.md`, wie die anderen Asset-Ordner); erlaubt sind
-  a–z, 0–9 und `_`. `ladeKlaenge` lädt je Spur ihren Klang, höchstens 30 s;
+  a–z, 0–9 und `_`. `loadSounds` lädt je Spur ihren Klang, höchstens 30 s;
   was sich nicht laden lässt, steht als `Sound not loaded: …` im Bericht, die
   Spur schweigt.
 
@@ -407,8 +407,8 @@ eigenen Stream freizugeben. Bei einer anderen Art Rückruf sagt die Doku das
 Gegenteil ausdrücklich: `FILECLOSEPROC` kann laufen, während `FILEREADPROC`
 noch arbeitet, wenn der Stream vorher freigegeben wird. **Folge:** LumiViz
 verlässt sich nicht darauf, und so ist es gebaut — die Tonführung hält den
-Klangerzeuger einer entfernten Quelle noch vier Takte (`kAbgeloestTakte`,
-rund 130 ms) und beim Freigeben, bis der Mixer fort ist; `Spieler` und die
+Klangerzeuger einer entfernten Quelle noch vier Takte (`kReplacedTicks`,
+rund 130 ms) und beim Freigeben, bis der Mixer fort ist; `LoopPlayer` und die
 Fenster tragen ihren Klangerzeuger als Mitglied, er lebt länger als seine
 Quelle. Kein Umbau nötig. Das Kit im
 Release-Paket: `asset/` liegt dort nicht neben der Exe.
@@ -417,15 +417,15 @@ Release-Paket: `asset/` liegt dort nicht neben der Exe.
 
 ## 4b. Der Loop allein in der App (gebaut, Stufe 5b)
 
-- **`Spieler`** (`loop/Spieler.hpp`): übernimmt den Ton für das Loop-Panel —
+- **`LoopPlayer`** (`loop/LoopPlayer.hpp`): übernimmt den Ton für das Loop-Panel —
   ein eigener Mixer, darin der Klangerzeuger. **Rangfolge Composer,
-  Loop-Panel, Player** (L4): führt der Composer den Ton, lehnt `starte` ab,
+  Loop-Panel, Player** (L4): führt der Composer den Ton, lehnt `start` ab,
   und ein laufender Loop hält im nächsten Takt an. Solange der Loop spielt,
   schweigt der Player; beim Anhalten spielt er weiter, wenn er vorher spielte.
   Lautstärke, Mute und Pegel des Players gelten für den Mixer des Loops.
 - **Die Visuals** lesen Spektrum und Wellenform vom Mixer des Loops, solange
   er spielt (`MainWindow.cpp`, neben der Composer-Naht N13;
-  `lumi::loop::tonMixer()`).
+  `lumi::loop::audioMixer()`).
 - **Panel „Loop"** (`loop/LoopPanel.hpp`, View → Panels → Loop): eine
   Datei-Zeile mit **Load…**, **Play / Stop**, eine Zeile mit BPM, Spuren,
   Takten und Dauer, die Stelle als „Bar · Step", darunter der Bericht. Der
@@ -455,14 +455,14 @@ Release-Paket: `asset/` liegt dort nicht neben der Exe.
   („untitled", solange nie gespeichert), **New**, **Load…**, **Save**,
   **Save As…**. New, Load und das Beenden der App fragen nach, wenn
   Ungespeichertes verloren ginge — **Save / Discard / Cancel**, dieselbe
-  Frage wie im Composer (`LoopPanel::darfErsetzen`; das Hauptfenster fragt
-  über `loop/Offen.hpp`, `darfBeenden`). Save schreibt in die Datei des
+  Frage wie im Composer (`LoopPanel::mayReplace`; das Hauptfenster fragt
+  über `loop/OpenLoops.hpp`, `mayQuit`). Save schreibt in die Datei des
   Loops, bei „untitled" mit dem Dialog von Save As.
 - **Abspiel-Zeile:** **Play / Stop**, **BPM** als Feld, die Zeile mit Kanälen,
   Takten und Dauer, die Stelle als „Bar · Step", **Fit** (auch Ctrl+0).
-- **Achse** (`loop/Taktachse.hpp`): Lineal in Takten, Kanäle als Zeilen, Clips
+- **Achse** (`loop/BarRuler.hpp`): Lineal in Takten, Kanäle als Zeilen, Clips
   als Blöcke, darunter eine Zeile „New channel". Zoom, Rollen, Mausrad,
-  Schwenken und Mitlaufen wie im Composer (W1 b, Basis `lumi::ui::Achse`); die
+  Schwenken und Mitlaufen wie im Composer (W1 b, Basis `lumi::ui::Axis`); die
   Zeilenhöhe merkt die App.
 - **Clip-Zeile:** Basis, Takte, Wiederholungen und wie viele Clips die Basis
   spielen.
@@ -483,7 +483,7 @@ Jede Änderung läuft über den CommandBus der App (**Undo / Redo**) und gilt
 beim Spielen ab dem nächsten Block. Der Stern vergleicht mit dem Stand der
 Datei: wer zurück auf diesen Stand geht, hat nichts Ungespeichertes mehr.
 
-**Regeln des Arrangements** (`loop/Bearbeiten.hpp`, reine Funktionen):
+**Regeln des Arrangements** (`loop/Editing.hpp`, reine Funktionen):
 
 - Clips liegen auf ganzen Takten und überlappen sich im Kanal nicht.
 - **Verschieben:** ist am Wunsch kein Platz, rückt der Clip an die nächste
@@ -557,7 +557,7 @@ Spielen ab dem nächsten Block. Ein Schieber meldet beim Loslassen.
 ersten freien Zahl) kopiert, der Clip spielt die Kopie, der Editor zeigt sie.
 Spielt nur dieser eine Clip die Basis, öffnet sich einfach ihr Editor.
 
-**Regeln** (`loop/Bearbeiten.hpp`):
+**Regeln** (`loop/Editing.hpp`):
 
 - **Bars:** länger hängt Stille an, kürzer schneidet hinten ab (Undo holt es
   zurück). Die Clips der Basis werden mit ihr länger; ein Clip dahinter, in
@@ -593,7 +593,7 @@ Kopieren von Takten; mehrere Editor-Fenster.
 Eine `.lvloop` liegt in einem **Audio-Kanal** des Composers wie ein Song: aus
 dem Audio Browser hineingezogen, verschoben, an den Kanten gezogen, mit
 Pegelkurve und Blenden. `Clip` und `.lvcomp` sind unverändert (L3) — was ein
-Clip ist, sagt die Endung seiner Datei (`composer::istLoop`).
+Clip ist, sagt die Endung seiner Datei (`composer::isLoop`).
 
 - **Länge:** ein neuer Loop-Clip ist einen Durchlauf lang. Er hat kein Ende:
   länger gezogen wiederholt er sich, bis der Clip endet. Er trägt deshalb nie
@@ -607,7 +607,7 @@ Clip ist, sagt die Endung seiner Datei (`composer::istLoop`).
   auf den Abtastwert genau, im Kreis des Durchlaufs gerechnet.
 - **Laufender Song** (T2): der Loop meldet sich mit den Tags seiner Datei;
   seine Länge ist ein Durchlauf, seine Stelle die im laufenden Durchlauf.
-- **Mit dem Loop-Panel verbunden** (L7 a, `loop/Offen.hpp`): hat das Panel
+- **Mit dem Loop-Panel verbunden** (L7 a, `loop/OpenLoops.hpp`): hat das Panel
   dieselbe Datei offen, spielt der Clip dessen Fassung — auch die
   ungespeicherte — und folgt jeder Änderung ab dem nächsten Takt. Ändert sich
   die Länge des Durchlaufs (Tempo, Clips), wird der Loop neu an die Uhr
@@ -644,10 +644,10 @@ clip**) — im Programm noch nicht gesehen und nicht gehört.
 
 ### Der Instrument-Editor (Skizze gebilligt, Patrik S110 — gebaut, 9b)
 
-`loop/InstrumentEditor.hpp`: das `NotenRaster` (es rollt selbst, Klaviatur,
+`loop/InstrumentEditor.hpp`: das `NoteGrid` (es rollt selbst, Klaviatur,
 Kopf und die Zeile der Lautstärken bleiben stehen) und das Fenster
 `InstrumentEditor`. Das Loop-Panel wählt den Editor nach der Art der Basis
-(`LoopPanel::oeffneEditor`).
+(`LoopPanel::openEditor`).
 
 Ein eigenes Fenster wie der Drum-Editor, geöffnet über **Edit base** an einem
 Instrument-Clip oder mit einem Doppelklick auf ihn; es heißt „Instrument
@@ -897,20 +897,20 @@ Ein Muster der Art `instrument` trägt statt Spuren und Zeilen:
 Die Fassung der Datei bleibt 2: eine ältere LumiViz-Fassung meldet „Unknown
 pattern kind 'instrument'" und lässt das Muster weg.
 
-**Beim Laden** (`Loop::richte`): Noten kommen in ihre Grenzen und stehen nach
+**Beim Laden** (`Loop::sanitize`): Noten kommen in ihre Grenzen und stehen nach
 Schritt, dann Tonhöhe sortiert; je Schritt und Tonhöhe bleibt eine; eine
 Note, die über das Ende des Musters reicht, wird kürzer; eine, die dahinter
 beginnt oder keine Lautstärke hat, geht. Ein unbekanntes Instrument bleibt in
 der Datei stehen und schweigt: „Instrument not found: …" im Bericht.
 
-**Raster ändern** (`setzeRaster`): der Einsatz einer Note bleibt an seiner
+**Raster ändern** (`setGrid`): der Einsatz einer Note bleibt an seiner
 Stelle im Takt, wo das neue Raster sie kennt — sonst geht die Note; ihre
 Länge bleibt dieselbe Zeit, auf ganze Schritte gerundet.
 
 ### Die gerechneten Instrumente (gebaut, 9a)
 
 `loop/Instrument.hpp`. Ein Instrument besteht aus einer bis vier
-**Schichten** (`Schicht`, Stufe 10c); jede ist ein Satz Einstellungen — das,
+**Schichten** (`Layer`, Stufe 10c); jede ist ein Satz Einstellungen — das,
 was der Instrument-Creator offenlegt. Seit Stufe 10a ist es **eine Datei
 `.lvinst`** (I2 b, I3 a), seit 10c in **Fassung 2** (F1 a):
 
@@ -942,7 +942,7 @@ was der Instrument-Creator offenlegt. Seit Stufe 10a ist es **eine Datei
 der Klang ist zahlengleich. Die vierzehn Instrumente aus S110 liegen weiter
 in Fassung 1 vor. **Geschrieben wird immer Fassung 2.** Eine **höhere**
 Fassung als die eigene liest das Programm nicht: das Muster schweigt, im
-Bericht steht „Instrument needs a newer LumiViz: …" (`kInstrumentFassung`).
+Bericht steht „Instrument needs a newer LumiViz: …" (`kInstrumentFormatVersion`).
 Das Programm aus S110 prüfte die Nummer nicht — es spielt eine Datei der
 Fassung 2 ohne Meldung als reinen Sinus.
 
@@ -970,7 +970,7 @@ Fassung 2 ohne Meldung als reinen Sinus.
 Die mitgelieferten liest das Programm einmal aus `asset/loop/instruments`
 (nach Titel sortiert); eine eigene Datei liest es jedes Mal, wenn Klänge
 geladen werden. Wird eine Instrument-Datei im Programm gespeichert
-(`speichereInstrument`), zählt `instrumentFassung()` weiter — Spieler und
+(`saveInstrument`), zählt `instrumentRevision()` weiter — Spieler und
 Tonführung rechnen die Töne dann neu, auch wenn die Noten gleich blieben.
 Eine von außen geänderte Datei bemerkt das Programm erst beim nächsten Laden
 der Klänge.
@@ -1003,7 +1003,7 @@ Organ, Chord Stab, Warm Pad, Sub Bass, Acid Bass, Pluck; Beschreibung in
 Klangerzeugers kennt keine; das wäre ein neuer Baustein.
 
 **Im Rechenkern:** jede Note wird **vorab** in einen Klang gerechnet
-(`rendereTon`: so lang wie die Note, danach der Ausklang, am Ende bei null)
+(`renderTone`: so lang wie die Note, danach der Ausklang, am Ende bei null)
 und vom Kern gespielt wie der Schlag eines Drumkits — der Kern bleibt ohne
 Gedächtnis, obwohl Filter und Saite eines haben. Ein Ton heißt unter den
 Klängen `inst:<Instrument>:<Tonhöhe>:<Dauer in ms>`; je Tonhöhe und Dauer
@@ -1016,7 +1016,7 @@ sich das BPM, werden die Töne neu gerechnet.
 - Der Umfang C1 bis C7; ein Ton ist höchstens 30 s lang.
 - Die Einstellungen der sieben Instrumente — nach Rechnung, **nicht nach
   Gehör**: ich höre sie nicht. Hörproben schreibt der Test mit
-  `LUMIVIZ_INSTRUMENT_WAV=<Ordner>`.
+  `LUMIVIZ_INSTRUMENT_WAV=<Folder>`.
 - Eine Note endet spätestens am Ende ihres Musters; nur ihr Ausklang reicht
   darüber.
 - Beide Seiten eines Tons sind gleich (kein Stereo im Instrument); das
@@ -1107,8 +1107,8 @@ Clip; gespeicherte Effekt-Vorlagen; Effekte je Kanal oder je Drum-Spur.
 
 ### Mehrere Clips markieren (gebaut, 12c)
 
-`loop/Taktachse` und, als reine Regeln, `loop/Bearbeiten.hpp` (`ClipOrt`,
-`versetzeClips`, `dupliziereClips`, `loescheClips`). Gebaut wie die Skizze:
+`loop/Taktachse` und, als reine Regeln, `loop/Editing.hpp` (`ClipPlace`,
+`shiftClips`, `duplicateClips`, `deleteClips`). Gebaut wie die Skizze:
 Klick, **Ctrl+Klick**, Rahmen auf freier Fläche; markierte Clips tragen den
 Rand in der Markierfarbe; die Marke **fx** an jedem Clip mit eingeschaltetem
 Effekt; die Clip-Zeile nennt bei mehreren ihre Zahl und wie viele davon
@@ -1135,7 +1135,7 @@ Effekte haben. **Effects...** im Menü fehlt noch (12d).
 - Ohne Auswahl sagt die Clip-Zeile, wie man mehrere markiert („Ctrl+click or
   drag a frame on empty space to select several clips").
 - Ein Clip gilt im Programm als „derselbe" über Kanal und Starttakt
-  (`ClipOrt`). Ändert eine Bearbeitung von außen die Lage markierter Clips
+  (`ClipPlace`). Ändert eine Bearbeitung von außen die Lage markierter Clips
   (etwa **Bars** im Editor, das Clips nach hinten schiebt), fallen sie aus
   den Marken.
 
@@ -1143,16 +1143,16 @@ Effekte haben. **Effects...** im Menü fehlt noch (12d).
 gemeinsam verlängern; Kopieren und Einfügen über die Ablage.
 
 Geprüft in `test_LoopArrangement.cpp` (ein Fall zu den Regeln, einer zur
-Achse mit sieben Teilen); `LUMIVIZ_LOOP_MARKEN_BILD=<datei.png>` legt ein
+Achse mit sieben Teilen); `LUMIVIZ_LOOP_MARKS_IMAGE=<datei.png>` legt ein
 Bild der Achse mit zwei markierten Clips und einer Marke fx ab — angesehen.
 **Nicht geprüft:** das Menü des Rechtsklicks (es öffnet ein Fenster); die
 Clip-Zeile des Panels bei mehreren. **Im Programm nicht gesehen.**
 
 ### Das Fenster „Clip effects" (gebaut, 12d)
 
-`loop/ClipEffektFenster.hpp`, ein Werkzeugfenster wie die Editoren. Geöffnet
+`loop/ClipEffectWindow.hpp`, ein Werkzeugfenster wie die Editoren. Geöffnet
 über **Effects...** im Menü eines Clips (bei mehreren markierten „Effects of
-n clips..."; `Taktachse::verlangeEffekte`, `LoopPanel::oeffneEffekte`).
+n clips..."; `BarRuler::requestEffects`, `LoopPanel::openEffects`).
 Gebaut wie die Skizze: Kopf mit Zahl, Clips (Basis und Takt) und Peak; die
 drei Gruppen mit Haken und Reglern; „mixed"; unten die Reihenfolge, **Copy**,
 **Paste**, **Reset**. Jede Änderung läuft als „Clip effects" über das Undo
@@ -1182,19 +1182,19 @@ des Panels und gilt beim Spielen ab dem nächsten Block.
 eines einzelnen Clips in der Clip-Zeile des Panels (dort steht nur bei
 mehreren, wie viele Effekte haben).
 
-Geprüft in `test_LoopClipEffekte.cpp` (ein Fall zum Fenster mit fünf Teilen,
-einer zum Weg durchs Panel mit Undo); `LUMIVIZ_CLIP_EFFEKTE_BILD=<datei.png>`
+Geprüft in `test_LoopClipEffects.cpp` (ein Fall zum Fenster mit fünf Teilen,
+einer zum Weg durchs Panel mit Undo); `LUMIVIZ_CLIP_EFFECTS_IMAGE=<datei.png>`
 legt ein Bild des Fensters ab — angesehen. **Nicht geprüft:** das Menü des
 Rechtsklicks selbst; das gezeigte Fenster (Fokus, Lage über dem Panel).
 **Im Programm nicht gesehen und nicht gehört.**
 
 ### Die Rechenbausteine (gebaut, 12b Teil 1)
 
-`loop/Effekte.hpp`: `Verzerrer`, `EchoEffekt`, `HallEffekt` und die
-`EffektKette` eines Clips (Verzerrer, dann Echo, dann Hall). Sie kennen weder
+`loop/Effects.hpp`: `Distortion`, `EchoEffect`, `ReverbEffect` und die
+`ClipEffectChain` eines Clips (Verzerrer, dann Echo, dann Hall). Sie kennen weder
 den Loop noch die Engine; **im Klangerzeuger hängen sie noch nicht** — zu
-hören ist nichts. `rechne` und `leere` holen keinen Speicher und dürfen im
-Ton-Thread laufen, `richteEin` nicht. Dieselbe Eingabe ergibt dieselbe
+hören ist nichts. `compute` und `clear` holen keinen Speicher und dürfen im
+Ton-Thread laufen, `setUp` nicht. Dieselbe Eingabe ergibt dieselbe
 Ausgabe, gleich in welchen Blöcken gerechnet wird (geprüft mit Blöcken von 1
 bis 8167 Abtastwerten).
 
@@ -1211,7 +1211,7 @@ bis 8167 Abtastwerten).
 - **Mix** blendet bei allen dreien zwischen unbearbeitet und bearbeitet: bei
   100 % ist nur der bearbeitete Ton zu hören, bei Echo und Hall also kein
   direkter mehr.
-- `nachklangSekunden`: wie lange ein Clip nach seinem letzten Ton noch klingt
+- `tailSeconds`: wie lange ein Clip nach seinem letzten Ton noch klingt
   — Decay, dazu beim Echo so viele Wiederholungen, bis sie um 60 dB gefallen
   sind.
 
@@ -1219,7 +1219,7 @@ bis 8167 Abtastwerten).
 Frequenzen hinter Tone und Damping, die Streckung hinter Size, und dass Mix
 überblendet statt dazumischt. Alles nach Rechnung, **nichts gehört**.
 
-**Gemessen** (S113, `test_LoopEffekte.cpp`, Fall „Loop Effekte Messung": 5 s
+**Gemessen** (S113, `test_LoopEffects.cpp`, Fall „Loop Effekte Messung": 5 s
 Rauschen in Blöcken von 441 Abtastwerten, 44100 Hz, je drei Läufe, die
 Taktprobe davor und danach ruhig bei rund 10 ms — der Rechner drosselte
 nicht):
@@ -1243,28 +1243,28 @@ Composer (beide spielen über den Klangerzeuger). Einstellen lässt er sich
 noch nur in der Datei; Beispiel: `asset/loop/effects_demo.lvloop`. (Seit
 12d über das Fenster „Clip effects".)
 
-- **Rechenkern** (`Rechenkern.hpp`): `plane` legt je Clip mit eingeschaltetem
-  Effekt in einem Kanal, der an ist, einen **Bus** an (`Ablauf::busse`: Kanal,
-  Takt, Effekte); jeder Schlag nennt seinen Bus. `rechne` schreibt mit
-  `busAus` die Schläge eines solchen Clips unbearbeitet in dessen eigenen
+- **Rechenkern** (`ComputeCore.hpp`): `plane` legt je Clip mit eingeschaltetem
+  Effekt in einem Kanal, der an ist, einen **Bus** an (`Procedure::buses`: Kanal,
+  Takt, Effekte); jeder Schlag nennt seinen Bus. `compute` schreibt mit
+  `busOutputs` die Schläge eines solchen Clips unbearbeitet in dessen eigenen
   Block statt in die Summe — auch die Schnitt-Blende eines Schlags bleibt in
-  seinem Bus. Ohne `busAus` rechnet `rechne` wie bisher alles trocken in die
+  seinem Bus. Ohne `busOutputs` rechnet `compute` wie bisher alles trocken in die
   Summe; der Kern bleibt ohne Gedächtnis.
 - **Klangerzeuger:** ein Programm trägt das Gedächtnis seiner Effekte
-  (`EffektZustand`: je Bus eine Kette und ein Block), angelegt mit dem
+  (`EffectState`: je Bus eine Kette und ein Block), angelegt mit dem
   Programm außerhalb des Ton-Threads. `render` rechnet in Stücken von
   höchstens 1024 Abtastwerten, schickt jeden Bus durch seine Kette und mischt
   ihn zur Summe. Ohne Clip mit Effekten läuft der Weg von vorher, auf den
   Wert gleich.
 - **Verklungen:** kam in einen Bus so lange kein Ton, wie sein Nachklang
-  dauert (`nachklangSekunden`), wird er nicht mehr gerechnet, bis wieder Ton
+  dauert (`tailSeconds`), wird er nicht mehr gerechnet, bis wieder Ton
   kommt. Ein Clip kostet also nur, solange er klingt oder nachklingt.
 - **Über das Clip-Ende und das Ende des Durchlaufs** klingt der Nachklang
   weiter: der Bus rechnet, solange etwas zu hören ist, gleich wo die Stelle
   steht. Ein Nachklang, der länger ist als ein Durchlauf, ist damit kein
   Sonderfall.
 - **Sprung** (G1 b): weicht der Anfang eines Blocks um mehr als 200 ms
-  (`kSprungMs`) von dem ab, was auf den letzten folgte, werden alle Ketten
+  (`kJumpMs`) von dem ab, was auf den letzten folgte, werden alle Ketten
   geleert. Play im Loop-Panel beginnt von vorn und ist ein solcher Sprung —
   ein Rest vom letzten Abspielen ist dann weg.
 - **Neues Programm** (jede Änderung am Loop): der Ton-Thread übergibt je Clip,
@@ -1274,7 +1274,7 @@ noch nur in der Datei; Beispiel: `asset/loop/effects_demo.lvloop`. (Seit
   Echo-Zeit oder das Tempo, beginnt das Echo leer; ändert sich Size, der Hall.
   Ein Clip, der verschoben wird, gilt als neuer Clip.
 - **Freigeben:** das abgelöste Programm lässt der Ton-Thread nicht selbst
-  los, er gibt es ab (`m_abgegeben`); das nächste `setzeProgramm` räumt es
+  los, er gibt es ab (`m_handedOver`); das nächste `setProgram` räumt es
   weg.
 
 **Von mir gesetzt, nicht entschieden:** woran ein Clip wiedererkannt wird
@@ -1394,12 +1394,12 @@ Reihenfolge — in S108 gab es noch nichts, das Töne rechnet, und L5 fragte
 „rechnen oder beziehen", nicht „Datei oder Creator"; dass die Drums den
 Klangerzeuger der Instrumente (S110) nutzen könnten, wurde danach nicht
 vorgelegt. Im Kern sind Drum-Schlag und Ton schon dasselbe (ein vorab
-gerechneter `Klang`). Dem Creator fehlen für das heutige Kit
+gerechneter `Sound`). Dem Creator fehlen für das heutige Kit
 (`asset/loop/kit/make_kit.py`): Rauschen (Snare, Hi-Hat, Clap, der Klick
 der Kick), eine fallende Tonhöhe (Kick, Tom), Hochpass und Bandpass
 (Hi-Hat, Clap). Die drei kurzen Schläge des Clap gingen ohne neuen Regler
 als vier Schichten mit je eigener Hüllkurve und Start offset — das füllt
-`kSchichtenMax`. **Drum-Ausbau, als Vorschlag, nichts davon in Arbeit:**
+`kLayersMax`. **Drum-Ausbau, als Vorschlag, nichts davon in Arbeit:**
 A — eine Drum-Spur kann ein Instrument nennen (bearbeitet im Creator);
 B — Rauschen als Schwingung und eine fallende Tonhöhe; C — Hochpass und
 Bandpass. Nicht bekannt: ob ein im Creator nachgebautes Kit klingt wie das
@@ -1474,7 +1474,7 @@ zweimal das Instrument, auf dieselbe Spitze gebracht). Von Claude gesetzt,
 nicht entschieden: Namen (`drum_…`) und Titel (Kick, Tom, Snare, Clap, Hi-Hat
 Closed, Hi-Hat Open), alle für C2, Snare mit Level 60 % (sonst fast doppelt so
 laut wie die anderen), die Beschreibungen. Die mitgelieferten Loops spielen
-weiter das Kit. `instrument_katalog.py` lässt einer Datei jetzt ihre Fassung,
+weiter das Kit. `instrument_catalog.py` lässt einer Datei jetzt ihre Fassung,
 wenn sie über 3 liegt. Im Programm nicht gesehen und nicht gehört.
 
 **Entscheid K2 a (Patrik, S115) — Note und Länge einer Instrument-Spur:**
@@ -1549,27 +1549,27 @@ je Schicht im Creator, und ebenso für die Effekte am Clip (heute drei feste
 in fester Reihenfolge). Vorgemerkt als eigene Stufe, Vorlage mit Skizze
 nach 11c. Dazu festgehalten: innerhalb einer Schicht läuft der Ton heute
 durch feste Stationen — Schwingung, Filter, Drive, Hüllkurve, Level
-(`rechneSchwingung`); die Schichten selbst haben keine klangliche
+(`computeOscillation`); die Schichten selbst haben keine klangliche
 Reihenfolge, sie werden addiert. Mit einer Kette je Schicht wären zwei der
 drei fehlenden Bausteine von selbst da: ein zweiter Filter ist ein weiterer
 Baustein, „Drive hinter der Hüllkurve" heißt, Drive ans Ende zu ziehen.
 Nicht geprüft: was vom Unterbau der Effect Chain der Visuals sich für Ton
 wiederverwenden lässt.
 
-**Gebaut — 11c, Schritt 1 (S115), der Kern ohne Fenster:** die `Spur`
-trägt neben `klang` jetzt `instrument`, `hoehe` (Note) und `dauerMs`
-(Length, 1 bis 30000, vorbelegt 250); `Spur::spielt()` nennt, was der
+**Gebaut — 11c, Schritt 1 (S115), der Kern ohne Fenster:** die `Track`
+trägt neben `sound` jetzt `instrument`, `hoehe` (Note) und `durationMs`
+(Length, 1 bis 30000, vorbelegt 250); `Track::isPlaying()` nennt, was der
 Rechenkern für sie spielt — den Klang oder den Ton ihres Instruments
 (`inst:<Instrument>:<Note>:<Länge>`, derselbe Weg wie eine Note eines
-Instrument-Musters). `klang` kann ein eigenes Sample nennen (`user:<name>`,
-`istEigenerKlang`); `klangDatei` findet seine Datei. **`.lvloop` in
+Instrument-Musters). `sound` kann ein eigenes Sample nennen (`user:<name>`,
+`isOwnSound`); `soundFile` findet seine Datei. **`.lvloop` in
 Fassung 4:** `sound` wie bisher (ein eigenes Sample steht da, wie es heißt,
 nicht als Pfad), bei einer Instrument-Spur dazu `instrument` (eine Datei
 relativ zum Loop, wenn sie darunter liegt), `note`, `length` — `sound`
 bleibt daneben stehen, sodass ein älteres Programm den Klang spielt.
 Fassung 2 und 3 lesen weiter. Im Bericht: „Sample not found: user:…",
 „File not found: …" für die Datei eines Instruments. Eine Sample-Schicht
-kann einen Klang des Kits nennen (`kit:kick`, `sampleDatei`). Die Art
+kann einen Klang des Kits nennen (`kit:kick`, `sampleFile`). Die Art
 **Drums** steht als neunte zwischen Percussion und Unusual, ihre Preview
 note ist C2.
 **GEÄNDERT gegenüber 11a:** eine Sample-Schicht spielt die Aufnahme so
@@ -1583,7 +1583,7 @@ ist doppelt so laut wie nach 11a; mit weiteren Schichten kann die Summe
 Von Claude gesetzt, nicht entschieden: die Änderung der Lautstärke oben;
 `sound` bleibt an einer Instrument-Spur stehen; jede `.lvloop` wird als
 Fassung 4 geschrieben; die Grenzen von Length. Nicht gebaut: alles im
-Drum-Editor (er zeigt und stellt weiter nur `klang`), Edit sound...,
+Drum-Editor (er zeigt und stellt weiter nur `sound`), Edit sound...,
 das Fenster Instruments aus einer Drum-Spur. Nicht geprüft: eine echte
 Datei des Kits durch eine Sample-Schicht bei einer anderen Abtastrate als
 48000 Hz (dort wird geradlinig umgerechnet, die Werte sind dann nicht
@@ -1621,7 +1621,7 @@ files)"), und er ist gewählt.
   danach — wenn sie dann noch ein Instrument spielt). Ein Klick daneben
   schließt das Feld.
 - **Play** spielt einen Schlag der Spur: das Panel baut ein Muster aus dieser
-  einen Spur mit einem Schlag am Anfang (`LoopPanel::spieleSpur`), mit ihrer
+  einen Spur mit einem Schlag am Anfang (`LoopPanel::playTrack`), mit ihrer
   Lautstärke und ihrem Panorama, so lang, dass es nicht von vorn beginnt,
   bevor der Ton verklungen ist. Spielt der Loop, bleibt Play stumm.
 - Der Drum-Editor hat sein eigenes Fenster Instruments, seinen eigenen
@@ -1649,7 +1649,7 @@ Tests ohne Fenster und gegen die Engine aus Pappe gelaufen.
   Hinweis darauf steht im Tooltip der Auswahl Sound.
 - Spielt die Spur einen Klang des Kits, ein eigenes Sample oder eine
   Tondatei, öffnet sich der Creator mit einem **neuen Instrument**
-  (`DrumEditor::instrumentAusKlang`): der Titel aus dem Namen des Klangs
+  (`DrumEditor::instrumentFromSound`): der Titel aus dem Namen des Klangs
   („table_knock" wird „Table knock"), die Art Drums (K3 a), eine
   Sample-Schicht mit dieser Aufnahme — Root note C4, Attack 0, Sustain 100 %,
   sodass sie klingt wie die Datei. **Am Loop ändert sich nichts**, bis der
@@ -1665,7 +1665,7 @@ Tests ohne Fenster und gegen die Engine aus Pappe gelaufen.
   wie Edit instrument....
 - **Instruments aus einer Drum-Spur:** spielt die Spur noch kein Instrument,
   stellt sich das Fenster auf **Drums** — der Kopf klappt auf und steht oben
-  im Baum (`InstrumentPalette::zeigeArt`), die anderen Arten bleiben, wo sie
+  im Baum (`InstrumentPalette::showKind`), die anderen Arten bleiben, wo sie
   sind. **Bis S116 war davon nichts zu sehen** (kein mitgeliefertes
   Instrument unter Drums, ein Kopf ohne Einträge fehlt im Baum); **seit 11f
   (S117) stehen dort sechs.** Eigene Instrumente — auch die aus Edit
@@ -1707,19 +1707,19 @@ Aufnahme läuft am Anfang entsprechend schneller oder langsamer. Verworfen:
 b (nur gerechnete Schwingungen). Plucked string und Noise kennen den Regler
 nicht.
 **Gebaut — 11d (S116):**
-- **Modell:** `Schwingung::Rauschen`; an jeder Schicht `tonhoeheStartHt`
-  (−24 bis +48 Halbtöne, 0 = aus) und `tonhoeheZeitMs` (0 bis 2000,
+- **Modell:** `Oscillation::WhiteNoise`; an jeder Schicht `pitchStartHt`
+  (−24 bis +48 Halbtöne, 0 = aus) und `pitchTimeMs` (0 bis 2000,
   vorbelegt 100).
 - **Rechnen:** der Weg ist linear in der Frequenz, wie der Gleitton des Kits
   (`make_kit.py`): `f = ziel + (start − ziel) · e^(−t/τ)`, τ ein Drittel der
   Zeit — nach Sweep time fehlt noch ein Zwanzigstel des Wegs, dieselbe Regel
-  wie bei Decay. Für Sinus, Dreieck, Säge, Rechteck (`rechneSchwingung`; die
+  wie bei Decay. Für Sinus, Dreieck, Säge, Rechteck (`computeOscillation`; die
   Tafel trägt nur Teiltöne, die auch am höchsten Punkt unter der halben
   Abtastrate bleiben — eine Säge mit großem Weg ist deshalb auch nach der
-  Ankunft etwas dumpfer) und für Sample (`rechneSample`: der Schritt durch
+  Ankunft etwas dumpfer) und für Sample (`computeSample`: der Schritt durch
   die Aufnahme folgt demselben Verlauf; sie ist dadurch früher oder später
   zu Ende). Der Filter folgt weiter der Note, nicht dem Weg.
-- **Rauschen** (`rechneRauschen`): gleichverteilt, aus dem Zählwerk des Kits
+- **Rauschen** (`computeWhiteNoise`): gleichverteilt, aus dem Zählwerk des Kits
   mit fester Saat — bei jeder Note dieselbe Folge, derselbe Ton ergibt
   dieselben Werte; zwei Rauschen-Schichten tragen dieselbe Folge (wie die
   vier Schläge des Clap im Kit). Halb ausgesteuert wie jede gerechnete
@@ -1771,7 +1771,7 @@ und verworfen: a (nur „Width" am Bandpass; meine Empfehlung, wegen der Höhe
 des Fensters). Patrik dazu: die Gruppen lassen sich ja einklappen — siehe
 unten —, und während des Baus: „tiefpass und resonanz jetzt".
 **Gebaut — 11e (S116):**
-- **Modell:** an jeder Schicht `filterArt` (Tiefpass, Hochpass, Bandpass)
+- **Modell:** an jeder Schicht `filterKind` (Tiefpass, Hochpass, Bandpass)
   und `filterResonanz` (0 bis 1).
 - **Rechnen** (`Filter` in `Instrument.cpp`, je Seite des Tons einer): ein
   Tiefpass ohne Resonanz ist der Filter bis 11d, unverändert — zwei Stufen
@@ -1814,7 +1814,7 @@ Bild aus dem Test gesehen. Von Claude gesetzt: eine Stellung für alle
 Schichten; die Zeilen über Oscillator (Name, Level, Transpose, Start offset)
 gehören zu keiner Gruppe und bleiben immer stehen; das Fenster wird beim
 Einklappen nicht von selbst kleiner. In den Tests wird die Stellung weder
-gelesen noch gemerkt (`InstrumentCreator::setzeGruppenMerken`).
+gelesen noch gemerkt (`InstrumentCreator::setRememberGroups`).
 **Befund Patrik (S116, im Programm gesehen) — behoben:** mit jeder
 aufgeklappten Gruppe wuchs der Creator, bis über die Höhe des Bildschirms.
 Ursache: die Spalte der Regler bestimmte die Mindesthöhe des Fensters. Die
@@ -1841,8 +1841,8 @@ einstellbar sein, bei delay usw will man etwas mehr hören"): der Abstand
 zählt in Schlägen im Tempo des Loops (der Editor nennt es dem Creator), nie
 dichter als 250 ms — und **so lang darf der Ton klingen**: das Anspielen
 hält dann nicht 600 ms nach dem Ende der Note, sondern erst, wenn der
-nächste Ton kommt (`tonLangVerlangt`, `LoopPanel::spieleInstrumentTon` mit
-`klingtMs`; das Muster des Anspielens ist so lang, dass es nicht vorher von
+nächste Ton kommt (`tonLangVerlangt`, `LoopPanel::playInstrumentTone` mit
+`soundingMs`; das Muster des Anspielens ist so lang, dass es nicht vorher von
 vorn beginnt). Die Note selbst bleibt einen Schlag lang. Es endet, wenn der
 Haken herausgenommen wird oder das Fenster zugeht. Spielt der Loop, bleibt
 es stumm und setzt danach wieder ein (zuvor angekündigt: „es hört auf, wenn
@@ -1862,22 +1862,22 @@ sample (Beleg-Test davor); 11c der Drum-Editor (nach dem Entscheid oben).
 
 **Gebaut — 11a, Schritt 1 (S115), der Kern ohne Fenster:**
 `loop/Sample` — der Ordner `samples` im Benutzerordner
-(`eigenerSampleOrdner`), `user:<name>` (`istEigenesSample`,
-`eigeneSampleDatei`, `eigeneSamples`, `sampleDatei`, `sampleTitel`), das
-Dazukopieren für S2 a (`nimmZuEigenen`: Name aus dem Dateinamen, dieselbe
+(`ownSampleFolder`), `user:<name>` (`isOwnSample`,
+`ownSampleFile`, `ownSamples`, `sampleFile`, `sampleTitle`), das
+Dazukopieren für S2 a (`addToOwn`: Name aus dem Dateinamen, dieselbe
 Datei wird wiedergenommen, bei anderem Inhalt eine Zahl dahinter),
-`loescheEigenesSample`; die dekodierten Daten einmal gemerkt, in 48000 Hz
-Stereo (`sampleDaten`, `merkeSampleDaten`, `vergissSampleDaten`) — sie
-gelten nicht mehr, sobald die Datei eine andere ist. `Schwingung::Sample`
-und an der Schicht `sample`, `grundton`, `feinCent`, `sampleStartMs`,
-`schleife`, `schleifeVonMs`, `schleifeBisMs`. `rendereTon` spielt die
+`deleteOwnSample`; die dekodierten Daten einmal gemerkt, in 48000 Hz
+Stereo (`sampleData`, `rememberSampleData`, `forgetSampleData`) — sie
+gelten nicht mehr, sobald die Datei eine andere ist. `Oscillation::Sample`
+und an der Schicht `sample`, `rootNote`, `fineCent`, `sampleStartMs`,
+`schleife`, `loopFromMs`, `loopToMs`. `renderTone` spielt die
 Aufnahme je Note schneller oder langsamer (Abstand zum Grundton, Fine tune
 abgezogen, geradlinig zwischen den Abtastwerten gelesen); Sample start;
 der Sustain loop wiederholt sein Stück, solange die Note dauert, und
 blendet an der Naht bis 10 ms über, danach läuft die Aufnahme bis an ihr
 Ende; Envelope, Filter und Drive gelten, Voices, Detune und Vibrato nicht;
 Stereo bleibt Stereo. Ist nichts gemerkt, schweigt die Schicht.
-`ladeKlaenge` dekodiert die Aufnahmen der eingeschalteten Sample-Schichten
+`loadSounds` dekodiert die Aufnahmen der eingeschalteten Sample-Schichten
 einmal über die Audio-Engine; fehlt eine, steht „Sample not loaded: …" im
 Bericht. **`.lvinst` in Fassung 4** (`waveform: sample`, dazu `sample`,
 `rootNote`, `fineTune`, `sampleStart`, `sustainLoop`, `loopFrom`,
@@ -1921,7 +1921,7 @@ sustain loop — drag them". Eine andere Aufnahme beginnt von vorn (Sample
 start 0, Sustain loop aus, der Grundton bleibt). Beim ersten Einschalten
 liegt der Sustain loop auf dem mittleren Teil (ein Viertel bis drei
 Viertel). Die Daten für Bild und Länge verlangt der Creator über
-`sampleVerlangt`; der Editor reicht es ans Panel, das mit der Audio-Engine
+`sampleRequested`; der Editor reicht es ans Panel, das mit der Audio-Engine
 dekodiert und merkt. Lässt sich eine Aufnahme nicht laden, fragt er nicht
 bei jedem Zug an einem Regler wieder.
 Von Claude gesetzt, nicht entschieden: beim ersten Wechsel einer Schicht auf
@@ -1933,7 +1933,7 @@ den Knopf); die Wahl aus S2 a geht nicht mit „Settings" in einen Export; die
 Fenster; eine echte Tondatei; der Zeigerwechsel.
 
 **Gebaut — 11a, Schritt 3 (S115), Detect und Reference tone:** neu
-`loop/Grundton` — `messeGrundton` misst die Periode einer Aufnahme an fünf
+`loop/Grundton` — `measureFundamental` misst die Periode einer Aufnahme an fünf
 Stellen hinter dem Anschlag (die Abweichung von sich selbst je Verschiebung,
 auf ihren laufenden Mittelwert bezogen, das Verfahren „YIN"; Bereich 40 bis
 2000 Hz) und nimmt den mittleren Wert, wenn wenigstens die Hälfte der
@@ -1957,7 +1957,7 @@ lauterem zweitem Teilton, die gezupfte Saite, einen Sägezahn, Rauschen);
 ein Akkord. Die Messung des Grundtons ist dieselbe, die später das Autotune
 (§3.2) braucht.
 
-**Beleg vor 11b (S115) — BASS nimmt auf** (`test_LoopBelegeAufnahme.cpp`,
+**Beleg vor 11b (S115) — BASS nimmt auf** (`test_LoopEvidenceRecording.cpp`,
 gebaut ist nichts): an Patriks Rechner nennt BASS drei Eingänge — „Default",
 „Microphone Array (Realtek(R) Audio)" und „Lautsprecher (Realtek(R) Audio)"
 als **Mitschnitt der Ausgabe** (`BASS_DEVICE_LOOPBACK`). Neben der laufenden
@@ -1974,7 +1974,7 @@ geht über BASS, ohne weitere Bibliothek; der Pegel im Fenster kann höchstens
 alle 100 ms neu kommen, wenn die Blockgröße bleibt (ein kürzerer Takt lässt
 sich bei `BASS_RecordStart` verlangen — nicht erprobt); der Mitschnitt der
 Ausgabe steht von selbst in der Liste der Eingänge. Der zweite Fall nimmt
-auf und läuft deshalb nur mit `LUMIVIZ_AUFNAHME_BELEG=1`. Nicht erprobt:
+auf und läuft deshalb nur mit `LUMIVIZ_RECORDING_EVIDENCE=1`. Nicht erprobt:
 ein Rechner ohne Eingang, ein von Windows gesperrtes Mikrofon, das Aufnehmen
 vom Mitschnitt, während das Programm selbst spielt.
 
@@ -1990,15 +1990,15 @@ kann es nicht. Die `BassEngine` setzt es mit `BASS_RecordInit`,
 die Blöcke kommen alle 20 ms (verlangt 25 ms, gemessen 960 Abtastwerte an
 48000 Hz). Eine Aufnahme läuft neben der Ausgabe, mit oder ohne
 `initialize`; `shutdown` gibt einen offenen Eingang frei.
-Neu `loop/Aufnahme` — `ohneStille` (der Ausschnitt ohne die Stille an den
+Neu `loop/Aufnahme` — `withoutSilence` (der Ausschnitt ohne die Stille an den
 Rändern: still ist, was unter 2 % der Spitze liegt; 5 ms davor und 30 ms
-danach bleiben stehen), `spitzeIn`, `schneideAus` (der Ausschnitt mit 2 ms
+danach bleiben stehen), `peakIn`, `cutOut` (der Ausschnitt mit 2 ms
 Blende an beiden Enden, auf Wunsch auf einen größten Betrag von 0,9
-gehoben), `schreibeWav` (Stereo, 16 Bit), `vorschlagAufnahmeTitel`
-(„Recording", „Recording 2", …), `speichereAufnahme` (als `<name>.wav` zu
+gehoben), `writeWav` (Stereo, 16 Bit), `suggestRecordingTitle`
+(„Recording", „Recording 2", …), `saveRecording` (als `<name>.wav` zu
 den eigenen Samples; ein vorhandenes Sample des Namens wird ersetzt, was
 dazu gemerkt war, ist vergessen, Töne werden neu gerechnet).
-Gemessen mit `LUMIVIZ_AUFNAHME_BELEG=1`: eine halbe Sekunde verlangt, zu
+Gemessen mit `LUMIVIZ_RECORDING_EVIDENCE=1`: eine halbe Sekunde verlangt, zu
 Ende nach 504 ms mit genau 24000 Abtastwerten; nach 300 ms abgebrochen:
 14400; eine geschriebene WAV liest die BassEngine auf 16 Bit genau wieder
 (größte Abweichung 0,00003).
@@ -2035,10 +2035,10 @@ Griffe an den Rändern des Tons; aus: die ganze Aufnahme) und **Normalize
 level**. **Name** mit dem Vorschlag „Recording", darunter „File: My files ·
 samples · <name>.wav", bei einem vergebenen Namen „— replaces the one
 there". **Save and use** fragt bei einem vergebenen Namen nach, schreibt
-den Ausschnitt, meldet `gespeichert(user:<name>)` und schließt; **Cancel**
+den Ausschnitt, meldet `saved(user:<name>)` und schließt; **Cancel**
 und das Schließen fragen, wenn eine Aufnahme ungespeichert ist.
-`KurvenBild` kann dafür den Bereich als Zuschnitt zeichnen (`setAussenGrau`)
-und eine Linie ohne Griff (`setZeiger`). Neu `AusschnittQuelle`: die Quelle
+`CurveImage` kann dafür den Bereich als Zuschnitt zeichnen (`setOutsideGray`)
+und eine Linie ohne Griff (`setPositionCursor`). Neu `ExcerptSource`: die Quelle
 im Mixer, die den Ausschnitt spielt.
 Von Claude gesetzt, nicht entschieden: während der Aufnahme zeigt das Bild
 noch nichts (nur Pegel und Dauer); der Player und der Loop werden beim
@@ -2059,7 +2059,7 @@ Aufnahme beginnt sie von vorn (Sample start 0, Sustain loop aus). Wird
 unter einem vorhandenen Namen neu aufgenommen, nennt die Schicht dasselbe,
 und Bild, Länge und Töne folgen der neuen Aufnahme; ein Ergebnis von Detect
 gilt nicht weiter. Die Audio-Engine bekommt das Fenster beim Öffnen: das
-Panel nennt sie dem Editor (`setEngineGeber`), der dem Creator.
+Panel nennt sie dem Editor (`setEngineProvider`), der dem Creator.
 **Damit ist 11b gebaut und im Programm erreichbar:** Loop-Panel → Clip
 eines Instrument-Musters → Edit instrument... → eine Schicht mit Waveform
 Sample → Record....
@@ -2166,9 +2166,9 @@ unter `instruments\replaced` mit Restore original — Patrik: „wollen wir, das
 das Original überschrieben wird? eigentlich nicht") und b (die Datei neben
 der Exe schreiben — jeder Bau stellte sie wieder her). Der vorgemerkte
 Schalter **Replace the built-in one for all loops** ist damit **nicht** mehr
-vorgemerkt. Gebaut S117: `InstrumentCreator::kopieSatz` (drei Sätze: neu,
-mitgeliefert, schon eine eigene Datei), `frageNachDatei` entfällt,
-`speichereUnter` bleibt für die geladene Datei. Von Claude gesetzt: der
+vorgemerkt. Gebaut S117: `InstrumentCreator::copySentence` (drei Sätze: neu,
+mitgeliefert, schon eine eigene Datei), `askForFilePath` entfällt,
+`saveAs` bleibt für die geladene Datei. Von Claude gesetzt: der
 Wortlaut der Sätze und des Tooltips („Save a copy to My files under a new
 name"). Im Programm nicht gesehen.
 
@@ -2179,12 +2179,12 @@ bleibt (eine fremde Datei liegt irgendwo; beim ersten Mal beginnt er in den
 Dokumenten), danach die Frage „Where should <datei> be kept?" mit **Copy
 the file to My files (recommended)** (vorbelegt), **Use it where it is**,
 **Cancel** — dieselbe wie bei Sample file... (S2 a). Kopieren:
-`nimmZuEigenenInstrumenten` legt die Datei Byte für Byte unter `instruments`
+`addToOwnInstruments` legt die Datei Byte für Byte unter `instruments`
 ab, sie heißt nach ihrer Datei, bei vergebenem Namen mit `_2`, `_3` …; liegt
 dieselbe Datei schon da, entsteht keine zweite; das Muster nennt
 `user:<name>`. Am Ort lassen: wie bisher der Pfad im Muster. Liegt die
 gewählte Datei schon im Ordner der eigenen, wird nicht gefragt.
-`InstrumentEditor::nimmInstrumentDatei`. Verworfen: b (nur der Startordner
+`InstrumentEditor::takeInstrumentFile`. Verworfen: b (nur der Startordner
 `instruments` — den zeigt Browse... schon, und der Pfad im Muster bliebe),
 c (nichts). Von Claude gesetzt, nicht entschieden: kein „Don't ask again"
 wie bei den Samples; der Wortlaut; From file... im Creator bleibt ohne
@@ -2193,17 +2193,17 @@ nicht kopiert. Nicht geprüft: die Frage im gezeigten Fenster. Im Programm
 nicht gesehen.
 
 **Gebaut — 14a (S114), das Modell:** `Instrument` trägt `art`, `genres`,
-`beschreibung`; `kInstrumentFassung` 3 (1 und 2 werden gelesen, die Felder
+`description_text`; `kInstrumentFormatVersion` 3 (1 und 2 werden gelesen, die Felder
 dürfen fehlen; eine unbekannte Art gilt als `unusual`, bleibt in der Datei
-aber stehen). `instrumentArten`, `gueltigeArt`, `artTitel`. Eigene:
-`kEigenVorsatz`, `eigenerInstrumentOrdner`, `eigenerName` (aus dem Titel:
-klein, `a`–`z`, Ziffern, `_`), `istEigenerName`, `eigeneDatei`,
-`eigeneInstrumente` (jedes Mal neu gelesen), `speichereEigenes`,
-`loescheEigenes`; `holeInstrument` kennt `user:<name>` und sucht nur Namen,
-die `eigenerName` bildet — ein Muster kann so nichts außerhalb des Ordners
+aber stehen). `instrumentKinds`, `validKind`, `kindTitle`. Eigene:
+`kOwnPrefix`, `ownInstrumentFolder`, `ownName` (aus dem Titel:
+klein, `a`–`z`, Ziffern, `_`), `isOwnName`, `ownFile`,
+`ownInstruments` (jedes Mal neu gelesen), `saveOwn`,
+`deleteOwn`; `holeInstrument` kennt `user:<name>` und sucht nur Namen,
+die `ownName` bildet — ein Muster kann so nichts außerhalb des Ordners
 nennen. Fehlt ein eigenes, meldet es der Bericht des Kits wie ein fehlendes
 mitgeliefertes („Instrument not found"). **Die 49 Dateien** stehen in
-Fassung 3: `asset/loop/instrument_katalog.py` trägt Art und Beschreibung in
+Fassung 3: `asset/loop/instrument_catalog.py` trägt Art und Beschreibung in
 einer Tabelle und zählt die Genres aus den mitgelieferten Loops (24 Genres;
 Guitar und Violin stehen in keinem Loop und tragen keins). Die vierzehn
 Dateien aus S110 waren noch Fassung 1 (flach) und sind dabei zu einer
@@ -2225,7 +2225,7 @@ schon gibt; **Cancel**, **Save**; danach bei vergebenem Namen die Rückfrage
 „Replace it?". **Save as...** bleibt der Weg an einen freien Ort (seit S117
 nicht mehr: derselbe Dialog, siehe E1 a oben). In der
 ersten Zeile steht nach dem Speichern „My files: <datei>". Der Creator
-meldet `gespeichert(nennung)` — `user:<name>` oder den Pfad —, der Editor
+meldet `saved(nennung)` — `user:<name>` oder den Pfad —, der Editor
 setzt sie ins Muster. **GEÄNDERT gegenüber S110:** Save war bei einem
 mitgelieferten Instrument grau. Von Claude gesetzt: der Vorschlag ist der
 Titel mit der ersten freien Zahl, solange er der der Vorlage ist; ein
@@ -2254,7 +2254,7 @@ used). Aus der Suche führt Pfeil hinunter in den Baum, Enter verwendet.
 Speichert der Creator, liest das Fenster neu und wählt das Gespeicherte.
 Favoriten und zuletzt benutzte merkt die App als Namen, wie ein Muster sie
 nennt (`instrumentPalette/favorites`, `/recent`); sie gehen mit „Settings"
-in einen Export. Das Anspielen läuft über `instrumentTonVerlangt`, denselben
+in einen Export. Das Anspielen läuft über `instrumentToneRequested`, denselben
 Weg wie im Creator. **GEÄNDERT gegenüber S110:** keine Dropdown-Liste mehr.
 Von Claude gesetzt: ein eigenes Instrument steht nur unter „My files",
 nicht zusätzlich unter seiner Art; die Suche nimmt mehrere Worte, alle
@@ -2269,7 +2269,7 @@ Panel Loop. Ursache: Ctrl+Z ist das Kürzel von Edit → Undo im Hauptfenster
 und gilt nur, solange dieses aktiv ist; das Fenster Instruments ist ein
 eigenes Fenster (`Qt::Window`) und nach Use das aktive. Gebaut: das Fenster
 trägt selbst zwei Kürzel (Undo: Ctrl+Z; Redo: Ctrl+Y, Ctrl+Shift+Z) und
-bittet über `rueckgaengigVerlangt` den Editor, der das Panel, das Panel
+bittet über `undoRequested` den Editor, der das Panel, das Panel
 ruft Undo bzw. Redo des Programms (`ICommandBus`) — denselben Schritt wie
 Edit → Undo, also den letzten des ganzen Programms, nicht nur den am Loop.
 In der Suche gehören die Tasten dem Eingabefeld. Verworfen: b (das Fenster
@@ -2367,18 +2367,18 @@ gesetzt.
 
 ### Die Regeln (gebaut, 13a)
 
-`loop/Auswahl.hpp`, reine Funktionen auf dem Modell — die Editoren rufen sie
+`loop/Selection.hpp`, reine Funktionen auf dem Modell — die Editoren rufen sie
 noch nicht, **im Programm ist nichts davon zu sehen**:
 
-- **Schritte** (`SchrittOrt`: Spur und Schritt): `kopiereSchritte` (jeder
+- **Schritte** (`StepPlace`: Spur und Schritt): `copySteps` (jeder
   Teil mit seiner Lage zur oberen linken Ecke der Auswahl und seiner
-  Lautstärke; leere Schritte zählen mit), `fuegeSchritteEin` (ersetzen nach
+  Lautstärke; leere Schritte zählen mit), `insertSteps` (ersetzen nach
   V1 a oder dazulegen; gibt zurück, wie viele gesetzte Schritte keinen Platz
-  hatten), `leereSchritte`, `versetzeSchritte` (V3 a), `dreheSchritte`.
-- **Noten** (`NotenOrt`: Schritt und Tonhöhe): `kopiereNoten`,
-  `fuegeNotenEin` (gibt zurück, wie viele Noten hinter dem Ende begonnen
-  hätten und wie viele gekürzt wurden), `loescheNoten`, `versetzeNoten`
-  (V3 a), `dreheNoten`.
+  hatten), `clearSteps`, `shiftSteps` (V3 a), `rotateSteps`.
+- **Noten** (`NotePlace`: Schritt und Tonhöhe): `copyNotes`,
+  `insertNotes` (gibt zurück, wie viele Noten hinter dem Ende begonnen
+  hätten und wie viele gekürzt wurden), `deleteNotes`, `shiftNotes`
+  (V3 a), `rotateNotes`.
 
 **Von mir gesetzt, nicht entschieden:** beim Einfügen zählen als „hat nicht
 gepasst" nur **gesetzte** Schritte — ein leerer Schritt der Kopie, der über
@@ -2386,11 +2386,11 @@ das Ende fällt, wird nicht gemeldet. Beim Versetzen und Drehen ersetzt ein
 markierter Schritt, was an seinem Ziel stand; eine markierte Note ersetzt
 eine nicht markierte auf demselben Schritt und derselben Tonhöhe.
 
-Geprüft in `test_LoopAuswahl.cpp`, fünf Fälle ohne Fenster.
+Geprüft in `test_LoopSelection.cpp`, fünf Fälle ohne Fenster.
 
 ### Im Drum-Editor (gebaut, 13b)
 
-`SchrittRaster` in `loop/DrumEditor.hpp` trägt die Marken, die Einfügemarke
+`StepGrid` in `loop/DrumEditor.hpp` trägt die Marken, die Einfügemarke
 und das Gemerkte; der Editor zeigt darunter die Hinweiszeile
 (`drumSelection`). Gebaut wie die Skizze. **Dazu von mir gesetzt, nicht
 entschieden:**
@@ -2421,7 +2421,7 @@ entschieden:**
 dorthin zurücksetzen, wo sie vorher standen.
 
 Geprüft in `test_LoopDrumEditor.cpp` (ein Fall mit sieben Teilen, über Maus
-und Tasten am Raster); `LUMIVIZ_DRUM_MARKEN_BILD=<datei.png>` legt ein Bild
+und Tasten am Raster); `LUMIVIZ_DRUM_MARKS_IMAGE=<datei.png>` legt ein Bild
 des Editors mit markiertem Bereich und Einfügemarke ab — angesehen. **Nicht
 geprüft:** das Menü des Rechtsklicks; ob die Tasten im gezeigten Fenster beim
 Raster ankommen (es bekommt den Fokus mit dem Klick). **Im Programm nicht
@@ -2429,7 +2429,7 @@ gesehen.**
 
 ### Im Instrument-Editor (gebaut, 13c)
 
-`NotenRaster` in `loop/InstrumentEditor.hpp` trägt die Marken, die
+`NoteGrid` in `loop/InstrumentEditor.hpp` trägt die Marken, die
 Einfügemarke und das Gemerkte; der Editor zeigt darunter die Hinweiszeile
 (`instrumentSelection`). Gebaut wie die Skizze: Shift+Ziehen zieht einen
 Rahmen, Ctrl+Klick nimmt eine Note dazu oder heraus, Ctrl+A, Esc; Ctrl+C,
@@ -2465,7 +2465,7 @@ Note vol. gilt weiter der gewählten Note oder allen an einem Schritt); der
 Rahmen rollt den Ausschnitt nicht mit.
 
 Geprüft in `test_LoopInstrumentEditor.cpp` (ein Fall mit sechs Teilen, über
-Maus und Tasten am Raster); `LUMIVIZ_INSTRUMENT_MARKEN_BILD=<datei.png>` legt
+Maus und Tasten am Raster); `LUMIVIZ_INSTRUMENT_MARKS_IMAGE=<datei.png>` legt
 ein Bild des Rasters mit drei markierten Noten und der Einfügemarke ab —
 angesehen. **Nicht geprüft:** das Menü selbst; die Tasten im gezeigten
 Fenster. **Im Programm nicht gesehen.**
@@ -2591,7 +2591,7 @@ Reihe und wird übersprungen. Copy, Paste und Reset gelten für die ganze
 Reihe.
 
 **Entscheid K4 a — die Obergrenze:** höchstens **acht** Bausteine je Reihe,
-an Schicht und Clip gleich (`kBausteineMax`); Envelope zählt mit,
+an Schicht und Clip gleich (`kEffectBlocksMax`); Envelope zählt mit,
 ausgeschaltete auch. Ab sechs bricht die Reihe in eine zweite Zeile um; bei
 acht ist Add grau („8 of 8"); eine Datei mit mehr wird nach dem achten
 abgeschnitten. Grundlage: am Clip kostet Hall rund 1 ms je Sekunde Ton
@@ -2620,14 +2620,14 @@ Clap —, c — nur 16a und 16b):**
 
 **16a gebaut (S118) — Modell und Dateien.**
 
-- **Schicht** (`loop/Instrument.hpp`): `reihe`, eine Liste aus
-  `SchichtFilter` (Art, Cutoff als Vielfaches des Grundtons, Filter envelope,
-  Resonance), `SchichtDrive` und `SchichtHuelle`. Die festen Felder für
+- **Schicht** (`loop/Instrument.hpp`): `series`, eine Liste aus
+  `LayerFilter` (Art, Cutoff als Vielfaches des Grundtons, Filter envelope,
+  Resonance), `LayerDrive` und `LayerEnvelope`. Die festen Felder für
   Filter und Drive gibt es nicht mehr; Attack, Decay, Sustain und Release
-  bleiben an der Schicht, `SchichtHuelle` ist nur die Stelle. `richteReihe`:
-  genau eine Envelope, höchstens `kBausteineMax` (`loop/Bausteine.hpp`).
-- **Clip** (`loop/Loop.hpp`): `ClipEffekte::reihe`, eine Liste aus
-  `ClipFilter` (neu: Art, Cutoff in Hertz, Resonance, Haken), `ClipVerzerrung`,
+  bleiben an der Schicht, `LayerEnvelope` ist nur die Stelle. `sanitizeChain`:
+  genau eine Envelope, höchstens `kEffectBlocksMax` (`loop/EffectBlocks.hpp`).
+- **Clip** (`loop/Loop.hpp`): `ClipEffects::series`, eine Liste aus
+  `ClipFilter` (neu: Art, Cutoff in Hertz, Resonance, Haken), `ClipDistortion`,
   `ClipEcho`, `ClipHall`. Ein Clip ohne Effekte hat eine leere Reihe.
 - **`.lvinst` Fassung 7:** je Schicht die Liste `path` mit Einträgen
   `{"type": "filter", "filterType", "cutoff", "envelope", "resonance"}`,
@@ -2646,13 +2646,13 @@ Clap —, c — nur 16a und 16b):**
 - **Übergang bis 16b, 16c, 16d** (der Klangerzeuger seit 16b nicht mehr,
   siehe unten): Klangerzeuger, Creator und das Fenster Clip
   effects arbeiten noch mit dem **ersten** Baustein je Art in der alten Folge
-  (`Schicht::filter`, `drive`, `holeFilter`, `holeDrive`;
-  `ClipEffekte::wert`, `hole`). Für jede Datei bis Fassung 6 und 4 ist das die
+  (`Layer::filter`, `drive`, `holeFilter`, `holeDrive`;
+  `ClipEffects::value`, `hole`). Für jede Datei bis Fassung 6 und 4 ist das die
   ganze Reihe — sie klingt und zeigt sich wie bisher. Eine Reihe mit zwei
   Filtern oder einer anderen Folge wird gelesen, gespeichert und behalten,
   aber noch nicht so gerechnet und nicht gezeigt. Der Filter am Clip steht
   im Modell und in der Datei, gerechnet wird er ab 16b.
-- **Beleg** (`test_LoopBausteine.cpp`, fünf Fälle): jede der 55
+- **Beleg** (`test_LoopEffectBlocks.cpp`, fünf Fälle): jede der 55
   mitgelieferten `.lvinst` (113 Schichten, davon 48 mit Filter, 22 mit Drive)
   und jede der 34 `.lvloop` (210 Clips, davon 12 mit Effekten) liest zu der
   Reihe, die sie fest hatte; Schreiben und Lesen ergeben dasselbe.
@@ -2666,27 +2666,27 @@ Clap —, c — nur 16a und 16b):**
 
 **16b gebaut (S118) — der Klangerzeuger rechnet die Reihe.**
 
-- **Schicht** (`Instrument.cpp`, `Reihe`): je Abtastwert läuft der Ton durch
+- **Schicht** (`Instrument.cpp`, `Series`): je Abtastwert läuft der Ton durch
   die Bausteine von vorn nach hinten — jeder Filter mit eigenem Gedächtnis
   (bei einer Aufnahme je Seite), Drive, und die Stelle, an der die Hüllkurve
   ihn formt. Filter envelope folgt weiter der Hüllkurve der Schicht, gleich
   wo der Filter steht. Ein offener Filter und ein Drive mit 0 kommen nicht
   vor. Damit gehen zwei Filter (Clap) und Drive hinter Envelope (Kick).
-- **Clip** (`Effekte.cpp`, `EffektKette`): je Baustein der Reihe ein Glied,
-  in ihrer Folge; ein ausgeschalteter wird übersprungen. Neu `FilterEffekt`:
+- **Clip** (`Effects.cpp`, `ClipEffectChain`): je Baustein der Reihe ein Glied,
+  in ihrer Folge; ein ausgeschalteter wird übersprungen. Neu `FilterEffect`:
   Low-pass, High-pass, Band-pass zweiter Ordnung mit der Grenze in Hertz,
   Resonance wie am Filter der Schicht. Beim Wechsel des Programms gehört der
   erste Baustein einer Art zum ersten derselben Art davor, der zweite zum
   zweiten: wer einen Baustein verschiebt oder einen anderer Art dazusetzt,
   reißt keinen Nachklang ab.
-- **Beleg, alte Dateien** (`test_LoopWerte.cpp`): vor dem Umbau je
+- **Beleg, alte Dateien** (`test_LoopValues.cpp`): vor dem Umbau je
   mitgeliefertem Instrument drei Töne und je `.lvloop` ein Durchlauf durch
   den Klangerzeuger festgehalten — 199 Einträge, je Compiler eine Prüfsumme
   über jeden Abtastwert. Nach dem Umbau **199 von 199 Bit für Bit gleich**,
   unter Testing-MSVC und unter Release-clang. Die Zahlen (Abtastwerte,
   Spitze, Summe der Beträge) liegen als `werte/loop_werte.txt` neben den
   Tests und werden bei jedem Lauf auf ein Tausendstel verglichen; nach einer
-  gewollten Änderung am Klang schreibt `LUMIVIZ_LOOP_WERTE_SCHREIBEN=1` sie
+  gewollten Änderung am Klang schreibt `LUMIVIZ_LOOP_VALUES_WRITE=1` sie
   neu (fällig mit 16e).
 - **Messung der Last** (ein Rechner, je drei Läufe, der beste; die Taktprobe
   blieb gleich):
@@ -2743,7 +2743,7 @@ Verworfen b (Level, Transpose und Start offset fest über der Reihe), c
 - **Die Gruppen Envelope und Filter** gibt es nicht mehr; einklappen lassen
   sich Oscillator und Vibrato (unter Source). Der Regler „Envelope“ des
   Filters heißt jetzt **Filter envelope**.
-- **Bild aus dem Test** (`LUMIVIZ_CREATOR_PATH_BILD`) angesehen, zweimal
+- **Bild aus dem Test** (`LUMIVIZ_CREATOR_PATH_IMAGE`) angesehen, zweimal
   nachgebessert: die Kurzwerte waren abgeschnitten („High-pass …“) — die
   Kästen richten sich jetzt nach ihrem Text; der gestrichelte Rand der
   Envelope war im dunklen Design nicht zu sehen.
@@ -2780,7 +2780,7 @@ Folge fehlen Showing und der Hinweis.
 
 **16d gebaut (S118) — das Fenster Clip effects zeigt die Reihe.**
 
-- **Die Zeile** (`SignalWeg`, wie im Creator): fest **Clip** („dry"), die
+- **Die Zeile** (`SignalPath`, wie im Creator): fest **Clip** („dry"), die
   Bausteine mit Kurzwert („1/8 dotted · 35 %", „1.8 s · 25 %", „Low-pass
   800 Hz", „Drive 30 %"), **+ Add**, fest **Out** („Peak 0.62"). Sie ersetzt
   die drei festen Gruppen und die Zeile „Order: …".
@@ -2799,16 +2799,16 @@ Folge fehlen Showing und der Hinweis.
   Mix) — wich Feedback oder Damping ab, sah man es erst am Regler des
   gewählten Bausteins. Jetzt: weicht **irgendein** Wert des Bausteins unter
   den Clips mit derselben Folge ab (auch an/aus), steht vor dem Kurzwert
-  „≠" (`WegKasten::weichtAb`), und der Tooltip nennt die Regler, wie sie im
+  „≠" (`PathBox::deviates`), und der Tooltip nennt die Regler, wie sie im
   Fenster heißen: „Differs between the clips: Feedback, Damping". Verworfen
   b (nur die Farbe), c („· mixed" anhängen).
   **Die Fläche trägt die Farbe (Vorschlag Patrik, X5b):** der Kasten ist
-  bernsteinfarben getönt (`SignalWeg::abweichFlaeche`: sein Grund, zu 22 %
-  im Ton `abweichFarbe`), der Rand bleibt frei für die Wahl — die Tönung ist
+  bernsteinfarben getönt (`SignalPath::deviationArea`: sein Grund, zu 22 %
+  im Ton `deviationColor`), der Rand bleibt frei für die Wahl — die Tönung ist
   auch am gewählten Kasten zu sehen. Zuerst gebaut und im Bild verglichen:
   ein bernsteinfarbener Rand am nicht gewählten Kasten; er sagte am gewählten
   nichts. **Der Kurzwert muss auf der Fläche sauber zu lesen sein (Patrik):**
-  er steht in `abweichSchrift`, einem hellen Bernstein im dunklen Design und
+  er steht in `deviationText`, einem hellen Bernstein im dunklen Design und
   einem dunklen im hellen; der Test misst den Abstand der Helligkeiten nach
   WCAG und verlangt 7 zu 1 (gemessen 7,3 dunkel, 8,1 hell, 7,1 mit den Farben
   des Testlaufs). Von Claude gesetzt: die Töne, die 22 %, die Schwelle 7 zu 1,
@@ -2816,7 +2816,7 @@ Folge fehlen Showing und der Hinweis.
   Design nur gerechnet, nicht im Bild.
 - **Reset** entfernt jetzt die Bausteine (vorher: alle drei aus, Werte auf
   Vorgabe) — ein Clip ohne Effekte hat eine leere Reihe.
-- **Bild aus dem Test** (`LUMIVIZ_CLIP_EFFEKTE_BILD`) angesehen und
+- **Bild aus dem Test** (`LUMIVIZ_CLIP_EFFECTS_IMAGE`) angesehen und
   nachgebessert: der umbrochene Hinweis war abgeschnitten (jetzt zwei feste
   Zeilen: „2 of 3 clips have this path." / „Not changed from here: …"), der
   Kopf war gekürzt (jetzt kürzt die Liste der Namen), ein Kasten zeigte nur
@@ -2831,7 +2831,7 @@ Folge fehlen Showing und der Hinweis.
 - **Kick** (`drum_kick`, `.lvinst` Fassung 7): die Schicht Body mit der Reihe
   **Envelope → Drive 19 %** statt Drive → Envelope. Der Verzerrer wirkt damit
   auf den Ton, wie die Hüllkurve ihn formt: hart am Anschlag, und er lässt mit
-  dem Ton nach — wie das `tanh(1,5 · Ton)` des Kits (8 · 0,19 ≈ 1,5). Sweep
+  dem Ton nach — wie das `tanh(1,5 · Audio)` des Kits (8 · 0,19 ≈ 1,5). Sweep
   time 105 ms statt 80 (das Dreifache der 35 ms des Kits).
 - **Clap** (`drum_clap`, Fassung 7): jede der vier Schichten mit der Reihe
   **High-pass ×2,0 → Band-pass ×4,6 (Resonance 19 %) → Envelope → Drive 40 %**
@@ -2903,7 +2903,7 @@ schreibgeschützt.
   Save grau. Dass der Name im Feld still entschied, ob etwas ersetzt wird, hat
   Patrik gestört. Verworfen b (die Aufnahme bleibt, wie sie ist).
 - **M3 a — was das Sample schon spielt:** alles, was es nennt, spielt die neue
-  Fassung (wie bisher beim Ersetzen, `speichereAufnahme`). Die Rückfrage von
+  Fassung (wie bisher beim Ersetzen, `saveRecording`). Die Rückfrage von
   Save nennt die eigenen Instrumente, die es spielen. In der Schicht, aus der
   das Fenster geöffnet wurde, wird **Sample start** um das vorn
   Weggeschnittene zurückgenommen (nicht unter null); andere Instrumente
@@ -2957,28 +2957,28 @@ changes are not saved. Discard them?".
 
 **Von Claude gesetzt, in der Skizze genannt und nicht beanstandet:** die Folge
 Cancel, Save as..., Save; die Griffe beim Öffnen an den Enden; Edit... nimmt
-nur Samples bis 30 Sekunden (`AufnahmeFenster::kHoechstensSekunden`) und
+nur Samples bis 30 Sekunden (`RecordingWindow::kMaxSeconds`) und
 meldet sonst „This file is longer than 30 s. Edit... works on samples up to
 30 s.". **Gesetzt, nicht gezeigt:** der Wortlaut der Rückfrage beim Schließen;
 die Herkunft in der Zeile neben Record.
 
 **Grenzen:** die Liste „Used by" kennt die eigenen Instrumente (ihr Ordner
 ist bekannt), nicht Loops an freiem Ort, deren Drum-Spur das Sample nennt.
-Eine Drum-Spur trägt keinen eigenen Einsatz (`Spur` in `Loop.hpp`) — dort ist
+Eine Drum-Spur trägt keinen eigenen Einsatz (`Track` in `Loop.hpp`) — dort ist
 nichts nachzuziehen.
 
 **Baustufen (freigegeben S119, B2 a — Beginn nach Patriks Sichttest):**
-- **17a — das Fenster (gebaut, S119):** `AufnahmeFenster::bearbeite` öffnet
-  ein Sample mit seiner Nennung und seinen Daten; **Save** (`speichere`) und
-  **Save as...** (`speichereAls`, mit einem kleinen Dialog) statt Namensfeld
+- **17a — das Fenster (gebaut, S119):** `RecordingWindow::edit` öffnet
+  ein Sample mit seiner Nennung und seinen Daten; **Save** (`save`) und
+  **Save as...** (`saveAs`, mit einem kleinen Dialog) statt Namensfeld
   und Save and use; die Zeile mit Länge und Herkunft; die Rückfragen
-  (`ersetzenFrage`); im Kern `eigeneInstrumenteMitSample` und
-  `vorschlagKopieTitel`. Das Signal `gespeichert` trägt jetzt mit, wie viel
+  (`replacePrompt`); im Kern `ownInstrumentsWithSample` und
+  `suggestCopyTitle`. Das Signal `saved` trägt jetzt mit, wie viel
   vorn weggeschnitten ist (für 17b). Im Einzelnen:
   - **Geblendet wird nur, wo geschnitten ist.** Nach einer Aufnahme blendet
     der Ausschnitt an beiden Enden 2 ms (wie bisher). An einem geöffneten
     Sample bleibt ein Ende, dessen Griff am Rand steht, ungeblendet
-    (`Blenden`, `schneideAus`) — sonst verlöre ein Schlag aus dem Kit beim
+    (`Fades`, `cutOut`) — sonst verlöre ein Schlag aus dem Kit beim
     Kürzen hinten seinen Anschlag vorn. Öffnen und Speichern ohne Änderung
     gibt dieselben Abtastwerte (bis auf das Schreiben in 16 Bit).
   - **Über einem geöffneten Sample aufgenommen:** bei einem eigenen bleibt es
@@ -2999,17 +2999,17 @@ nichts nachzuziehen.
     Save; in „Used by" höchstens drei Titel beim Namen; die Länge in der
     Zeile mit zwei Stellen.
   - Tests: `test_LoopAufnahmeFenster` umgestellt, ein Fall mit fünf Teilen
-    neu (`LUMIVIZ_EDIT_SAMPLE_BILD` legt zwei Bilder ab);
+    neu (`LUMIVIZ_EDIT_SAMPLE_IMAGE` legt zwei Bilder ab);
     `test_LoopDrumEditor`, `test_LoopInstrumentEditor` umgestellt. **Im
     Programm:** Record... zeigt die neuen Knöpfe; Edit... gibt es noch nicht.
 - **17b — der Creator (gebaut, S119):** der Knopf **Edit...** neben File...
-  und Record... (`oeffneBearbeiten`), grau ohne geladenes Sample; er gibt dem
+  und Record... (`openEditing`), grau ohne geladenes Sample; er gibt dem
   Fenster das Sample der gewählten Schicht, Record... läuft über dasselbe
   Fenster. Nach Save oder Save as... spielt die Schicht das Ergebnis
-  (`uebernimmSample`), **Sample start** rückt um das vorn Weggeschnittene
+  (`applySample`), **Sample start** rückt um das vorn Weggeschnittene
   zurück, nicht unter null. Ein Sample über 30 Sekunden öffnet Edit... nicht
   und meldet „This sample is longer than 30 s. Edit... works on samples up to
-  30 s." (`bearbeitenHindernis`; in der Skizze „This file…" — es trifft auch
+  30 s." (`editObstacle`; in der Skizze „This file…" — es trifft auch
   eigene Samples).
   - **Von Claude gesetzt, über M3 a hinaus:** auch **Loop from** und **Loop
     to** rücken mit — sie sind Stellen im Sample wie Sample start; ist die
@@ -3042,9 +3042,9 @@ Stimmen), Instrumente daraus, ein Drumkit aus zusätzlichen Drums, Loops.
 | **2 a** | Nur CC0, CC BY und gemeinfreie Aufnahmen mit direktem Download; je Datei Quelle, Urheber und Lizenz in `samples/CREDITS.md`, die mit neben die Exe geht. Vocals aus Freesound lädt Patrik selbst (Konto nötig). Verworfen: b — nur CC0. |
 | **3 a** | Ein **Kit wird eine eigene Einheit** (mehrere Kits, je eine Datei mit Namen und Klängen; im Drum-Editor füllt die Wahl die Spuren); neue Drum-Klänge entstehen dafür. Skizze vorher. Verworfen: b — nur mehr einzelne Klänge. |
 
-**Gebaut (S123):** `istBibliotheksKlang`, `istMitgelieferterKlang` (`loop/Loop.hpp`);
-`bibliothekOrdner`, `bibliotheksKlaenge`, `klangDatei` kennt `lib:` (`loop/Kit.hpp`);
-`sampleDatei` und `sampleTitel` kennen `lib:` (`loop/Sample.hpp`); die Datei
+**Gebaut (S123):** `isLibrarySound`, `isBundledSound` (`loop/Loop.hpp`);
+`libraryFolder`, `librarySounds`, `soundFile` kennt `lib:` (`loop/Kit.hpp`);
+`sampleFile` und `sampleTitle` kennen `lib:` (`loop/Sample.hpp`); die Datei
 nennt ein mitgeliefertes Sample beim Namen, nie als Pfad; ein fehlendes steht
 im Bericht als „Sample not found: lib:<name>". Die Gruppe **Samples** im
 Drum-Editor (`DrumEditor::fuelleKlang`) und im Menü **File...** des Creators;
@@ -3114,15 +3114,15 @@ Kick und Rim zusammen auf der Drei (One Drop).
 
 ### Wie 21a gebaut ist (S123)
 
-- **`loop/DrumKit.hpp`:** `rollenArten`, `leseRolle` und `rollenText` (tom und
-  perc immer mit Nummer, die anderen ab der zweiten); `rateRollenArt` sucht in
+- **`loop/DrumKit.hpp`:** `roleKinds`, `readRole` und `roleText` (tom und
+  perc immer mit Nummer, die anderen ab der zweiten); `guessRoleKind` sucht in
   den Wörtern von Instrument, Klang, dann Name (von Claude gesetzt: Wortlisten
   wie „hat, hh, hihat", „shaker, conga, djembe, …"; open + hat ist open hat;
-  snap ist clap); `rateRollen` nummeriert je Art weiter, Toms von tief nach
-  hoch (low, floor vor high). `DrumKit::fuer` folgt K5 a. `wendeKitAn` rät
+  snap ist clap); `guessRoles` nummeriert je Art weiter, Toms von tief nach
+  hoch (low, floor vor high). `DrumKit::fuer` folgt K5 a. `applyKit` rät
   erst, setzt dann Klang, Instrument mit Note und Length, Volume und Pan; ein
   Kit ohne Klang neben einem Instrument lässt den alten Klang der Spur stehen
-  (für ein älteres Programm). `weichtAb` vergleicht genau diese Felder.
+  (für ein älteres Programm). `deviates` vergleicht genau diese Felder.
 - **Die Datei `.lvkit`:** `format` `lumiviz-kit`, `version` 1, `title`,
   `description`, `roles` (je `role`, `sound`, bei einem Instrument
   `instrument`, `note`, `length`, dazu `volume`, `pan`); Pfade wie in der
@@ -3186,7 +3186,7 @@ Mit dem Zeichenwerkzeug gezeigt; hier als Beschreibung:
 ### Wie 21c gebaut ist (S124)
 
 - **`loop/KitFenster`** nach der Skizze; geöffnet mit **Edit kits...** im
-  Menü des Knopfs Kit (`DrumEditor::oeffneKits`), auf dem Kit des Musters,
+  Menü des Knopfs Kit (`DrumEditor::openKits`), auf dem Kit des Musters,
   sonst auf dem ersten der Liste. Die Liste: *Built-in kits* mit Schloss
   (selbst gezeichnet, in der Farbe des grauen Texts), *My kits*.
 - **Mitgeliefert:** alles grau außer ▶, Play all und Duplicate; der Satz
@@ -3209,12 +3209,12 @@ Mit dem Zeichenwerkzeug gezeigt; hier als Beschreibung:
 - **Add role ▾** (Knopf mit Menü wie der Knopf Kit) bietet je Art die Nummer
   hinter der höchsten vergebenen an („kick 2", „tom 3", „ride"); die neue
   Rolle kommt ohne Klang an ihren Platz in der Reihenfolge der Arten.
-- **▶ und Play all** bitten das Loop-Panel (`LoopPanel::spieleSchlaege`): je
+- **▶ und Play all** bitten das Loop-Panel (`LoopPanel::playStrikes`): je
   Rolle ein Schlag mit ihrem Volume und Pan, einer je Schlag des offenen
-  Loops; eine Rolle ohne Klang spielt nicht mit. `spieleSpur` läuft seither
+  Loops; eine Rolle ohne Klang spielt nicht mit. `playTrack` läuft seither
   über dieselbe Funktion.
 - **Used by** zählt die mitgelieferten Loops, die zehn zuletzt geöffneten
-  (neu: `merkeGeoeffnetenLoop`, das Panel merkt beim Laden und Speichern) und
+  (neu: `rememberOpenedLoop`, das Panel merkt beim Laden und Speichern) und
   den offenen („the open loop"); gerechnet beim Öffnen eines Kits.
 - Nach Save, Rename, Duplicate und Delete zeigt der Drum-Editor Knopf Kit und
   Etiketten neu — „(changed)" misst gegen das Kit, wie es jetzt in der Datei
@@ -3230,14 +3230,14 @@ Mit dem Zeichenwerkzeug gezeigt; hier als Beschreibung:
 
 ### Wie K10 a und K11 a gebaut sind (S124)
 
-- **Modell** (`loop/DrumKit`): `KitOptionen`, `wendeKitAn(Loop&, muster, kit,
+- **Modell** (`loop/DrumKit`): `KitOptions`, `wendeKitAn(Loop&, muster, kit,
   optionen)` — erst der Wechsel wie bisher, dann leere fremde Spuren weg, dann
   je fehlende Rolle eine Spur vor der ersten, deren Rolle im Kit später kommt
-  (Spuren, die das Kit nicht kennt, bleiben dahinter); `spurAusKitKlang`,
-  `freierSpurName` (auch Add track nimmt sie jetzt). `KitWechsel` nennt
-  `angelegt` und `entfernt`.
-- **Drum-Editor:** die Haken unter den Kits im Menü (`kitOptionen`,
-  `setzeKitOptionen`, Einstellungen `loop/kitAddAllRoles`,
+  (Spuren, die das Kit nicht kennt, bleiben dahinter); `trackFromKitSound`,
+  `freeTrackName` (auch Add track nimmt sie jetzt). `KitChange` nennt
+  `created` und `entfernt`.
+- **Drum-Editor:** die Haken unter den Kits im Menü (`kitOptions`,
+  `setKitOptions`, Einstellungen `loop/kitAddAllRoles`,
   `loop/kitRemoveEmpty`); die Zeile unter dem Kopf nennt „n tracks created"
   und „empty, not in the kit, removed: …"; das * im Etikett und die Zeile
   `drumNotInKit` (K11 a).
@@ -3256,10 +3256,10 @@ Mit dem Zeichenwerkzeug gezeigt; hier als Beschreibung:
 
 ### Wie 21d gebaut ist (S124)
 
-- **`asset/loop/samples/make_drumgizmo.py`:** `verzeichnis` (zentrales
+- **`asset/loop/samples/make_drumgizmo.py`:** `directory` (zentrales
   Verzeichnis der ZIP, auch ZIP64, über HTTP Range; dazu die XMLs),
-  `holen` (je Datei der lokale Kopf, dann die Bytes, gegen die Prüfsumme der
-  ZIP geprüft), `schreiben` (mischen, auf 44100 Hz, Stille vorn weg, Spitze 0,89,
+  `fetch_job` (je Datei der lokale Kopf, dann die Bytes, gegen die Prüfsumme der
+  ZIP geprüft), `write` (mischen, auf 44100 Hz, Stille vorn weg, Spitze 0,89,
   `CREDITS.md` ab einer Marke — `make_samples.py` lässt diesen Teil stehen).
 - **Die Mischung** (von Claude gesetzt, an den Hörproben zu beurteilen): die
   Nahmikrofone der angeschlagenen Trommel 0 dB in der Mitte, Overheads −6 dB
@@ -3290,17 +3290,17 @@ in den Zeitstrahl springt — im Composer ging das schon).
 
 | Entscheid | Inhalt |
 |---|---|
-| **B1 a** | Ein Muster ist mindestens **1 Takt** lang (`kTakteMin` = 1); neue Muster und Clips beginnen weiter mit **4** (`kTakteNeu`). Verworfen: neue mit 1 (b), Untergrenze 2 (c). |
+| **B1 a** | Ein Muster ist mindestens **1 Takt** lang (`kBarsMin` = 1); neue Muster und Clips beginnen weiter mit **4** (`kBarsNew`). Verworfen: neue mit 1 (b), Untergrenze 2 (c). |
 | **B2 a** | Neben **Bars** der Haken **Repeat when lengthening** (gemerkt, zuerst an, derselbe in beiden Editoren): länger gestellt, wiederholen die neuen Takte die bisherigen der Reihe nach; Noten, die über das Ende reichten, werden gekürzt; ein Schritt für Undo. Verworfen: ein eigener Befehl (b), nur Stille (c). |
 | **B3 a** | Eine Kopie trägt den **markierten Zeitraum**: im Instrument-Editor merkt sich der Rahmen seine Kanten (auf Schritte gerundet), Ctrl+A das ganze Muster; die Marke rückt um die Breite des Rahmens weiter. Ohne Rahmen (Ctrl+Klick) wie bisher. Der Drum-Editor bleibt (ein Rahmen nimmt dort die leeren Schritte schon mit — mit einem Test belegt). Verworfen: auf ganze Takte runden (b), Einrasten der Marke (c). |
 | **B4 b** | **Panel:** Klick oder Ziehen im Lineal springt, wenn der Loop spielt; sonst setzt es die grüne Startmarke, an der Play beginnt (wie der Composer). **Editoren:** zwei Marken — ein Klick in die Taktzeile setzt die **Abspielstelle** (grüne Flagge, dort beginnt Play pattern; spielt das Muster allein, springt es), **Shift**+Klick die **Einfügemarke**. Spielt der ganze Loop, springt ein Klick im Editor nicht. Verworfen: eine Marke für beides (a), nur das Panel (c). |
 
 **E1 a (S124, Wunsch Patrik: Effekte beim Abspielen im Editor an und aus):**
-Jeder Clip hat einen Schalter für seine ganze Reihe (`LoopClip::effekteAn`, in
+Jeder Clip hat einen Schalter für seine ganze Reihe (`LoopClip::effectsOn`, in
 der Datei `fxOn`, nur wenn aus; **`.lvloop` Fassung 7** — ein älteres Programm
 spielte einen abgeschalteten Clip mit Effekten). Aus = trocken, die Reihe
 bleibt, die Marke **fx** steht matt mit gepunktetem Rand. **Play pattern**
-spielt mit den Effekten des **Bezugsclips** (`bezugsclip`, `soloFassung` in
+spielt mit den Effekten des **Bezugsclips** (`referenceClip`, `soloVersion` in
 `loop/Bearbeiten`): der im Loop markierte, wenn er die Basis spielt, sonst der
 erste — bis S124 spielte es trocken. Der Knopf **FX** in beiden Editoren
 schaltet den Bezugsclip (grau ohne Effekte; der Tooltip nennt den Clip), der
@@ -3309,29 +3309,29 @@ verschiedenen). Verworfen: der Schalter für alle Clips der Basis (b), ein
 Bypass für den ganzen Loop (c). Von Claude gesetzt: der Schalter als eigenes
 Feld am Clip (nicht in der Reihe — sonst zählten zwei Clips mit gleicher
 Reihe als verschieden), die Form der matten Marke, die Wortlaute. Tests:
-`test_LoopEffekteSchalter.cpp`, zwei Fälle (`LUMIVIZ_FX_SCHALTER_BILD`).
+`test_LoopEffectsSwitch.cpp`, zwei Fälle (`LUMIVIZ_FX_SWITCH_IMAGE`).
 
 **Wie es gebaut ist (S124):**
-- `kTakteMin` = 1, `kTakteNeu` = 4 (`loop/Loop.hpp`); neue Muster und Clips,
-  das Lesen ohne `bars` und die Lücke für New clip nehmen `kTakteNeu`.
+- `kBarsMin` = 1, `kBarsNew` = 4 (`loop/Loop.hpp`); neue Muster und Clips,
+  das Lesen ohne `bars` und die Lücke für New clip nehmen `kBarsNew`.
   **`.lvloop` Fassung 6** (von Claude gesetzt): ein älteres Programm streckte
   ein Muster unter 4 Takten auf 4; es liest die Datei weiter und meldet „File
   was written by a newer version".
-- `setzeMusterTakte(…, wiederholen)` und `wiederholenBeimVerlaengern`
+- `setPatternBars(…, wiederholen)` und `repeatWhenLengthening`
   (`loop/Bearbeiten`, Einstellung `loop/repeatWhenLengthening`).
-- `kopiereNoten(…, zeitraum)` (`loop/Auswahl`); `NotenRaster::zeitraum` —
+- `copyNotes(…, zeitraum)` (`loop/Auswahl`); `NoteGrid::timeSpan` —
   er gilt, solange genau die Noten markiert sind, die der Rahmen markiert hat;
   Ctrl+Rahmen erweitert ihn; Ctrl+D dupliziert hinter den Rahmen.
-- `Spieler::springe` setzt die Stelle im Klangerzeuger (Echo und Hall
-  vergessen, `kSprungMs`); `Taktachse::stelleGewaehlt`, `setStartmarke`,
-  `schrittBeiX`; `LoopPanel::setzeStartstelle` (ein neu geladener Loop beginnt
-  vorn); `SchrittRaster`/`NotenRaster::setzeAbspielstelle`, das Signal
-  `abspielstelleGewaehlt` bis ins Panel. Derselbe Schritt noch einmal geklickt
+- `LoopPlayer::jumpTo` setzt die Stelle im Klangerzeuger (Echo und Hall
+  vergessen, `kJumpMs`); `BarRuler::positionSelected`, `setStartMarker`,
+  `stepAtX`; `LoopPanel::setStartPosition` (ein neu geladener Loop beginnt
+  vorn); `StepGrid`/`NoteGrid::setPlayhead`, das Signal
+  `playheadSelected` bis ins Panel. Derselbe Schritt noch einmal geklickt
   springt erneut. Die Hinweiszeilen beider Editoren nennen beide Klicks.
 - Von Claude gesetzt: die Farbe der Abspielstelle (Grün 80/200/120), die Form
   (Flagge im Editor, Dreieck im Lineal), dass die Startmarke im Lineal nur zu
   sehen ist, solange der Loop nicht spielt.
-- Tests: `test_LoopTakteSprung.cpp` (vier Fälle); in den Tests der Editoren
+- Tests: `test_LoopBarsJump.cpp` (vier Fälle); in den Tests der Editoren
   setzt jetzt Shift+Klick die Einfügemarke; die Fassung 6 in fünf Tests.
 
 ### Die Marke läuft mit — Arrangement, Editoren, Composer (S127)
@@ -3349,17 +3349,17 @@ Einstellung des Composers. Vorher rollte die Achse beim eigenen Play fest
 seitenweise, die Editoren gar nicht.
 
 **Gebaut (S127):**
-- `Loop::stelleImMuster(schritt, muster)` (Clips eingeschalteter Kanäle
-  zuerst, Wiederholungen eingerechnet), `Loop::schritteVonMs`.
-- `Tonfuehrung::loopStelleMs(datei)` — je Takt die Stelle im Durchlauf des
+- `Loop::positionInPattern(schritt, muster)` (Clips eingeschalteter Kanäle
+  zuerst, Wiederholungen eingerechnet), `Loop::stepsFromMs`.
+- `AudioRouting::loopPositionMs(datei)` — je Takt die Stelle im Durchlauf des
   lautesten Clips je Loop-Datei (nach der Uhr, nicht nach dem Klangerzeuger);
-  `Sitzung::loopStelleMs`, nach außen `composer::loopStelleMs` und
-  `composer::mitlaufenSeitenweise` (`AppAnbindung`).
-- `LoopPanel::zeigeStand`: die Stelle im Arrangement aus dem eigenen Play oder
+  `Session::loopPositionMs`, nach außen `composer::loopPositionMs` und
+  `composer::followPlayheadPageWise` (`AppAnbindung`).
+- `LoopPanel::showStatus`: die Stelle im Arrangement aus dem eigenen Play oder
   — spielt das Panel nicht — aus dem Composer; daraus Achse, *Bar · Step* und
-  je Editor `zeigeMarke` (die Marke ohne den Knopf Play pattern).
-- `lumi::ui::Achse::rollFuerMarke` (die Regel des Mitlaufens als Funktion),
-  genutzt von der Achse und von `DrumEditor`/`InstrumentEditor::zeigeMarke`;
+  je Editor `showMarker` (die Marke ohne den Knopf Play pattern).
+- `lumi::ui::Axis::scrollForMarker` (die Regel des Mitlaufens als Funktion),
+  genutzt von der Achse und von `DrumEditor`/`InstrumentEditor::showMarker`;
   nicht, solange am Rollbalken gezogen wird.
 - Tests: `test_LoopMitlaufen` (Umrechnung, Regel des Mitrollens), in
   `test_LoopSpieler` „S127 W2“ (Stelle je Loop, lautester Clip, Gain zählt
@@ -3378,20 +3378,20 @@ die anderen sind blasser, wie die zweite Marke des Composers im Fenster der
 Überlappung (dieselbe Farbe, Deckkraft 120). *Bar · Step* und *Scroll with
 playhead* folgen weiter dem lautesten. Verworfen: b (höchstens zwei Marken),
 c (bei W2 a bleiben).
-- `Tonfuehrung::loopStellenMs(datei)` — alle Stellen, der lauteste zuerst,
-  dann nach Pegel; `loopStelleMs` ist deren erste. Die Abfrage
-  `loop/ComposerAbfragen::loopStellenMs` liefert die Liste
-  (`composerLoopStellenMs`, `composerLoopStelleMs` = die erste).
-- `Taktachse::setNebenStellenSchritte`, `DrumEditor`/`InstrumentEditor::
+- `AudioRouting::loopPositionsMs(datei)` — alle Stellen, der lauteste zuerst,
+  dann nach Pegel; `loopPositionMs` ist deren erste. Die Abfrage
+  `loop/ComposerAbfragen::loopPositionsMs` liefert die Liste
+  (`composerLoopPositionsMs`, `composerLoopPositionMs` = die erste).
+- `BarRuler::setSecondaryPositionSteps`, `DrumEditor`/`InstrumentEditor::
   zeigeMarke(schritt, art, neben)`; beim eigenen Play keine blassen Marken.
 - Tests: in „S127 W2“ die Liste, neu „S130 W8 a“ (`test_LoopSpieler`, drei
-  Stellen, Achse und Editor); `LUMIVIZ_LOOP_W8_BILD=<datei.png>` legt Bilder
+  Stellen, Achse und Editor); `LUMIVIZ_LOOP_W8_IMAGE=<datei.png>` legt Bilder
   von Achse und Editor ab.
 
 **Der zweite Fall von W8 (S130, Befund Patrik am Bild):** gemeint war auch —
 und im Bild des Sichttests zu sehen — dasselbe Muster **im Loop selbst**
 zweimal zur selben Zeit (Grund in *Drums* ab Takt 1 und in *Percussion* ab
-Takt 2). `Loop::stelleImMuster` gab nur die Stelle des ersten Clips (oberster
+Takt 2). `Loop::positionInPattern` gab nur die Stelle des ersten Clips (oberster
 eingeschalteter Kanal, von Claude in S127 gesetzt). **Entscheid Patrik
 W8-2 a:** jeder Clip des offenen Musters, der an der Stelle in einem
 eingeschalteten Kanal liegt, bekommt im Editor eine Marke; voll die des
@@ -3401,7 +3401,7 @@ eingeschalteter dort liegt, und dann eine Marke. Verworfen: b (voll der
 oberste Kanal). Beide Fälle wirken zusammen: voll ist nur die eine Marke des
 lautesten Composer-Clips in seinem zuletzt begonnenen Clip, alles andere ist
 blasser. Gilt auch beim eigenen Play des ganzen Loops.
-- `Loop::stellenImMuster(schritt, muster)`; `stelleImMuster` ist deren erste.
+- `Loop::positionsInPattern(schritt, muster)`; `positionInPattern` ist deren erste.
 - Tests: in „S127 W1 Loop“ (`test_LoopMitlaufen`) die Reihenfolge, neu
   „S130 W8-2 a“ (`test_LoopSpieler`, Play des ganzen Loops).
 
@@ -3413,7 +3413,7 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   ein zweiter Loop dahinter, das Ende folgt ihm; in einem Bild-Kanal entsteht
   kein Bild-Clip. Ein Loop mit Effekten im Composer — in `test_LoopSpieler`
   „S127 Loop 3b im Composer“: das Programm des Klangerzeugers trägt die
-  Effekte (`effekte`, `busse`), an der Stelle eines Clips mit Effekten kommt
+  Effekte (`effects`, `buses`), an der Stelle eines Clips mit Effekten kommt
   Ton, nichts ist NaN.
 - ✅ **4** (S127): Effektlast mit vielen Clips — `test_LoopEffekte` „viele
   Clips mit Effekten“: je Kanal ein Clip mit Verzerrer, Echo und Hall, auf
@@ -3434,8 +3434,8 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   das Panel Player zeigt „Loop - <Titel>“; bei **Stop** meldet wieder der
   Player seinen Song. **Play pattern** meldet nichts (Vorhören). Verworfen:
   auch Play pattern melden, alles lassen. ✅ **Gebaut (S127):**
-  `loop::loopAlsSong` (in `loop/Offen`, auch von der Tonführung benutzt),
-  `meldeLaufendenLoop`/`laufenderLoop`; `LoopPanel::meldeSong` im Takt —
+  `loop::loopAsSong` (in `loop/Offen`, auch von der Tonführung benutzt),
+  `reportRunningLoop`/`runningLoop`; `LoopPanel::reportSong` im Takt —
   Songwechsel bei neuen Tags, Datei oder Länge, „läuft“, die Stelle zehnmal je
   Sekunde und nach einem Sprung, an den Renderer in jedem Takt; endet es, der
   Song des Players (oder nichts, wenn der Composer den Ton übernommen hat — er
@@ -3457,21 +3457,21 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   und Auswahl gehen mit; jede Verschiebung ein Undo-Schritt; der Klang ändert
   sich nicht (die Reihenfolge steht in der `.lvloop`, keine neue Fassung). Der
   Instrument-Editor hat keine Spuren. Verworfen: nur Rechtsklick, nur Kanäle.
-  ✅ **Gebaut (S127):** `kanalVerschieben`, `spurVerschieben` (mit der Zeile
-  der Schritte), `platzNachVerschieben` in `loop/Bearbeiten`;
-  `Taktachse::kanalVerschieben` — Ziehen am Namen mit offener und geschlossener
+  ✅ **Gebaut (S127):** `shiftChannel`, `moveTrack` (mit der Zeile
+  der Schritte), `slotAfterMove` in `loop/Bearbeiten`;
+  `BarRuler::shiftChannel` — Ziehen am Namen mit offener und geschlossener
   Hand, die Zeile hervorgehoben, ein Strich in der Farbe der Auswahl, Esc
   bricht ab; Marken und Auswahl folgen ihrem Kanal; Undo „Move channel“.
-  `DrumEditor::spurVerschieben` — Ziehen am Spurnamen (Zeiger Hand, Tooltip
+  `DrumEditor::moveTrack` — Ziehen am Spurnamen (Zeiger Hand, Tooltip
   „Drag to move the track“), die Zeile hervorgehoben, ein Strich zwischen den
   Spuren, Esc bricht ab; die gewählte Spur und die Spur, für die das Fenster
   Instruments, der Creator, „Edit sound…“ oder das Feld „…“ offen ist, folgen
   ihr; Undo „Move track“. **Abweichung von der Skizze, von mir gesetzt:** statt
   des gestrichelten Namens und blasser Clips ist die gezogene Zeile
   hervorgehoben — so wie im Composer. Tests in `test_LoopMenues` „S127 7b“
-  (Modell, Taktachse, Drum-Editor; `LUMIVIZ_LOOP_UMSORTIEREN_BILD` legt je ein
+  (Modell, Taktachse, Drum-Editor; `LUMIVIZ_LOOP_REORDER_IMAGE` legt je ein
   Bild während des Ziehens ab). (In der Vorlage hatte ich gesagt, die Geste zum
-  Ziehen gebe es in der Basis `Achse` schon — falsch, sie steckt in der
+  Ziehen gebe es in der Basis `Axis` schon — falsch, sie steckt in der
   Zeitachse des Composers; für die Taktachse wird sie nach diesem Vorbild
   gebaut.)
 - **7c Cowbell/Clave als Samples — C1 entschieden (Patrik S128, a):** die
@@ -3515,11 +3515,11 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   Loop den Composer nicht. Die drei Fragen des Panels Loop (führt der
   Composer den Ton, an welcher Stelle spielt er diesen Loop, rollt die Marke
   seitenweise) gehen über die Schnittstelle `loop/ComposerAbfragen`; der
-  Composer meldet seine Antworten mit `composer::meldeLoopAbfragenAn` an, das
+  Composer meldet seine Antworten mit `composer::registerLoopQueries` an, das
   Hauptfenster ruft es vor `setupUi()`. Ohne Anmeldung (ein Test ohne
   Composer): führt nicht, −1, stetig. Die Farbreihen liegen in
-  `UI/widgets/Farbreihen` (`Farbreihe::Kuehl`/`Warm`), neben der
-  gemeinsamen `Achse`; `composer::reihenFarbe` ruft sie. Verworfen: a (nur
+  `UI/widgets/Farbreihen` (`ColorSeries::Cool`/`Warm`), neben der
+  gemeinsamen `Axis`; `composer::seriesColor` ruft sie. Verworfen: a (nur
   die Farben verlegen, die Fragen über `composer/AppAnbindung` lassen) — die
   hatte ich zuerst empfohlen; Patrik: b ist sauberer, und b schloss a ein.
   ✅ **Gebaut (S128):** Tests in `test_LoopComposerAbfragen` — Vorgaben und
@@ -3530,11 +3530,11 @@ blasser. Gilt auch beim eigenen Play des ganzen Loops.
   die Tests, die „jeden mitgelieferten Loop“ prüfen, nehmen nur, was
   `asset/Asset.cmake` im Block `lumi_asset(loop …)` nennt (`genres/*.lvloop`,
   `*_demo.lvloop`) — dieselbe Liste, nach der der Bau neben die Exe kopiert.
-  Anlass: `LUMIVIZ_LOOP_WERTE_SCHREIBEN=1` nahm Patriks Arbeitsdatei
+  Anlass: `LUMIVIZ_LOOP_VALUES_WRITE=1` nahm Patriks Arbeitsdatei
   `mytest.lvloop` auf, und sieben weitere standen schon in `loop_werte.txt`;
   eine geänderte oder halb fertige Arbeitsdatei ließ Tests fehlschlagen.
   W1 a: die Muster werden aus `Asset.cmake` gelesen
-  (`looptest::mitgelieferteLoops()` in `LoopOhneEngine.hpp`), nicht im Test
+  (`looptest::bundledLoops()` in `LoopWithoutEngine.hpp`), nicht im Test
   nachgeschrieben (verworfen b) und nicht durch Verlegen der Arbeitsdateien
   ersetzt (verworfen c). W2 a: alle drei Schleifen — `test_LoopWerte`,
   `test_LoopBausteine`, `test_ComposerLautheit` (Beleg L3b). ✅ **Gebaut
@@ -3553,17 +3553,17 @@ Instrument-Editor — ein Kurzbefehl, der in einem Fenster des Loops geht und im
 anderen nicht), c (Regler im Kopf statt Gesten — die Gesten der Zeitachse
 gelten schon, *Fit* und die Hinweiszeile machen sie sichtbar).
 
-- **Gebaut (S135):** `NotenRaster` und `SchrittRaster` tragen die Breite eines
-  Schritts (4 … 96 px, Faktor `Achse::kZoomSchritt` 1,25 je Raste) und die Höhe
-  der Zeilen in Prozent (Schritt `Achse::kHoeheSchritt`, bis `Achse::kHoeheMax`);
-  die festen `kSchrittBreite`/`kZeilenHoehe` sind die Normalgröße. Der Kniff
+- **Gebaut (S135):** `NoteGrid` und `StepGrid` tragen die Breite eines
+  Schritts (4 … 96 px, Faktor `Axis::kZoomStep` 1,25 je Raste) und die Höhe
+  der Zeilen in Prozent (Schritt `Axis::kHeightStep`, bis `Axis::kPitchMax`);
+  die festen `kStepWidth`/`kRowHeight` sind die Normalgröße. Der Kniff
   gegen das Alt-Menü unter Windows steht jetzt einmal in
-  `Achse::loeseAltVomMenue`, Achse und beide Editoren rufen ihn. *Fit*
+  `Axis::detachAltFromMenu`, Achse und beide Editoren rufen ihn. *Fit*
   (`instrumentFit`, `drumFit`) mit den Gesten im Tooltip; die Hinweiszeile ohne
   Auswahl nennt „Ctrl+wheel zooms the time, Alt+wheel the height“. Der Versatz
   des Strum (24e I) wächst mit der Breite eines Schritts mit.
 - **Von Claude gesetzt, nicht vorgelegt:** im Drum-Editor geht die Höhe nicht
-  unter 100 % (`kZeilenProzentMin`) — links stehen in jeder Spur Bedienelemente
+  unter 100 % (`kRowPercentMin`) — links stehen in jeder Spur Bedienelemente
   (Stumm, Name, Rolle, Klang, Vol, Pan), die so hoch sind; *Fit* setzt dort die
   Spuren auf 100 % (sie sind ohne senkrechtes Rollen immer alle zu sehen). Im
   Instrument-Editor rechnet *Fit* die Höhe aus den Noten mit einer Zeile Luft
@@ -3596,7 +3596,7 @@ entscheiden.
   ebenso — nicht erst das Saitenmodell. Das integrierte Maß gibt fast dieselbe Reihe.
 - Die Gitarre in Titanium: Instrument −28,6, Loop 0,26 (−7,3 dB gegen die Probe),
   Muster 0,55 (−5,2 dB), leisere Noten. Keine Stelle im Loop hebt über 1 an
-  (Note, Drum-Spur, Muster, Loop je 0 … 1; am `LoopClip` und am `Kanal` keine Lautstärke).
+  (Note, Drum-Spur, Muster, Loop je 0 … 1; am `LoopClip` und am `Channel` keine Lautstärke).
 - **Ursache: vor allem die Instrumente** — gleiche Lautstärke klingt bis 21 LU verschieden.
 
 ✅ **LL2 a** (Patrik S139): **Jedes mitgelieferte Instrument auf eine gemeinsame
@@ -3645,24 +3645,24 @@ Verworfen: b (zuerst das Spielweisen-Konzept fertig). Die Stufen:
 | 27g ✅ | Abschluss: Handbuch, Sichttest-Liste, Hörprobe Titanium vorher/nachher, voller Lauf — **ohne den vollen Lauf** (Patrik S139: „noch immer nicht“) |
 
 **Wie 27a gebaut ist (S139):** `audio/Lautheit.hpp` (`lumi::audio`) statt `composer/Lautheit.hpp`;
-der Composer nennt die Namen mit `audio::`. `Lautheit` trägt dazu `momentanMaxLufs` und
-`kurzzeitMaxLufs` — gleitende Rechteckfenster von 0,4 s und 3 s ohne Gate (EBU Tech 3341, 2023,
+der Composer nennt die Namen mit `audio::`. `Loudness` trägt dazu `momentaryMaxLufs` und
+`shortTermMaxLufs` — gleitende Rechteckfenster von 0,4 s und 3 s ohne Gate (EBU Tech 3341, 2023,
 S. 7), **je Abtastwert**, nicht in Stücken von 100 ms: Fall 13 verlangt für einen Ton von genau
 400 ms, um i · 20 ms versetzt, Max M = −23,0 ± 0,1; die Summe im Fenster wird nach jedem Umlauf
-neu gezählt. Kürzer als das Fenster: `kLufsStille`. Die integrierte Lautheit rechnet Bit für Bit
-wie vorher. `test_ComposerLautheit.cpp`: zwei Fälle mehr — 1, 2, 9, 10, 12, 13 aus Tabelle 1 bei
+neu gezählt. Kürzer als das Fenster: `kLufsSilence`. Die integrierte Lautheit rechnet Bit für Bit
+wie vorher. `test_ComposerLoudness.cpp`: zwei Fälle mehr — 1, 2, 9, 10, 12, 13 aus Tabelle 1 bei
 48 und 44,1 kHz (11 und 14 sind für laufende Anzeigen), dazu kurze Töne, Stille, ein Schlag in
 langer Stille, stückweises Füttern. Der Wächter S128 bleibt grün.
 
 **Wie 27b gebaut ist (S139):** `loop/Pegel` — `standardProbe(instrument, art)` (120 BPM,
 C-Dur über zwei Oktaven je zwei Schritte mit 0,9, zwei Schritte Pause, Akkord 1-3-5-8 einen
 Takt mit 0,7, ein Takt Ausklang; Grundton C4, Art `bass` C2; Loop und Muster 1),
-`rechneStandardprobe` (wie das Programm: `plane` mit den Saiten dieses Instruments, Töne
-aus `rendereTon`, `rechne` — auch für ein Instrument ohne Datei), `messeInstrument`
-(Short-term-Maximum), `messeSchlag` (Momentary-Maximum, eine Sekunde Stille dahinter),
-`messeDrumInstrument` (C2, `kSpurDauerMs`). `test_LoopPegel.cpp`: drei Fälle — Aufbau der
+`computeStandardProbe` (wie das Programm: `plane` mit den Saiten dieses Instruments, Töne
+aus `renderTone`, `compute` — auch für ein Instrument ohne Datei), `measureInstrument`
+(Short-term-Maximum), `measureStrike` (Momentary-Maximum, eine Sekunde Stille dahinter),
+`measureDrumInstrument` (C2, `kTrackDurationMs`). `test_LoopLevel.cpp`: drei Fälle — Aufbau der
 Probe; halbe Lautstärke misst 6,02 dB leiser (`organ`, `clean_guitar`); ein Messfall, der
-alle Instrumente und je Kit jede Rolle meldet (`LUMIVIZ_PEGEL_DATEI=<datei.tsv>`).
+alle Instrumente und je Kit jede Rolle meldet (`LUMIVIZ_LEVEL_FILE=<datei.tsv>`).
 
 **Gemessen mit 27b** (Release-clang, Werte lokal unter `.claude/handover/lautheit_s139/`):
 
@@ -3747,13 +3747,13 @@ Einstellung, die die Bedeutung einer Datei ändert, liesse denselben Loop auf zw
 verschieden laut klingen. Verworfen: b (Kit-Rollen bis +24 dB, `.lvkit` Fassung 2 — die
 Drum-Spur müsste mit, die dritte Stelle, die anhebt).
 
-**Wie 27d gebaut ist (S139):** `loop/Pegel`: `rechneDrumProbe`, `messeDrumProbe` (der Schlag
+**Wie 27d gebaut ist (S139):** `loop/Pegel`: `computeDrumProbe`, `measureDrumProbe` (der Schlag
 auf jedem Viertel, zwei Takte bei 120 BPM und ein Takt Ausklang, wie ein Loop gerechnet,
 Short-term-Maximum). `test_LoopKits.cpp`: der Fall „Loop Kits: Pegel" misst je Klang Schlag
-(M max) und Drum-Probe (S max) bei Volume 1, legt sie mit `LUMIVIZ_KIT_PEGEL_DATEI` ab und
+(M max) und Drum-Probe (S max) bei Volume 1, legt sie mit `LUMIVIZ_KIT_LEVEL_FILE` ab und
 prüft: jede Kick ±1 LU am Anker, jede Rolle ±1 LU an ihrem Median-Abstand zur Kick, außer einer
-gekappten (Volume 1 und doch darunter — gemeldet). `make_kits.py`: `DRUM_ANKER_LUFS`,
-`ABSTAND_DB` (LL9 a), `PEGEL` (Schlag, Probe), `--messung <tsv>` trägt die Messung ein (beim
+gekappten (Volume 1 und doch darunter — gemeldet). `make_kits.py`: `DRUM_ANCHOR_LUFS`,
+`DISTANCE_DB` (LL9 a), `LEVELS` (Schlag, Probe), `--measurement <tsv>` trägt die Messung ein (beim
 ersten Lauf den Anker) und schreibt die Kits; am Ende die gekappten Rollen. Zuerst in einer
 Kopie gelaufen: in den `.lvkit` ändert sich nur `volume`. Die mitgelieferten Loops ändern sich
 nicht — ihre Drum-Spuren tragen Klang und Volume selbst.
@@ -3772,17 +3772,17 @@ das Rad in Schritten von 0,5 dB, mit Shift 0,1 dB; Doppelklick zum Tippen; Ctrl+
 wird rund 50 px breiter. Verworfen: b (ein Feld Gain in der zweiten Zeile für den gewählten
 Kanal, wie im Composer — Mischen braucht das Verhältnis aller auf einen Blick).
 
-**Wie 27e-2 gebaut ist (S139):** die Basis `lumi::ui::Achse` hat `kopfBreite()` (virtuell,
-Vorgabe `kKopfBreite` 96 — der Composer bleibt, wie er ist); `Taktachse` überschreibt sie mit
-`kKopfBreiteLoop` 150. `Taktachse::faderFeld`, `kanalGain` (ein Undo-Schritt, begrenzt),
-`faderText` („+4.0 dB“, „0.0 dB“, „−∞ dB“), `faderHinweis`; Ziehen: 0,1 dB je Pixel in
+**Wie 27e-2 gebaut ist (S139):** die Basis `lumi::ui::Axis` hat `headerWidth()` (virtuell,
+Vorgabe `kHeaderWidth` 96 — der Composer bleibt, wie er ist); `BarRuler` überschreibt sie mit
+`kLoopHeaderWidth` 150. `BarRuler::faderField`, `setChannelGain` (ein Undo-Schritt, begrenzt),
+`faderText` („+4.0 dB“, „0.0 dB“, „−∞ dB“), `faderHint`; Ziehen: 0,1 dB je Pixel in
 Schritten von 0,5, mit Shift 0,02 je Pixel in Schritten von 0,1 — ein Zug ist ein Undo-Schritt,
 der Klang ändert sich erst beim Loslassen; das Rad sammelt bis zur Raste; Doppelklick über
-`lumi::ui::frageText` (Komma, Minuszeichen, „dB“, „-inf“); das Signal `hinweis` füllt die
+`lumi::ui::askText` (Komma, Minuszeichen, „dB“, „-inf“); das Signal `hint` füllt die
 Zeile `loopClip`. Der Druck aufs Feld zieht nicht den Kanal (7b a bleibt am Namen).
 `test_LoopArrangement.cpp`: ein Fall „Loop Fader 27e-2“ über Panel und Achse — Feld, Hinweis und
 Zeiger, Ziehen (auch fein, bis −∞), Undo je Zug, Rad mit halber Raste, Ctrl+Klick, Grenze,
-Doppelklick mit drei Eingaben; `LUMIVIZ_LOOP_FADER_BILD=<datei.png>` legt ein Bild ab
+Doppelklick mit drei Eingaben; `LUMIVIZ_LOOP_FADER_IMAGE=<datei.png>` legt ein Bild ab
 (angesehen). **Offen:** der Klang folgt beim Ziehen noch nicht live; der Name eines
 ausgeschalteten Kanals wird mit „(off)“ früh gekürzt.
 
@@ -3793,7 +3793,7 @@ Begrenzer im Composer — formte Loops, die in der Summe nicht übersteuern; zwe
 pumpen eher).
 
 **Wie 27e-3 gebaut ist (S139):** `Loop::limiter` (Vorgabe an), in der `.lvloop` `limiter`
-(Fassung 11, immer geschrieben, fehlt = an). Der `Spieler` hängt beim Laden des Programms
+(Fassung 11, immer geschrieben, fehlt = an). Der `LoopPlayer` hängt beim Laden des Programms
 `setMixerLimiter(m_mixer, m_loop.limiter)` an seinen Mixer — derselbe Baustein `audio/Begrenzer`
 wie im Composer; ändert sich der Loop beim Spielen, folgt er. Im Panel der Schalter *Limiter*
 (`loopLimiter`) mit Tooltip, ein Undo-Schritt („Turn on/off limiter“). Tests: in
@@ -3810,57 +3810,57 @@ Speichern (Save, Save as…), wenn es mehr als 1 dB abweicht: *Match and save*, 
 Abweichung neben dem Namen. Verworfen: b (nur Knopf und Anzeige — alte eigene blieben unbemerkt
 schief), c (beim Speichern still angleichen — überschriebe Absicht).
 
-**Wie 27f gebaut ist (S139):** `loop/Pegel`: `kBezugToleranzDb` 1, `abstandZumBezug`,
-`lautAufBezug` (leer bei der Art `drums` — sie folgen den Kits —, bei einer Sample-Schicht ohne
+**Wie 27f gebaut ist (S139):** `loop/Pegel`: `kReferenceToleranceDb` 1, `distanceToReference`,
+`volumeAtReference` (leer bei der Art `drums` — sie folgen den Kits —, bei einer Sample-Schicht ohne
 gemerkte Aufnahme und bei Stille). Creator: Knopf `creatorMatch`, Anzeige `creatorLoudness` rechts in
-der Zeile Tuning (gelb, wenn es abweicht; eine eigene Zeile machte das Fenster zu hoch), gemessen 300 ms nach der letzten Änderung (`messeAbstand`),
-`gleicheAn`, `frageNachPegel` (eine `QMessageBox` `creatorLevelQuestion` über
-`lumi::ui::fuehreDialogAus`, Knöpfe `creatorLevelMatchSave`, `creatorLevelKeep`, Cancel) vor Save
+der Zeile Tuning (gelb, wenn es abweicht; eine eigene Zeile machte das Fenster zu hoch), gemessen 300 ms nach der letzten Änderung (`measureDistance`),
+`match`, `askForLevel` (eine `QMessageBox` `creatorLevelQuestion` über
+`lumi::ui::executeDialog`, Knöpfe `creatorLevelMatchSave`, `creatorLevelKeep`, Cancel) vor Save
 und vor dem Namen bei Save as…. Fenster *Instruments*: eine zweite Spalte, gemessen beim Lesen
-(`liesNeu`), nur eigene; `abstandVon`. `test_LoopPegel.cpp`: ein Fall „Loop Pegel 27f“ —
+(`reread`), nur eigene; `distanceOf`. `test_LoopLevel.cpp`: ein Fall „Loop Pegel 27f“ —
 Abweichung und Volume auf dem Bezug, Match im Creator (auch über 1), Drums, die Rückfrage mit
 Cancel, so lassen, angleichen, danach keine Frage mehr, die Marke im Fenster;
-`LUMIVIZ_MATCH_LEVEL_BILD=<datei.png>` legt zwei Bilder ab (angesehen). `test_LoopInstrumentEditor`
+`LUMIVIZ_MATCH_LEVEL_IMAGE=<datei.png>` legt zwei Bilder ab (angesehen). `test_LoopInstrumentEditor`
 beantwortet die Rückfrage beim bestehenden Save mit *Save as it is*. **Offen:** ein eigenes
 Instrument mit Sample-Schicht wird erst gemessen, wenn seine Aufnahme gemerkt ist (im Fenster
 *Instruments* oft nicht — dann ohne Marke).
 
 **Befund S149 (Meldung Patrik: das Fenster *Instruments* öffnet langsam, der Visualizer steht; im Code gelesen,
-nicht gemessen):** `liesNeu` rechnet für jedes eigene Instrument über `abstandZumBezug` eine ganze Standardprobe
-(`rechneStandardprobe`, „ohne den Tonspeicher gerechnet“) und misst sie nach R128 — synchron auf dem Thread der
-Oberfläche, bei jedem Öffnen (`zeigeVorn`), beim ersten Öffnen zweimal (Konstruktor und `zeigeVorn`); gemerkt wird
+nicht gemessen):** `reread` rechnet für jedes eigene Instrument über `distanceToReference` eine ganze Standardprobe
+(`computeStandardProbe`, „ohne den Tonspeicher gerechnet“) und misst sie nach R128 — synchron auf dem Thread der
+Oberfläche, bei jedem Öffnen (`showInFront`), beim ersten Öffnen zweimal (Konstruktor und `showInFront`); gemerkt wird
 nichts. Bei Patrik 11 eigene Instrumente (darunter 7 Shape-Schichten in einem und Saiten mit Strum). Der Visualizer
 zeichnet auf demselben Thread.
 
 ✅ **IP1 a** (Patrik S149): **Die Abweichung im Fenster *Instruments* wird im Hintergrund gemessen und gemerkt.** Das
 Fenster öffnet sofort mit dem Baum; ein Hintergrund-Thread (wie die Töne seit 29a) rechnet die Abweichungen, die
-Spalte füllt sich, sobald ein Wert da ist. Gemerkt je Instrument unter `instrumentAbdruck` (wie im Tonspeicher) und
-`kKlangfassung`: ein unverändertes Instrument wird nie zweimal gemessen, ein geändertes oder eine neue Klangfassung neu.
+Spalte füllt sich, sobald ein Wert da ist. Gemerkt je Instrument unter `instrumentFingerprint` (wie im Tonspeicher) und
+`kSoundRevision`: ein unverändertes Instrument wird nie zweimal gemessen, ein geändertes oder eine neue Klangfassung neu.
 Der doppelte Aufruf beim ersten Öffnen entfällt. Ein Test belegt, dass das Öffnen nicht mehr misst und ein zweites
 Öffnen den gemerkten Wert nimmt. Eigener Schritt vor 31c-6. Grund: nur so bleibt die Oberfläche beim Öffnen immer
 frei — die Regel für Töne seit 29a; der Schlüssel macht den Wert genau dann ungültig, wenn er falsch wäre. Verworfen:
 b (nur merken, synchron — das erste Öffnen nach dem Start blockiert weiter), c (Wert beim Speichern in die
 `.lvinst` — eine abgeleitete Zahl, die mit der Klangfassung still veraltet). Kippt, wenn die Standardprobe aus einem
-Hintergrund-Thread nicht sicher zu rechnen ist (etwa `sampleDaten`): dann die Samples vorher auf dem Thread der
+Hintergrund-Thread nicht sicher zu rechnen ist (etwa `sampleData`): dann die Samples vorher auf dem Thread der
 Oberfläche holen, nur das Rechnen auslagern.
 
-**Gebaut IP1 (S149):** `loop/Pegel`: `pegelMessbar` (aus `abstandZumBezug` herausgelöst), `abstandZumBezugGemerkt`
-und `gemerkterAbstand` — gemerkt für das ganze Programm unter `instrumentAbdruck`, `kKlangfassung` und Rate, unter
-einer Sperre; nicht gemerkt wird, was `pegelMessbar` ablehnt (eine Aufnahme kann später gemerkt sein);
-`gemesseneAbstaende` und `vergissGemerkteAbstaende` für Tests. `InstrumentPalette`: der Konstruktor liest nur
-(`lies(false)`), `liesNeu`/`zeigeVorn` nehmen Gemerktes sofort und geben den Rest einem `std::thread`
-(`Messung`: Abbruch, fertig, Ergebnis); ein Takt von 100 ms sammelt das Ergebnis ein und setzt nur die zweite Spalte
-(`zeigeAbstaende`, der Baum bleibt); `liesNeu` während einer Messung bricht sie ab, der Destruktor ebenso (er wartet
-höchstens ein Instrument); `misstNoch`, `warteAufAbstaende`. Die `sampleDaten` sind unter einer Sperre (seit 29a von
-Threads benutzt) — der Kipppunkt trat nicht ein. Test „Loop Pegel IP1“ in `test_LoopPegel.cpp`: gebaut misst nichts,
-`liesNeu` kommt sofort zurück, die Spalte füllt sich über den Takt, ein zweites Fenster misst nicht noch einmal, eine
-Änderung misst neu, ein Fenster stirbt mitten in der Messung; der Fall 27f wartet mit `warteAufAbstaende`.
-Release-clang `*Pegel*,*Palette*` 115 / 115; Testing-MSVC baut. Nicht gemessen: wie lange das Öffnen bei Patrik
+**Gebaut IP1 (S149):** `loop/Pegel`: `levelMeasurable` (aus `distanceToReference` herausgelöst), `rememberedDistanceToReference`
+und `rememberedDistance` — gemerkt für das ganze Programm unter `instrumentFingerprint`, `kSoundRevision` und Rate, unter
+einer Sperre; nicht gemerkt wird, was `levelMeasurable` ablehnt (eine Aufnahme kann später gemerkt sein);
+`measuredDistanceCount` und `forgetRememberedDistances` für Tests. `InstrumentPalette`: der Konstruktor liest nur
+(`lies(false)`), `reread`/`showInFront` nehmen Gemerktes sofort und geben den Rest einem `std::thread`
+(`Measurement`: Abbruch, fertig, Ergebnis); ein Takt von 100 ms sammelt das Ergebnis ein und setzt nur die zweite Spalte
+(`showDistances`, der Baum bleibt); `reread` während einer Messung bricht sie ab, der Destruktor ebenso (er wartet
+höchstens ein Instrument); `isStillMeasuring`, `waitForDistances`. Die `sampleData` sind unter einer Sperre (seit 29a von
+Threads benutzt) — der Kipppunkt trat nicht ein. Test „Loop Pegel IP1“ in `test_LoopLevel.cpp`: gebaut misst nichts,
+`reread` kommt sofort zurück, die Spalte füllt sich über den Takt, ein zweites Fenster misst nicht noch einmal, eine
+Änderung misst neu, ein Fenster stirbt mitten in der Messung; der Fall 27f wartet mit `waitForDistances`.
+Release-clang `*Level*,*Palette*` 115 / 115; Testing-MSVC baut. Nicht gemessen: wie lange das Öffnen bei Patrik
 vorher dauerte.
 
 **Befund S158 (Meldung Patrik: *Edit instrument* und *Chords* dauern beim Flügel „ewig“; gemessen mit dem Messfall
-„Loop Akkord Fenster S158“, `LUMIVIZ_OEFFNEN_MESSUNG=1`, Release-clang):** Der Creator misst nach jeder Änderung
-(Takt 300 ms) über `abstandZumBezug` im Vordergrund und ohne Merken — dieselbe Lücke wie vor IP1, nur im Creator.
+„Loop Akkord Fenster S158“, `LUMIVIZ_OPEN_MEASUREMENT=1`, Release-clang):** Der Creator misst nach jeder Änderung
+(Takt 300 ms) über `distanceToReference` im Vordergrund und ohne Merken — dieselbe Lücke wie vor IP1, nur im Creator.
 `grand_piano`: Öffnen 163–384 ms, Messen **652–1900 ms**; `guitar` 39–45 ms, `house_piano` 19 ms. *Chords* allein:
 das erste Öffnen 0,5 s (die mitgelieferten Akkorde werden einmal gelesen, gleich für jedes Instrument), danach mit dem
 Flügel 2–3 ms — im Fall nicht langsam; welcher Weg bei Patrik dauert, ist offen.
@@ -3872,16 +3872,16 @@ gemessen wird — Messung und Ergebnis an einem Ort, gleiches Verhalten. Verworf
 laufende Rückmeldung beim Bauen eines Instruments fiele weg). Kippt, wenn das Fenster beim Flügel trotz Thread merklich
 hängt — dann ist der Rest das Öffnen selbst (bis 384 ms), eine eigene Frage.
 
-**Gebaut CR1 (S158):** `kPegelRate` (44100) steht in `loop/Pegel.hpp` statt je einmal in Creator und Fenster — beide
-finden denselben gemerkten Wert. `InstrumentCreator`: der Takt nach einer Änderung ruft `starteMessung` — Gemerktes
-(`gemerkterAbstand`) und nicht Messbares sofort, sonst ein `std::thread` (`Messung`: Abdruck des Instruments,
-Ergebnis, fertig) mit `abstandZumBezugGemerkt`; ein Takt von 100 ms (`sieheNachMessung`) zeigt das Ergebnis, wenn
+**Gebaut CR1 (S158):** `kLevelRate` (44100) steht in `loop/Level.hpp` statt je einmal in Creator und Fenster — beide
+finden denselben gemerkten Wert. `InstrumentCreator`: der Takt nach einer Änderung ruft `startMeasurement` — Gemerktes
+(`rememberedDistance`) und nicht Messbares sofort, sonst ein `std::thread` (`Measurement`: Abdruck des Instruments,
+Ergebnis, fertig) mit `rememberedDistanceToReference`; ein Takt von 100 ms (`checkMeasurement`) zeigt das Ergebnis, wenn
 der Abdruck noch stimmt, sonst misst er das Instrument, wie es dann ist; eine Änderung während der Messung startet
-keinen zweiten Thread. `messeAbstand` (vor Match und Save, die den Wert brauchen) misst weiter im Vordergrund, jetzt
+keinen zweiten Thread. `measureDistance` (vor Match und Save, die den Wert brauchen) misst weiter im Vordergrund, jetzt
 gemerkt. Die Standardprobe lässt sich nicht mitten im Rechnen abbrechen: der Destruktor wartet höchstens eine Messung
-(beim Flügel bis rund 2 s). `misstNoch`, `warteAufAbstand` für Tests. Test „Loop Pegel CR1“: die Oberfläche kommt sofort
+(beim Flügel bis rund 2 s). `isStillMeasuring`, `waitForDistance` für Tests. Test „Loop Pegel CR1“: die Oberfläche kommt sofort
 zurück, der Takt zeigt das Ergebnis, ein zweiter Creator misst nicht noch einmal, eine Änderung mitten in der Messung,
-Drums ohne Thread, der Creator stirbt mitten in der Messung. Release-clang `*Pegel*` 31 / 31, Editor, Palette, Chords
+Drums ohne Thread, der Creator stirbt mitten in der Messung. Release-clang `*Level*` 31 / 31, Editor, Palette, Chords
 und Creator 32 / 32.
 
 **27g (S139):** Hörprobe Titanium vorher und nachher (lokal unter
@@ -3892,23 +3892,23 @@ angeglichen). Der Abstand der Kanäle (ohne FX) schrumpft von 22,4 auf 11,5 LU; 
 weiter vorn — das gleicht der Fader. Sichttest-Liste `.claude/handover/Sichttest_Lautstaerke.md`
 (lokal; H, F, L, M, I, K, Urteile U1 bis U6). **Der volle Lauf steht aus** (Patrik S139).
 
-**Wie 27e-1 gebaut ist (S139):** `Kanal::gainDb` (`kKanalGainMinDb` −60 … `kKanalGainMaxDb`
-+24; an der unteren Grenze still) und `gainFaktor()` (0 dB = genau 1). `.lvloop` Fassung 11:
+**Wie 27e-1 gebaut ist (S139):** `Channel::gainDb` (`kChannelGainMinDb` −60 … `kChannelGainMaxDb`
++24; an der unteren Grenze still) und `gainFactor()` (0 dB = genau 1). `.lvloop` Fassung 11:
 `gain` am Kanal, immer geschrieben; fehlt es, 0 dB; begrenzt beim Lesen. Im Klang: ein Schlag
 ohne Effekte trägt den Fader selbst (`plane`), ein Clip mit Effekten trägt ihn am `Bus`
-(`Bus::faktor`) — der Klangerzeuger nimmt den Bus **nach** den Effekten mal den Fader, wie an
-einem Mischpult; `rechne` ohne Busse gibt ihn dem Schlag. Bei 0 dB rechnet alles Bit für Bit
+(`Bus::factor`) — der Klangerzeuger nimmt den Bus **nach** den Effekten mal den Fader, wie an
+einem Mischpult; `compute` ohne Busse gibt ihn dem Schlag. Bei 0 dB rechnet alles Bit für Bit
 wie vorher (mal 1). `test_LoopFader.cpp`: drei Fälle — Datei (immer geschrieben, Grenzen,
 fehlt = 0 dB), Klang (+6,02 dB doppelt, −60 still, zwei Kanäle), nach den Effekten (mit
 Distortion am Clip ist der Ausgang bei +6,02 dB genau das Doppelte); die Literale der Fassung
 in sieben Testdateien auf 11. Keine Oberfläche (27e-2).
 
-**Wie 27c gebaut ist (S139):** `Instrument::laut` 0 … `kInstrumentLautMax` (+24 dB), `.lvinst`
+**Wie 27c gebaut ist (S139):** `Instrument::loudness` 0 … `kInstrumentLoudnessMax` (+24 dB), `.lvinst`
 Fassung 13 (Literale in `tests/` nachgezogen), im Creator der Regler *Level* oben in Zehntel-dB
-(−∞ … +24). `kInstrumentBezugLufs` = −13,4 in `loop/Pegel.hpp`. Neu
-`asset/loop/instrument_pegel.py`: `PEGEL` (je Instrument alt, neu), `--messung <tsv>` rechnet
+(−∞ … +24). `kInstrumentReferenceLufs` = −13,4 in `loop/Level.hpp`. Neu
+`asset/loop/instrument_levels.py`: `LEVELS` (je Instrument alt, neu), `--measurement <tsv>` rechnet
 aus der Messung von `test_LoopPegel` das neue `level` und schreibt alle Instrumente über
-`instrument_katalog` (dessen `ergaenze` setzt es — so übersteht es einen neuen Lauf jedes
+`instrument_catalog` (dessen `complete` setzt es — so übersteht es einen neuen Lauf jedes
 Instrument-Skripts; **die Datei behält ihre Fassung**: das Programm liest `level` bis +24 dB in
 jeder Fassung, und eine Fassung 13 behauptete Felder, die eine von einem Skript gebaute Datei
 nicht trägt — ein erster Lauf hob 29 auf 13, `test_LoopSpielweise` fand das fehlende
@@ -3922,9 +3922,9 @@ keine Länge ändert sich. Tests nachgezogen: in `test_LoopInstrument` gilt die 
 bleibt unter 0,75" nur noch für die Drums (bis 27d) — für die übrigen ist eine Spitze darüber
 nach LL7 a kein Fehler am Instrument mehr, ihre Lautheit hält `test_LoopPegel` fest (eine
 Grenze „ohne Volume unter 1" hielten auch die Drums und `super_saw` nie: ihr Volume gehört zum
-Bau); Tests mit `organ` und `violin` setzen nicht mehr Volume 1 voraus. `test_LoopPegel.cpp`: ein Fall mehr — jedes Instrument ±1 LU am
+Bau); Tests mit `organ` und `violin` setzen nicht mehr Volume 1 voraus. `test_LoopLevel.cpp`: ein Fall mehr — jedes Instrument ±1 LU am
 Bezug, derselbe Bezug in Programm und Skript. **Offen:** Load instrument als Schichten
-(`schichtenAus`) legt das Volume des Instruments in die Schichten, deren *Level* bei 1 endet —
+(`layersFrom`) legt das Volume des Instruments in die Schichten, deren *Level* bei 1 endet —
 ein Instrument über 1 wird dabei leiser; die Kits (27d) spielen die Instrumente mit dem neuen
 Pegel, bis 27d sie nachzieht.
 
@@ -3935,8 +3935,8 @@ bekommen die höchste Lautstärke bis 1, bei der das gilt.** Befund vorher: die 
 übriger Loop kam über −1,5 dBFS, der Begrenzer (Decke −0,1 dBFS, LL7 a) arbeitete bei keinem.
 Ein gemeinsamer Hub von +10,5 dB hätte acht Nuancen (Trommeln, Clavinet: Spitze bis 31 dB über
 der Lautheit) an den Begrenzer gebracht, bis 6,5 dB — genau an den lauten Stufen, die Takt 2
-zeigt. Gebaut: Tafel `asset/loop/loop_lautstaerke.py` (gemessen, Ziel −1,05 dBFS, zwei Compiler
-runden nicht gleich), Wächter `Loop Spitze LV1 a` in `test_LoopWerte.cpp` über alle mitgelieferten
+zeigt. Gebaut: Tafel `asset/loop/loop_volume.py` (gemessen, Ziel −1,05 dBFS, zwei Compiler
+runden nicht gleich), Wächter `Loop Peak LV1 a` in `test_LoopValues.cpp` über alle mitgelieferten
 Loops, zwei Durchläufe, ohne Begrenzer; Ausnahme `full/nocturne_demo` (NP2 a). Danach: Nuancen
 −22,4 LUFS im Median (−32,4 Clavinet … −16,6 Celesta), Beispiele mit Kern −27,7 … −18,9; 17 von 26
 Loops voll angehoben, die übrigen von ihrer Spitze begrenzt (Clavinet +3,1, Handtrommeln +4,8 …
@@ -3944,7 +3944,7 @@ Loops voll angehoben, die übrigen von ihrer Spitze begrenzt (Clavinet +3,1, Han
 Beispielen, bis 8,8 dB), c (je Loop auf −21,1 LUFS — der Begrenzer bis 10,4 dB, die Unterschiede
 zwischen den Instrumenten eingeebnet). Kippt, wenn die Loops der Nuancen vor allem dem Vergleich
 der Lautheit dienen sollen (dann b). Dazu `alt = neu` für Kalimba, Wurlitzer und Clavinet in
-`instrument_pegel.py` (die Loops sind für den Bezug geschrieben; sonst hätte `--loops` nach einem
+`instrument_levels.py` (die Loops sind für den Bezug geschrieben; sonst hätte `--loops` nach einem
 neuen Lauf der Skripte um bis 14,9 dB falsch nachgezogen).
 
 ## 4o. Muster, Clips und Spuren als Dateien (Stufe 33 — Entscheide Patrik S167)
@@ -3963,7 +3963,7 @@ genannt wird, was das Muster spielt, mitgepackt wird nichts (dafür gibt es Publ
   `lvpattern`, `lvclip`, `lvtrack` und packt die genannten eigenen Instrumente, Kits und Samples
   mit wie bei einer `.lvloop`.
 - **PE2 a:** Ein Muster aus einem anderen Raster oder einer anderen Taktart wird nach **Schlägen**
-  umgerechnet: Noten landen auf dem nächsten Schritt, den Rest trägt `versatzAnfang`/`versatzEnde`
+  umgerechnet: Noten landen auf dem nächsten Schritt, den Rest trägt `startOffset`/`endOffset`
   (zeitlich genau); Schläge eines Drum-Musters auf den nächsten Schritt, zwei auf einem werden
   einer (der lautere), der Import meldet, wie viele verschoben wurden; Takte aus den Schlägen,
   aufgerundet. Gleiches Raster: Bit für Bit unverändert.
@@ -4006,42 +4006,42 @@ genannt wird, was das Muster spielt, mitgepackt wird nichts (dafür gibt es Publ
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 33a | Modell und Datei: `loop/Austausch` — herauslösen (`musterDatei`, `clipDatei`, `spurDatei`), schreiben, lesen, die drei Formate; Tests | erledigt 2026-10-30 (S167, `test_LoopAustausch` 33a) |
-| 33b | Umrechnung nach PE2 a: Noten mit Versatz, Drum-Zeilen, Akkord-Einträge, Spuren über der Zeit, Expression am Clip, Takte; Bericht der verschobenen Schläge; Tests mit Bezug | erledigt 2026-10-30 (S167, `rechneUm`, `test_LoopAustausch` 33b) |
-| 33c | Einsetzen: Namen (mitbenutzen oder `_2`), Ort (Takt und Kanal, neuer Kanal); Tests (Undo mit 33d) | erledigt 2026-10-30 (S167, `setzeEin`, `test_LoopAustausch` 33c) |
+| 33a | Modell und Datei: `loop/Austausch` — herauslösen (`patternFile`, `clipFile`, `trackFile`), schreiben, lesen, die drei Formate; Tests | erledigt 2026-10-30 (S167, `test_LoopAustausch` 33a) |
+| 33b | Umrechnung nach PE2 a: Noten mit Versatz, Drum-Zeilen, Akkord-Einträge, Spuren über der Zeit, Expression am Clip, Takte; Bericht der verschobenen Schläge; Tests mit Bezug | erledigt 2026-10-30 (S167, `convertGrid`, `test_LoopAustausch` 33b) |
+| 33c | Einsetzen: Namen (mitbenutzen oder `_2`), Ort (Takt und Kanal, neuer Kanal); Tests (Undo mit 33d) | erledigt 2026-10-30 (S167, `insertInto`, `test_LoopAustausch` 33c) |
 | 33d | Bedienung: die Menüs der Taktachse, Dateidialoge mit Benutzerordner als Vorgabe; Tests über die Taktachse mit Menü- und Dialogbeobachter, Bild | erledigt 2026-10-30 (S167, `test_LoopAustauschMenue`) |
 | 33e | Datensicherung (zwei Bereiche), Publish (drei Arten), Icons | erledigt 2026-10-30 (S167, `test_PublishAustausch`, Datensicherung 15 Bereiche) |
 | 33f | Abschluss: Benutzerhandbuch §16 und §17, Doku, Sichttest-Liste; Bereich und voller Lauf unter beiden Compilern (neue Dateiarten, UF17-1 a) | erledigt 2026-10-31 (S167; voller Lauf je 1684 / 1685, rot nur `Kits 21c` wegen einer Arbeitsdatei unter `asset/loop` — nach KF1 a grün, Offene_Punkte §7) |
 
-**Wie 33a–33c gebaut sind (S167):** `loop/Austausch.hpp` — die Hülle schreibt `alsJson` des
-kleinen Loops unter `loop` (Text wie eine `.lvloop`: `loopDateiText`, neu in `Loop.hpp`), das
-Lesen prüft Format, Fassung und Gestalt der Art. `rechneUm` arbeitet am kleinen Loop vor dem
+**Wie 33a–33c gebaut sind (S167):** `loop/Exchange.hpp` — die Hülle schreibt `asJson` des
+kleinen Loops unter `loop` (Text wie eine `.lvloop`: `loopFileText`, neu in `Loop.hpp`), das
+Lesen prüft Format, Fassung und Gestalt der Art. `convertGrid` arbeitet am kleinen Loop vor dem
 Einsetzen; eine Note fällt auf den Schritt **an oder vor** ihrem Anfang (der Versatz ist nie
 negativ), ein Drum-Schlag auf den nächsten, bei genau halbem Abstand den früheren (sonst fiele
-der letzte Schlag hinter das Ende). `setzeEin` vergibt erst alle Namen, dann nennen die Clips die
+der letzte Schlag hinter das Ende). `insertInto` vergibt erst alle Namen, dann nennen die Clips die
 neuen — so trifft ein neuer Name (`Drums` → `Drums_2`) nie ein Muster der Datei, das selbst
 `Drums_2` heißt (das wird `Drums_2_2`). Gleiche Schläge in anderer Taktart ergeben dasselbe
 Muster und werden mitbenutzt.
 
-**Wie 33d gebaut ist (S167):** in `Taktachse` die Einträge *Export pattern...* und *Export
+**Wie 33d gebaut ist (S167):** in `BarRuler` die Einträge *Export pattern...* und *Export
 clip...* am Clip (hinter *Freeze clip*, grau bei mehreren markierten), *Export track...* am
 Kanalnamen, *Import pattern...* und *Import clip...* auf einem freien Takt, *Import track...*
-auf der freien Fläche; dahinter `exportiereMuster`, `exportiereClip`, `exportiereSpur`,
-`importiere`. Der Dialog schlägt `<Benutzerordner>/patterns` bzw. `tracks` mit dem Namen der
-Basis oder des Kanals vor (`eigenerName`); fehlt die Endung, wird sie angehängt. Der Import geht
-über `bearbeitet` und damit über Undo; markiert ist danach der eingesetzte Clip. Eine Meldung
+auf der freien Fläche; dahinter `exportPatternToFile`, `exportClipToFile`, `exportChannelToFile`,
+`importData`. Der Dialog schlägt `<UserFolder>/patterns` bzw. `tracks` mit dem Namen der
+Basis oder des Kanals vor (`ownName`); fehlt die Endung, wird sie angehängt. Der Import geht
+über `edited` und damit über Undo; markiert ist danach der eingesetzte Clip. Eine Meldung
 erscheint nur, wenn es etwas zu sagen gibt: umgerechnet (mit der Zahl verschobener Schläge),
 umbenannt, kein Platz und darum ein neuer Kanal, fehlende Dateien; eine falsche oder zu neue
-Datei meldet sich als Warnung. In Tests: `Taktachse::setzeDateiwahlFuerTests`,
-`setzeAustauschBasisFuerTests`; `LUMIVIZ_AUSTAUSCH_BILD=<datei.png>` legt ein Bild ab.
+Datei meldet sich als Warnung. In Tests: `BarRuler::setFileChoiceForTests`,
+`setExchangeBaseForTests`; `LUMIVIZ_EXCHANGE_IMAGE=<datei.png>` legt ein Bild ab.
 
 **Wie 33e gebaut ist (S167):** Datensicherung mit den Bereichen `patterns` („Patterns“) und
-`tracks` („Tracks and clips“), jetzt 15. Publish kennt die Arten `Muster`, `Clip`, `Spur`
-(`lvpattern`, `lvclip`, `lvtrack`; `paket::austauschArt`): gesammelt wird wie bei einem Loop
-(`besucheMuster`, gemeinsam mit dem Loop), umgeschrieben ebenso (`schreibeMusterUm`), abgelegt
+`tracks` („Tracks and clips“), jetzt 15. Publish kennt die Arten `Pattern`, `Clip`, `Track`
+(`lvpattern`, `lvclip`, `lvtrack`; `package::exchangeKind`): gesammelt wird wie bei einem Loop
+(`visitPatterns`, gemeinsam mit dem Loop), umgeschrieben ebenso (`rewritePatterns`), abgelegt
 aber wie ein eigenes Ding unter `data/patterns` bzw. `data/tracks` mit Namen — der Empfänger
 bekommt sie in seinen Benutzerordner, ohne nach einem Ort zu fragen. `Austausch` hat dafür
-`austauschText` und `austauschAusText` (Bytes statt Datei). *Publish a file* bietet die drei
+`exchangeText` und `exchangeFromText` (Bytes statt Datei). *Publish a file* bietet die drei
 Endungen an. Icons `lumiviz_lvpattern.ico` (Noten einer Piano-Roll), `lumiviz_lvclip.ico` (ein
 Clip mit der Naht zur Wiederholung), `lumiviz_lvtrack.ico` (eine Zeile mit drei Clips), in
 `register_file_icons.ps1` eingetragen; das Skript in einer Kopie gelaufen, die übrigen Icons
@@ -4053,7 +4053,7 @@ Byte für Byte gleich.
 Effekt am Clip; Q2 §3.2 Audio-Clip als dritte Art mit Autotune-Spur; Q3 §3.2 und `Spielweisen_Konzept.md` §4.4
 „danach“ (nach Freeze, *Bounce* F1 c); Q4 Stufentabelle Zeile 15; Q5 §4h `loop/Grundton`; Q6 §4o Wave-Muster in
 derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a; Q9 Spielweisen SF3 a, SF5 d,
-`Zeitspur.hpp`; Q10 Talkbox braucht Wave-Clips (Patrik S167). Recherche zu Dehnen, Tonhöhe und Messung:
+`TimeLane.hpp`; Q10 Talkbox braucht Wave-Clips (Patrik S167). Recherche zu Dehnen, Tonhöhe und Messung:
 [`modellierung/wave-clips/recherche/2026-10-31_S168_dehnen_tonhoehe_messung.md`](../modellierung/wave-clips/recherche/2026-10-31_S168_dehnen_tonhoehe_messung.md).
 
 ### Die Entscheide
@@ -4072,7 +4072,7 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
   Publish packt mit, die Datensicherung sichert im Bereich Samples. Eine Datei kann Sample-Schicht und Wave-Clip
   zugleich sein.
 - **WV3 a — Länge, Ausschnitt, Lage:** Länge in **Takten** (beim Einfügen aus der Länge bei Bezugstempo, aufgerundet);
-  Ausschnitt `start`/`ende` in **Sekunden der Datei**; Lage `versatz` in **Schritten** ab dem Anfang des Musters, auch
+  Ausschnitt `start`/`end` in **Sekunden der Datei**; Lage `offset` in **Schritten** ab dem Anfang des Musters, auch
   negativ (Auftakt, hörbar ab dem Musteranfang). Was über das Musterende reicht, wird dort mit *Fade out*
   abgeschnitten; jede Wiederholung beginnt neu; der Nachklang der Effekte am Clip bleibt. Grenze für Wave-Muster
   **512 Takte** (von Claude gesetzt); die übrigen Muster behalten 64.
@@ -4087,7 +4087,7 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
   Rechenkern zuerst; ein Kreis wird beim Richten erkannt, der Baustein bleibt ohne Steuersignal, mit Zeile im Bericht.
   In den Abdruck (Freeze) eines Clips mit Steuersignal geht der Abdruck jedes Clips des genannten Kanals ein. In
   Stufe 15 nur der Weg, belegt mit einem Prüfbaustein im Test.
-- **WV6 a — Verfahren:** eine eigene Schnittstelle `Dehner` (Dauer und Tonhöhe je Block) mit zwei Umsetzungen:
+- **WV6 a — Verfahren:** eine eigene Schnittstelle `TimeStretcher` (Dauer und Tonhöhe je Block) mit zwei Umsetzungen:
   **Signalsmith Stretch** (MIT, header-only, unter `externals/`, fester Seed, `std::mt19937`) für jedes Material und
   das Dehnen; ein **eigenes TD-PSOLA** für einstimmigen Gesang. Am Wave-Muster **Pitch method**: *Voice* (PSOLA) oder
   *General* (Signalsmith), Vorgabe *General*; *Detect notes* schlägt *Voice* vor, wenn die Messung durchgehend einen
@@ -4106,7 +4106,7 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
 - **RS1 a — Raster und Swing:** *Beats per bar*, *Steps per beat* und *Swing* stehen im **Kopf des Loop-Panels**
   neben BPM und gehen aus dem Drum-Editor heraus; die Editoren zeigen das Raster nur an (Tooltip „Set in the Loop
   panel“). Erster Teilschritt von Stufe 15. Befund dazu: Swing wirkt heute auf Drum-Schritte **und** Noten
-  (`Rechenkern.cpp:154–159`, `Saitenplan.cpp:335`), nicht nur auf das Drumkit.
+  (`ComputeCore.cpp:154–159`, `StringPlan.cpp:335`), nicht nur auf das Drumkit.
 - **RS1-1 a — Swing je Muster:** Drum- und Instrument-Muster tragen **Swing offset** in Prozentpunkten (−100 … +100,
   Vorgabe 0); gespielt wird Loop-Swing + Offset, begrenzt auf 0–100 %; der Editor zeigt beides. In der Datei
   `swingOffset` am Muster, immer geschrieben; fehlt es, gilt 0 (alte Loops Bit für Bit gleich). Beim Austausch (§4o)
@@ -4167,7 +4167,7 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
   Abdruck, Freeze), hörbar im Programm; eine Art nur für Tests wäre Prüfcode im Programm mit Sonderregeln in Datei,
   Fenster und Austausch. Verworfen b (eine Art `ClipPruefung`, nie angeboten, nie geschrieben).
 - **ST2 a — der Kanal hat eine feste Kennung (S171):** jeder Kanal trägt `id` (ganze Zahl, eindeutig im Loop, immer
-  geschrieben, `.lvloop` **Fassung 17**); `richte` vergibt fehlende in der Reihenfolge der Kanäle. Der Baustein nennt
+  geschrieben, `.lvloop` **Fassung 17**); `sanitize` vergibt fehlende in der Reihenfolge der Kanäle. Der Baustein nennt
   die Kennung; Umbenennen und Verschieben ändern nichts. Kommt ein Clip über `.lvclip`/`.lvtrack` in einen anderen
   Loop und die Kennung fehlt dort, bleibt der Baustein ohne Steuersignal, mit Zeile im Bericht. Grund: nur hier
   stimmt der Verweis von selbst — bei Name (b) oder Stelle (c) müsste jede Stelle, die Kanäle ändert, Verweise
@@ -4175,19 +4175,19 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
 
 ### Was festliegt (von Claude gesetzt, S168)
 
-- **Modell:** `MusterArt::Wave`. Ein Wave-Muster trägt `takte`, `datei` (Nennung wie eine Sample-Schicht, WV2 a),
-  `start`/`ende` (Sekunden der Datei; `ende` 0 = bis zum Ende), `versatz` (Schritte, mit Bruchteil, auch negativ),
-  `gainDb`, `fadeInMs`, `fadeOutMs`, `bezugBpm`, `folgtTempo`, `tonhoehenArt` (*General* / *Voice*), `zeitspuren` (nur
-  Expression und Pitch), `autotune` (Grundton, Skala, Strength, Speed als Vorgabe; `abschnitte` je Anfang und Ende in
+- **Modell:** `PatternKind::Wave`. Ein Wave-Muster trägt `bars`, `datei` (Nennung wie eine Sample-Schicht, WV2 a),
+  `start`/`end` (Sekunden der Datei; `end` 0 = bis zum Ende), `offset` (Schritte, mit Bruchteil, auch negativ),
+  `gainDb`, `fadeInMs`, `fadeOutMs`, `referenceBpm`, `followsTempo`, `pitchKind` (*General* / *Voice*), `timeLanes` (nur
+  Expression und Pitch), `autotune` (Grundton, Skala, Strength, Speed als Vorgabe; `sections` je Anfang und Ende in
   Sekunden der Datei, Zielton als MIDI-Nummer und Cent, eigene Strength und Speed) und `herkunft` (nach *Bounce*: der
   Ursprungsclip als kleiner Loop in der Hülle aus §4o, sonst leer). Kein `swingOffset` (RS1-1 a), keine Spuren
   Sustain, Sostenuto, Vibrato.
 - **Datei:** `.lvloop` **Fassung 16**, `kind: "wave"`, alle Felder immer geschrieben. Die Hüllen aus §4o tragen
-  Wave-Muster ohne eigene Fassung (Q6). `rechneUm` (§4o) rechnet `versatz`, Takte und die Spuren nach Schlägen um;
+  Wave-Muster ohne eigene Fassung (Q6). `convertGrid` (§4o) rechnet `offset`, Takte und die Spuren nach Schlägen um;
   Ausschnitt und Autotune stehen in Dateizeit und bleiben.
 - **Grenzen:** Takte 1 … 512 (WV3 a); Gain −60 … +24 dB wie der Fader; Blenden 0 … 10 000 ms; Bezugstempo wie BPM
   (20 … 400); Strength 0 … 1; Speed 0 … 500 ms; Abschnitte höchstens 4096.
-- **Klänge:** `klangNamen` nennt je Wave-Muster und wirksamem Stand einen Klang (WV8 a) — seit 15c `wave:<werte>|<datei>`
+- **Klänge:** `soundNames` nennt je Wave-Muster und wirksamem Stand einen Klang (WV8 a) — seit 15c `wave:<werte>|<datei>`
   statt `wave:<abdruck>` („Wie 15c gebaut ist“); er geht in den Freeze-Abdruck ein wie die Klänge der Instrumente
   (FZ2 a).
 - **Prüfung je Teilschritt** nach UF17-1 a: voller Lauf bei 15b (neue Dateifassung), 15c (Rechenkern), 15f (neues
@@ -4200,13 +4200,13 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 15a | Raster und Swing im Kopf des Loop-Panels, Swing offset je Muster (RS1 a, RS1-1 a, SK15a-1 a): Modell, `.lvloop` Fassung 15, Rechenkern und Saitenplan, Panel, beide Editoren, Tests, Handbuch | erledigt 2026-10-31 (S168; voller Lauf 1688 / 1688 unter Release-clang und Testing-MSVC) |
-| 15b | Modell und Datei des Wave-Musters (B1): `MusterArt::Wave`, alle Felder aus „Was festliegt“, `.lvloop` Fassung 16, `richte`, Hüllen aus §4o, `rechneUm`; Tests ohne Ton | erledigt 2026-11-01 (S169; voller Lauf 1693 / 1693 unter Release-clang und Testing-MSVC) |
+| 15b | Modell und Datei des Wave-Musters (B1): `PatternKind::Wave`, alle Felder aus „Was festliegt“, `.lvloop` Fassung 16, `sanitize`, Hüllen aus §4o, `convertGrid`; Tests ohne Ton | erledigt 2026-11-01 (S169; voller Lauf 1693 / 1693 unter Release-clang und Testing-MSVC) |
 | 15c | Rechnen ohne Dehnen und Tonhöhe (B1, B2, WV8 a): dekodieren, Ausschnitt, Gain, Blenden, Lage, Fade out am Musterende; Klang `wave:<abdruck>` im Tonspeicher über den Tonauftrag; der Rechenkern spielt ihn je Wiederholung, Expression und Kurve am Clip beim Abspielen; Freeze, Export audio und der Loop im Composer; Tests gegen von Hand gerechnete Abtastwerte | erledigt 2026-11-01 (S169; voller Lauf 1698 / 1698 unter Release-clang und Testing-MSVC) |
 | 15d | Fenster **Wave editor** nach SK15-1 a, ohne Autotune und ohne Follow tempo (beide grau mit Hinweis): Kopf, Zeile Datei, Zeile Tempo, RasterZeile, Welle mit Griffen und Lage, Spur Expression; Tests über das Fenster, Bild | erledigt 2026-11-01 (S169; eng unter Release-clang, beide Compiler gebaut) |
 | 15e | Taktachse und Austausch (B1, B8): *New wave clip...*, die Wellenform am Clip, Marken; Edit base und Doppelklick öffnen den Wave editor; Datensicherung und Publish (die Dateien als Samples, WV2 a), `.lvpattern`/`.lvclip`/`.lvtrack` mit Wave-Mustern; Tests über Taktachse und Panel | erledigt 2026-11-01 (S169; eng unter Release-clang, beide Compiler gebaut) |
-| 15f | Die Schnittstelle `Dehner` mit **Signalsmith Stretch** (WV6 a): External unter `externals/` mit eigener `Include.cmake`, fester Seed und `std::mt19937`, CREDITS und Notices; Tests gegen die Schnittstelle mit Bezugswerten, Gleichheit zwischen MSVC und clang geprüft; die Spur **Pitch** wirkt (*General*) | erledigt 2026-11-01 (S169; voller Lauf 1719 / 1719 unter Release-clang und Testing-MSVC) |
+| 15f | Die Schnittstelle `TimeStretcher` mit **Signalsmith Stretch** (WV6 a): External unter `externals/` mit eigener `Include.cmake`, fester Seed und `std::mt19937`, CREDITS und Notices; Tests gegen die Schnittstelle mit Bezugswerten, Gleichheit zwischen MSVC und clang geprüft; die Spur **Pitch** wirkt (*General*) | erledigt 2026-11-01 (S169; voller Lauf 1719 / 1719 unter Release-clang und Testing-MSVC) |
 | 15g | Der Tonhöhenverlauf mit **pYIN** (eigener Nachbau nach Mauch & Dixon 2014 auf `loop/Grundton`), gemerkt je Datei (WV8 a); Tests an gerechneten Tönen mit Gleiten und Vibrato; **Messfall an echtem Gesang** (Quelle siehe unten) | erledigt 2026-11-01 (S169; eng unter Release-clang und Testing-MSVC, Messfall an vocadito) |
-| 15h | **TD-PSOLA** als zweite Umsetzung von `Dehner` (*Voice*) und der **Prüfstein** (WV6 a): gerechnete Stimmen mit bekannten Formanten, Formantlage vorher/nachher, Fehler der Zieltonhöhe in Cent, Rechenzeit, MSVC/clang; Hörproben an Patrik; Bericht unter `docs/modellierung/wave-clips/proben/`. Ohne Vorteil für PSOLA fällt *Voice* weg (WV6 a b) | erledigt 2026-11-01 (S170; eng unter Release-clang und Testing-MSVC, Bericht `proben/S170_pruefstein_15h.md`) |
+| 15h | **TD-PSOLA** als zweite Umsetzung von `TimeStretcher` (*Voice*) und der **Prüfstein** (WV6 a): gerechnete Stimmen mit bekannten Formanten, Formantlage vorher/nachher, Fehler der Zieltonhöhe in Cent, Rechenzeit, MSVC/clang; Hörproben an Patrik; Bericht unter `docs/modellierung/wave-clips/proben/`. Ohne Vorteil für PSOLA fällt *Voice* weg (WV6 a b) | erledigt 2026-11-01 (S170; eng unter Release-clang und Testing-MSVC, Bericht `proben/S170_pruefstein_15h.md`) |
 | 15i | Die Spur **Autotune** (WV4 a, WV9 a): Rechnung (Zielnoten, Strength, Speed, mit der Pitch-Spur zusammen), *Detect notes* mit Tonart, die Spur im Wave editor mit Zielnoten über der gemessenen Kurve, Marke ♪; Tests über das Fenster | erledigt 2026-11-01 (S170; eng unter Release-clang und Testing-MSVC) |
 | 15j | **Follow tempo** (B3, WV1-1 a): Bezugstempo, *Set to loop tempo*, Dehnen auf das Tempo des Loops, Marke ~; Tests mit Tempowechsel des Loops | erledigt 2026-11-01 (S170; eng unter Release-clang und Testing-MSVC) |
 | 15k-1 | **Aufnahme** (B5, WV10-1 a, WR1 a, SK15k-1 a; vor 15f gebaut): die Aufnahme an der Wiedergabe (Stelle in der Uhr, unabhängig von Wave-Clips), *Measure latency* je Paar aus Ein- und Ausgang; *Record wave clip...* bei laufendem Loop auf Taktgrenzen mit Einzählen, und *Record...* im Wave editor über das Fenster *Record sample*; Tests | erledigt 2026-11-01 (S169; eng 92 / 92 unter Release-clang und Testing-MSVC) |
@@ -4214,52 +4214,52 @@ derselben Hülle; Q7 Spielweisen §4.3 F1 a–F5 a; Q8 Spielweisen WX1 a, WX2 a;
 | 15l | **Steuersignal** (B7, WV5 a): ein Baustein nennt einen Kanal, abgegriffen vor Fader und Schalter, genannte Kanäle zuerst, Kreis erkannt, Abdruck mit dem Kanal; ein Prüfbaustein im Test (die Talkbox ist eine eigene Stufe) | erledigt 2026-11-02 (S171; voller Lauf 1753 / 1753 unter Release-clang und Testing-MSVC) |
 | 15m | Abschluss: Benutzerhandbuch §16 und §17, Sichttest-Liste, Bereich und voller Lauf unter beiden Compilern | erledigt 2026-11-02 (S171; voller Lauf 1753 / 1753 unter Release-clang und Testing-MSVC) |
 
-**Wie 15b gebaut ist (S169):** `loop/WaveMuster.hpp` trägt `WaveAngaben` (am Muster als `Muster::wave`, bei den
-anderen Arten die Vorgabe), `Autotune` mit `AutotuneAbschnitt`, `TonhoehenArt`, `Skala` (chromatisch, Dur, Moll — in
-der Datei beim Namen, eine weitere Skala braucht keine neue Fassung) und `Herkunft` (der kleine Loop geteilt und
+**Wie 15b gebaut ist (S169):** `loop/WavePattern.hpp` trägt `WaveSpec` (am Muster als `Pattern::wave`, bei den
+anderen Arten die Vorgabe), `Autotune` mit `AutotuneSection`, `PitchKind`, `Scale` (chromatisch, Dur, Moll — in
+der Datei beim Namen, eine weitere Skala braucht keine neue Fassung) und `Origin` (der kleine Loop geteilt und
 unveränderlich, gleich heißt inhaltsgleich). Von Claude gesetzt: Cent des Zieltons −50 … +50; Vorgabe am Muster
-Strength 100 %, Speed 20 ms; die Lage reicht höchstens eine Musterlänge in jede Richtung; ein Ausschnitt mit `ende` ≤
-`start` reicht bis zum Ende; überlappende Abschnitte rücken wie Clips. `taktHoechstens(art)` gilt in `richte`,
-`rechneUm` und `setzeMusterTakte`. In der `.lvloop` (Fassung 16) `kind: "wave"` mit `file`, `start`, `end`, `offset`,
+Strength 100 %, Speed 20 ms; die Lage reicht höchstens eine Musterlänge in jede Richtung; ein Ausschnitt mit `end` ≤
+`start` reicht bis zum Ende; überlappende Abschnitte rücken wie Clips. `maxBars(art)` gilt in `sanitize`,
+`convertGrid` und `setPatternBars`. In der `.lvloop` (Fassung 16) `kind: "wave"` mit `file`, `start`, `end`, `offset`,
 `gain`, `fadeIn`, `fadeOut`, `referenceBpm`, `followTempo`, `pitchMethod`, `lanes`, `autotune` (`key`, `scale`,
 `strength`, `speed`, `sections` je `[anfang, ende, ziel, cent, strength, speed]`) und `origin` (die Hülle einer
-`.lvclip` über `austauschAlsJson`/`austauschAusJson`, leer `{}`); kein `swingOffset`. Fehlt die Datei, meldet der
+`.lvclip` über `exchangeToJson`/`exchangeFromJson`, leer `{}`); kein `swingOffset`. Fehlt die Datei, meldet der
 Bericht sie wie bei einer Drum-Spur; was in der Herkunft fehlt, erst *Bounce again*. Ein Wave-Muster klingt noch
 nicht (keine Klänge, keine Stimmen) und öffnet keinen Editor. Tests: `test_LoopWaveMuster` (fünf Fälle).
 
-**Wie 15c gebaut ist (S169):** `loop/WaveKlang.hpp` — `WaveKlang` (Datei, Ausschnitt, Lage und Länge in ms, Gain,
-Blenden), `waveKlangVon(loop, muster)`, `rechneWave`, `waveBedarfSekunden`. **Abweichung von „Was festliegt“ (von
+**Wie 15c gebaut ist (S169):** `loop/WaveSound.hpp` — `WaveSound` (Datei, Ausschnitt, Lage und Länge in ms, Gain,
+Blenden), `waveSoundOf(loop, muster)`, `computeWave`, `waveNeededSeconds`. **Abweichung von „Was festliegt“ (von
 Claude gesetzt, darum hier vermerkt):** der Klang heißt nicht `wave:<abdruck>`, sondern `wave:<start>,<ende>,<versatz>,
-<länge>,<gain>,<fadeIn>,<fadeOut>|<datei>` — wie ein Ton (`inst:…`) beschreibt der Name den Klang ganz, und der
-Schlüssel im Tonspeicher nimmt den Stand der Datei dazu (`klangSchluessel`, wie bei jeder Klangdatei). Grund: mit einem
-reinen Abdruck wüsste der Tonauftrag nicht, was er rechnen soll (nur Namen kommen bei ihm an), und `klangNamen` müsste
+<länge>,<gain>,<fadeIn>,<fadeOut>|<datei>` — wie ein Audio (`inst:…`) beschreibt der Name den Klang ganz, und der
+Schlüssel im Tonspeicher nimmt den Stand der Datei dazu (`soundKey`, wie bei jeder Klangdatei). Grund: mit einem
+reinen Abdruck wüsste der Tonauftrag nicht, was er rechnen soll (nur Namen kommen bei ihm an), und `soundNames` müsste
 jede Datei lesen. Was in 15c nicht klingt (Bezugstempo, *Follow tempo*, *Pitch method*, Autotune, Herkunft), steht nicht
 im Namen; 15f bis 15j nehmen ihre Felder dazu. Gerechnet wird ab dem Anfang des Musters, eine Wiederholung lang:
 Abtastwert k ist k + round((start − versatz) · rate) der Datei, hörbar vom Anfang des Ausschnitts (oder des Musters)
 bis zum Ende des Ausschnitts, der Datei oder des Musters; Gain wie der Fader (an der unteren Grenze still), beide
 Blenden linear in Abtastwerten am Anfang und am Ende des Hörbaren. Der Tonauftrag dekodiert je Klang so viel der
-Datei, wie er braucht (`waveBedarfSekunden`), und legt ihn in den Tonspeicher. `plane`: je Kanal eine Stimme, je
+Datei, wie er braucht (`waveNeededSeconds`), und legt ihn in den Tonspeicher. `plane`: je Kanal eine Stimme, je
 Wiederholung ein Schlag am Anfang des Musters, ohne Swing und Panorama, mit Expression des Musters und am Clip (e²);
 Bus und Effekte wie bei den anderen Arten. Freeze: im Abdruck die Datei als Inhalt (`verweis`), die Herkunft geht
-nicht ein; Export audio und der Loop im Composer nehmen denselben Weg über `klangNamen`. Tests: `test_LoopWaveKlang`
+nicht ein; Export audio und der Loop im Composer nehmen denselben Weg über `soundNames`. Tests: `test_LoopWaveKlang`
 (fünf Fälle, bei 1000 Hz von Hand nachgerechnet).
 
-**Wie 15d gebaut ist (S169):** `loop/WaveEditor.hpp` — `WaveEditor` (das Fenster) und `WaveFlaeche` (Lineal, Spur
-Expression, Welle, Spur Autotune), dazu `waveBildVon` (Spitzen je 256 Abtastwerte bei 22 050 Hz; Rate und Kanäle aus
-dem Kopf einer WAV, sonst nur die Länge). Wie Drum- und Instrument-Editor meldet er jede Änderung mit `bearbeitet`
+**Wie 15d gebaut ist (S169):** `loop/WaveEditor.hpp` — `WaveEditor` (das Fenster) und `WaveCanvas` (Lineal, Spur
+Expression, Welle, Spur Autotune), dazu `waveImageOf` (Spitzen je 256 Abtastwerte bei 22 050 Hz; Rate und Kanäle aus
+dem Kopf einer WAV, sonst nur die Länge). Wie Drum- und Instrument-Editor meldet er jede Änderung mit `edited`
 (ein Schritt für Undo) und bekommt die Fassung mit `setLoop` zurück; die Lage des Fensters merkt er unter
 `loop/waveEditorGeometry`. Von Claude gesetzt (in der Skizze nicht festgelegt): beim Ziehen der linken Kante rückt
 die Lage mit, der Ton bleibt, wo er ist; die rechte Kante hinter das Ende der Datei gezogen heißt „bis zum Ende“
-(`ende` 0); die Spur Expression mit denselben Gesten wie im Instrument-Editor (Klick setzt auf den Schritt, Alt frei,
+(`end` 0); die Spur Expression mit denselben Gesten wie im Instrument-Editor (Klick setzt auf den Schritt, Alt frei,
 Doppelklick nimmt weg, Menü *Delete point* / *Clear lane*); der Rest der Datei matt, außerhalb des Musters schraffiert.
 Grau mit Hinweis: *Follow tempo* (15j), *Record...* (15k), die Spur Autotune (15i); *Pitch method* steht und wird
 gespeichert, wirkt aber erst mit 15f. *Edit sample...* ist nur für ein eigenes Sample hell und meldet
 `sampleBearbeitenVerlangt` — das Loop-Panel schließt es mit 15e an, ebenso den Editor selbst (Edit base,
-Doppelklick) und den Dekodierer. Die Rasterzeile kann ohne Swing offset stehen (`RasterZeile(…, false)`). Tests:
-`test_LoopWaveEditor` (drei Fälle über das Fenster, mit Mausereignissen); `LUMIVIZ_WAVE_EDITOR_BILD=<datei.png>` legt ein
+Doppelklick) und den Dekodierer. Die Rasterzeile kann ohne Swing offset stehen (`GridRow(…, false)`). Tests:
+`test_LoopWaveEditor` (drei Fälle über das Fenster, mit Mausereignissen); `LUMIVIZ_WAVE_EDITOR_IMAGE=<datei.png>` legt ein
 Bild ab.
 
-**Wie 15e gebaut ist (S169):** `neuerWaveClip` in `Bearbeiten.hpp` — die Basis heißt nach der Datei (vergeben:
+**Wie 15e gebaut ist (S169):** `newWaveClip` in `Editing.hpp` — die Basis heißt nach der Datei (vergeben:
 „voc 1“ …), ihre Länge aus der Datei bei Bezugstempo (= Tempo des Loops), aufgerundet auf Takte (unbekannt: 4);
 reicht der Platz im Kanal nicht, kommt der Clip in einen neuen Kanal am Ende, benannt nach der Basis (von Claude
 gesetzt, wie *Import pattern...*). In der Taktachse auf einem freien Takt *New wave clip...* direkt hinter *New
@@ -4273,59 +4273,59 @@ selbst (wie im Instrument-Creator, bis 30 s); speichert es, lädt der Klang neu,
 vorn Weggeschnittenes rückt den Ausschnitt mit. Publish nennt die Datei als Sample und was die Herkunft nennt, und
 schreibt beides beim Packen auf `user:<name>` um; die Datensicherung sichert ein eigenes Sample ohnehin im Bereich
 Samples. Die Hüllen aus §4o tragen Wave-Muster seit 15b. Tests: `test_LoopWaveTaktachse` (vier Fälle: Modell,
-Taktachse mit Menü, Panel mit Wave editor, Publish); `LUMIVIZ_WAVE_ACHSE_BILD=<datei.png>` legt ein Bild ab.
+Taktachse mit Menü, Panel mit Wave editor, Publish); `LUMIVIZ_WAVE_AXIS_IMAGE=<datei.png>` legt ein Bild ab.
 
 **Wie 15k-1 gebaut ist (S169):** Die Engine bekommt `IAudioEngine::setRecordClock` und `recordClockMarks`: je
 Aufnahmeblock eine Marke aus den bis dahin aufgenommenen Abtastwerten und der Uhr der Wiedergabe (Vorgabe: keine
 Uhr, keine Marken; die BassEngine liest die Uhr im Aufnahme-Rückruf). `loop/AufnahmeUhr` rechnet ohne Qt-Fenster:
-`uhrVersatz` ist der Median aus Uhr minus Aufnahme, nur über Blöcke, an denen die Uhr lief (vor dem Start der
-Wiedergabe steht sie still); `KlickGeber` spielt fünf Klicks, `messeLatenz` findet sie in der Aufnahme wieder
-(Ergebnis, gefunden / erwartet, Streuung; unter drei Klicks keine Messung); `schneideTake` legt den Take an seine
-Stelle in der Uhr, mit abgezogener Latenz, was vor der Aufnahme läge, bleibt still; `aufnahmeFassung` gibt dem Loop
+`clockOffset` ist der Median aus Uhr minus Aufnahme, nur über Blöcke, an denen die Uhr lief (vor dem Start der
+Wiedergabe steht sie still); `ClickProvider` spielt fünf Klicks, `measureLatency` findet sie in der Aufnahme wieder
+(Ergebnis, gefunden / erwartet, Streuung; unter drei Klicks keine Messung); `cutTake` legt den Take an seine
+Stelle in der Uhr, mit abgezogener Latenz, was vor der Aufnahme läge, bleibt still; `recordingVersion` gibt dem Loop
 das Einzählen (reicht es vor Takt 0, rücken alle Clips nach hinten) und den Klick als eigenen Kanal (`kit:hat_closed`,
-die Eins 1,0, sonst 0,6). Bei *Click only* endet der Loop am Aufnahmetakt (`schneideAb`: Clips ab dort
+die Eins 1,0, sonst 0,6). Bei *Click only* endet der Loop am Aufnahmetakt (`cutFrom`: Clips ab dort
 fallen weg, eine Wiederholung über die Grenze spielt eine auf die Takte davor gekürzte Kopie ihres Musters
 `<Name> (count-in)` mit Effekten und Kurve des Clips, nicht eingefroren — von Claude gesetzt; die Kurve Expression
 taugte dafür nicht, eingefrorene Clips und Saiten wenden sie anders an); der Klick reicht bis zum Ende des Takes,
 bei „until Stop“ bis 600 s, damit der Spieler während des Takes nicht an den Anfang springt. Die Latenz wird je Paar aus Ein- und Ausgang gemerkt (QSettings `loop/latency/…`).
 Das Fenster *Measure latency* (`loop/LatenzFenster`) misst über einen eigenen Mixer mit dem Klickgeber als Uhr,
-*Use* merkt den Wert. Das Fenster *Record sample* hat einen Modus für Wave-Clips (`beginneWaveClip`): der Hinweis
-auf Kopfhörer, die Zeile Starts at bar / Count-in / Length / Play while recording (MH1 a, MH2 a, `Mithoeren`:
-`LoopUndKlick` 0, `NurKlick` 1, `Frei` 2, gemerkt unter `loop/recordPlayWhile`; frei: `starteFrei`/`stoppeFrei`
-wie beim Sample, die Aufnahme ist die Uhr — der Take von `m_freiVon` (nach dem Einzählen) bis zum Ende des Takts
-nach Stop über `schneideTake`, `ohneStilleHier` schneidet nur hinten, `takeTakte` aus dem Ausschnitt aufgerundet) /
-Latency mit *Measure latency...*, die Leuchte (LD1 a: `leuchteBei`, `GlatteUhr`, `leuchtTakt`) und der Streifen,
+*Use* merkt den Wert. Das Fenster *Record sample* hat einen Modus für Wave-Clips (`beginWaveClip`): der Hinweis
+auf Kopfhörer, die Zeile Starts at bar / Count-in / Length / Play while recording (MH1 a, MH2 a, `Monitor`:
+`LoopAndClick` 0, `ClickOnly` 1, `Free` 2, gemerkt unter `loop/recordPlayWhile`; frei: `startFree`/`stopFree`
+wie beim Sample, die Aufnahme ist die Uhr — der Take von `m_freeFrom` (nach dem Einzählen) bis zum Ende des Takts
+nach Stop über `cutTake`, `withoutSilenceHere` schneidet nur hinten, `takeBars` aus dem Ausschnitt aufgerundet) /
+Latency mit *Measure latency...*, die Leuchte (LD1 a: `indicatorLightAt`, `SmoothClock`, `indicatorLightTick`) und der Streifen,
 *Keep take* / *Discard*; der Loop spielt ab dem Einzähltakt, die Aufnahme beginnt, wenn er hörbar spielt, in der
 Rate der Wiedergabe, höchstens 600 s; Stop rundet auf das Ende des Takts. Ein Take bleibt, wie er ankam — keine
 Blende an den Enden, kein Normalize (von Claude gesetzt: Blenden und Gain trägt das Wave-Muster seit 15c, und
 die Haken Trim silence und Normalize sind in diesem Modus nicht zu sehen). *Keep take* legt ihn als eigenes
-Sample „Take n“ ab. Im Programm: `Spieler::uhr()`, in der Taktachse *Record wave clip...* (`waveAufnahmeVerlangt`),
-im Wave editor *Record...* (`aufnahmeVerlangt`), im Loop-Panel `nimmWaveClipAuf` — ein neuer Take legt einen
+Sample „Take n“ ab. Im Programm: `LoopPlayer::clock()`, in der Taktachse *Record wave clip...* (`waveRecordingRequested`),
+im Wave editor *Record...* (`recordingRequested`), im Loop-Panel `recordWaveClip` — ein neuer Take legt einen
 Wave-Clip am Starttakt an, *Record...* ersetzt die Datei des Musters (Ausschnitt und Lage auf 0). Tests:
-`test_LoopAufnahmeUhr` (sechs Fälle: Uhr, Latenz, Take, Fassung, `schneideAb`, Leuchte und `GlatteUhr`; *Measure
+`test_LoopAufnahmeUhr` (sechs Fälle: Uhr, Latenz, Take, Fassung, `cutFrom`, Leuchte und `SmoothClock`; *Measure
 latency* gegen ein ideales Gerät aus Pappe; der Take sitzt im Takt; Play while recording; frei aufgenommen mit
 stillem Einzählen und Leuchte (MH2 a, LD1 a); das Panel),
-`PappAufnahme.hpp` mit Uhr und `block()`.
+`FakeRecording.hpp` mit Uhr und `block()`.
 
 **Wie 15f gebaut ist (S169):** External `externals/signalsmith-stretch` — Signalsmith Stretch 1.4.0 (Commit `a670068`,
 2026-09-25, MIT) mit den zwei Headern `stft.h` und `fft.h` aus Signalsmith Linear 0.6.4 (Commit `de55e6a`, MIT; die
 Fassung, die Stretch 1.4.0 selbst verlangt), unverändert, Git-Blobs beim Laden geprüft, eigenes `Include.cmake`,
 `README.md` mit Prüfsummen, Vermerk in `THIRD_PARTY_NOTICES.md`; gebunden an `LumiViz.Core`. Die Schnittstelle
-`loop/Dehner` (`rechne(stereo, rate, ausFrames, halbtoene)`, `dehnerUmsetzungen()`, `dehner()`): Stereo hinein,
+`loop/Dehner` (`compute(stereo, rate, outFrames, halbtoene)`, `timeStretcherImplementations()`, `timeStretcher()`): Stereo hinein,
 Stereo in der verlangten Länge heraus, die Tonhöhe je Block nach einer Kurve; kein Typ von Signalsmith geht nach
 außen. Die Umsetzung rechnet ein Stück fester Länge wie im README der Bibliothek (`seek` mit `inputLatency()`,
 `process` je Block, `inputLatency()` Stille, `flush`, Vorlauf ab). `std::mt19937` mit festem Samen statt
 `std::default_random_engine`: diese ist je Standardbibliothek eine andere Maschine. Die Spur **Pitch** wirkt:
-`WaveKlang::tonhoehe` (Punkte in ms ab dem Musteranfang, Halbtöne), im Namen je Punkt `;<ms>:<ht>` vor dem `|` —
+`WaveSound::pitch` (Punkte in ms ab dem Musteranfang, Halbtöne), im Namen je Punkt `;<ms>:<ht>` vor dem `|` —
 **nur, wenn ein Punkt die Tonhöhe ändert**, sonst derselbe Name wie seit 15c (Freeze-Abdrücke und Loop Werte
-bleiben); `rechneWave` schickt das hörbare Stück vor Gain und Blenden durch `dehner()`, gleich lang. Der Wave
+bleiben); `computeWave` schickt das hörbare Stück vor Gain und Blenden durch `timeStretcher()`, gleich lang. Der Wave
 editor hat unter Expression die Spur **Pitch** (Undo „Change pitch“). Von Claude gesetzt: 256 Abtastwerte je Block
-(`kDehnerBlock`), der Samen, die Spur Pitch zeigt ±12 Halbtöne (`kPitchBereich`, Werte bis ±24 bleiben, gekappt
+(`kTimeStretcherBlock`), der Samen, die Spur Pitch zeigt ±12 Halbtöne (`kPitchRange`, Werte bis ±24 bleiben, gekappt
 gezeichnet) und rastet auf ganze Halbtöne, mit Shift auf Hundertstel; *Voice* rechnete bis zum eigenen PSOLA (15h)
 wie *General* (seit 15h mit PSOLA). Gemessen (Release-clang): 10 s Stereo mit +3 Halbtönen in rund 0,1 s, 1 % der Echtzeit. Tests:
 `test_LoopDehner` (sechs Fälle je Umsetzung: Tonhöhe ±12/+7/0 an einem Sinus auf 0,5 %, Dauer doppelt und halb,
 Kurve je Block, zweimal Bit für Bit gleich, kurze und leere Klänge, Bezugswerte `werte/dehner_bezug.txt` gegen
-beide Compiler — neu mit `LUMIVIZ_DEHNER_BEZUG_SCHREIBEN=1` —, Rechenzeit); in `test_LoopWaveKlang` „15f: die Spur
+beide Compiler — neu mit `LUMIVIZ_TIME_STRETCHER_REFERENCE_WRITE=1` —, Rechenzeit); in `test_LoopWaveKlang` „15f: die Spur
 Pitch“, in `test_LoopWaveEditor` die Spur Pitch über die Fläche.
 
 **Wie 15g gebaut ist (S169):** `loop/PYin` — neben `loop/Grundton` (das für *Detect* bleibt), eigener Nachbau nach Mauch & Dixon 2014 (Herleitung, Druckfehler „α = 1“
@@ -4333,20 +4333,20 @@ im Paper und was offenbleibt: `docs/modellierung/wave-clips/recherche/2026-11-01
 Schwellen und Beta(2, β), p_a = 0,01, d über die Autokorrelation mit `loop/Fft`; Stufe 2 mit 480 Stufen zu 10 Cent
 (55 … 880 Hz), gesungen / nicht gesungen 0,99 / 0,01, Sprung höchstens 25 Stufen, Viterbi. Rahmen 2048, Schritt 256 bei
 44,1 kHz, bei anderer Rate dieselben Zeiten; Rahmen k beginnt W/2 vor k · Schritt (von Claude gesetzt, an vocadito
-gegengeprüft). Ausgabe `Tonhoehenverlauf` (je Rahmen hz, 0 = nicht gesungen, und die Summe der Kandidaten).
-`loop/Tonhoehenspeicher` merkt je Datei (WV8 a): Abdruck = SHA-1 über `kTonhoehenFassung` und den Inhalt, im
+gegengeprüft). Ausgabe `PitchContour` (je Rahmen hz, 0 = nicht gesungen, und die Summe der Kandidaten).
+`loop/Tonhoehenspeicher` merkt je Datei (WV8 a): Abdruck = SHA-1 über `kPitchVersion` und den Inhalt, im
 Arbeitsspeicher und als `pitch/<abdruck>.lvpitch` neben `frozen` (nicht in der Datensicherung). Gemessen an vocadito
 (Bericht `docs/modellierung/wave-clips/proben/S169_pyin_vocadito.md`): mit dem Mittelwert 0,10 / 0,15 / 0,20 RPA 50 Cent
 86,3 / 91,6 / 93,9 %, Fehlalarm 4,8 / 7,5 / 9,7 %, Oktavfehler 0,21 / 0,27 / 0,49 %, F 91,4 / 93,7 / 94,2 %; der
 Zeitbezug trifft (Gipfel bei 0 Rahmen). Rechenzeit unter Release-clang 2,2 % der Echtzeit. Vorgabe des Mittelwerts
 **0,20** (PY1 a). Tests: `test_LoopPYin` (Kandidaten, gehaltener Ton zwischen Stille, Gleiten über eine Oktave und
 Vibrato ±50 Cent auf wenige Cent, schwacher Grundton ohne Oktavfehler, 48 kHz und zweimal gleich, der Speicher,
-Rechenzeit; Messfall `LUMIVIZ_VOCADITO=<Ordner>`).
+Rechenzeit; Messfall `LUMIVIZ_VOCADITO=<Folder>`).
 
 **GA1 a — Messfall an Vocadito (Patrik S169):** der Messfall von 15g misst pYIN an **vocadito** (Bittner, Pasalo,
 Bosch, Meseguer Brocal, Rubinstein 2021; Zenodo 5578807, CC BY 4.0): 40 Ausschnitte einstimmigen Gesangs, mono 16 bit
 44,1 kHz, zusammen 817 s, mit beschrifteter Tonhöhe je 5,8 ms — gemessen werden der Anteil der Frames innerhalb 50 Cent,
-die Erkennung gesungen / nicht gesungen und Oktavfehler je Ausschnitt, mit `LUMIVIZ_VOCADITO=<Ordner>`; der Bericht
+die Erkennung gesungen / nicht gesungen und Oktavfehler je Ausschnitt, mit `LUMIVIZ_VOCADITO=<Folder>`; der Bericht
 unter `docs/modellierung/wave-clips/proben/`. Gleiten und Vibrato belegen zusätzlich gerechnete Töne mit bekanntem
 Verlauf; eine eigene Aufnahme Patriks ist jederzeit Hörprobe, kein Prüfmaß. Nachgesehen: in allen 40 Ausschnitten
 Gleiten (über 150 Cent in 50 ms), Schwanken über 20 Cent in 5–79 % der 200-ms-Fenster — die Kippbedingung (zu grob,
@@ -4363,17 +4363,17 @@ mehr Gebrauchtes archiviert Patrik auf die externe Platte.
   Pausen).
 
 **Wie 15h gebaut ist (S170):** `loop/Psola` — TD-PSOLA nach Moulines & Charpentier 1990 als zweite Umsetzung von
-`Dehner` (`dehnerUmsetzungen()`, `dehnerStimme()`; *Voice*). Marken je Periode aus pYIN auf dem Klang selbst, am
+`TimeStretcher` (`timeStretcherImplementations()`, `timeStretcherForVoice()`; *Voice*). Marken je Periode aus pYIN auf dem Klang selbst, am
 Gipfel des bei 1 kHz geglätteten Mono-Signals (±20 % um die erwartete Stelle), parabolisch auf einen Bruchteil
 verfeinert; in stummen Stellen alle 5 ms, dort bleibt die Tonhöhe. Körner von Nachbarmarke zu Nachbarmarke (Hann je
 Hälfte), gesetzt im Abstand Periode / β auf Bruchteile, gelesen mit gefenstertem Sinc (16 Stützen, Kaiser β = 8, 1024
 Phasen); bei Überlagerung geteilt durch die Summe der Fenster, bei β < 1 je Korn √(1/β). Ohne Änderung ergibt PSOLA
-den Klang wieder (auf 10⁻⁶). Im Wave-Muster: `WaveKlang::stimme` bei *Voice* und Spur Pitch, im Namen `;voice` — ohne
-Spur derselbe Name wie bisher. `Dehner::behaeltFormanten()`; der Tonhöhenfall an einem Sinus gilt nur für Umsetzungen
+den Klang wieder (auf 10⁻⁶). Im Wave-Muster: `WaveSound::stimme` bei *Voice* und Spur Pitch, im Namen `;voice` — ohne
+Spur derselbe Name wie bisher. `TimeStretcher::keepsFormants()`; der Tonhöhenfall an einem Sinus gilt nur für Umsetzungen
 ohne Formanterhalt, an einem Klang mit Obertönen (gemessen mit pYIN) für jede. Von Claude gesetzt: 1 kHz, ±20 %,
 5 ms, das Sinc, √(1/β), die Begrenzung auf ±36 Halbtöne. Tests: `test_LoopDehnerPruefstein` (Marken und Wiedergabe
 ohne Änderung; PSOLA an zwei Stimmen ±5 auf 5 Cent, Hülle unter 3 dB, Pegel ±3 dB, Signalsmith als Gegenprobe; der
-volle Prüfstein mit `LUMIVIZ_PRUEFSTEIN_15H=<Ordner>`), Bezugswerte `werte/dehner_bezug_td-psola.txt` unter beiden
+volle Prüfstein mit `LUMIVIZ_TOUCHSTONE_15H=<Folder>`), Bezugswerte `werte/dehner_bezug_td-psola.txt` unter beiden
 Compilern; in `test_LoopDehner` „15h Tonhoehe“. Gemessen (Release-clang): 10 s Stereo +3 in 315 ms, 3,2 % der
 Echtzeit.
 
@@ -4382,7 +4382,7 @@ Echtzeit.
 Halbtöne. Im Mittel Hüllenfehler PSOLA 2,1 dB, Signalsmith 12,7 dB, Signalsmith mit Formanterhalt 6,1 dB; F1 5,6 /
 31,4 / 10,2 %; Zieltonhöhe im Median 0,7 / 1,1 / 1,1 Cent; Nebengeräusch über dem Klang 0,8 / 18,1 / 23,4 dB.
 **Urteil nach WV6 a: PSOLA hat einen klaren Vorteil, *Voice* bleibt** (keine neue Frage). Signalsmith mit
-Formanterhalt war Gegenkandidat und geht nicht ins Programm (`dehnerSignalsmithFormanten()` nur für den Prüfstein).
+Formanterhalt war Gegenkandidat und geht nicht ins Programm (`timeStretcherSignalsmithFormants()` nur für den Prüfstein).
 Befunde: (1) pYIN verlor hohe Stimmen (Sopran bei 440 Hz zu 0 % gesungen, die halbe Periode liegt über dem HMM) —
 PY2 a; (2) der Pegel folgt den Formanten (bis −18 dB bei /i/ 392 Hz +12, gegen die Hülle nur ±4 dB) — beobachten
 in den Hörproben zu 15i.
@@ -4393,22 +4393,22 @@ in den Hörproben zu 15i.
   Periode (Sopran 440 Hz: 889 Hz, d′ 0,058 gegen 0,0001 bei der vollen), sie lag über dem HMM, der Rahmen galt als
   stumm. Gemessen: Sopran 0 → 99,6 % gesungen, PSOLA dort ±3 von 86,5 / 100 auf 2,3 / 1,1 Cent; die sieben anderen
   Stimmen gleich; vocadito (Mittel 0,20) RPA 50 93,90 → 93,97 %, F 94,16 → 94,18 %, Oktave 0,491 → 0,495 %
-  (`proben/S170_pyin_vocadito.md`). `kTonhoehenFassung` 2 — gemerkte Verläufe werden neu gemessen. Verworfen b (wie
+  (`proben/S170_pyin_vocadito.md`). `kPitchVersion` 2 — gemerkte Verläufe werden neu gemessen. Verworfen b (wie
   im Paper). Kippt, wenn eine beschriftete Aufnahme hoher Stimmen mit der Talregel mehr Oktavfehler zeigt; vocadito
   reicht im Mittel nur bis rund 349 Hz.
 
 **Wie 15i gebaut ist (S170):** `loop/Autotune` (ohne Qt) rechnet die Korrektur je Rahmen des Tonhöhenverlaufs:
 im Abschnitt Strength · (Zielton − gesungener Ton) in Halbtönen, ein stummer Rahmen hält den letzten Wert, außerhalb
 0; der Wert folgt mit einem Pol, τ = Speed / 3 (nach *Speed* 95 % des Wegs; Speed 0 springt), und klingt nach einem
-Abschnitt mit dessen Speed aus. *Detect notes* (`erkenneNoten`): je gesungenem Rahmen der nächste Ton der Tonart (Dur,
+Abschnitt mit dessen Speed aus. *Detect notes* (`detectNotes`): je gesungenem Rahmen der nächste Ton der Tonart (Dur,
 natürliches Moll, chromatisch), ein Ton bleibt, bis ein anderer um mehr als 0,3 Halbtöne näher liegt; stumme Lücken bis
 60 ms gehören zur Note, Noten unter 80 ms fallen weg; dazu „eine Stimme“ (mindestens 30 % gesungen, Summe der
-Kandidaten im Median ≥ 0,6). Im Klang: `WaveKlang::autotune` (nur Abschnitte mit Strength über 0), im Namen je
+Kandidaten im Median ≥ 0,6). Im Klang: `WaveSound::autotune` (nur Abschnitte mit Strength über 0), im Namen je
 Abschnitt `;at:<anfang>:<ende>:<ton>:<cent>:<strength>:<speed>` — ohne Abschnitte derselbe Name wie bisher;
-`rechneWave` nimmt den Verlauf und addiert die Korrektur zur Spur Pitch, der Tonauftrag holt ihn mit
-`tonhoehenverlaufVon` (je Inhalt gemerkt, „Pitch not measured, Autotune off“ im Bericht, wenn es nicht geht). Wave
+`computeWave` nimmt den Verlauf und addiert die Korrektur zur Spur Pitch, der Tonauftrag holt ihn mit
+`pitchContourOf` (je Inhalt gemerkt, „Pitch not measured, Autotune off“ im Bericht, wenn es nicht geht). Wave
 editor: die Spur Autotune 120 px hoch, mindestens 12 Halbtöne, die gesungene Tonhöhe gestrichelt, die korrigierte
-orange, die Zielnoten als Kästen mit Name über dem Kasten; der Editor misst im Hintergrund (`warteAufTonhoehe`). Gesten:
+orange, die Zielnoten als Kästen mit Name über dem Kasten; der Editor misst im Hintergrund (`waitForPitch`). Gesten:
 Klick wählt, Ziehen verschiebt in Zeit und Halbtönen (Shift: Cent), Kanten kürzen, Aufziehen auf freier Fläche legt
 an, Ctrl+Klick teilt, Doppelklick oder Entf löscht; Menü *Split here*, *Join with next*, *Delete note*, *Clear notes*.
 Zeile darunter: Key, Scale, *Detect notes*, Strength, Speed (der gewählten Note, sonst die Vorgabe am Muster),
@@ -4421,30 +4421,30 @@ speech)“; findet *Detect notes* nichts, ersetzt es nichts und sagt „No notes
 Lücke 60 ms, kürzeste Note 80 ms, die Schwellen für „eine Stimme“, die Höhe der Spur, kürzeste gezogene Note 20 ms,
 Messrate des Editors 44,1 kHz. Tests: `test_LoopAutotune` (Korrektur, *Detect notes*, Bearbeiten, Name, gerechnet mit
 *General* und *Voice* auf 3 Cent, Tonauftrag), in `test_LoopWaveEditor` „15i: die Spur Autotune“
-(`LUMIVIZ_WAVE_AUTOTUNE_BILD`); Tests mit Wave editor legen den Speicher der Verläufe in einen Wegwerf-Ordner
-(`TonhoehenOrdner.hpp`).
+(`LUMIVIZ_WAVE_AUTOTUNE_IMAGE`); Tests mit Wave editor legen den Speicher der Verläufe in einen Wegwerf-Ordner
+(`PitchFolder.hpp`).
 
-**Wie 15j gebaut ist (S170):** `waveTempoFaktor` (in `WaveMuster`) ist die eine Stelle für den Faktor: mit *Follow
+**Wie 15j gebaut ist (S170):** `waveTempoFactor` (in `WaveMuster`) ist die eine Stelle für den Faktor: mit *Follow
 tempo* Tempo des Loops durch Bezugstempo, sonst genau 1. Abtastwert k des Musters liegt bei start · rate + (k − v) · r
 in der Datei (v = die Lage in Abtastwerten — sie bleibt in Schritten), hörbar von max(0, v) bis v + (Ende − start ·
 rate) / r; das Stück geht durch den Dehner (*General* Signalsmith, *Voice* PSOLA), die Tonhöhe bleibt, Spur Pitch und
 Autotune wirken mit (Autotune an der Sekunde der Datei). Im Namen `;tempo:<faktor>` — ohne *Follow tempo* oder mit
 Faktor 1 derselbe Name wie bisher, Bit für Bit derselbe Klang; ein Tempowechsel des Loops gibt einen neuen Klang (und
-Freeze-Abdruck). `waveBedarfSekunden` dekodiert entsprechend mehr. Taktachse und Wave editor zeichnen die Welle
+Freeze-Abdruck). `waveNeededSeconds` dekodiert entsprechend mehr. Taktachse und Wave editor zeichnen die Welle
 gedehnt; Griffe, Zielnoten und das Ziehen rechnen mit „Sekunden der Datei je Schritt“. Im Wave editor ist *Follow
 tempo* hell (Undo „Follow tempo“ / „Play as recorded“). Tests: `test_LoopFolgtTempo` (Faktor und Name, Faktor 1 Bit
 für Bit, Faktor 2 und 0,5 mit *General* und *Voice* — Ton an der richtigen Stelle, Tonhöhe auf 5 Cent —, Lage und
 Auftakt, Bedarf), in `test_LoopWaveEditor` „15j: Follow tempo“.
 
-**Wie 15k-2 gebaut ist (S170):** `loop/Bounce` (ohne Datei und Ton) ändert und prüft den Loop: `bounceTakte` (Clip
-plus Nachklang, aufgerundet, mindestens der Clip, höchstens bis zum Anfang des nächsten Clips im Kanal), `setzeBounceEin`
+**Wie 15k-2 gebaut ist (S170):** `loop/Bounce` (ohne Datei und Ton) ändert und prüft den Loop: `bounceBars` (Clip
+plus Nachklang, aufgerundet, mindestens der Clip, höchstens bis zum Anfang des nächsten Clips im Kanal), `insertBounce`
 (neues Wave-Muster „<Muster> bounce“, frei gemacht, Bezugstempo = Tempo des Loops, *Follow tempo* aus, Fade out
-`kBounceBlendeMs` = 20 ms, wenn der Nachklang am nächsten Clip endet; Herkunft `clipDatei`; der Clip an seinem Ort mit
-einer Wiederholung, ohne Effekte und Expression; das ursprüngliche Muster bleibt), `quelleGeaendert` (das gleichnamige
-Muster weicht von der Herkunft ab oder fehlt), `setzeQuelleZurueck` (der Ursprungsclip mit Wiederholungen, Effekten,
+`kBounceFadeMs` = 20 ms, wenn der Nachklang am nächsten Clip endet; Herkunft `clipFile`; der Clip an seinem Ort mit
+einer Wiederholung, ohne Effekte und Expression; das ursprüngliche Muster bleibt), `sourceChanged` (das gleichnamige
+Muster weicht von der Herkunft ab oder fehlt), `restoreSource` (der Ursprungsclip mit Wiederholungen, Effekten,
 Expression und dem **jetzigen** Muster — fehlt es, aus der Herkunft; passt er nicht mehr, nichts; das Wave-Muster
-bleibt), `erneuereBounce`. `loop/BounceAuftrag` rechnet auf einem Thread wie ein Clip in `FreezeAuftrag` (Töne, dann
-`rechneClip`, F3 a). Das Loop-Panel (`bounce`, `bounceErneut`, `quelleZurueck`, `warteAufBounce`) legt die Datei als
+bleibt), `renewBounce`. `loop/BounceAuftrag` rechnet auf einem Thread wie ein Clip in `FreezeJob` (Töne, dann
+`computeClip`, F3 a). Das Loop-Panel (`bounce`, `bounceAgain`, `restoreSourceOf`, `waitForBounce`) legt die Datei als
 eigenes Sample ab („<Muster> bounce“, sonst „… 2“ — nie über ein vorhandenes, damit Undo die alte Datei wieder trifft)
 und ändert den Loop als einen Undo-Schritt („Bounce to wave clip“, „Bounce again“, „Revert to source“); hat sich der
 Clip während des Rechnens geändert, ersetzt es nichts und sagt es im Bericht. Hinweiszeile „Bouncing … n %“.
@@ -4454,44 +4454,44 @@ mit Herkunft **Bounce again** und **Revert to source**; die Marke **source chang
 Panel mit Menü, Rechnung, Sample im Wegwerf-Ordner, Undo, *source changed*, *Bounce again*, *Revert to source*).
 
 - **BC1 a — Nachklang beim Bounce wie Freeze und Export (Patrik S170):** WV7 a nannte „Nachklang bis −60 dB“ und
-  zugleich „rechnet wie *Export audio…* und Freeze“ — die rechnen bis unter −96 dB (`kNachklangStilleDb`, WX4 a).
+  zugleich „rechnet wie *Export audio…* und Freeze“ — die rechnen bis unter −96 dB (`kTailSilenceDb`, WX4 a).
   Berichtigt: eine Rechnung für Freeze, Export und Bounce. Gemessen (Klavier-Clip 4 s, Hall 1,8 s): Datei 5,55 s, über
   −60 dBFS bis 4,57 s — beide Grenzen 3 Takte. Verworfen b (Schnitt bei −60 dB nur für Bounce). Kippt, wenn lange
   Hallfahnen regelmäßig ganze Takte beinahe Stille anhängen.
 
-**Wie 15l gebaut ist (S171):** Modell (`Loop.hpp`): `Kanal::kennung` (ST2 a, ab 1; `richte` gibt einer fehlenden oder
-doppelten — die erste von zweien bleibt — die nächste freie, `freieKennung`: über jeder Kennung eines Kanals **und**
+**Wie 15l gebaut ist (S171):** Modell (`Loop.hpp`): `Channel::kennung` (ST2 a, ab 1; `sanitize` gibt einer fehlenden oder
+doppelten — die erste von zweien bleibt — die nächste freie, `freeId`: über jeder Kennung eines Kanals **und**
 jeder, die ein Baustein nennt, damit ein neuer Kanal nicht still an den Verweis auf einen gelöschten anschließt) und
-der fünfte Baustein `ClipSidechain` (ST1 a: `kanal` = Kennung, `tiefeDb` 0 … 48, `attackMs` 0,1 … 100, `releaseMs`
-10 … 2000; Vorgabe 12 dB, 5 ms, 150 ms). `steuerKanal` löst die Kennung auf und erkennt den **Kreis** über jeden
-Baustein, ob an oder aus (so kippt er nicht mit einem Schalter); `steuerQuellen` sammelt, was ein Clip mittelbar
-braucht. `richte` meldet „Sidechain in a loop: …“ und „Sidechain channel not found: …“; der Verweis bleibt stehen.
+der fünfte Baustein `ClipSidechain` (ST1 a: `channel` = Kennung, `depthDb` 0 … 48, `attackMs` 0,1 … 100, `releaseMs`
+10 … 2000; Vorgabe 12 dB, 5 ms, 150 ms). `controlChannel` löst die Kennung auf und erkennt den **Kreis** über jeden
+Baustein, ob an oder aus (so kippt er nicht mit einem Schalter); `controlSources` sammelt, was ein Clip mittelbar
+braucht. `sanitize` meldet „Sidechain in a loop: …“ und „Sidechain channel not found: …“; der Verweis bleibt stehen.
 Datei: `.lvloop` **Fassung 17** — `id` je Kanal, `type: "sidechain"` mit `channel`, `depth`, `attack`, `release`.
-Rechnen: `plane` legt je genanntem Kanal einen `Abgriff` an (ausgehend von den eingeschalteten Kanälen, auch
+Rechnen: `plane` legt je genanntem Kanal einen `Tap` an (ausgehend von den eingeschalteten Kanälen, auch
 mittelbar, in der Folge, in der sie zu rechnen sind); ein genannter Kanal wird auch ausgeschaltet geplant, seine
-Schläge tragen weder Fader noch Loop (`Abgriff::faktor` trägt beides, 0 = aus). Der Klangerzeuger rechnet je Block
+Schläge tragen weder Fader noch Loop (`Tap::factor` trägt beides, 0 = aus). Der Klangerzeuger rechnet je Block
 zuerst die Abgriffe (ihre Busse in den Abgriff, dann mal Faktor in die Summe), danach die übrigen Busse wie bisher;
-jeder Baustein bekommt den Block seines Abgriffs (`EffektKette::rechne(…, steuer)`). Ein Bus mit Steuersignal gilt nie
+jeder Baustein bekommt den Block seines Abgriffs (`ClipEffectChain::compute(…, steuer)`). Ein Bus mit Steuersignal gilt nie
 als verklungen (seine Hülle folgt dem Signal weiter). Ohne wirksamen Sidechain rechnet alles Bit für Bit wie bis 15k
-(Loop Werte, Klangfassung unverändert). `SidechainEffekt`: Hülle der Spitze beider Seiten (Tiefpässe erster Ordnung,
-Attack beim Steigen, Release beim Fallen), höchstens 1; Faktor exp(−ln 10 / 20 · Tiefe · Hülle). Freeze: `clipFassung`
-nimmt die genannten Kanäle ausgeschaltet und ohne Fader mit, an ihrer Stelle; `abdruckFassung` lässt einen gesteuerten
+(Loop Werte, Klangfassung unverändert). `SidechainEffect`: Hülle der Spitze beider Seiten (Tiefpässe erster Ordnung,
+Attack beim Steigen, Release beim Fallen), höchstens 1; Faktor exp(−ln 10 / 20 · Tiefe · Hülle). Freeze: `clipVersion`
+nimmt die genannten Kanäle ausgeschaltet und ohne Fader mit, an ihrer Stelle; `fingerprintVersion` lässt einen gesteuerten
 Clip an seinem Takt (wo er zu den genannten Kanälen liegt, klingt) und macht Namen und Kennungen fest (eigener Kanal 1, genannte 2 …).
-Austausch: `setzeEin` gibt dem Kanal der Datei eine neue Kennung (oder die des Kanals, in den der Clip kommt), ein
-Verweis darauf folgt; ein Verweis aus der Datei hinaus wird keiner (`Einsetzung::ohneSteuersignal`, Meldung in der
+Austausch: `insertInto` gibt dem Kanal der Datei eine neue Kennung (oder die des Kanals, in den der Clip kommt), ein
+Verweis darauf folgt; ein Verweis aus der Datei hinaus wird keiner (`Insertion::withoutControlSignal`, Meldung in der
 Taktachse) — die Kennung eines anderen Loops träfe sonst einen beliebigen Kanal. Fenster *Clip effects*: *+ Add* →
 **Sidechain**, Seite mit **Channel** (None und jeder Kanal außer dem eigenen; eine fehlende Kennung bleibt sichtbar),
 **Depth**, **Attack**, **Release**, Hinweis bei Kreis oder fehlendem Kanal; der Kasten zeigt „Kick · −12 dB“. Von
 Claude gesetzt: die Grenzen und Vorgaben, die Formel der Hülle, ein Abgriff nach den Effekten der Clips (Insert vor dem
-Fader), *Play pattern* im Editor (`soloFassung`) spielt ohne Steuersignal. Tests: `test_LoopSteuersignal` (Kennung und
+Fader), *Play pattern* im Editor (`soloVersion`) spielt ohne Steuersignal. Tests: `test_LoopSteuersignal` (Kennung und
 Datei, Kreis, Klangerzeuger gegen die Hülle von Hand, Freeze und Abdruck, Austausch, Fenster; Bild mit
-`LUMIVIZ_SIDECHAIN_BILD`).
+`LUMIVIZ_SIDECHAIN_IMAGE`).
 
 **Wie 15m abgeschlossen ist (S171):** Benutzerhandbuch 1.206.0 — §16 neu „Tondateien im Loop: Wave-Clips“
 (Anlegen, Wave editor, Autotune, *Record wave clip*, Bounce, was mitgeht), „Effekte am Clip“ mit Sidechain, „Clips
 und Kanäle“ mit den neuen Einträgen, „Eine Loop-Datei von Hand“ mit `wave`, `id`, `sidechain`; §17 `.wav` als
 Tondatei eines Wave-Clips. Sichttest-Liste `.claude/handover/Sichttest_WaveClips.md` (W, E, T, A, R, B, S, X, Urteile
-U1–U4). Beim Abgleich der Texte gefunden und behoben: die Zeilen von Bounce (`bounceBericht`, etwa „The clip changed
+U1–U4). Beim Abgleich der Texte gefunden und behoben: die Zeilen von Bounce (`bounceReport`, etwa „The clip changed
 while bouncing — nothing was replaced“) kamen nie in die Berichtzeile des Panels, obwohl 15k-2 es vorsah — jetzt
 schon, belegt in `test_LoopBounce`.
 
@@ -4552,7 +4552,7 @@ Stelle im Loop, keine Latenz). Ein Live-Loop-Modus braucht Aufnahmen, die zur la
   *Trim silence* schneidet nur hinten (vorn geschnitten rückte jeder Einsatz auf die Eins — bei 120 BPM 4/4 bis
   1,5 s daneben, gerechnet). Verworfen b (Leuchte nur je Takt als Hinweis, Trim an beiden Enden). Von Claude gesetzt:
   120 ms je Schlag, Farben, ein eigener Zeitgeber von 10 ms, die Uhr zwischen den Blöcken fortgeschrieben
-  (`GlatteUhr`, höchstens 50 ms voraus). **Nicht ausgeglichen:** die Leuchte zeigt den Stand der Aufnahme, der um die
+  (`SmoothClock`, höchstens 50 ms voraus). **Nicht ausgeglichen:** die Leuchte zeigt den Stand der Aufnahme, der um die
   Eingangslatenz spät ist — um so viel liegt ein Einsatz auf die Leuchte im Take spät; gemessen ist nur Hin- und
   Rückweg zusammen.
 
@@ -4571,15 +4571,15 @@ Stelle im Loop, keine Latenz). Ein Live-Loop-Modus braucht Aufnahmen, die zur la
 | Q9 SF3 a, SF5 d: Spur Pitch, Expression am Clip | 15d (Expression), 15f (Pitch); Sustain, Sostenuto, Vibrato von Claude weggelassen, nicht entschieden (ein Wave-Muster hat keine Noten zum Halten; Vibrato ginge über die Spur Pitch) |
 | Q10 Talkbox braucht Wave-Clips | 15l (Steuersignal, WV5 a); die Talkbox selbst danach als eigene Stufe |
 
-**Wie 15a gebaut ist (S168):** `Muster::swingOffset` (−1 … 1 wie `Loop::swing`), `swingVon(loop, muster)` —
-ohne Offset genau `loop.swing`, sonst Summe auf 0 … 1; `richte` begrenzt; `.lvloop` **Fassung 15** mit
-`swingOffset` an jedem Muster, immer geschrieben (fehlt es: 0). `plane` (Rechenkern) und `toeneImKanal` /
-`setzeKette` (Saitenplan) nehmen den Swing des Musters statt des Loops. `setzeSwingOffset` in `Bearbeiten`. Das
+**Wie 15a gebaut ist (S168):** `Pattern::swingOffset` (−1 … 1 wie `Loop::swing`), `swingOf(loop, muster)` —
+ohne Offset genau `loop.swing`, sonst Summe auf 0 … 1; `sanitize` begrenzt; `.lvloop` **Fassung 15** mit
+`swingOffset` an jedem Muster, immer geschrieben (fehlt es: 0). `plane` (Rechenkern) und `tonesInChannel` /
+`setChain` (Saitenplan) nehmen den Swing des Musters statt des Loops. `setSwingOffset` in `Bearbeiten`. Das
 Bauteil `loop/RasterZeile` (Objektnamen `<kennung>Grid`, `<kennung>SwingOffset`, `<kennung>SwingPlays`) steht in
 Drum- (`drum`) und Instrument-Editor (`instrument`); die Felder `drumBeats`, `drumStepsPerBeat`, `drumSwing` und
-`DrumEditor::setzeRaster`/`setzeSwing` sind fort — dafür im Panel `loopBeats`, `loopStepsPerBeat`, `loopSwing`,
-`LoopPanel::setzeRaster`/`setzeSwing` (Undo „Change grid“, „Change swing“), in den Editoren
-`setzeSwingOffset` (Undo „Change swing offset“). Der Freeze-Abdruck geht über `alsJson` mit `version`: mit
+`DrumEditor::setGrid`/`setSwing` sind fort — dafür im Panel `loopBeats`, `loopStepsPerBeat`, `loopSwing`,
+`LoopPanel::setGrid`/`setSwing` (Undo „Change grid“, „Change swing“), in den Editoren
+`setSwingOffset` (Undo „Change swing offset“). Der Freeze-Abdruck geht über `asJson` mit `version`: mit
 Fassung 15 bekommt jeder Clip einen neuen Abdruck und wird beim nächsten Speichern neu eingefroren, wie bei
 Fassung 14. Tests: `test_LoopSwingOffset` (drei Fälle), `test_LoopDrumEditor` angepasst, die Fassungs-Literale
 in zwölf Prüfungen auf 15.
@@ -4631,9 +4631,9 @@ verschoben auf seinen Anfang (TP1-4 a); jede Wiederholung spielt das Tempo an ih
 spielt jeder Loop seine Spur je Durchlauf von vorn, Länge aus der Spur (TP1-6 a, erweitert L2 b); kein eigenes Rubato
 jetzt (TP1-7 a). Damit sind alle Umfangsfragen aus TP1 a entschieden.
 
-**Gebaut (SPT-5, S267):** die Tempo-Zeile ist die Kopfzeile der Taktachse (`Taktachse`, Zeichnen und Gesten in
-`TaktachseTempo.cpp`, die Logik ohne Widget in `loop/TempoZeile`). Die Basis `lumi::ui::Achse` kennt dafür die Höhe
-einer Kopfzeile in Prozent einer Zeile (`setzeKopfAnteil`, Vorgabe 60 wie im Composer). Im Kopf „Tempo“, der
+**Gebaut (SPT-5, S267):** die Tempo-Zeile ist die Kopfzeile der Taktachse (`BarRuler`, Zeichnen und Gesten in
+`BarRulerTempo.cpp`, die Logik ohne Widget in `loop/TempoZeile`). Die Basis `lumi::ui::Axis` kennt dafür die Höhe
+einer Kopfzeile in Prozent einer Zeile (`setHeaderShare`, Vorgabe 60 wie im Composer). Im Kopf „Tempo“, der
 Wertebereich und „♩ = 72 from BPM“; die Rampen als Kurve nach der Tempoachse (Friberg & Sundberg mit dem q der Rampe),
 an jedem Punkt die Zahl. Jede Änderung ist ein Undo-Schritt über das Loop-Panel (*Add tempo point*, *Move tempo point*,
 *Add tempo jump*, *Move tempo jump*, *Change tempo point*, *Change ramp shape*, *Delete tempo point*, *Clear tempo*); Esc
@@ -4680,7 +4680,7 @@ eigene Erweiterung** (Patrik S300: „kann später noch erfolgen“) — sie än
 
 **Von Claude gesetzt:** Stärke nach der üblichen MIDI-Kurve in dB (Quelle geprüft, siehe 35c); Sustain, Sostenuto, Expression und
 Pitch Bend auf die vorhandenen Spuren, Una corda nur gemeldet bis 31f (seit 35f auf die Spur `unaCorda`, ME4 a); Töne außerhalb A0–C8 weggelassen und gezählt (nicht
-geklemmt — `Loop::richte` klemmte sie sonst auf falsche Töne); Kanal 10 wird ein Drum-Muster, auf Schritte gerundet, mit der Zahl
+geklemmt — `Loop::sanitize` klemmte sie sonst auf falsche Töne); Kanal 10 wird ein Drum-Muster, auf Schritte gerundet, mit der Zahl
 der verschobenen Schläge; ein Stück über 64 Takte wird auf mehrere Muster geteilt; eigener Leser ohne External.
 
 ✅ **SK-MI1 a — Skizze des Fensters gebilligt** (Patrik S300, zweite Fassung): *Import MIDI as new loop* (über *Load...*) bzw.
@@ -4692,16 +4692,16 @@ vorgewählt ist die kleinste Zahl, auf der fast alle Noten liegen, sonst 4 · di
 tracks“, *Cancel*, *Import*. Beim Import in einen offenen Loop dazu *Start at bar*; Raster und Tempo des Loops bleiben,
 Tempowechsel der Datei entfallen.
 
-**Wie 35b gebaut ist (S300):** `loop/MidiDatei.hpp` (`lumi::loop::midi::liesMidi`), reines C++ ohne Qt. Format 0 und 1, auch in
+**Wie 35b gebaut ist (S300):** `loop/MidiFile.hpp` (`lumi::loop::midi::readMidi`), reines C++ ohne Qt. Format 0 und 1, auch in
 der RIFF-Hülle; Format 2 wird abgelehnt. Eine Stimme sind die Noten eines Kanals in einer Spur; Regler, Pitch Bend und Programm
 gelten dem Kanal, gleich in welcher Spur sie stehen (je Ausgang, Meta 0x21). Zeit in Sekunden (SMPTE) steht als 120 BPM. Namen
 kommen als UTF-8 heraus (sonst als Latin-1 gelesen). Eine beschädigte Datei wird nicht ganz abgelehnt: sie gibt, was bis zum
-Schaden lesbar ist (`beschaedigt`, für die Meldung im Fenster). Geprüft: `test_LoopMidiDatei` (9 Fälle, darin jede Kürzung
+Schaden lesbar ist (`damaged`, für die Meldung im Fenster). Geprüft: `test_LoopMidiDatei` (9 Fälle, darin jede Kürzung
 und jedes veränderte Byte einer Datei); an den 19 echten Dateien stimmen 111 423 Noten unter beiden Compilern mit einem
-zweiten, unabhängigen Leser in Python überein (`LUMIVIZ_MIDI_ORDNER`, `LUMIVIZ_MIDI_BERICHT`).
+zweiten, unabhängigen Leser in Python überein (`LUMIVIZ_MIDI_FOLDER`, `LUMIVIZ_MIDI_REPORT`).
 
-**Wie 35c gebaut ist (S300):** `loop/MidiLoop.hpp` — `vorschlag` (Raster, Instrumente, Kit), `alsLoop` (ein neuer Loop, je Stimme
-ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtrack`), `MidiMeldungen` für das Fenster.
+**Wie 35c gebaut ist (S300):** `loop/MidiLoop.hpp` — `suggestion` (Raster, Instrumente, Kit), `asLoop` (ein neuer Loop, je Stimme
+ein Kanal), `insertTracks` (in einen offenen Loop, über `insertInto` der `.lvtrack`), `MidiMessages` für das Fenster.
 - **Stärke:** 40 · lg(v / 127) dB, `laut` = (v / 127)². Die SoundFont-Spezifikation 2.01 wendet auf Anschlagstärke (§8.4.1),
   Volume (§8.4.5) und Expression (§8.4.7) dieselbe Kurve an, und die Expression des Loops rechnet schon mit 40 · lg e; für
   Volume und Expression nennt ein Beitrag im Forum der MIDI Association die Formel aus GM 2 (dort nicht am Original gelesen).
@@ -4717,19 +4717,19 @@ ein Kanal), `setzeSpurenEin` (in einen offenen Loop, über `setzeEin` der `.lvtr
 - Geprüft: `test_LoopMidiLoop` (11 Fälle); an den 19 Dateien klingt jede Note auf weniger als 0,001 ms genau, wo sie in der Datei
   steht, eine Note von rund 100 000 wird an der Teilung gekürzt.
 
-**Wie 35d gebaut ist (S301):** `loop/MidiFenster.hpp` — ein Fenster mit zwei Titeln, modal; es bittet das Panel ums Anspielen und
+**Wie 35d gebaut ist (S301):** `loop/MidiWindow.hpp` — ein Fenster mit zwei Titeln, modal; es bittet das Panel ums Anspielen und
 hält das Ergebnis bereit, den Loop ändert nur das Panel.
-- ***Load...*** nimmt `.mid`, `.midi`, `.rmi` (`LoopPanel::ladeMidi`): der neue Loop hat keine Datei und gilt als ungespeichert.
+- ***Load...*** nimmt `.mid`, `.midi`, `.rmi` (`LoopPanel::loadMidi`): der neue Loop hat keine Datei und gilt als ungespeichert.
   Ein Laden ist kein Schritt für Undo, wie bei einer `.lvloop`.
-- ***Import MIDI tracks...*** steht im Menü der freien Fläche unter *Import track...* (`importiereMidiSpuren`), ein Schritt für
+- ***Import MIDI tracks...*** steht im Menü der freien Fläche unter *Import track...* (`importMidiTracks`), ein Schritt für
   Undo. *Start at bar* ist mit dem Takt unter der Maus vorbelegt; *Steps per beat* zeigt das Raster des Loops und ist gesperrt.
-- **Anspielen** (`midi::vorschau`): die ersten vier Takte ab dem Takt, in dem die Stimme beginnt, auch wenn sie abgewählt ist;
+- **Anspielen** (`midi::preview`): die ersten vier Takte ab dem Takt, in dem die Stimme beginnt, auch wenn sie abgewählt ist;
   in einen offenen Loop in dessen Tempo. Spielt der Loop, hält er dafür an — das Fenster ist modal, *Stop* wäre nicht zu
   erreichen. Führt der Composer den Ton, sind die Knöpfe gesperrt und sagen, warum.
 - **Instrument:** die Liste nach Arten, die eigenen unter *My files*, zuletzt *Browse...* (das Fenster *Instruments*). Das Mausrad
   über der Liste rollt die Spuren und wechselt das Instrument nicht.
-- Geprüft: `test_LoopMidiFenster` (3 Fälle, durch das Panel); Bilder mit `LUMIVIZ_MIDI_FENSTER_BILD=<datei.png>`, mit einer
-  eigenen Datei über `LUMIVIZ_MIDI_FENSTER_DATEI=<datei.mid>`.
+- Geprüft: `test_LoopMidiFenster` (3 Fälle, durch das Panel); Bilder mit `LUMIVIZ_MIDI_WINDOW_IMAGE=<datei.png>`, mit einer
+  eigenen Datei über `LUMIVIZ_MIDI_WINDOW_FILE=<datei.mid>`.
 
 **Beispiel (35e, S301):** `asset/loop/midi/band_demo.mid`, geschrieben von `make_band_demo.py` — eine eigene Komposition statt
 einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, die die Messung an 19 Dateien nicht hatte
@@ -4739,14 +4739,14 @@ einer fremden Datei: die Rechte sind damit geklärt, und sie trägt die Fälle, 
 
 ✅ **ME1 a:** Knopf ***Export MIDI...*** im Loop-Panel neben *Export audio...* (ganzer Loop) und im Menü eines Kanals
 ***Export track as MIDI...*** direkt unter *Export track...*. Beide öffnen direkt den Speichern-Dialog (Filter MIDI `*.mid`),
-kein eigenes Fenster; der Dialog läuft über `Taktachse::frageNachDatei`, Meldungen über die Bedienhilfe (in Tests
+kein eigenes Fenster; der Dialog läuft über `BarRuler::askForFilePath`, Meldungen über die Bedienhilfe (in Tests
 abfragbar); der Ordner des letzten MIDI-Exports wird gemerkt (`loop/lastMidiExportDir`, ohne ihn der des letzten
 MIDI-Imports). Verworfen: b (MIDI als Format im Fenster *Export audio* — Rate, Bittiefe, Dither, Normalisieren und
 Nachklang gelten nicht für MIDI). Kippt auf b, wenn der Export eigene Optionen braucht (Auswahl der Kanäle oder Takte).
 
 ✅ **ME2 a:** **Format 1.** Je Kanal des Loops eine Spur (Name = Kanalname) mit eigenem MIDI-Kanal (10 übersprungen);
 Drum-Muster auf Kanal 10, Rollen auf GM-Tasten (Umkehrung der Rollentabelle des Imports). Wiederholungen ausgeschrieben,
-Clips über die Zeit, wie der Rechenkern sie spielt (`Loop::zeitachse`, Swing, Versatz). Ausgeschaltete Kanäle fehlen;
+Clips über die Zeit, wie der Rechenkern sie spielt (`Loop::timeline`, Swing, Versatz). Ausgeschaltete Kanäle fehlen;
 eingefrorene Clips liefern ihre Noten. Mehr als 15 Kanäle mit Noten teilen sich Kanäle — gemeldet. Vorn eine Spur mit
 Titel, Tempo und Taktart. Verworfen: b (je Stimme eines Musters eine Spur — der Import machte daraus je Stimme einen
 Kanal). Kippt auf b, wenn die Datei vor allem einem Notensatz mit getrennten Händen dienen soll.
@@ -4754,17 +4754,17 @@ Kanal). Kippt auf b, wenn die Datei vor allem einem Notensatz mit getrennten Hä
 ✅ **ME3 a:** **alles, was der Import liest, in Umkehrung:** 960 Ticks je Viertel mit dem Versatz der Noten; Velocity
 v = round(127 · √laut), 1 … 127; Tempo-Spur (Rampen als Stufen je Schritt); Taktart; Sustain 64, Sostenuto 66, Una corda 67;
 Expression 11; Pitch Bend mit RPN 0 = *Pitch range* des Instruments; Fader → 7, Pan → 10; Programmwechsel. Weggelassen und
-gemeldet (`MidiExportMeldungen`): Wave-Clips, Effekte, Artikulationen, Bend einer Saite (`Note::bend`). Verworfen: b
+gemeldet (`MidiExportMessages`): Wave-Clips, Effekte, Artikulationen, Bend einer Saite (`Note::bend`). Verworfen: b
 (nur Noten, Tempo und Taktart — der Loop verlöre auf dem Weg hin und zurück Pedale, Expression, Pitch und Fader). Kippt
 auf b, wenn diese Werte in einer Ziel-Anwendung falsch wirken.
 
-✅ **ME4 a:** **Programm:** das erste der Tabelle `instrumentFuerProgramm`, das zum Instrument führt; sonst nach seiner Art;
-sonst 0. Dazu je Spur ein Text (Meta 0x01) `lumiviz:instrument=<Nennung>` bzw. `lumiviz:kit=<Nennung>` — der Import wählt
+✅ **ME4 a:** **Programm:** das erste der Tabelle `instrumentForProgram`, das zum Instrument führt; sonst nach seiner Art;
+sonst 0. Dazu je Spur ein Text (Meta 0x01) `lumiviz:instrument=<Ref>` bzw. `lumiviz:kit=<Ref>` — der Import wählt
 damit Instrument und Kit vor, wenn es sie gibt. Una corda 67 setzt der Import jetzt auf die Spur `unaCorda`, wenn das
-gewählte Instrument sie kennt; `MidiMeldungen::softPedal` zählt nur noch an Instrumenten ohne sie. Verworfen: b (nur das
+gewählte Instrument sie kennt; `MidiMessages::softPedal` zählt nur noch an Instrumenten ohne sie. Verworfen: b (nur das
 Programm — Instrumente ohne Zeile der Tabelle kämen nicht zurück). Kippt auf b, wenn eine Ziel-Anwendung den Text stört.
 
-✅ **ME5 a:** Das Panel merkt sich die geladene MIDI-Datei (`ladeMidi`); *Save* und *Save As...* schlagen
+✅ **ME5 a:** Das Panel merkt sich die geladene MIDI-Datei (`loadMidi`); *Save* und *Save As...* schlagen
 `<Basisname>.lvloop` im letzten Loop-Ordner vor. Fehlt der Titel in den Tags, wird er der Basisname (so tat es der Import
 schon). Der Name beim MIDI-Export: Basisname der Loop-Datei, sonst Titel, sonst Name der MIDI-Datei, sonst „untitled“; für
 einen Kanal „<Name> - <Kanal>“. Nach dem ersten Speichern oder dem Laden einer anderen Datei gilt der gemerkte Name nicht
@@ -4772,13 +4772,13 @@ mehr. Verworfen: b (im Ordner der MIDI-Datei — MIDI liegen in einem Download-O
 wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 
 **Wie 35f gebaut ist (S302):**
-- `loop/MidiSchreiben.hpp` — `schreibeMidi`, reines C++: die Umkehrung von `liesMidi`. Spur 0 trägt Titel, Tempo,
+- `loop/MidiWriter.hpp` — `writeMidi`, reines C++: die Umkehrung von `readMidi`. Spur 0 trägt Titel, Tempo,
   Taktart; Regler, Pitch Bend und Programme eines Kanals stehen in der Spur seiner ersten Stimme. Zu einer Zeit: Meta,
   Tempo, Note-Off, Programm, Regler, Pitch Bend, Note-On. Für eine Datei, wie der Leser sie liefert, gilt
-  `liesMidi(schreibeMidi(d)) == d` (`MidiDatei::operator==` neu, `MidiStimme::texte` neu — die Texte jeder Spur).
-- `loop/MidiExport.hpp` — `alsMidi(loop, titel, nurKanal)` gibt die `MidiDatei` und die Meldungen. Die Zeit jeder Note geht
+  `readMidi(writeMidi(d)) == d` (`MidiFile::operator==` neu, `MidiVoice::texts` neu — die Texte jeder Spur).
+- `loop/MidiExport.hpp` — `asMidi(loop, titel, onlyChannel)` gibt die `MidiFile` und die Meldungen. Die Zeit jeder Note geht
   über die Millisekunden des Rechenkerns (Swing und Versatz mit der Länge des Schritts an seiner Stelle, Dauer über
-  `Tempoachse::dauerMs`) in Ticks; innerhalb eines Schritts läuft die Datei mit dem mittleren Tempo des Schritts, so stimmen
+  `TempoMap::durationMs`) in Ticks; innerhalb eines Schritts läuft die Datei mit dem mittleren Tempo des Schritts, so stimmen
   die Zeiten an jedem Schritt. Linien (Expression, Pitch, ein halbes Pedal) werden je Achtel eines Schlags abgetastet — der
   Import liest Werte, die dichter als ein Viertelschlag folgen, als Linie; vor einem Sprung steht der Wert von links.
   Eine Spur, die keines der Muster des Kanals setzt, schreibt keine Werte. Zwei Noten derselben Taste in einer Spur
@@ -4787,16 +4787,16 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
   Der Fader: 0 dB = 127, liegt ein Kanal darüber, steht der lauteste auf 127 (40 · lg).
 - Drum-Spuren auf Tasten: zuerst nach dem Namen der Taste (so nennt der Import seine Spuren), dann nach der Rolle, dann nach
   ihrer Art, sonst eine freie Taste für Percussion; je Kanal jede Taste einmal.
-- Panel und Achse: `LoopPanel::exportiereMidi`, `vorschlagName`; `Taktachse::midiExportVerlangt`. *Save* fragt seit 35f über
-  `Taktachse::frageNachDatei` (vorher `QFileDialog` direkt).
+- Panel und Achse: `LoopPanel::exportMidi`, `suggestedName`; `BarRuler::midiExportRequested`. *Save* fragt seit 35f über
+  `BarRuler::askForFilePath` (vorher `QFileDialog` direkt).
 - Geprüft: `test_LoopMidiExport` (6 Fälle): eine Datei hin und zurück Byte für Byte über den Leser; ein Loop (Klavier mit
   Sustain, Expression und Una corda, Flöte mit Pitch, Drums aus `classic`, ein Tempo-Sprung, Wiederholungen, ein
-  ausgeschalteter Kanal) durch Export, Leser, `vorschlag` und `alsLoop` zurück — **Zeit 0 Ticks Abweichung, Stärke höchstens
+  ausgeschalteter Kanal) durch Export, Leser, `suggestion` und `asLoop` zurück — **Zeit 0 Ticks Abweichung, Stärke höchstens
   0,37 von 127 Stufen, Expression 0,004, Pitch 0**, Fader −6 dB auf 0,02 dB, Instrumente und Kit über die Texte; Swing und
   Tempo-Rampe gegen den Rechenkern — **Schritte auf 0,0003 ms, Noten auf 0,28 ms** (ein halber Tick); Meldungen, ein Kanal
-  allein, 17 Kanäle; durch das Panel (Knopf, Menü, *Save* nach ME5 a). Bilder mit `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>`.
+  allein, 17 Kanäle; durch das Panel (Knopf, Menü, *Save* nach ME5 a). Bilder mit `LUMIVIZ_MIDI_EXPORT_IMAGE=<datei.png>`.
 
-**Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentFuerProgramm`):
+**Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentForProgram`):
 
 | Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
 |---|---|---|---|---|---|
@@ -4879,31 +4879,31 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | 1 | Dieses Konzept | S108 |
-| 2 | **Beleg:** BASS nimmt eine selbst rechnende Quelle im Mixer an, die Schläge kommen auf das Sample genau (`test_LoopBelegeTon.cpp`). Scheitert er, kommt L1 noch einmal auf den Tisch. | S108, siehe §6 |
-| 3 | **Kern ohne Ton und ohne Fenster:** Modell, Lesen und Schreiben der `.lvloop`, Rechenkern; Unit-Tests über die gerechneten Samples | S108 gebaut; **am selben Tag auf das Arrangement umgebaut** (Fassung 2, §4); `test_LoopKern.cpp`, zwölf Fälle |
+| 2 | **Beleg:** BASS nimmt eine selbst rechnende Quelle im Mixer an, die Schläge kommen auf das Sample genau (`test_LoopEvidenceAudio.cpp`). Scheitert er, kommt L1 noch einmal auf den Tisch. | S108, siehe §6 |
+| 3 | **Kern ohne Ton und ohne Fenster:** Modell, Lesen und Schreiben der `.lvloop`, Rechenkern; Unit-Tests über die gerechneten Samples | S108 gebaut; **am selben Tag auf das Arrangement umgebaut** (Fassung 2, §4); `test_LoopCore.cpp`, zwölf Fälle |
 | 4 | **Kit:** Skript und WAV-Dateien unter `asset/` | S108: `asset/loop/kit/` (sechs Klänge, `make_kit.py`), Beispiel `asset/loop/drums_demo.lvloop`; an einer Hörprobe gehört (Patrik: klingt gut) |
-| 5a | **Wiedergabe, Unterbau:** Naht in `IAudioEngine` (`IAudioGenerator`, `mixerAddGenerator`, `decodeStereo`), `Klangerzeuger` (die Quelle im Mixer), `Kit` (Klänge finden und laden) | S108 gebaut, §4a; `test_LoopWiedergabe.cpp`, sechs Fälle; in der App noch nicht zu hören |
-| 5b | **Wiedergabe in der App:** der Loop übernimmt den Ton (Rangfolge aus L4), die Visuals lesen von ihm; dazu ein erstes Panel mit Laden und Play | S108 gebaut, §4b; `test_LoopSpieler.cpp`, acht Fälle; **im Programm noch nicht gehört und nicht gesehen** |
-| 6a | **Loop-Panel als Arrangement:** Kanäle, Zeitachse in Takten, Drumkit-Clips anlegen, verschieben, verlängern, kürzen, kopieren; Datei-Zeile mit New, Save, Save As; Undo | S109 gebaut, §4c: die gemeinsame Basis `Achse` (W1 b; 33 Bilder der Zeitachse vor und nach dem Umbau bytegleich, `test_AchseBilder.cpp`), darauf `Taktachse`, `Bearbeiten` und das Panel; `test_LoopArrangement.cpp`, sieben Fälle; **im Programm noch nicht gesehen** |
-| 6b | **Drum-Editor als eigenes Fenster:** das Raster, Kit je Muster, Lautstärke je Schritt; „Basis bearbeiten" und „in neue Basis umwandeln" (L8 a); Anzeige der Summe (L6 a) | S109 gebaut, §4d; `test_LoopDrumEditor.cpp`, sieben Fälle, dazu zwei in `test_LoopSpieler.cpp`; **im Programm noch nicht gesehen und nicht gehört** |
+| 5a | **Wiedergabe, Unterbau:** Naht in `IAudioEngine` (`IAudioGenerator`, `mixerAddGenerator`, `decodeStereo`), `SoundGenerator` (die Quelle im Mixer), `Kit` (Klänge finden und laden) | S108 gebaut, §4a; `test_LoopPlayback.cpp`, sechs Fälle; in der App noch nicht zu hören |
+| 5b | **Wiedergabe in der App:** der Loop übernimmt den Ton (Rangfolge aus L4), die Visuals lesen von ihm; dazu ein erstes Panel mit Laden und Play | S108 gebaut, §4b; `test_LoopPlayer.cpp`, acht Fälle; **im Programm noch nicht gehört und nicht gesehen** |
+| 6a | **Loop-Panel als Arrangement:** Kanäle, Zeitachse in Takten, Drumkit-Clips anlegen, verschieben, verlängern, kürzen, kopieren; Datei-Zeile mit New, Save, Save As; Undo | S109 gebaut, §4c: die gemeinsame Basis `Axis` (W1 b; 33 Bilder der Zeitachse vor und nach dem Umbau bytegleich, `test_AxisImages.cpp`), darauf `BarRuler`, `Bearbeiten` und das Panel; `test_LoopArrangement.cpp`, sieben Fälle; **im Programm noch nicht gesehen** |
+| 6b | **Drum-Editor als eigenes Fenster:** das Raster, Kit je Muster, Lautstärke je Schritt; „Basis bearbeiten" und „in neue Basis umwandeln" (L8 a); Anzeige der Summe (L6 a) | S109 gebaut, §4d; `test_LoopDrumEditor.cpp`, sieben Fälle, dazu zwei in `test_LoopPlayer.cpp`; **im Programm noch nicht gesehen und nicht gehört** |
 | 6c | **Audio Browser** zeigt `.lvloop`, Doppelklick lädt ins Loop-Panel | S109 gebaut (§3.3); ein Fall in `test_PaletteUi.cpp`, einer in `test_LoopArrangement.cpp`; **im Programm noch nicht gesehen** |
-| 7 | **Composer:** `.lvloop` als Clip im Audio-Kanal, Wiederholen bis zum Clip-Ende, Zeichnung des Clips, Ziehen aus dem Audio Browser; dazu Tags (T2) und die Verbindung zum Loop-Panel (L7 a) | S109 gebaut, §4e, Messung §6a; zwei Fälle in `test_LoopSpieler.cpp` (ohne Ton), zwei in `test_LoopWiedergabe.cpp` (mit sehr leisem Ton), dazu Tags und Verbindung im Panel-Fall von `test_LoopArrangement.cpp`; **im Programm noch nicht gesehen und nicht gehört** |
-| 8 | **Abschluss:** Doku, Benutzerhandbuch, Vorlage für den Sichttest | S109: Benutzerhandbuch 1.115.0 (§16 Loop neu, Audio Browser, Loops als Clips), `Audio_System.md` 1.3.0 (§6a Mixer und wer den Ton hat), Vorlage `asset/sichttest/composer_K_loop.lvcomp` mit `asset/sichttest/loop/beat_A.lvloop` (an `test_ComposerVorlagen.cpp` gebunden), Liste `Sichttest_Composer_10_Loop.md` (lokal, 56 Punkte). S110: die Rückfrage beim Beenden (§4c) und drei Aktionen der Sichttest-Steuerung für das Panel Loop (`loop_laden`, `loop_wiedergabe`, `loop_editor`; `loop/SichttestAktionen`, ein Fall in `test_LoopSpieler.cpp`). Offen: ein eigenes Icon für `.lvloop`; das Kit im Release-Paket |
+| 7 | **Composer:** `.lvloop` als Clip im Audio-Kanal, Wiederholen bis zum Clip-Ende, Zeichnung des Clips, Ziehen aus dem Audio Browser; dazu Tags (T2) und die Verbindung zum Loop-Panel (L7 a) | S109 gebaut, §4e, Messung §6a; zwei Fälle in `test_LoopPlayer.cpp` (ohne Ton), zwei in `test_LoopPlayback.cpp` (mit sehr leisem Ton), dazu Tags und Verbindung im Panel-Fall von `test_LoopArrangement.cpp`; **im Programm noch nicht gesehen und nicht gehört** |
+| 8 | **Abschluss:** Doku, Benutzerhandbuch, Vorlage für den Sichttest | S109: Benutzerhandbuch 1.115.0 (§16 Loop neu, Audio Browser, Loops als Clips), `Audio_System.md` 1.3.0 (§6a Mixer und wer den Ton hat), Vorlage `asset/sichttest/composer_K_loop.lvcomp` mit `asset/sichttest/loop/beat_A.lvloop` (an `test_ComposerTemplates.cpp` gebunden), Liste `Sichttest_Composer_10_Loop.md` (lokal, 56 Punkte). S110: die Rückfrage beim Beenden (§4c) und drei Aktionen der Sichttest-Steuerung für das Panel Loop (`loop_laden`, `loop_wiedergabe`, `loop_editor`; `loop/SichttestAktionen`, ein Fall in `test_LoopPlayer.cpp`). Offen: ein eigenes Icon für `.lvloop`; das Kit im Release-Paket |
 | 9a | **Instrument-Clip, Kern:** Noten im Modell und in der Datei, sieben gerechnete Instrumente (I1 c; Strings, Violine, Piano, Gitarre …, Wunsch Patrik S110), Noten im Rechenkern | S110 gebaut, §4f; `test_LoopInstrument.cpp`, sechs Fälle ohne Ton; Beispiel `asset/loop/instrument_demo.lvloop`; **nicht gehört** — die Instrumente sind nach Rechnung eingestellt |
-| 9b | **Instrument-Editor:** die Piano-Rolle als eigenes Fenster (Skizze gebilligt, §4f), **New instrument clip** im Loop-Panel, eine Taste spielt den Ton an | S110 gebaut, §4f; `test_LoopInstrumentEditor.cpp` (zwei Fälle ohne Fenster; `LUMIVIZ_INSTRUMENT_EDITOR_BILD=<datei.png>` legt ein Bild ab), ein Fall in `test_LoopSpieler.cpp`; Benutzerhandbuch §16; **im Programm noch nicht gesehen und nicht gehört** |
+| 9b | **Instrument-Editor:** die Piano-Rolle als eigenes Fenster (Skizze gebilligt, §4f), **New instrument clip** im Loop-Panel, eine Taste spielt den Ton an | S110 gebaut, §4f; `test_LoopInstrumentEditor.cpp` (zwei Fälle ohne Fenster; `LUMIVIZ_INSTRUMENT_EDITOR_IMAGE=<datei.png>` legt ein Bild ab), ein Fall in `test_LoopPlayer.cpp`; Benutzerhandbuch §16; **im Programm noch nicht gesehen und nicht gehört** |
 | 10a | **Instrumente als Dateien** (I2 b, I3 a): das Format `.lvinst`, die sieben mitgelieferten unter `asset/loop/instruments`, ein Muster nennt ein eigenes beim Pfad | S110 gebaut, §4f; `test_LoopInstrument.cpp` (ein Fall dazu, die übrigen lesen jetzt die Dateien); die Hörproben und das Beispiel klingen wie vorher — die Werte sind dieselben |
-| 10b | **Instrument-Creator:** das Fenster, das die Bausteine offenlegt (Skizze gebilligt, §4f), **Edit instrument...** und **Load instrument...** im Instrument-Editor | S110 gebaut, §4f; zwei Fälle in `test_LoopInstrumentEditor.cpp` (ohne Fenster; `LUMIVIZ_INSTRUMENT_CREATOR_BILD=<datei.png>` legt ein Bild ab), dazu das Anspielen im Panel-Fall von `test_LoopSpieler.cpp`; Benutzerhandbuch §16; **im Programm noch nicht gesehen und nicht gehört** |
+| 10b | **Instrument-Creator:** das Fenster, das die Bausteine offenlegt (Skizze gebilligt, §4f), **Edit instrument...** und **Load instrument...** im Instrument-Editor | S110 gebaut, §4f; zwei Fälle in `test_LoopInstrumentEditor.cpp` (ohne Fenster; `LUMIVIZ_INSTRUMENT_CREATOR_IMAGE=<datei.png>` legt ein Bild ab), dazu das Anspielen im Panel-Fall von `test_LoopPlayer.cpp`; Benutzerhandbuch §16; **im Programm noch nicht gesehen und nicht gehört** |
 | 10c | **Instrumente aus Schichten** (Wunsch Patrik S110): mehrere Sätze Einstellungen in einem Instrument, je Schicht Level, Transpose, Start offset und Drive (E1 a); die Spalte Layers im Creator; Fassung 2 der `.lvinst` (F1 a) | S111 gebaut, §4f; `test_LoopInstrument.cpp` (ein Fall zu Schichten und Fassung 2, einer zu den fünf Beispielen), `test_LoopInstrumentEditor.cpp` (ein Fall zum Creator mit Schichten); sechzehn Instrumente aus Schichten und fünf Beispiel-Loops (`asset/loop/make_examples.py`); **im Programm noch nicht gesehen und nicht gehört** |
 | 11 | **Instrumente aus Samples:** eine Tondatei, je Note in der Tonhöhe umgerechnet (I1 c); als Art von Schicht, mit Root note, Fine tune und Detect (§4h) | Skizze gebilligt (S115), S1 a, S2 a; **11a Schritt 1 gebaut** (der Kern ohne Fenster, `.lvinst` Fassung 4), **Schritt 2 gebaut** (der Creator: Waveform Sample, File..., das Bild der Aufnahme) — im Programm noch nicht gesehen und nicht gehört, **Schritt 3 gebaut** (Detect, Reference tone) — **11a ist gebaut**, Liste 10 Abschnitt Q; **11b Schritt 1 gebaut** (aufnehmen über die Engine, zuschneiden, WAV — ohne Fenster), **Schritt 2 gebaut** (das Fenster Record sample), **Schritt 3 gebaut** (Record... im Creator) — **11b ist gebaut**, im Programm noch nicht gesehen und nicht gehört, Liste 10 Abschnitt R; offen 11b Record sample, 11c Drum-Editor (Entscheid davor); Multisamples vorgemerkt — vorziehen, wenn Tests an Sample-Instrumenten es verlangen |
-| 12 | **Effekte am Clip** (E2 b): Reverb, Echo, Distortion je Clip, für Drumkit- und Instrument-Clips; mehrere Clips markieren; der Rechenkern bekommt dafür ein Gedächtnis | S113: Skizze gebilligt (§4g), Format entschieden (F2 a). **12a gebaut:** Modell und Datei in Fassung 3 (§4), ein Fall mit sechs Teilen in `test_LoopKern.cpp`; nichts davon zu hören oder zu sehen. **12b Teil 1 gebaut:** die Rechenbausteine `loop/Effekte` und die Messung ihrer Last (G1 b, §4g), `test_LoopEffekte.cpp`, sieben Fälle ohne Ton; **12b Teil 2 gebaut:** Busse im Rechenkern, die Ketten im Klangerzeuger mit Sprung-Regel und Übergabe des Nachklangs (§4g), fünf Fälle dazu in `test_LoopEffekte.cpp`, das Beispiel `asset/loop/effects_demo.lvloop` mit einem Fall in `test_LoopInstrument.cpp`; **zu hören, aber nicht gehört** — einstellen lässt es sich noch nur in der Datei. **12c gebaut:** mehrere Clips markieren, als Gruppe ziehen, kopieren, löschen, die Marke fx (§4g), zwei Fälle in `test_LoopArrangement.cpp`; **im Programm nicht gesehen**. **12d gebaut:** das Fenster Clip effects und Effects... im Menü (§4g), `test_LoopClipEffekte.cpp`, zwei Fälle; **im Programm nicht gesehen und nicht gehört**. **12e gemacht:** Benutzerhandbuch 1.122.0 (§16: Effekte am Clip, mehrere Clips markieren, das Beispiel), die Liste `Sichttest_Composer_10_Loop.md` (lokal) um Abschnitt F (F0 bis F17) und U25 bis U31; voller Lauf 1061 / 1061, 0 Skips (Testing-MSVC). **Stufe 12 ist gebaut.** Im Programm: Patrik hat F0 bis F4 der Liste 10 geprüft (S113) — „sind alle ok": die Marke fx, der Loop mit und ohne Effekte gehört, das Fenster Clip effects, ein Regler im Lauf. Im Gespräch gemeldet, ohne Testlog; mehr als dieses Wort ist nicht belegt. **F5 bis F17 und die Urteile U25 bis U31 sind offen.** Offen aus der Stufe außerdem: die Last im Ton-Thread mit vielen Clips; der Loop-Clip mit Effekten im Composer ohne eigenen Testfall. |
-| 13 | **Mehrfachauswahl in Drum- und Instrument-Editor:** mehrere Schritte oder Noten markieren, kopieren, einfügen, verschieben (§4i) | S113: Skizze gebilligt (§4i), Entscheide V1 a, V2 a, V3 a, dazu das Drehen im Kreis mit Alt+Pfeil. **13a gebaut:** die Regeln als reine Funktionen (`loop/Auswahl`), `test_LoopAuswahl.cpp`, fünf Fälle; **13b gebaut:** im Drum-Editor markieren (Shift+Ziehen, Ctrl+Klick, Ctrl+A), Ctrl+C / X / V / D, Entf, Pfeiltasten, Alt+Pfeil, die Einfügemarke, das Menü, die Hinweiszeile (§4i); ein Fall mit sieben Teilen in `test_LoopDrumEditor.cpp`; **im Programm nicht gesehen**. **13c gebaut:** dasselbe im Instrument-Editor, dazu das Ziehen mehrerer Noten als Gruppe (§4i); ein Fall mit sechs Teilen in `test_LoopInstrumentEditor.cpp`; **im Programm nicht gesehen**. **13d gemacht:** der Haken „Right-click deletes" in beiden Editoren (Wunsch Patrik, §4i); Benutzerhandbuch 1.123.0 (§16: mehrere Schritte und Noten zugleich); die Liste `Sichttest_Composer_10_Loop.md` (lokal) um Abschnitt M (M0 bis M16) und U32 bis U36; voller Lauf 1068 / 1068, 0 Skips (Testing-MSVC) im zweiten Anlauf — der erste brach im 267. Fall ab, ohne fehlgeschlagene Prüfung (nach der Reihenfolge der Liste ein Composer-Fall „S102 Zeitachse", die ein echtes Fenster öffnen; einzeln fünfmal grün; Ursache nicht untersucht). **Stufe 13 ist gebaut — im Programm nicht gesehen.** |
+| 12 | **Effekte am Clip** (E2 b): Reverb, Echo, Distortion je Clip, für Drumkit- und Instrument-Clips; mehrere Clips markieren; der Rechenkern bekommt dafür ein Gedächtnis | S113: Skizze gebilligt (§4g), Format entschieden (F2 a). **12a gebaut:** Modell und Datei in Fassung 3 (§4), ein Fall mit sechs Teilen in `test_LoopCore.cpp`; nichts davon zu hören oder zu sehen. **12b Teil 1 gebaut:** die Rechenbausteine `loop/Effekte` und die Messung ihrer Last (G1 b, §4g), `test_LoopEffects.cpp`, sieben Fälle ohne Ton; **12b Teil 2 gebaut:** Busse im Rechenkern, die Ketten im Klangerzeuger mit Sprung-Regel und Übergabe des Nachklangs (§4g), fünf Fälle dazu in `test_LoopEffects.cpp`, das Beispiel `asset/loop/effects_demo.lvloop` mit einem Fall in `test_LoopInstrument.cpp`; **zu hören, aber nicht gehört** — einstellen lässt es sich noch nur in der Datei. **12c gebaut:** mehrere Clips markieren, als Gruppe ziehen, kopieren, löschen, die Marke fx (§4g), zwei Fälle in `test_LoopArrangement.cpp`; **im Programm nicht gesehen**. **12d gebaut:** das Fenster Clip effects und Effects... im Menü (§4g), `test_LoopClipEffects.cpp`, zwei Fälle; **im Programm nicht gesehen und nicht gehört**. **12e gemacht:** Benutzerhandbuch 1.122.0 (§16: Effekte am Clip, mehrere Clips markieren, das Beispiel), die Liste `Sichttest_Composer_10_Loop.md` (lokal) um Abschnitt F (F0 bis F17) und U25 bis U31; voller Lauf 1061 / 1061, 0 Skips (Testing-MSVC). **Stufe 12 ist gebaut.** Im Programm: Patrik hat F0 bis F4 der Liste 10 geprüft (S113) — „sind alle ok": die Marke fx, der Loop mit und ohne Effekte gehört, das Fenster Clip effects, ein Regler im Lauf. Im Gespräch gemeldet, ohne Testlog; mehr als dieses Wort ist nicht belegt. **F5 bis F17 und die Urteile U25 bis U31 sind offen.** Offen aus der Stufe außerdem: die Last im Ton-Thread mit vielen Clips; der Loop-Clip mit Effekten im Composer ohne eigenen Testfall. |
+| 13 | **Mehrfachauswahl in Drum- und Instrument-Editor:** mehrere Schritte oder Noten markieren, kopieren, einfügen, verschieben (§4i) | S113: Skizze gebilligt (§4i), Entscheide V1 a, V2 a, V3 a, dazu das Drehen im Kreis mit Alt+Pfeil. **13a gebaut:** die Regeln als reine Funktionen (`loop/Auswahl`), `test_LoopSelection.cpp`, fünf Fälle; **13b gebaut:** im Drum-Editor markieren (Shift+Ziehen, Ctrl+Klick, Ctrl+A), Ctrl+C / X / V / D, Entf, Pfeiltasten, Alt+Pfeil, die Einfügemarke, das Menü, die Hinweiszeile (§4i); ein Fall mit sieben Teilen in `test_LoopDrumEditor.cpp`; **im Programm nicht gesehen**. **13c gebaut:** dasselbe im Instrument-Editor, dazu das Ziehen mehrerer Noten als Gruppe (§4i); ein Fall mit sechs Teilen in `test_LoopInstrumentEditor.cpp`; **im Programm nicht gesehen**. **13d gemacht:** der Haken „Right-click deletes" in beiden Editoren (Wunsch Patrik, §4i); Benutzerhandbuch 1.123.0 (§16: mehrere Schritte und Noten zugleich); die Liste `Sichttest_Composer_10_Loop.md` (lokal) um Abschnitt M (M0 bis M16) und U32 bis U36; voller Lauf 1068 / 1068, 0 Skips (Testing-MSVC) im zweiten Anlauf — der erste brach im 267. Fall ab, ohne fehlgeschlagene Prüfung (nach der Reihenfolge der Liste ein Composer-Fall „S102 Zeitachse", die ein echtes Fenster öffnen; einzeln fünfmal grün; Ursache nicht untersucht). **Stufe 13 ist gebaut — im Programm nicht gesehen.** |
 | 14 | **Palette der Instrumente** (P1 a): Fenster Instruments nach Art, mit Suche, Genre, Anspielen (§4h) | Skizze gebilligt (S114), F3 b, P2 a; **14a gebaut** (Modell, Fassung 3, die 49 Dateien, eigene Instrumente), **14b gebaut** (Creator: Type, Genres, Description, Save als eigene Kopie), **14c gebaut** (das Fenster, Browse...); **im Programm noch nicht gesehen und nicht gehört** — Liste 10, Abschnitt P |
 | 15 | **Wave-Clips** (Tonspuren wie Gesang) und **Autotune** am Clip (§3.2, §4p) | erledigt 2026-11-02 (S171; voller Lauf 1753 / 1753 unter Release-clang und Testing-MSVC) |
 | 16 | **Signal path:** Filter und Effekte als Reihe von Bausteinen, je Schicht im Creator und je Clip (§4j) | S117: Skizzen gezeigt, Entscheide K1 a bis K4 a; S118: Baustufen freigegeben (B1 a), **16a gebaut** (Modell und Dateien, `.lvinst` 7, `.lvloop` 5), **16b gebaut** (der Klangerzeuger rechnet die Reihe; alte Dateien Bit für Bit gleich), **16c gebaut** (der Creator zeigt die Zeile Signal path; Skizze gebilligt, S1 a), **16d gebaut** (Clip effects zeigt die Reihe, Filter als vierter Baustein; K5 a), **16e gebaut** (Kick mit Drive hinter der Envelope, Clap mit zwei Filtern, neu gegen das Kit gemessen); **Stufe 16 fertig** — im Programm ungesehen und ungehört; offen die Hi-Hat-Schwingung, nach Patriks Ohr |
-| 17 | **Ein Sample bearbeiten:** Edit... an einer Sample-Schicht öffnet das Sample im Fenster der Aufnahme; Save und Save as... statt Namensfeld; Kit und freie Dateien schreibgeschützt (§4k) | S119: Skizze gebilligt, Entscheide M1 a, M2 b, M2b a, M3 a, M4 a; Baustufen freigegeben (B2 a); **17a gebaut** (das Fenster: `bearbeite`, Save und Save as..., die Rückfragen; ein Fall mit fünf Teilen in `test_LoopAufnahmeFenster.cpp`) ; **17b gebaut** (der Knopf Edit... im Creator, Sample start und Schleife rücken mit, die Grenze von 30 Sekunden; im Fall zur Sample-Schicht in `test_LoopInstrumentEditor.cpp`) ; **17c gemacht** (Benutzerhandbuch 1.148.0, Liste 10 Abschnitt D, voller Lauf 1153 / 1153); **Stufe 17 fertig — im Programm ungesehen** |
-| 21 | **Kits als eigene Einheit** (§4l): Rollen, `.lvkit`, Knopf Kit im Drum-Editor, Fenster Kits, vierzehn mitgelieferte Kits | S123: Entscheide K1 a bis K9 a, Skizzen gebilligt (Drum-Editor gezeigt, Fenster Kits K8 a); **21a gebaut** (`loop/DrumKit`: Rollen lesen, schreiben, raten, nummerieren; `.lvkit` Fassung 1; Ablage mitgeliefert und eigen; Kitwechsel nach K2 a und K5 a; `weichtAb`; `kitAusMuster`; in der `.lvloop` die freiwilligen Felder `role` und `kit`; Bereich Kits in Export und Import; zehn Kits aus `asset/loop/kits/make_kits.py`, Volume nach Messung; `test_LoopKits.cpp`, sieben Fälle) ; **21b gebaut** (Drum-Editor: Knopf Kit mit Menü, „(changed)", Zeile mit dem Ergebnis, Etikett Role je Spur, Add track mit den Rollen des Kits, Save as kit...; ein Fall in `test_LoopDrumEditor.cpp`, `LUMIVIZ_DRUM_KIT_BILD`) ; **21c gebaut** (S124: das Fenster Kits, `loop/KitFenster`; die Auswahl Sound als Bauteil `loop/KlangAuswahl`; Edit kits... im Drum-Editor; `LoopPanel::spieleSchlaege`; die zuletzt geöffneten Loops; `test_LoopKitFenster.cpp`, drei Fälle, `LUMIVIZ_KIT_FENSTER_BILD`; im Programm ungesehen) ; **21d gebaut** (S124, Entscheide D1 a bis D6 a: 37 Stereo-Samples aus DrumGizmo, drei gerechnete Besen, Rock'n'Roll, Hardrock, Heavy Metal, Jazz Brushes, Brush Swing; vierzehn Kits) ; **21e gemacht** (S124: Icon `lumiviz_lvkit.ico` — Entscheid I2 a, Fassung A: Snare von der Seite mit gekreuzten Sticks, am Vorschaublatt aus drei gewählt; am Knopf Kit und in Import data; `register_file_icons.ps1` mit `.lvkit`; Benutzerhandbuch 1.163.0 §16 „Kits", §17; Liste `Sichttest_Kits.md` (lokal); voller Lauf 1215 / 1215, 0 Skips) — **Stufe 21 fertig**, im Programm ungesehen bis auf Patriks ersten Blick (K10 a) |
-| 22 | **Kurze Muster, Auffüllen, Kopie mit Zeitraum, Springen** (§4m) | S124: Entscheide B1 a, B2 a, B3 a, B4 b; gebaut; `test_LoopTakteSprung.cpp`, vier Fälle; Benutzerhandbuch 1.165.0; **im Programm ungesehen** |
-| 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Schicht::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kSchichtenMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
+| 17 | **Ein Sample bearbeiten:** Edit... an einer Sample-Schicht öffnet das Sample im Fenster der Aufnahme; Save und Save as... statt Namensfeld; Kit und freie Dateien schreibgeschützt (§4k) | S119: Skizze gebilligt, Entscheide M1 a, M2 b, M2b a, M3 a, M4 a; Baustufen freigegeben (B2 a); **17a gebaut** (das Fenster: `edit`, Save und Save as..., die Rückfragen; ein Fall mit fünf Teilen in `test_LoopRecordingWindow.cpp`) ; **17b gebaut** (der Knopf Edit... im Creator, Sample start und Schleife rücken mit, die Grenze von 30 Sekunden; im Fall zur Sample-Schicht in `test_LoopInstrumentEditor.cpp`) ; **17c gemacht** (Benutzerhandbuch 1.148.0, Liste 10 Abschnitt D, voller Lauf 1153 / 1153); **Stufe 17 fertig — im Programm ungesehen** |
+| 21 | **Kits als eigene Einheit** (§4l): Rollen, `.lvkit`, Knopf Kit im Drum-Editor, Fenster Kits, vierzehn mitgelieferte Kits | S123: Entscheide K1 a bis K9 a, Skizzen gebilligt (Drum-Editor gezeigt, Fenster Kits K8 a); **21a gebaut** (`loop/DrumKit`: Rollen lesen, schreiben, raten, nummerieren; `.lvkit` Fassung 1; Ablage mitgeliefert und eigen; Kitwechsel nach K2 a und K5 a; `deviates`; `kitFromPattern`; in der `.lvloop` die freiwilligen Felder `role` und `kit`; Bereich Kits in Export und Import; zehn Kits aus `asset/loop/kits/make_kits.py`, Volume nach Messung; `test_LoopKits.cpp`, sieben Fälle) ; **21b gebaut** (Drum-Editor: Knopf Kit mit Menü, „(changed)", Zeile mit dem Ergebnis, Etikett Role je Spur, Add track mit den Rollen des Kits, Save as kit...; ein Fall in `test_LoopDrumEditor.cpp`, `LUMIVIZ_DRUM_KIT_IMAGE`) ; **21c gebaut** (S124: das Fenster Kits, `loop/KitFenster`; die Auswahl Sound als Bauteil `loop/KlangAuswahl`; Edit kits... im Drum-Editor; `LoopPanel::playStrikes`; die zuletzt geöffneten Loops; `test_LoopKitWindow.cpp`, drei Fälle, `LUMIVIZ_KIT_WINDOW_IMAGE`; im Programm ungesehen) ; **21d gebaut** (S124, Entscheide D1 a bis D6 a: 37 Stereo-Samples aus DrumGizmo, drei gerechnete Besen, Rock'n'Roll, Hardrock, Heavy Metal, Jazz Brushes, Brush Swing; vierzehn Kits) ; **21e gemacht** (S124: Icon `lumiviz_lvkit.ico` — Entscheid I2 a, Fassung A: Snare von der Seite mit gekreuzten Sticks, am Vorschaublatt aus drei gewählt; am Knopf Kit und in Import data; `register_file_icons.ps1` mit `.lvkit`; Benutzerhandbuch 1.163.0 §16 „Kits", §17; Liste `Sichttest_Kits.md` (lokal); voller Lauf 1215 / 1215, 0 Skips) — **Stufe 21 fertig**, im Programm ungesehen bis auf Patriks ersten Blick (K10 a) |
+| 22 | **Kurze Muster, Auffüllen, Kopie mit Zeitraum, Springen** (§4m) | S124: Entscheide B1 a, B2 a, B3 a, B4 b; gebaut; `test_LoopBarsJump.cpp`, vier Fälle; Benutzerhandbuch 1.165.0; **im Programm ungesehen** |
+| 18 | **Pan je Schicht und acht Schichten je Instrument** — die erste Stufe aus [Shape_Konzept.md](Shape_Konzept.md) §6a und §14 (Klang aus einer Form; die Stufen 19 und 20 stehen dort) | S120: Entscheid Z3 a (S119) und „Grenze auf acht" (Patrik S120, davor gemessen); **gebaut:** `Layer::pan` mit dem Gesetz von Spur und Muster (links `min(1, 1 − pan)`, rechts `min(1, 1 + pan)`), `kLayersMax` 8, `.lvinst` Fassung 8; im Creator der Regler **Pan** im Kasten Level, der Kasten nennt ihn neben der Mitte; alte Instrumente rechnen Bit für Bit wie vorher (`test_LoopWerte` unverändert grün); ein neuer Fall in `test_LoopInstrument.cpp`, Ergänzungen in `test_LoopInstrumentEditor.cpp`; Benutzerhandbuch 1.153.0, Liste 10 Abschnitt V; **im Programm ungesehen und ungehört** |
 | 33 | **Muster, Clips und Spuren als Dateien** (§4o): `.lvpattern`, `.lvclip`, `.lvtrack`, Umrechnung des Rasters, Import und Export an der Taktachse | S167: Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; gebaut 33a–33f, Benutzerhandbuch 1.204.0; Sichttest offen |
 | 27 | **Lautstärke im Loop** (§4n): Messung nach `audio/`, Instrumente und Kits auf einen Bezug, Fader je Kanal, Limiter, *Match level* | S139: Entscheide LL1 a bis LL14 a; gebaut 27a bis 27g — der volle Lauf steht aus (Patrik) |
 | 35 | **MIDI-Dateien importieren** (§4r) und exportieren (35f) | erledigt 2026-12-22 (S302, `test_LoopMidiExport`) |
@@ -4912,7 +4912,7 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 
 ## 6. Beleg aus Stufe 2
 
-`test_LoopBelegeTon.cpp`, zwei Fälle, grün in Testing-MSVC
+`test_LoopEvidenceAudio.cpp`, zwei Fälle, grün in Testing-MSVC
 (S108, ein Lauf einzeln, danach im vollen Lauf). BASS 2.4.17. **L1 a trägt.**
 
 **Ohne Gerät, im dekodierenden Mixer** (die Quelle rechnet Klicks im Abstand
@@ -4956,9 +4956,9 @@ für die 48 ms; Release-clang (dort nur gebaut, nicht gelaufen).
 
 ## 6a. Messung aus Stufe 7: der Klangerzeuger gegen die Wanduhr
 
-`test_LoopWiedergabe.cpp`, Fall „Loop Messung" (S109, Testing-MSVC, das
+`test_LoopPlayback.cpp`, Fall „Loop Messung" (S109, Testing-MSVC, das
 Ausgabegerät des Rechners, 44100 Hz). Je 33 ms: gerechneter Ton minus
-Wanduhr. `LUMIVIZ_LOOP_MESSUNG_S=<Sekunden>` misst länger.
+Wanduhr. `LUMIVIZ_LOOP_MEASUREMENT_S=<Sekunden>` misst länger.
 
 | Lauf | Grundabstand | kleinster / größter | größter Schritt | Drift | Proben über 80 ms |
 |---|---|---|---|---|---|
@@ -4980,7 +4980,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 ## 7. Risiken
 
 - **Nachsetzen der Tonführung:** eine Quelle wird nachgesetzt, wenn sie mehr
-  als 80 ms von der Uhr abweicht (`Tonfuehrung::kToleranzMs`). Bei einem Song
+  als 80 ms von der Uhr abweicht (`AudioRouting::kToleranceMs`). Bei einem Song
   ist das ein Ruck, bei Drums ein Stolperer. Gemessen in Stufe 7 (§6a) und
   entschieden mit T1 a: aus Drift selten; offen bleibt, wie oft es in den
   Schüben vorkommt, in denen der Rechner drosselt. Wäre es zu hören, ist der
@@ -5003,7 +5003,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 ## 8. Changelog
 
 - **0.147.0** (S304, 2026-12-22): `.lvloop` Fassung 25 (31g, RG2 a): das obere Manual (1024) an der Note, gelesen nur von
-  einem Instrument mit zwei Manualen (`hatManuale`), im Tonnamen `:o`.
+  einem Instrument mit zwei Manualen (`hasManuals`), im Tonnamen `:o`.
 - **0.146.0** (S302, 2026-12-22): §4r — 35f MIDI-Export gebaut (ME1 a bis ME5 a; `loop/MidiSchreiben`, `loop/MidiExport`),
   Una corda im Import auf die Spur, Instrument und Kit über Texte der Spur.
 - **0.145.0** (S301, 2026-12-21): §4r — 35e und damit Stufe 35 erledigt; Beispiel `band_demo.mid`.
@@ -5019,22 +5019,22 @@ ist die Latenz ein Vielfaches); Release-clang.
 - **0.135.0** (S267, 2026-12-12): §4q — die Tempo-Zeile im Loop-Panel ist gebaut (SPT-5): Kopfzeile der Taktachse, zwei Kanalzeilen hoch (TZ2 a), Wertebereich nach TP1-3 a, Gesten wie die Spuren im Editor, q im Menü *Ramp shape* (TZ1 a).
 - **0.134.0** (S265, 2026-12-11): §4q — die Spuren im Instrument-Editor sind gebaut (SPT-2): Vorgabe gestrichelt mit Beschriftung, Linie mit Sprüngen, letzter Wert gepunktet, Shift+Klick, Griff und Strich, Doppelklick-Wertfeld, Rechtsklick löscht, Zeiger, Hinweiszeile `instrumentGestureHint`; Schalter bleiben Stufen (SPT1-1 a). §4 Datei: Fassung 19 (SPT-1).
 - **0.133.0** (S265, 2026-12-11): §4q neu — Skizze „Spuren und Tempo“ gebilligt (SK-T1 a): Tempo-Zeile unter dem Lineal, Bedienung jeder Spur, Zeiger; Umfangsfragen offen. Kopf nach Markdown-Spezifikation (harte Umbrüche).
-- **0.132.0** (S185, 2026-11-10): §4n LV1 a — kein mitgelieferter Loop über −1 dBFS, Lautstärke der Loops mit Kern aus der gemessenen Tafel `loop_lautstaerke.py`, Wächter `Loop Spitze LV1 a`.
+- **0.132.0** (S185, 2026-11-10): §4n LV1 a — kein mitgelieferter Loop über −1 dBFS, Lautstärke der Loops mit Kern aus der gemessenen Tafel `loop_volume.py`, Wächter `Loop Peak LV1 a`.
 - **0.131.0** (S171, 2026-11-02): §4p 15m — Handbuch, Sichttest-Liste, Bericht von Bounce im Panel („Wie 15m abgeschlossen ist“); Stufe 15 fertig.
 - **0.130.0** (S171, 2026-11-02): §4p ST1 a (Prüfbaustein = echter Baustein Sidechain), ST2 a (Kennung je Kanal, Fassung 17); 15l gebaut („Wie 15l gebaut ist“).
 - **0.129.0** (S170, 2026-11-01): §4p BC1 a — WV7 a berichtigt: Nachklang beim Bounce wie Freeze und Export (bis unter −96 dB).
 - **0.128.0** (S170, 2026-11-01): §4p 15k-2 erledigt („Wie 15k-2 gebaut ist“): *Bounce to wave clip*, *Bounce again*, *Revert to source*, *source changed*.
-- **0.127.0** (S170, 2026-11-01): §4p 15j erledigt („Wie 15j gebaut ist“): *Follow tempo* dehnt auf das Tempo des Loops, `waveTempoFaktor`, `;tempo:` im Namen.
+- **0.127.0** (S170, 2026-11-01): §4p 15j erledigt („Wie 15j gebaut ist“): *Follow tempo* dehnt auf das Tempo des Loops, `waveTempoFactor`, `;tempo:` im Namen.
 - **0.126.0** (S170, 2026-11-01): §4p 15i — Hinweis ohne Gesang im Wave editor; *Detect notes* ersetzt ohne Fund nichts.
 - **0.125.0** (S170, 2026-11-01): §4p 15i erledigt („Wie 15i gebaut ist“): die Spur Autotune — Korrektur, *Detect notes* mit Tonart, Spur und Zeile im Wave editor, *Use Voice*.
-- **0.124.0** (S170, 2026-11-01): §4p PY2 a — Talregel in Stufe 1 von pYIN (wie librosa), `kTonhoehenFassung` 2, Bericht an vocadito `proben/S170_pyin_vocadito.md`.
+- **0.124.0** (S170, 2026-11-01): §4p PY2 a — Talregel in Stufe 1 von pYIN (wie librosa), `kPitchVersion` 2, Bericht an vocadito `proben/S170_pyin_vocadito.md`.
 - **0.123.0** (S170, 2026-11-01): §4p 15h erledigt („Wie 15h gebaut ist“, „Prüfstein 15h“): TD-PSOLA als *Voice*, Prüfstein an acht gerechneten Stimmen — PSOLA bleibt nach WV6 a; Befund pYIN bei hohen Stimmen (Frage PY2).
 - **0.122.0** (S169, 2026-11-01): §4p 15g erledigt („Wie 15g gebaut ist“): pYIN nach Mauch & Dixon 2014, Speicher je Datei, Messfall an vocadito; PY1 a (Vorgabe Mittelwert 0,20).
 - **0.121.0** (S169, 2026-11-01): §4p GA1 a — Messfall von 15g an vocadito (Zenodo 5578807, CC BY 4.0), Ablage unter `…\cmake\samples\Gesang\`, Herkunft im Repo unter `docs/modellierung/wave-clips/daten/`.
-- **0.120.0** (S169, 2026-11-01): §4p 15f erledigt („Wie 15f gebaut ist“): External Signalsmith Stretch, Schnittstelle `Dehner`, die Spur Pitch wirkt und steht im Wave editor.
+- **0.120.0** (S169, 2026-11-01): §4p 15f erledigt („Wie 15f gebaut ist“): External Signalsmith Stretch, Schnittstelle `TimeStretcher`, die Spur Pitch wirkt und steht im Wave editor.
 - **0.119.0** (S169, 2026-11-01): §4p LD1 a — Leuchte je Schlag, bei *Nothing* stilles Einzählen, Stop auf das Taktende, Trim silence nur hinten; „Wie 15k-1 gebaut ist“ nachgeführt.
 - **0.118.0** (S169, 2026-11-01): §4p MH2 a — *Nothing — record right away* als Vorgabe (frei wie ein Sample, auf ganze Takte); „Wie 15k-1 gebaut ist“ nachgeführt; LD1 (Leuchte je Takt) offen.
-- **0.117.0** (S169, 2026-11-01): §4p MH1 a — *Play while recording* (Loop and click, Click only, Nothing) mit Hinweis auf Kopfhörer statt *Click while recording*; „Wie 15k-1 gebaut ist“ nachgeführt (`schneideAb`, stille Fassung bis 600 s).
+- **0.117.0** (S169, 2026-11-01): §4p MH1 a — *Play while recording* (Loop and click, Click only, Nothing) mit Hinweis auf Kopfhörer statt *Click while recording*; „Wie 15k-1 gebaut ist“ nachgeführt (`cutFrom`, stille Fassung bis 600 s).
 - **0.116.0** (S169, 2026-11-01): §4p 15k-1 erledigt („Wie 15k-1 gebaut ist“): Uhr der Aufnahme, *Measure latency*, *Record wave clip...* und *Record...* im Wave editor; ein Take bleibt ohne Blende und Normalize (von Claude gesetzt).
 - **0.115.0** (S169, 2026-11-01): §4p 15e erledigt („Wie 15e gebaut ist“): *New wave clip...*, die Welle am Clip, der Wave editor im Panel, Publish.
 - **0.114.0** (S169, 2026-11-01): §4p 15d erledigt („Wie 15d gebaut ist“): das Fenster Wave editor.
@@ -5043,7 +5043,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 - **0.111.0** (S168, 2026-11-01): §4p 15a erledigt; SK15-1 a (Skizze der Wave-Clips als Beschreibung), WV8 a (vorab gerechnet), WV9 a (Autotune nur als Spur); „Was festliegt“ (Modell, Fassung 16, Grenzen), Teilplan 15b–15m, Abgleich mit Q1–Q10.
 - **0.110.0** (S168, 2026-10-31): §4p NEU Wave-Clips (Stufe 15): Quellen, Entscheide WV1 a, WV1-1 a, WV2 a–WV7 a, RS1 a, RS1-1 a; Recherche unter `modellierung/wave-clips/`; Stufentabelle Zeile 15.
 - **0.109.0** (S167, 2026-10-30): §4o NEU Muster, Clips und Spuren als Dateien (Stufe 33): `.lvpattern`, `.lvclip`, `.lvtrack`; Entscheide PE1, PE1-1 a, PE2 a, PE3 b, LC1 a; Teilschritte 33a–33f.
-- **0.108.0** (S158, 2026-10-28): §4n Befund zum langsamen Creator beim Flügel (gemessen); CR1 a (der Creator misst auf einem Thread, gemerkt, wie IP1 a); CR1 gebaut; `kPegelRate` in `loop/Pegel.hpp`.
+- **0.108.0** (S158, 2026-10-28): §4n Befund zum langsamen Creator beim Flügel (gemessen); CR1 a (der Creator misst auf einem Thread, gemerkt, wie IP1 a); CR1 gebaut; `kLevelRate` in `loop/Level.hpp`.
 - **0.107.0** (S149, 2026-10-24): §4n Befund zum langsamen Öffnen des Fensters *Instruments* (Pegelmessung auf dem Thread der Oberfläche); IP1 a (im Hintergrund messen, gemerkt unter Abdruck und Klangfassung); IP1 gebaut.
 - **0.106.0** (S144, 2026-10-22): §3.2 der Audio-Clip im Loop kommt nach der Hammer-Saite (Patrik).
 - **0.105.0** (S144, 2026-10-22): §4 Datei — `.lvloop` Fassung 13 mit `channels[].clips[].frozen` (Stufe 30f-1, Spielweisen_Konzept FV2 a).
@@ -5057,7 +5057,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 - **0.97.0** (S139, 2026-10-20): §4n LL13 a; Stufe 27e-3 gebaut — der Begrenzer am Ausgang des Loop-Panels.
 - **0.96.0** (S139, 2026-10-20): §4n LL12 a; Stufe 27e-2 gebaut — der Fader im Kopf jedes Kanals.
 - **0.95.0** (S139, 2026-10-20): §4n LL9 a bis LL11 a; Stufe 27d gebaut — Drum-Probe, die Kits auf dem Drum-Anker (−21,89 LUFS, 8,5 LU unter dem Bezug der Instrumente), drei Rollen gekappt.
-- **0.94.0** (S139, 2026-10-20): §4n Stufe 27c gebaut — Instrumente auf dem Bezug (`instrument_pegel.py`), Loops nachgezogen, `.lvinst` Fassung 13.
+- **0.94.0** (S139, 2026-10-20): §4n Stufe 27c gebaut — Instrumente auf dem Bezug (`instrument_levels.py`), Loops nachgezogen, `.lvinst` Fassung 13.
 - **0.93.0** (S139, 2026-10-20): §4n LL6 a bis LL8 a (Volume bis +24 dB, Begrenzer am Ausgang, der Fader zuerst), Befunde zu Spitzen und Nachziehen; Stufe 27e-1 gebaut (Fader je Kanal, `.lvloop` Fassung 11).
 - **0.92.0** (S139, 2026-10-20): §4n Stufe 27b gebaut (`loop/Pegel`, `test_LoopPegel`), gemessen: 29 Instrumente bräuchten Volume über 1, die Abstände der Kit-Rollen nach R128 bestätigen `ZIEL_DB` nicht.
 - **0.91.0** (S139, 2026-10-20): §4n Stufe 27a gebaut — die Messung unter `audio/Lautheit`, Momentary- und Short-term-Maximum.
@@ -5067,7 +5067,7 @@ ist die Latenz ein Vielfaches); Release-clang.
   Drum-Editor mit den Gesten der Zeitachse und *Fit* („Zoom in den Editoren“).
 - **0.87.0** (S130, 2026-10-16): Entscheid **W8-2 a** — liegt ein Muster im Loop
   zugleich in mehreren Kanälen, zeigt der Editor jede Stelle, voll die des
-  zuletzt begonnenen Clips (`Loop::stellenImMuster`).
+  zuletzt begonnenen Clips (`Loop::positionsInPattern`).
 - **0.86.0** (S130, 2026-10-16): Sichttest 11 W8, Entscheid **W8 a** — spielt
   der Composer denselben Loop mehrfach, bekommt jede Stelle eine Marke, die
   leiseren Clips blasser („Die Marke läuft mit“).
@@ -5143,7 +5143,7 @@ ist die Latenz ein Vielfaches); Release-clang.
   Showing und Use this path for all; §5 Stufe 16
 - **0.62.0** (S118, 2026-10-13): §4j — Skizze des Creators gebilligt
   (Entscheid Patrik S1 a); **Stufe 16c gebaut:** die Zeile Signal path im
-  Creator (`SignalWeg`), die Regler folgen dem gewählten Kasten, Add, Move,
+  Creator (`SignalPath`), die Regler folgen dem gewählten Kasten, Add, Move,
   Remove, Ziehen; die Gruppen Envelope und Filter entfallen; §5 Stufe 16
 - **0.61.0** (S118, 2026-10-13): §4j — **Stufe 16b gebaut:** der
   Klangerzeuger rechnet die Reihe an Schicht und Clip, der Filter am Clip in
@@ -5264,7 +5264,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 - **0.36.0** (S114, 2026-10-12): Entscheid P2 a (eigene Instrumente als
   `user:<name>` im Benutzerordner, nichts wird verdrängt; ein Schalter dafür
   vorgemerkt); 14a gebaut — Fassung 3 der `.lvinst` mit Art, Genres und
-  Beschreibung, die 49 Dateien über `instrument_katalog.py` angehoben, eigene
+  Beschreibung, die 49 Dateien über `instrument_catalog.py` angehoben, eigene
   Instrumente im Modell (§4h).
 
 - **0.35.0** (S114, 2026-10-12): §4h — die Skizze zur Palette der
@@ -5376,7 +5376,7 @@ ist die Latenz ein Vielfaches); Release-clang.
   Arrangement (§4c neu): Taktachse, Regeln des Arrangements, Datei-Zeile,
   BPM, Undo.
 - **0.7.0** (S109, 2026-10-11): Entscheid W1 b — Loop-Panel und Composer
-  teilen sich die Achse (`lumi::ui::Achse`); W1 a und c verworfen (§3.1);
+  teilen sich die Achse (`lumi::ui::Axis`); W1 a und c verworfen (§3.1);
   Stufe 6a, Schritt 1 gebaut.
 - **0.6.0** (S108, 2026-10-11): das Zielbild neu gefasst (Patrik): der Loop
   ist ein Arrangement in Takten — Kanäle mit Clips, Editoren als eigene

@@ -37,8 +37,8 @@ Versatz je Titel, Lyrics Sync und Alternativen bleiben, was sie sind.
 
 | Baustein | Stand | Rolle in der Ebene |
 |---|---|---|
-| Songtext des laufenden Titels (`MultiEffectVisualizer::setSongtext`, Abspielposition, Versatz je Titel) | prozessweit, unabhängig von der Kette | unverändert die Quelle |
-| Rastern und Auflegen der Zeilen (`zeichneLyricsZeilen`, Glyphen-Textur mit Alpha, `composeGlyphLayer`) | S86/S87 | wird wiederverwendet |
+| Songtext des laufenden Titels (`MultiEffectVisualizer::setLyrics`, Abspielposition, Versatz je Titel) | prozessweit, unabhängig von der Kette | unverändert die Quelle |
+| Rastern und Auflegen der Zeilen (`drawLyricsLines`, Glyphen-Textur mit Alpha, `composeGlyphLayer`) | S86/S87 | wird wiederverwendet |
 | Lyrics Trail samt dem Muster „Effect List behält ihr Bild → Blitter Feedback → Fadeout → Trail" | S87/S88 | wird der zweite Reiter |
 | Post-Bloom: wirkt **beim Present**, die Root-Surface bleibt unberührt (S48) | gebaut | **das Vorbild für die Einhängestelle** |
 | Effekt-Palette mit Rollen (Render · Transform · Color · Control) | S79 | Grundlage des Filters |
@@ -123,7 +123,7 @@ Kostenpunkt des Vorhabens.
   dazu der Schalter in den QSettings. Presets bleiben unverändert und
   portabel.
 - Die Knoten der Ebene bekommen Ids aus demselben Zähler wie die Kette
-  (`m_idHochwasser`), damit sich ihre Laufzeiten nie mit denen der Kette
+  (`m_idHighWater`), damit sich ihre Laufzeiten nie mit denen der Kette
   beißen; sie überleben den Preset-Wechsel (der Trail reißt beim Wechsel
   nicht ab).
 - Ob es **mehrere benannte Karaoke-Looks** gibt, zwischen denen man wechselt,
@@ -145,11 +145,11 @@ weitere Stufe ist für sich abnehmbar.
 ### Stand KE1 — ✅ gebaut (S88)
 
 - Schalter: **Settings → Audio → Karaoke layer** (QSettings `karaoke/enabled`,
-  Vorgabe aus; `MultiEffectVisualizer::setKaraokeEbene`).
-- Renderer: `baueKaraokeEbene` (feste Knoten mit Ids ab `0xF000…`, außerhalb
-  von `m_root`), `rechneKaraokeEbene` nach dem Ketten-Walk (die Zeile wird nur
-  gerastert, die Trail-Liste mischt nicht aus), `legeKaraokeAuf` nach dem
-  Present-Draw (Trail additiv, Zeile mit Alpha), `ketteZeigtLyrics`.
+  Vorgabe aus; `MultiEffectVisualizer::setKaraokeLayer`).
+- Renderer: `buildKaraokeLayer` (feste Knoten mit Ids ab `0xF000…`, außerhalb
+  von `m_root`), `computeKaraokeLayer` nach dem Ketten-Walk (die Zeile wird nur
+  gerastert, die Trail-Liste mischt nicht aus), `overlayKaraoke` nach dem
+  Present-Draw (Trail additiv, Zeile mit Alpha), `chainShowsLyrics`.
 - Aussehen fest: Vorgaben des Lyrics-Knotens; Trail = Blitter Feedback 35,
   Fadeout 4, Lyrics Trail 120 ms / 7 % nach oben (wie im Mix).
 - Geprüft: Bildtest (Text da · Root-Surface **bitgleich** mit Ebene an und aus,
@@ -176,19 +176,19 @@ Endung **`.lvkar`** (Inhalt im Kettenformat). Laufende Ebene:
 Icon: die **Marke mit Mikrofon im Kreis** (`lumiviz_karaoke.ico`) — die Marke
 ist eine Familie, je Verwendung ein Zeichen im Kreis (Idee Patrik).
 
-**Schritt 1 ✅ Renderer:** die Ebene ist ein eigener Baum `karaokeKette()`
+**Schritt 1 ✅ Renderer:** die Ebene ist ein eigener Baum `karaokeChain()`
 (Wurzel, Kind 0 Lyrics, Kind 1 Trail-Liste) mit eigenem Id-Zähler ab
-`0xF000…` (`recompileKaraoke`); `ladeKaraokeDatei` / `speichereKaraokeDatei`
+`0xF000…` (`recompileKaraoke`); `loadKaraokeFile` / `saveKaraokeFile`
 (geladen wird nur die Form Lyrics + Liste, sonst bleibt die Ebene),
-`setzeKaraokeVorgabe`; `setKaraokeAblage` setzt die App vor dem Fenster, jede
+`setKaraokeDefaults`; `setKaraokeStore` setzt die App vor dem Fenster, jede
 Instanz lädt die Datei im Konstruktor (leer = Tests laden nichts). Geprüft:
 Test (Speichern, Laden, frische Ids, Abweisen, Ablage → Zeile steht oben),
 793/793, Vergleichslauf 84/84 bitgleich. **Gespeichert wird noch nirgends** —
 das macht das Panel (Schritt 3).
 
 **Schritt 2 ✅ Panel-Umleitung:** alle Baumzugriffe des `MultiEffectPanel`
-laufen über `wurzel()` und `uebersetze()`; `setBaum(Baum::Karaoke)` bindet das
-Panel an die Ebene (Vorgabe `Baum::Kette`, Verhalten unverändert). Zur
+laufen über `root()` und `recompile()`; `setTree(Tree::Karaoke)` bindet das
+Panel an die Ebene (Vorgabe `Tree::Chain`, Verhalten unverändert). Zur
 Undo-Frage: das Ketten-Panel hängt gar nicht am CommandBus (der Kommentar
 „undo-fähig" bei der Preset-Zeile stimmt nicht) — für den zweiten Baum ist
 nichts zuzuordnen. Geprüft: UI-Test (Baum zeigt Lyrics + Trail-Liste,
@@ -215,9 +215,9 @@ neu erzeugt (844 Felder). Unter 100 % rastern Füllung und Kontur getrennt, die
 Kontur bleibt. Die Ebene liest Mischart und Stärke je Frame aus ihren Knoten
 (Zeile: Lyrics nach dessen Skript; Trail: Lyrics Trail — dort gelten die
 Felder fürs **Auflegen** des Trail-Bilds, in die Liste der Ebene zeichnet er
-deckend). `setKaraokeMischung` ist nur noch die Vorgabe für den Aufbau der
+deckend). `setKaraokeMix` ist nur noch die Vorgabe für den Aufbau der
 mitgelieferten Ebene. Die Zeilen in Settings → Audio sind entfernt;
-`uebernehmeAlteKaraokeMischung` (Application, vor dem Fenster) schreibt alte
+`applyOldKaraokeMix` (Application, vor dem Fenster) schreibt alte
 QSettings-Werte einmal in die Ablage und löscht die Schlüssel. Geprüft:
 Bildtests (Ebene: Invert, Invert 50 %, Normal 50 % und 0 % mit Kontur; Knoten
 in der Kette: 50 %, Invert 50 %, Additive 0 %), Übernahme-Test, 797/797,
@@ -238,17 +238,17 @@ Panel liest neu), 799/799. **Nicht geprüft:** der Ladeweg im Fenster selbst
 ### Stand KE3 — ✅ gebaut (S89)
 
 Reiter **Lyrics Trail** im Karaoke-Panel: `MultiEffectPanel` im zweiten
-eingeschränkten Modus (`Baum::KaraokeTrail`) — die Trail-Liste der Ebene
+eingeschränkten Modus (`Tree::KaraokeTrail`) — die Trail-Liste der Ebene
 (Kind 1) ist die Wurzel des Panels, Baum und Werkzeugleiste sichtbar.
 
-- **Paletten-Filter (K1 a):** `karaokeTrailErlaubt` (Rollen Transform und
+- **Paletten-Filter (K1 a):** `karaokeTrailAllowed` (Rollen Transform und
   Color; keine Datei-Presets, keine Milkdrop-Elemente);
-  `EffectPaletteWindow::setUebergeordneterFilter` zeigt nichts anderes und
+  `EffectPaletteWindow::setParentFilter` zeigt nichts anderes und
   blendet die Chips der übrigen Rollen aus. Dieselbe Prüfung sitzt in
   `insertPaletteNode` — auch ein aus dem Fenster der Kette gezogener Eintrag
   wird abgewiesen; Datei-Drops ebenso.
 - **Fester Lyrics Trail:** nicht entfernbar, nicht klonbar; nach jeder
-  Strukturänderung stellt `ordneKaraokeTrail` ihn wieder ans Ende.
+  Strukturänderung stellt `arrangeKaraokeTrail` ihn wieder ans Ende.
 - **Trail on** = das Auge der Trail-Liste; aus legt der Renderer kein
   Trail-Bild auf.
 - Mischart und Stärke des Trails sind damit im Panel erreichbar (Felder des
@@ -265,7 +265,7 @@ eingeschränkten Modus (`Baum::KaraokeTrail`) — die Trail-Liste der Ebene
 
 ### Stand KE4 — ✅ gebaut (S89)
 
-- **Ein Schalter für alle:** `KaraokePanel::setzeKaraokeAn(bus, an)` merkt die
+- **Ein Schalter für alle:** `KaraokePanel::setKaraokeOn(bus, an)` merkt die
   Einstellung, schaltet den Renderer und meldet `KaraokeEnabledChangedEvent`.
   Der Haken im Panel, **View → Karaoke** (`menu.view.karaoke`, mit Haken) und
   das Tastenkürzel `view.karaoke` (Vorgabe **Ctrl+K**, umbelegbar) laufen alle
@@ -273,7 +273,7 @@ eingeschränkten Modus (`Baum::KaraokeTrail`) — die Trail-Liste der Ebene
   schaltet um. Die Taste steht nur in der Tastenkürzel-Tabelle, nicht am
   Menüeintrag — sonst löste ein Druck zweimal aus.
 - **Zustandszeile:** *Preset shows its own lyrics* neben dem Schalter, solange
-  die Ebene an ist und `ketteZeigtLyrics()` gilt (zweimal je Sekunde, nur bei
+  die Ebene an ist und `chainShowsLyrics()` gilt (zweimal je Sekunde, nur bei
   sichtbarem Panel).
 - Geprüft: UI-Test (von außen geschaltet → Renderer, Einstellung, Haken, eine
   Meldung; im Panel geschaltet; Zustandszeile mit/ohne Lyrics-Knoten und mit
@@ -284,15 +284,15 @@ eingeschränkten Modus (`Baum::KaraokeTrail`) — die Trail-Liste der Ebene
 ### Nachtrag S89 — Preset-Zeile statt Namensliste (Auftrag Patrik)
 
 Die Karaoke-Presets liegen nicht mehr fest im Ordner `karaoke`: das Panel
-trägt dieselbe **Preset-Zeile** wie das Panel Effect Chain (`PresetZeile`,
-`PresetListen`) — laufendes Preset mit `*` bei Änderungen, Favoriten, zehn
+trägt dieselbe **Preset-Zeile** wie das Panel Effect Chain (`PresetRow`,
+`PresetLists`) — laufendes Preset mit `*` bei Änderungen, Favoriten, zehn
 zuletzt benutzte, Auswahl lädt sofort (Entscheid 1a), Load… / Save / Save As…
 über Dateidialoge, **Default**; **Delete entfällt** (Entscheid 2a). Vor dem
 Laden und vor Default fragt die Ebene bei ungespeicherten Änderungen
 Save / Discard / Cancel (Entscheid 5a), auch beim Doppelklick im Effect
 Browser; beim Schließen nicht. Die Wege sind statisch in `KaraokePanel`
-(`ladeKaraokeDatei`, `speichereKaraokeNach`, `speichereKaraoke`,
-`darfKaraokeErsetzen`), damit Fenster und Panel denselben gehen. Das laufende
+(`loadKaraokeFile`, `saveKaraokeTo`, `saveKaraoke`,
+`mayReplaceKaraoke`), damit Fenster und Panel denselben gehen. Das laufende
 Karaoke-Preset merkt `karaoke/currentPreset`; nach einem Neustart gilt der
 geladene Stand als ungeändert (Unschärfe, bewusst). `current.lvkar` ist als
 Speicherziel abgewiesen.
@@ -305,7 +305,7 @@ und Bild: der Trail ging beim Wechsel der Kette nicht verloren, er **sprang
 zurück** — `resetRuntimes()` verwarf auch die Laufzeiten der Ebene, ihr
 Lyrics-Knoten baute sich neu auf und ließ die eben gegangene Zeile noch einmal
 von ihrer Stelle loswehen. Jetzt bleiben beim Wechsel der Kette alle
-Laufzeiten, deren Id im Bereich der Ebene liegt (`istKaraokeId`, ab
+Laufzeiten, deren Id im Bereich der Ebene liegt (`isKaraokeId`, ab
 `kKaraokeIdBasis`): Blatt-, Listen-, Gruppen-, Switcher-Laufzeiten und der
 Modulations-Zustand; erst der Abbau des Visualizers räumt sie
 (`resetRuntimes(true)`). Die Abweichung aus KE1 (oben) ist damit aufgehoben.
@@ -349,7 +349,7 @@ des Frames), der Trail bleibt in Kettenauflösung. Gesetzt wird weiter im
 Kettenmaß — der Painter skaliert die Vektorpfade auf die Fenstergröße; damit
 deckt sich die Lage mit der des Knotens, und ohne Render Scale (Faktor 1)
 ändert sich nichts. Der Snapshot-Schlüssel trägt die Rastergröße (neu rastern
-beim Größenwechsel). `debugGrabMitKaraoke` liefert das Bild jetzt in
+beim Größenwechsel). `debugGrabWithKaraoke` liefert das Bild jetzt in
 Fenstergröße. Geprüft im Bildtest mit Render Scale (Divisor 2, Fenster
 640×480, Kette 320×240): Root-Surface bitgleich mit Ebene an/aus, Textrahmen =
 Rahmen ohne Render Scale mal zwei (±4 px), Kanten nicht aus 2×2-Blöcken;
@@ -358,7 +358,7 @@ App-Fenster; Fenster mit anderem Seitenverhältnis als die Kette kommt nicht
 vor (Kette = Fenster / Divisor), bei ungeradem Rest weicht der Faktor je Achse
 um unter ein Pixel ab.
 
-**K6 vorab gebaut (S88):** `MultiEffectVisualizer::setKaraokeMischung`
+**K6 vorab gebaut (S88):** `MultiEffectVisualizer::setKaraokeMix`
 (Teil Zeile/Trail, Art 0–8, Stärke 0–100 %), Schalter vorerst unter Settings →
 Audio (*Karaoke line blend*, *Karaoke trail blend*; QSettings
 `karaoke/LineBlend|LineStrength|TrailBlend|TrailStrength`). Umsetzung: je Art

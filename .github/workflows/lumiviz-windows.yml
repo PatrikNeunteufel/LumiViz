@@ -9,7 +9,8 @@ name: LumiViz Windows
 on:
   push:
     # No paths filter: a new branch on a known commit changes no file, and a filter would skip its first run.
-    # A push that needs no run carries [skip ci] in its commit message.
+    # A push that needs no run carries [skip ci] in its commit message. GitHub looks for it in the whole message,
+    # so a message that only explains the mark skips the run too.
     branches: ["english/**"]
 
 concurrency:

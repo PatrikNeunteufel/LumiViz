@@ -46,7 +46,7 @@ Es gibt **kein** generisches Modulationssystem. Die Wege:
    Variablensätze, teils mit Punkt-/Pixel-/Level-Slot.
 3. **Geteilter ScriptContext** — `reg00..reg99` und `gmegabuf` verbinden
    Skripte über Modulgrenzen („Global Variables").
-4. **`ParamGruppe`/`ParamWert`-Baum** (EC ~158–229) — heute nur für
+4. **`ParamGroup`/`ParamValue`-Baum** (EC ~158–229) — heute nur für
    ISF-Uniforms, statisch; als Fundament für dynamische Modulparameter
    vorgesehen.
 
@@ -82,8 +82,8 @@ Block A (S79).
 | Custom Wave / Shape / Sprite | MilkDrop | init/frame/point bzw. init/frame | MilkDrop-Wave-/Shape-Satz | Wave: samples, sep, scaling, smoothing · Shape: instances, texZoom |
 | Shadertoy (GLSL) | LumiViz | GLSL Image + Buffer A–D + PS ✚ | blend ✚, eigene Uniforms ✚; GLSL: iTime …, bass…beat, Audio-Textur | — |
 | Mesh Warp (GLSL) | LumiViz | GLSL `warp()` + PS | gridx, gridy, mixamount, eigene Uniforms ✚ | wrapUv |
-| GPU-Partikel | LumiViz | GLSL `kraft()` + PS | spawnx/y, spread, speed, dir, fan, gravx/y, drag, life, size, colorstart/end_* ✚, sizeendfactor ✚, lifejitter ✚, eigene Uniforms ✚ | — |
-| Pixel Filter (GLSL) | LumiViz | GLSL `farbe()` + PS | mixamount, eigene Uniforms ✚ | — |
+| GPU-Partikel | LumiViz | GLSL `force()` + PS | spawnx/y, spread, speed, dir, fan, gravx/y, drag, life, size, colorstart/end_* ✚, sizeendfactor ✚, lifejitter ✚, eigene Uniforms ✚ | — |
+| Pixel Filter (GLSL) | LumiViz | GLSL `color()` + PS | mixamount, eigene Uniforms ✚ | — |
 | ISF Filter | LumiViz (ISF) | GLSL frag + vertex + PS ✚ | jeder Regler unter seinem key ✚, blend ✚, mixamount ✚ | — |
 | Video/Kamera | LumiViz | PS | speed, opacity | fit, blend |
 | SuperScope | AVS | init/frame/beat/point | n, i, v, b, w, h, t, x, y, red/green/blue, linesize, skip, drawmode | colorCycleFrames, Farbtafel |
@@ -180,7 +180,7 @@ Test gegen die Laufzeit.
 
 Je Farbfeld drei Variablen **`<feldname>_r/_g/_b`** (Feldname klein, Bereich
 0..1). Das Feld bleibt `0xRRGGBB`; die Laufzeit arbeitet auf einer Frame-Kopie
-(`FarbKopie` in `MultiEffectVisualizer.cpp`). **Geklemmt wird erst beim
+(`ColorCopy` in `MultiEffectVisualizer.cpp`). **Geklemmt wird erst beim
 Zeichnen** — die Fortschreibung behält Werte außerhalb 0..1, damit etwa
 `color_r = color_r + 0.01` weiterzählen und per `fmod` zurückgeholt werden kann.
 
@@ -259,8 +259,8 @@ gehört zu F).
 | Modul | Stand |
 |---|---|
 | Set Render Mode | ✅ Parameter-Skript mit `linewidth`, `lineblend`, `adjustalpha`, `overrideblend`. Nebenbei behoben: der Serializer schrieb `adjustAlpha` nie (Wert fiel beim Speichern auf 128) — Regressionstest in `test_ParamScript.cpp` |
-| ISF Filter | ✅ Parameter-Skript: **jeder Regler unter seinem `key`** (Vertrag von `ParamWert::key`); Punkt2D als `<key>_x/_y`, Farbe als `<key>_r/_g/_b/_a`, Bool 0/1; kollidiert ein key mit einem Host-Namen (`b`, `w`, `h`, Audio-Satz, `blend`, `mixamount`), heißt er `in_<key>`. Dazu `blend`, `mixamount`. Die Regler waren schon Uniforms (je Frame gesetzt) — kein Neukompilieren. Wirkungstest: `test_ScriptVariablesGl.cpp` |
-| Shadertoy, Pixel Filter, Mesh Warp, GPU-Partikel | ✅ **Entscheid 1a:** jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;`), ist Skriptvariable gleichen Namens; `float`/`int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Sampler, Arrays, Matrizen nicht. Kollision mit Host-Namen oder einem Regler des Knotens → `in_<name>`. Startwert 0, die Fortschreibung hält ihn. Shadertoy bekommt dafür Init/Frame/Beat (+ `blend`) und sammelt aus Image- **und** Buffer-Code; gesetzt wird in jedem Pass. Parser: `EigeneUniforms.hpp` (GL-frei, `test_EigeneUniforms.cpp`); Wirkung: `test_ScriptVariablesGl.cpp` |
+| ISF Filter | ✅ Parameter-Skript: **jeder Regler unter seinem `key`** (Vertrag von `ParamValue::key`); Punkt2D als `<key>_x/_y`, Farbe als `<key>_r/_g/_b/_a`, Bool 0/1; kollidiert ein key mit einem Host-Namen (`b`, `w`, `h`, Audio-Satz, `blend`, `mixamount`), heißt er `in_<key>`. Dazu `blend`, `mixamount`. Die Regler waren schon Uniforms (je Frame gesetzt) — kein Neukompilieren. Wirkungstest: `test_ScriptVariablesGl.cpp` |
+| Shadertoy, Pixel Filter, Mesh Warp, GPU-Partikel | ✅ **Entscheid 1a:** jedes Uniform, das der Code **selbst deklariert** (`uniform float wobble;`), ist Skriptvariable gleichen Namens; `float`/`int`/`bool` direkt, `vec2..4` als `_x/_y/_z/_w`; Sampler, Arrays, Matrizen nicht. Kollision mit Host-Namen oder einem Regler des Knotens → `in_<name>`. Startwert 0, die Fortschreibung hält ihn. Shadertoy bekommt dafür Init/Frame/Beat (+ `blend`) und sammelt aus Image- **und** Buffer-Code; gesetzt wird in jedem Pass. Parser: `OwnUniforms.hpp` (GL-frei, `test_OwnUniforms.cpp`); Wirkung: `test_ScriptVariablesGl.cpp` |
 | Host Group | ✅ **Entscheid 2a:** Parameter-Skript nur mit `outadjustalpha` — die Crossfade-Dauer bleibt Regler (Sync-Regel §2.4). Läuft **nach den Kindern im gruppeneigenen ScriptContext**, sieht also deren `reg`/`gmegabuf` dieses Frames |
 | Text (Import) | offen — nur per Import erreichbar; bei Bedarf `fontheight`, Farbe, `xshift`/`yshift` |
 

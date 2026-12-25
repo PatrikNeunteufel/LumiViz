@@ -8,10 +8,10 @@
  * @version 2.2.0
  *
  * @details
- * Diese Datei definiert die **LumiViz-spezifische Menüstruktur**.
- * Sie wird automatisch von MenuRegistry::instance() beim ersten Zugriff aufgerufen.
+ * This file defines the **LumiViz-specific menu structure**.
+ * It is called automatically by MenuRegistry::instance() on first access.
  *
- * ## Menü-Struktur
+ * ## Menu structure
  *
  * ```
  * File (100)
@@ -44,16 +44,16 @@
  * └── About LumiViz... (100)   [F1]
  * ```
  *
- * ## Trennung Framework vs. App
+ * ## Separation of framework and app
  *
- * - **MenuRegistry.hpp/cpp** = Wiederverwendbares Framework
- * - **MenuAutoReg.cpp** = LumiViz-spezifische Menüs (diese Datei)
+ * - **MenuRegistry.hpp/cpp** = reusable framework
+ * - **MenuAutoReg.cpp** = LumiViz-specific menus (this file)
  *
- * ## Linker-Garantie
+ * ## Linker guarantee
  *
- * MenuRegistry.cpp deklariert `extern void initMenuDefaults(MenuRegistry&)`.
- * Diese Referenz erzwingt, dass der Linker MenuAutoReg.cpp einbindet,
- * auch bei statischen Libraries.
+ * MenuRegistry.cpp declares `extern void initMenuDefaults(MenuRegistry&)`.
+ * This reference forces the linker to include MenuAutoReg.cpp,
+ * even with static libraries.
  ****************************************************************************************
  */
 
@@ -62,9 +62,9 @@
 #include "services/IEventBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/events/UIEvents.hpp"
-#include "composer/AppAnbindung.hpp"  // Composer-Naht N8
-#include "UI/dialogs/PaketDialoge.hpp"  // Publish (S125)
-#include "audio/IAudioEngine.hpp"        // die Rate fuer eingefrorene Clips (Stufe 30i)
+#include "composer/AppConnection.hpp"  // Composer seam N8
+#include "UI/dialogs/PackageDialogs.hpp"  // Publish (S125)
+#include "audio/IAudioEngine.hpp"        // the rate for frozen clips (stage 30i)
 
 #include <QApplication>
 #include <QMainWindow>
@@ -73,8 +73,8 @@
 
 namespace
 {
-/// Das Hauptfenster als Eltern der Dialoge aus dem Menue.
-QWidget* hauptfenster()
+/// The main window as parent of the dialogs from the menu.
+QWidget* mainWindow()
 {
     for (QWidget* w : QApplication::topLevelWidgets())
         if (qobject_cast<QMainWindow*>(w) != nullptr) return w;
@@ -176,8 +176,8 @@ void initMenuDefaults(MenuRegistry& registry)
         },
         false);
 
-    // S89 (Entscheid Patrik 3a): Save ueberschreibt still nur eine eigene
-    // .lvfx/.lvfx2, Save As fragt immer (Regel: UI/PresetSpeichern.hpp)
+    // S89 (decision Patrik 3a): Save silently overwrites only one of the user's own
+    // .lvfx/.lvfx2, Save As always asks (rule: UI/PresetSaving.hpp)
     registry.registerItem(
         MenuItemDesc{
             {"menu.file.savechainas", "menu.file", 325},
@@ -190,8 +190,8 @@ void initMenuDefaults(MenuRegistry& registry)
         },
         false);
 
-    // Composer-Naht N8 (docs/ui/Composer_Konzept.md §12.2): eine Komposition
-    // ein- und ausschalten, solange es kein Panel gibt (C2a)
+    // Composer seam N8 (docs/ui/Composer_Konzept.md §12.2): switch a composition
+    // on and off as long as there is no panel (C2a)
     registry.registerGroup(
         MenuGroupDesc{{"menu.file.group.composer", "menu.file", 400}},
         false);
@@ -220,8 +220,8 @@ void initMenuDefaults(MenuRegistry& registry)
         },
         false);
 
-    // Publish (docs/core-services/Publish_Konzept.md, Entscheid Patrik P2 a, S125):
-    // eine Datei mit allem, was sie nennt, als Paket — und ein Paket importieren
+    // Publish (docs/core-services/Publish_Konzept.md, decision Patrik P2 a, S125):
+    // a file with everything it refers to, as a package — and import a package
     registry.registerGroup(
         MenuGroupDesc{{"menu.file.group.publish", "menu.file", 500}},
         false);
@@ -231,7 +231,7 @@ void initMenuDefaults(MenuRegistry& registry)
             {"menu.file.publishfile", "menu.file", 510},
             "Publish a file...",
             [](ServiceContainer& svc) {
-                lumi::ui::zeigePublishDatei(hauptfenster(), lumi::ui::freezeTonVon(svc.tryResolve<IAudioEngine>()));
+                lumi::ui::showPublishFile(mainWindow(), lumi::ui::freezeAudioOf(svc.tryResolve<IAudioEngine>()));
             },
             {}, {}, ""
         },
@@ -242,8 +242,8 @@ void initMenuDefaults(MenuRegistry& registry)
             {"menu.file.importpackage", "menu.file", 520},
             "Import package...",
             [](ServiceContainer& svc) {
-                lumi::ui::zeigeImportPaket(hauptfenster(), QString(), svc.tryResolve<IEventBus>(),
-                                           lumi::ui::freezeTonVon(svc.tryResolve<IAudioEngine>()).rate);
+                lumi::ui::showImportPackage(mainWindow(), QString(), svc.tryResolve<IEventBus>(),
+                                           lumi::ui::freezeAudioOf(svc.tryResolve<IAudioEngine>()).rate);
             },
             {}, {}, ""
         },
@@ -260,9 +260,9 @@ void initMenuDefaults(MenuRegistry& registry)
             {"menu.file.exit", "menu.file", 900},
             "Exit",
             [](ServiceContainer& /*svc*/) {
-                // Das Fenster SCHLIESSEN statt die App zu beenden (S89): nur so
-                // laeuft die Rueckfrage zu ungespeicherten Aenderungen
-                // (MainWindow::closeEvent); das Fenster beendet danach selbst.
+                // CLOSE the window instead of quitting the app (S89): only then
+                // does the confirmation about unsaved changes run
+                // (MainWindow::closeEvent); the window itself quits afterwards.
                 for (QWidget* w : QApplication::topLevelWidgets())
                     if (qobject_cast<QMainWindow*>(w) != nullptr)
                     {
@@ -352,8 +352,8 @@ void initMenuDefaults(MenuRegistry& registry)
         },
         false);
     
-    // Fullscreen — die Taste (Vorgabe F11, umbelegbar) gehoert der
-    // Tastenkuerzel-Tabelle `view.fullscreen`; das Menue zeigt sie nur (§9.5)
+    // Fullscreen — the key (default F11, reassignable) belongs to the
+    // shortcut table `view.fullscreen`; the menu only shows it (§9.5)
     registry.registerItem(
         MenuItemDesc{
             {"menu.view.fullscreen", "menu.view", 150},
@@ -372,11 +372,11 @@ void initMenuDefaults(MenuRegistry& registry)
         },
         false);
     
-    // Karaoke an/aus (S89, KE4): Songtext ueber jedem Preset. Die Taste steht
-    // in der Tastenkuerzel-Tabelle (`view.karaoke`, umbelegbar), nicht hier —
-    // sonst loeste ein Druck zweimal aus; das Menue zeigt sie nur (§9.5, S129).
-    // Der Haken kommt aus der gemerkten Einstellung: der Renderer wird erst
-    // nach dem Menue geschaltet.
+    // Karaoke on/off (S89, KE4): lyrics above every preset. The key is
+    // in the shortcut table (`view.karaoke`, reassignable), not here —
+    // otherwise one press would trigger twice; the menu only shows it (§9.5, S129).
+    // The check mark comes from the remembered setting: the renderer is only
+    // switched after the menu.
     registry.registerItem(
         MenuItemDesc{
             {"menu.view.karaoke", "menu.view", 160},

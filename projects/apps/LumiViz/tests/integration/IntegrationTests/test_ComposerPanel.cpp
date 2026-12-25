@@ -1,38 +1,38 @@
 /**
  ****************************************************************************************
  * @file   test_ComposerPanel.cpp
- * @brief  Composer, Stufe C2b: das Panel zum Ansehen
+ * @brief  Composer, stage C2b: the panel for viewing
  *         (docs/ui/Composer_Konzept.md §7)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Das Panel an der echten Fassade (`VisualizerWidget` mit Render-Thread): die
- * Knoepfe bedienen die Sitzung, ein Klick ins Lineal springt, ein Klick auf
- * einen Clip zeigt ihn in der Clip-Zeile.
+ * The panel on the real facade (`VisualizerWidget` with render thread): the
+ * buttons operate the session, a click into the ruler jumps, a click on
+ * a clip shows it in the clip row.
  *
- * `LUMIVIZ_COMPOSER_PANEL_BILD=<datei.png>` legt ein Bild des Panels ab.
+ * `LUMIVIZ_COMPOSER_PANEL_IMAGE=<datei.png>` stores an image of the panel.
  *
- * Rueckbau (Konzept §12): diese Datei loeschen, Zeile in Source.cmake nehmen.
+ * Removal (concept §12): delete this file, take the line out of Source.cmake.
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "PappTon.hpp"
-#include "TestFenster.hpp"
+#include "FakeTone.hpp"
+#include "TestWindow.hpp"
 #include "UI/panels/SettingsPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"
-#include "composer/Bearbeiten.hpp"
+#include "composer/Editing.hpp"
 #include "composer/ComposerPanel.hpp"
 #include "composer/FormPresets.hpp"
-#include "composer/Komposition.hpp"
-#include "composer/KurvenEditor.hpp"
-#include "composer/Sitzung.hpp"
+#include "composer/Composition.hpp"
+#include "composer/CurveEditor.hpp"
+#include "composer/Session.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/CommandBus.hpp"
 #include "services/EventBus.hpp"
 #include "services/ICommandBus.hpp"
@@ -80,17 +80,17 @@ using namespace lumi::composer;
 namespace
 {
 
-struct EigeneEinstellungen
+struct OwnSettings
 {
     QString org = QCoreApplication::organizationName();
     QString name = QCoreApplication::applicationName();
-    EigeneEinstellungen()
+    OwnSettings()
     {
         QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
         QCoreApplication::setApplicationName(QStringLiteral("ComposerPanel"));
         QSettings().clear();
     }
-    ~EigeneEinstellungen()
+    ~OwnSettings()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
@@ -98,3320 +98,3320 @@ struct EigeneEinstellungen
     }
 };
 
-QString farbPreset(const QTemporaryDir& dir, const QString& name, uint32_t farbe)
+QString colorPreset(const QTemporaryDir& dir, const QString& name, uint32_t color)
 {
     ChainNode root;
     root.params = ListParams{};
     ChainNode clear;
     ClearParams cp;
-    cp.color = farbe;
+    cp.color = color;
     clear.params = cp;
     root.children.push_back(std::move(clear));
-    const QString pfad = dir.filePath(name);
-    REQUIRE(saveChainToFile(root, pfad));
-    return pfad;
+    const QString filePath = dir.filePath(name);
+    REQUIRE(saveChainToFile(root, filePath));
+    return filePath;
 }
 
-VisualClip clip(const QString& datei, std::int64_t start, std::int64_t ende)
+VisualClip clip(const QString& file, std::int64_t start, std::int64_t end)
 {
     VisualClip c;
-    c.datei = datei;
+    c.file = file;
     c.startMs = start;
-    c.endeMs = ende;
+    c.endMs = end;
     return c;
 }
 
-bool warte(const std::function<bool()>& bedingung, int hoechstensMs = 8000)
+bool wait(const std::function<bool()>& condition, int maxMs = 8000)
 {
-    QElapsedTimer uhr;
-    uhr.start();
-    while (!bedingung())
+    QElapsedTimer clock;
+    clock.start();
+    while (!condition())
     {
-        if (uhr.elapsed() > hoechstensMs) return false;
+        if (clock.elapsed() > maxMs) return false;
         QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         QThread::msleep(2);
     }
     return true;
 }
 
-void klick(QWidget& ziel, QPoint ort)
+void click(QWidget& target, QPoint place)
 {
-    QMouseEvent druck(QEvent::MouseButtonPress, QPointF(ort), QPointF(ziel.mapToGlobal(ort)),
+    QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(place), QPointF(target.mapToGlobal(place)),
                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&ziel, &druck);
-    QMouseEvent los(QEvent::MouseButtonRelease, QPointF(ort), QPointF(ziel.mapToGlobal(ort)),
+    QCoreApplication::sendEvent(&target, &pressure);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(place), QPointF(target.mapToGlobal(place)),
                     Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&ziel, &los);
+    QCoreApplication::sendEvent(&target, &release);
 }
 
 }  // namespace
 
 TEST_SUITE("ComposerPanel")
 {
-    TEST_CASE("S130 Open in Loop panel: der Rechtsklick auf einen Loop-Clip, auch ohne Edit")
+    TEST_CASE("S130 Open in Loop panel: the right-click on a loop clip — also without Edit")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        // A1: ein Song 0–10 s, ein Loop 10–30 s
-        Komposition k = neueKomposition();
-        REQUIRE(fuegeKanalEin(k, {}, KanalArt::Audio) == 1);
-        REQUIRE(fuegeSongEin(k, 1, QStringLiteral("C:/musik/eins.mp3"), 0, 10000) == 0);
-        const QString loopDatei = QStringLiteral("C:/loops/beat.lvloop");
-        REQUIRE(fuegeSongEin(k, 1, loopDatei, 10000, 20000) == 1);
-        REQUIRE(istLoop(loopDatei));
+        // A1: a song 0–10 s, a loop 10–30 s
+        Composition k = newComposition();
+        REQUIRE(insertChannel(k, {}, ChannelKind::Audio) == 1);
+        REQUIRE(insertSong(k, 1, QStringLiteral("C:/musik/eins.mp3"), 0, 10000) == 0);
+        const QString loopFile = QStringLiteral("C:/loops/beat.lvloop");
+        REQUIRE(insertSong(k, 1, loopFile, 10000, 20000) == 1);
+        REQUIRE(isLoop(loopFile));
 
-        Zeitachse achse;
-        achse.resize(900, 320);
-        achse.setKomposition(k, true);
-        (void)achse.grab();  // ohne Fenster kommt das erste resizeEvent erst hier
-        QStringList verlangt;
-        QObject::connect(&achse, &Zeitachse::loopImPanelOeffnen,
-                         [&verlangt](const QString& datei) { verlangt << datei; });
+        Timeline axis;
+        axis.resize(900, 320);
+        axis.setComposition(k, true);
+        (void)axis.grab();  // without a window the first resizeEvent only comes here
+        QStringList requested;
+        QObject::connect(&axis, &Timeline::openLoopInPanel,
+                         [&requested](const QString& file) { requested << file; });
 
-        // das Menue fangen: die Namen der Eintraege, und den Loop-Eintrag waehlen, wenn er da ist
-        QStringList namen;
-        bool waehlen = true;
-        lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
-            namen.clear();
-            QAction* loopEintrag = nullptr;
-            for (QAction* a : menue.actions())
+        // catch the menu: the names of the entries, and choose the loop entry if it is there
+        QStringList names;
+        bool selecting = true;
+        lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+            names.clear();
+            QAction* loopEntry = nullptr;
+            for (QAction* a : menu.actions())
             {
-                namen << a->objectName();
-                if (a->objectName() == QStringLiteral("composerOpenInLoopPanel")) loopEintrag = a;
+                names << a->objectName();
+                if (a->objectName() == QStringLiteral("composerOpenInLoopPanel")) loopEntry = a;
             }
-            return waehlen ? loopEintrag : nullptr;
+            return selecting ? loopEntry : nullptr;
         });
-        const auto rechts = [&](std::int64_t ms) {
-            // die Mitte der Zeile A1 (yVonZeile gibt die Mitte), unterhalb der Griffe oben im Clip
-            const QPoint ort(achse.xVon(ms), achse.yVonZeile(1) + 4);
-            QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, achse.mapToGlobal(ort));
-            QCoreApplication::sendEvent(&achse, &ereignis);
+        const auto right = [&](std::int64_t ms) {
+            // the middle of row A1 (yOfRow returns the middle), below the handles at the top of the clip
+            const QPoint place(axis.xOf(ms), axis.yOfRow(1) + 4);
+            QContextMenuEvent event(QContextMenuEvent::Mouse, place, axis.mapToGlobal(place));
+            QCoreApplication::sendEvent(&axis, &event);
         };
 
-        // ohne Edit: der Eintrag steht da, die Wahl meldet die Datei
-        REQUIRE_FALSE(achse.bearbeiten());
-        rechts(20000);
-        CHECK(namen.contains(QStringLiteral("composerOpenInLoopPanel")));
-        CHECK(verlangt == QStringList{loopDatei});
-        // auf dem Song: kein solcher Eintrag
-        rechts(5000);
-        CHECK_FALSE(namen.contains(QStringLiteral("composerOpenInLoopPanel")));
-        CHECK(verlangt.size() == 1);
-        // mit Edit: ebenso, neben den Eintraegen zum Bearbeiten
-        achse.setBearbeiten(true);
-        rechts(20000);
-        CHECK(namen.contains(QStringLiteral("composerOpenInLoopPanel")));
-        CHECK(namen.contains(QStringLiteral("composerClipEnabled")));
-        CHECK(verlangt.size() == 2);
-        waehlen = false;
-        rechts(5000);
-        CHECK_FALSE(namen.contains(QStringLiteral("composerOpenInLoopPanel")));
-        lumi::ui::setzeMenueBeobachterFuerTests({});
+        // without Edit: the entry is there, choosing it reports the file
+        REQUIRE_FALSE(axis.edit());
+        right(20000);
+        CHECK(names.contains(QStringLiteral("composerOpenInLoopPanel")));
+        CHECK(requested == QStringList{loopFile});
+        // on the song: no such entry
+        right(5000);
+        CHECK_FALSE(names.contains(QStringLiteral("composerOpenInLoopPanel")));
+        CHECK(requested.size() == 1);
+        // with Edit: likewise, beside the editing entries
+        axis.setEditing(true);
+        right(20000);
+        CHECK(names.contains(QStringLiteral("composerOpenInLoopPanel")));
+        CHECK(names.contains(QStringLiteral("composerClipEnabled")));
+        CHECK(requested.size() == 2);
+        selecting = false;
+        right(5000);
+        CHECK_FALSE(names.contains(QStringLiteral("composerOpenInLoopPanel")));
+        lumi::ui::setMenuObserverForTests({});
 
-        // das Panel gibt den Wunsch als LoadLoopEvent an den Bus — wie der Doppelklick im Audio Browser
-        ServiceContainer dienste;
-        dienste.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
-        QStringList amBus;
-        const auto abo = dienste.tryResolve<IEventBus>()->subscribeScoped<LoadLoopEvent>(
-            [&amBus](const LoadLoopEvent& e) { amBus << QString::fromStdString(e.path); });
-        ComposerPanel panel(dienste);
-        Q_EMIT panel.zeitachse()->loopImPanelOeffnen(loopDatei);
-        CHECK(amBus == QStringList{loopDatei});
+        // the panel puts the request on the bus as a LoadLoopEvent — like the double-click in the Audio Browser
+        ServiceContainer services;
+        services.registerSingleton<IEventBus>([](ServiceContainer&) { return std::make_unique<EventBus>(); });
+        QStringList atBus;
+        const auto subscription = services.tryResolve<IEventBus>()->subscribeScoped<LoadLoopEvent>(
+            [&atBus](const LoadLoopEvent& e) { atBus << QString::fromStdString(e.path); });
+        ComposerPanel panel(services);
+        Q_EMIT panel.timeline()->openLoopInPanel(loopFile);
+        CHECK(atBus == QStringList{loopFile});
     }
 
-    TEST_CASE("C2b Panel: die Zeit als Text")
+    TEST_CASE("C2b Panel: the time as text")
     {
-        CHECK(ComposerPanel::zeitText(0) == QStringLiteral("0:00.0"));
-        CHECK(ComposerPanel::zeitText(83400) == QStringLiteral("1:23.4"));
-        CHECK(ComposerPanel::zeitText(59999) == QStringLiteral("0:59.9"));
-        CHECK(ComposerPanel::zeitText(3600000) == QStringLiteral("60:00.0"));
-        CHECK(ComposerPanel::zeitText(-5) == QStringLiteral("0:00.0"));
+        CHECK(ComposerPanel::timeText(0) == QStringLiteral("0:00.0"));
+        CHECK(ComposerPanel::timeText(83400) == QStringLiteral("1:23.4"));
+        CHECK(ComposerPanel::timeText(59999) == QStringLiteral("0:59.9"));
+        CHECK(ComposerPanel::timeText(3600000) == QStringLiteral("60:00.0"));
+        CHECK(ComposerPanel::timeText(-5) == QStringLiteral("0:00.0"));
     }
 
-    TEST_CASE("C2b Panel: Knoepfe, Lineal und Clips bedienen die Sitzung des Fensters")
+    TEST_CASE("C2b Panel: buttons and ruler and clips operate the session of the window")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString blau = farbPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
-        Komposition k;
-        Kanal unten;
-        unten.name = QStringLiteral("CH1");
-        unten.clips = {clip(rot, 0, 20000), clip(blau, 30000, 60000)};
-        unten.clips[0].setzeBlenden(3000, 5000);
-        Kanal oben;
-        oben.name = QStringLiteral("CH2");
-        oben.clips = {clip(blau, 15000, 35000)};
-        oben.clips[0].mischart = Mischart::Additive;
-        k.kanaele = {unten, oben};
-        const QString datei = dir.filePath(QStringLiteral("probe.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
+        Composition k;
+        Channel bottom;
+        bottom.name = QStringLiteral("CH1");
+        bottom.clips = {clip(red, 0, 20000), clip(blue, 30000, 60000)};
+        bottom.clips[0].setFades(3000, 5000);
+        Channel top;
+        top.name = QStringLiteral("CH2");
+        top.clips = {clip(blue, 15000, 35000)};
+        top.clips[0].mixMode = MixMode::Additive;
+        k.channels = {bottom, top};
+        const QString file = dir.filePath(QStringLiteral("probe.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        VisualizerWidget widget(dienste);
+        ServiceContainer services;
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
 
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 260);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
 
-        auto* an = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
-        auto* spielen = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
-        auto* stopp = panel.findChild<QPushButton*>(QStringLiteral("composerStop"));
-        auto* schleife = panel.findChild<QPushButton*>(QStringLiteral("composerLoop"));
+        auto* on = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
+        auto* play = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
+        auto* stop = panel.findChild<QPushButton*>(QStringLiteral("composerStop"));
+        auto* loop = panel.findChild<QPushButton*>(QStringLiteral("composerLoop"));
         auto* resume = panel.findChild<QPushButton*>(QStringLiteral("composerResume"));
-        auto* zeit = panel.findChild<QLabel*>(QStringLiteral("composerZeit"));
+        auto* time = panel.findChild<QLabel*>(QStringLiteral("composerZeit"));
         auto* name = panel.findChild<QLabel*>(QStringLiteral("composerDatei"));
-        auto* clipZeile = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
-        REQUIRE(an != nullptr);
-        REQUIRE(spielen != nullptr);
-        REQUIRE(stopp != nullptr);
-        REQUIRE(schleife != nullptr);
+        auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
+        REQUIRE(on != nullptr);
+        REQUIRE(play != nullptr);
+        REQUIRE(stop != nullptr);
+        REQUIRE(loop != nullptr);
         REQUIRE(resume != nullptr);
-        REQUIRE(zeit != nullptr);
+        REQUIRE(time != nullptr);
         REQUIRE(name != nullptr);
-        REQUIRE(clipZeile != nullptr);
-        Sitzung* sitzung = panel.sitzung();
-        REQUIRE(sitzung == Sitzung::finde(widget));
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(clipRow != nullptr);
+        Session* session = panel.session();
+        REQUIRE(session == Session::find(widget));
+        Timeline* axis = panel.timeline();
 
-        // --- nichts geladen: nichts zu bedienen
-        CHECK_FALSE(an->isEnabled());
-        CHECK_FALSE(spielen->isEnabled());
-        CHECK_FALSE(stopp->isEnabled());
-        CHECK(zeit->text().isEmpty());
-        CHECK(clipZeile->text().isEmpty());
+        // --- nothing loaded: nothing to operate
+        CHECK_FALSE(on->isEnabled());
+        CHECK_FALSE(play->isEnabled());
+        CHECK_FALSE(stop->isEnabled());
+        CHECK(time->text().isEmpty());
+        CHECK(clipRow->text().isEmpty());
 
-        // --- geladen (ueber die Sitzung, wie es das Menue tut): das Panel zieht nach
-        REQUIRE(sitzung->lade(datei));
-        CHECK(an->isEnabled());
-        CHECK_FALSE(an->isChecked());  // geladen ist nicht an
-        CHECK(spielen->isEnabled());
+        // --- loaded (via the session, as the menu does it): the panel follows
+        REQUIRE(session->load(file));
+        CHECK(on->isEnabled());
+        CHECK_FALSE(on->isChecked());  // loaded is not on
+        CHECK(play->isEnabled());
         CHECK(name->text() == QStringLiteral("probe.lvcomp"));
-        CHECK(zeit->text() == QStringLiteral("0:00.0 / 1:00.0"));
-        CHECK(clipZeile->text() == QStringLiteral("No clip selected"));
-        // die Achse zeigt die ganze Laenge und etwas Luft dahinter (C3b: zum Hinausziehen)
-        CHECK(achse->xVon(0) == Zeitachse::kKopfBreite);
-        CHECK(Zeitachse::anzeigeLaenge(sitzung->komposition()) == 72000);
-        CHECK(achse->xVon(72000) == achse->width() - Zeitachse::kRand);
-        CHECK(achse->xVon(60000) < achse->width() - Zeitachse::kRand - 50);
-        CHECK(achse->stelleVon(achse->xVon(30000)) == doctest::Approx(30000).epsilon(0.01));
-        // CH1 steht in der obersten Zeile (Entscheid Patrik S95)
-        CHECK(achse->kanalVonZeile(0) == 0);
-        CHECK(achse->kanalVonZeile(1) == 1);
+        CHECK(time->text() == QStringLiteral("0:00.0 / 1:00.0"));
+        CHECK(clipRow->text() == QStringLiteral("No clip selected"));
+        // the axis shows the whole length and some room after it (C3b: for dragging beyond the end)
+        CHECK(axis->xOf(0) == Timeline::kHeaderWidth);
+        CHECK(Timeline::displayLength(session->composition()) == 72000);
+        CHECK(axis->xOf(72000) == axis->width() - Timeline::kBorder);
+        CHECK(axis->xOf(60000) < axis->width() - Timeline::kBorder - 50);
+        CHECK(axis->positionOf(axis->xOf(30000)) == doctest::Approx(30000).epsilon(0.01));
+        // CH1 is in the topmost row (decision Patrik S95)
+        CHECK(axis->channelOfRow(0) == 0);
+        CHECK(axis->channelOfRow(1) == 1);
 
-        // --- Clips anklicken
-        klick(*achse, QPoint(achse->xVon(25000), achse->yVonZeile(1)));  // CH2, Blau
-        CHECK(achse->gewaehlterKanal() == 1);
-        CHECK(achse->gewaehlterClip() == 0);
-        CHECK(clipZeile->text() ==
+        // --- click clips
+        click(*axis, QPoint(axis->xOf(25000), axis->yOfRow(1)));  // CH2, blue
+        CHECK(axis->selectedChannel() == 1);
+        CHECK(axis->selectedClip() == 0);
+        CHECK(clipRow->text() ==
               QStringLiteral("CH2 · Blau.lvfx · 0:15.0 – 0:35.0 · Additive"));
-        klick(*achse, QPoint(achse->xVon(45000), achse->yVonZeile(0)));  // CH1, zweiter Clip
-        CHECK(achse->gewaehlterKanal() == 0);
-        CHECK(achse->gewaehlterClip() == 1);
-        CHECK(clipZeile->text().startsWith(QStringLiteral("CH1 · Blau.lvfx · 0:30.0 – 1:00.0")));
-        klick(*achse, QPoint(achse->xVon(25000), achse->yVonZeile(0)));  // Luecke in CH1
-        CHECK(achse->auswahl() == nullptr);
-        CHECK(clipZeile->text() == QStringLiteral("No clip selected"));
+        click(*axis, QPoint(axis->xOf(45000), axis->yOfRow(0)));  // CH1, second clip
+        CHECK(axis->selectedChannel() == 0);
+        CHECK(axis->selectedClip() == 1);
+        CHECK(clipRow->text().startsWith(QStringLiteral("CH1 · Blau.lvfx · 0:30.0 – 1:00.0")));
+        click(*axis, QPoint(axis->xOf(25000), axis->yOfRow(0)));  // Gap in CH1
+        CHECK(axis->selection() == nullptr);
+        CHECK(clipRow->text() == QStringLiteral("No clip selected"));
 
-        // --- Klick ins Lineal bei ausgeschaltetem Composer: merkt die Stelle
-        klick(*achse, QPoint(achse->xVon(30000), 6));
-        CHECK(sitzung->stelleMs() == achse->stelleVon(achse->xVon(30000)));
-        CHECK_FALSE(sitzung->an());
-        // die Zeit zeigt die Stelle des Klicks (auf den Pixel gerundet)
-        CHECK(zeit->text().startsWith(ComposerPanel::zeitText(sitzung->stelleMs())));
-        CHECK(sitzung->stelleMs() == doctest::Approx(30000).epsilon(0.01));
+        // --- click into the ruler with the Composer off: remembers the position
+        click(*axis, QPoint(axis->xOf(30000), 6));
+        CHECK(session->positionMs() == axis->positionOf(axis->xOf(30000)));
+        CHECK_FALSE(session->on());
+        // the time shows the position of the click (rounded to the pixel)
+        CHECK(time->text().startsWith(ComposerPanel::timeText(session->positionMs())));
+        CHECK(session->positionMs() == doctest::Approx(30000).epsilon(0.01));
 
         // --- Composer on
-        an->click();
-        REQUIRE(sitzung->an());
-        CHECK(an->isChecked());
-        CHECK_FALSE(sitzung->laeuft());
+        on->click();
+        REQUIRE(session->on());
+        CHECK(on->isChecked());
+        CHECK_FALSE(session->running());
 
-        // --- Play / Pause mit einem Knopf, Stopp
-        spielen->click();
-        CHECK(sitzung->laeuft());
-        CHECK(spielen->toolTip() == QStringLiteral("Pause"));
-        REQUIRE(warte([&] { return sitzung->stelleMs() > 30100; }));
-        CHECK(zeit->text().startsWith(QStringLiteral("0:30.")));
-        spielen->click();
-        CHECK_FALSE(sitzung->laeuft());
-        CHECK(spielen->toolTip() == QStringLiteral("Play"));
-        klick(*achse, QPoint(achse->xVon(10000), 6));  // Sprung bei laufendem Composer
-        CHECK(sitzung->stelleMs() == achse->stelleVon(achse->xVon(10000)));
-        stopp->click();
-        CHECK(sitzung->stelleMs() == 0);
-        CHECK(sitzung->an());
+        // --- Play / Pause with one button, Stop
+        play->click();
+        CHECK(session->running());
+        CHECK(play->toolTip() == QStringLiteral("Pause"));
+        REQUIRE(wait([&] { return session->positionMs() > 30100; }));
+        CHECK(time->text().startsWith(QStringLiteral("0:30.")));
+        play->click();
+        CHECK_FALSE(session->running());
+        CHECK(play->toolTip() == QStringLiteral("Play"));
+        click(*axis, QPoint(axis->xOf(10000), 6));  // Jump with the Composer running
+        CHECK(session->positionMs() == axis->positionOf(axis->xOf(10000)));
+        stop->click();
+        CHECK(session->positionMs() == 0);
+        CHECK(session->on());
 
-        // --- Loop und Resume
-        CHECK_FALSE(sitzung->schleife());
-        schleife->click();
-        CHECK(sitzung->schleife());
-        CHECK(schleife->isChecked());
-        CHECK_FALSE(Sitzung::resumeAn());
+        // --- Loop and Resume
+        CHECK_FALSE(session->loop());
+        loop->click();
+        CHECK(session->loop());
+        CHECK(loop->isChecked());
+        CHECK_FALSE(Session::resumeOn());
         CHECK(resume->styleSheet().isEmpty());
         resume->click();
-        CHECK(Sitzung::resumeAn());
+        CHECK(Session::resumeOn());
         CHECK(resume->isChecked());
-        CHECK_FALSE(resume->styleSheet().isEmpty());  // blau: an
+        CHECK_FALSE(resume->styleSheet().isEmpty());  // blue: on
         CHECK(resume->toolTip().contains(QStringLiteral("(ON)")));
         resume->click();
-        CHECK_FALSE(Sitzung::resumeAn());
-        // Sichttest 11 (S130): der Klick schaltet den Knopf schon vor dem Panel um —
-        // er blieb blau und sagte „ON“, obwohl Resume aus war
+        CHECK_FALSE(Session::resumeOn());
+        // Sichttest 11 (S130): the click already toggles the button before the panel does —
+        // it stayed blue and said "ON" although Resume was off
         CHECK_FALSE(resume->isChecked());
         CHECK(resume->styleSheet().isEmpty());
         CHECK_FALSE(resume->toolTip().contains(QStringLiteral("(ON)")));
 
-        const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD");
-        if (!bild.isEmpty())
+        const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE");
+        if (!image.isEmpty())
         {
-            klick(*achse, QPoint(achse->xVon(25000), achse->yVonZeile(1)));
-            sitzung->springe(22000);
+            click(*axis, QPoint(axis->xOf(25000), axis->yOfRow(1)));
+            session->jumpTo(22000);
             QCoreApplication::processEvents();
-            CHECK(panel.grab().save(bild));
+            CHECK(panel.grab().save(image));
         }
 
-        // --- Composer aus ueber den Schalter; die Komposition bleibt
-        an->click();
-        CHECK_FALSE(sitzung->an());
-        CHECK_FALSE(an->isChecked());
-        CHECK(sitzung->geladen());
+        // --- Composer off via the switch; the composition stays
+        on->click();
+        CHECK_FALSE(session->on());
+        CHECK_FALSE(on->isChecked());
+        CHECK(session->loaded());
 
-        // --- Close Composition: das Panel ist wieder leer
-        sitzung->entlade();
-        CHECK_FALSE(an->isEnabled());
+        // --- Close Composition: the panel is empty again
+        session->unload();
+        CHECK_FALSE(on->isEnabled());
         CHECK(name->text().isEmpty());
-        CHECK(zeit->text().isEmpty());
-        CHECK(clipZeile->text().isEmpty());
+        CHECK(time->text().isEmpty());
+        CHECK(clipRow->text().isEmpty());
     }
 
-    TEST_CASE("C3a Panel: bearbeitet wird nur mit dem Schalter Edit — ziehen, loeschen, Mischart, Undo, Save")
+    TEST_CASE("C3a Panel: editing only with the Edit switch — drag; delete; blend mode; Undo; Save")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString blau = farbPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
-        Komposition k;
-        Kanal unten;
-        unten.name = QStringLiteral("CH1");
-        unten.clips = {clip(rot, 0, 20000), clip(blau, 30000, 60000)};
-        Kanal oben;
-        oben.name = QStringLiteral("CH2");
-        oben.clips = {clip(blau, 42000, 52000)};
-        k.kanaele = {unten, oben};
-        const QString datei = dir.filePath(QStringLiteral("probe.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
+        Composition k;
+        Channel bottom;
+        bottom.name = QStringLiteral("CH1");
+        bottom.clips = {clip(red, 0, 20000), clip(blue, 30000, 60000)};
+        Channel top;
+        top.name = QStringLiteral("CH2");
+        top.clips = {clip(blue, 42000, 52000)};
+        k.channels = {bottom, top};
+        const QString file = dir.filePath(QStringLiteral("probe.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
 
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 260);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
-        auto* speichern = panel.findChild<QPushButton*>(QStringLiteral("composerSave"));
+        auto* saving = panel.findChild<QPushButton*>(QStringLiteral("composerSave"));
         auto* name = panel.findChild<QLabel*>(QStringLiteral("composerDatei"));
-        auto* mischart = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
-        auto* clipZeile = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
+        auto* mixMode = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
+        auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
         REQUIRE(edit != nullptr);
-        REQUIRE(speichern != nullptr);
+        REQUIRE(saving != nullptr);
         REQUIRE(name != nullptr);
-        REQUIRE(mischart != nullptr);
-        REQUIRE(clipZeile != nullptr);
-        CHECK_FALSE(edit->isEnabled());  // nichts geladen
+        REQUIRE(mixMode != nullptr);
+        REQUIRE(clipRow != nullptr);
+        CHECK_FALSE(edit->isEnabled());  // nothing loaded
 
-        REQUIRE(sitzung->lade(datei));
+        REQUIRE(session->load(file));
         const auto ch1 = [&]() -> const std::vector<VisualClip>& {
-            return sitzung->komposition().kanaele[0].clips;
+            return session->composition().channels[0].clips;
         };
-        const auto zug = [&](std::int64_t vonMs, std::int64_t nachMs, int zeile,
-                             Qt::KeyboardModifiers tasten = Qt::NoModifier, int versatzPx = 0,
-                             int nachZeile = -1) {
-            const QPoint a(achse->xVon(vonMs) + versatzPx, achse->yVonZeile(zeile));
-            const QPoint b(achse->xVon(nachMs) + versatzPx,
-                           achse->yVonZeile(nachZeile < 0 ? zeile : nachZeile));
-            QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(achse->mapToGlobal(a)),
-                              Qt::LeftButton, Qt::LeftButton, tasten);
-            QCoreApplication::sendEvent(achse, &druck);
+        const auto tension = [&](std::int64_t fromMs, std::int64_t targetMs, int row,
+                             Qt::KeyboardModifiers keys = Qt::NoModifier, int offsetPx = 0,
+                             int targetRow = -1) {
+            const QPoint a(axis->xOf(fromMs) + offsetPx, axis->yOfRow(row));
+            const QPoint b(axis->xOf(targetMs) + offsetPx,
+                           axis->yOfRow(targetRow < 0 ? row : targetRow));
+            QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
+                              Qt::LeftButton, Qt::LeftButton, keys);
+            QCoreApplication::sendEvent(axis, &pressure);
             for (int i = 1; i <= 4; ++i)
             {
                 const QPoint m = a + (b - a) * i / 4;
-                QMouseEvent zieh(QEvent::MouseMove, QPointF(m), QPointF(achse->mapToGlobal(m)),
-                                 Qt::NoButton, Qt::LeftButton, tasten);
-                QCoreApplication::sendEvent(achse, &zieh);
+                QMouseEvent dragMove(QEvent::MouseMove, QPointF(m), QPointF(axis->mapToGlobal(m)),
+                                 Qt::NoButton, Qt::LeftButton, keys);
+                QCoreApplication::sendEvent(axis, &dragMove);
             }
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(achse->mapToGlobal(b)),
-                            Qt::LeftButton, Qt::NoButton, tasten);
-            QCoreApplication::sendEvent(achse, &los);
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
+                            Qt::LeftButton, Qt::NoButton, keys);
+            QCoreApplication::sendEvent(axis, &release);
         };
 
-        // --- Edit aus (Vorgabe): ein Zug aendert nichts, die Mischart ist gesperrt
+        // --- Edit off (default): a drag changes nothing, the blend mode is locked
         CHECK(edit->isEnabled());
         CHECK_FALSE(edit->isChecked());
-        zug(10000, 15000, 0);
+        tension(10000, 15000, 0);
         CHECK(ch1()[0].startMs == 0);
-        CHECK_FALSE(sitzung->ungespeichert());
-        CHECK(achse->gewaehlterClip() == 0);  // angeklickt ist er trotzdem
-        CHECK_FALSE(mischart->isEnabled());
-        CHECK_FALSE(speichern->isEnabled());
+        CHECK_FALSE(session->unsaved());
+        CHECK(axis->selectedClip() == 0);  // it is still clicked
+        CHECK_FALSE(mixMode->isEnabled());
+        CHECK_FALSE(saving->isEnabled());
         CHECK_FALSE(bus->canUndo());
 
-        // --- Edit an: verschieben, auf das Raster von 1 s
+        // --- Edit on: move, onto the 1 s grid
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        CHECK(mischart->isEnabled());
-        zug(10000, 15000, 0);
+        REQUIRE(axis->edit());
+        CHECK(mixMode->isEnabled());
+        tension(10000, 15000, 0);
         CHECK(ch1()[0].startMs == 5000);
-        CHECK(ch1()[0].endeMs == 25000);
-        CHECK(sitzung->ungespeichert());
+        CHECK(ch1()[0].endMs == 25000);
+        CHECK(session->unsaved());
         CHECK(name->text() == QStringLiteral("probe.lvcomp *"));
-        CHECK(speichern->isEnabled());
-        CHECK(clipZeile->text().startsWith(QStringLiteral("CH1 · Rot.lvfx · 0:05.0 – 0:25.0")));
+        CHECK(saving->isEnabled());
+        CHECK(clipRow->text().startsWith(QStringLiteral("CH1 · Rot.lvfx · 0:05.0 – 0:25.0")));
 
-        // --- Undo und Redo ueber den CommandBus der App
+        // --- undo and redo via the CommandBus of the app
         REQUIRE(bus->canUndo());
         CHECK(bus->undoDescription() == "Move clip");
         REQUIRE(bus->undo());
         CHECK(ch1()[0].startMs == 0);
-        CHECK_FALSE(sitzung->ungespeichert());
+        CHECK_FALSE(session->unsaved());
         CHECK(name->text() == QStringLiteral("probe.lvcomp"));
         REQUIRE(bus->redo());
         CHECK(ch1()[0].startMs == 5000);
 
-        // --- ohne Taste haelt der Clip am Nachbarn: buendig vor Blau
-        zug(15000, 24000, 0);
+        // --- without a modifier key the clip stops at its neighbor: flush in front of blue
+        tension(15000, 24000, 0);
         CHECK(ch1()[0].startMs == 10000);
-        CHECK(ch1()[0].endeMs == 30000);
+        CHECK(ch1()[0].endMs == 30000);
         REQUIRE(bus->undo());
         CHECK(ch1()[0].startMs == 5000);
 
-        // --- die rechte Kante: rastet an der Kante des Clips im anderen Kanal ein (42 s liegt nicht an)
-        zug(25000, 27300, 0, Qt::NoModifier, -3);
+        // --- the right edge: snaps to the edge of the clip in the other channel (42 s does not touch it)
+        tension(25000, 27300, 0, Qt::NoModifier, -3);
         CHECK(ch1()[0].startMs == 5000);
-        CHECK(ch1()[0].endeMs == 27000);
+        CHECK(ch1()[0].endMs == 27000);
         CHECK(bus->undoDescription() == "Resize clip");
-        // mit Alt frei: nicht auf dem Raster
-        zug(27000, 28400, 0, Qt::AltModifier, -3);
-        CHECK(ch1()[0].endeMs > 27000);
-        CHECK(ch1()[0].endeMs % 1000 != 0);
+        // free with Alt: not on the grid
+        tension(27000, 28400, 0, Qt::AltModifier, -3);
+        CHECK(ch1()[0].endMs > 27000);
+        CHECK(ch1()[0].endMs % 1000 != 0);
         REQUIRE(bus->undo());
-        CHECK(ch1()[0].endeMs == 27000);
+        CHECK(ch1()[0].endMs == 27000);
 
-        // --- Ctrl: der Nachbar wird gekuerzt; Ctrl+Shift: er rueckt mit
-        zug(15000, 22000, 0, Qt::ControlModifier);
+        // --- Ctrl: the neighbor is shortened; Ctrl+Shift: it moves along
+        tension(15000, 22000, 0, Qt::ControlModifier);
         CHECK(ch1()[0].startMs == 12000);
-        CHECK(ch1()[0].endeMs == 34000);
+        CHECK(ch1()[0].endMs == 34000);
         CHECK(ch1()[1].startMs == 34000);
-        CHECK(ch1()[1].endeMs == 60000);
+        CHECK(ch1()[1].endMs == 60000);
         REQUIRE(bus->undo());
         CHECK(ch1()[1].startMs == 30000);
-        zug(15000, 22000, 0, Qt::ControlModifier | Qt::ShiftModifier);
-        CHECK(ch1()[0].endeMs == 34000);
+        tension(15000, 22000, 0, Qt::ControlModifier | Qt::ShiftModifier);
+        CHECK(ch1()[0].endMs == 34000);
         CHECK(ch1()[1].startMs == 34000);
-        CHECK(ch1()[1].endeMs == 64000);
-        CHECK(sitzung->laengeMs() == 64000);
+        CHECK(ch1()[1].endMs == 64000);
+        CHECK(session->lengthMs() == 64000);
         REQUIRE(bus->undo());
-        CHECK(sitzung->laengeMs() == 60000);
+        CHECK(session->lengthMs() == 60000);
 
-        // --- in die Zeile darunter gezogen: der Clip wechselt den Kanal
-        zug(15000, 15000, 0, Qt::NoModifier, 0, 1);
+        // --- dragged into the row below: the clip changes the channel
+        tension(15000, 15000, 0, Qt::NoModifier, 0, 1);
         REQUIRE(ch1().size() == 1);
         CHECK(ch1()[0].startMs == 30000);
-        REQUIRE(sitzung->komposition().kanaele[1].clips.size() == 2);
-        CHECK(sitzung->komposition().kanaele[1].clips[0].startMs == 5000);
-        CHECK(sitzung->komposition().kanaele[1].clips[0].endeMs == 27000);
-        CHECK(achse->gewaehlterKanal() == 1);
-        CHECK(achse->gewaehlterClip() == 0);
-        CHECK(clipZeile->text().startsWith(QStringLiteral("CH2 · Rot.lvfx · 0:05.0 – 0:27.0")));
-        // und weiter nach rechts auf den Clip dort: ohne Taste haelt er buendig davor
-        zug(15000, 35000, 1);
-        CHECK(sitzung->komposition().kanaele[1].clips[0].startMs == 20000);
-        CHECK(sitzung->komposition().kanaele[1].clips[0].endeMs == 42000);
+        REQUIRE(session->composition().channels[1].clips.size() == 2);
+        CHECK(session->composition().channels[1].clips[0].startMs == 5000);
+        CHECK(session->composition().channels[1].clips[0].endMs == 27000);
+        CHECK(axis->selectedChannel() == 1);
+        CHECK(axis->selectedClip() == 0);
+        CHECK(clipRow->text().startsWith(QStringLiteral("CH2 · Rot.lvfx · 0:05.0 – 0:27.0")));
+        // and further right onto the clip there: without a modifier key it stops flush in front of it
+        tension(15000, 35000, 1);
+        CHECK(session->composition().channels[1].clips[0].startMs == 20000);
+        CHECK(session->composition().channels[1].clips[0].endMs == 42000);
         REQUIRE(bus->undo());
         REQUIRE(bus->undo());
         REQUIRE(ch1().size() == 2);
         CHECK(ch1()[0].startMs == 5000);
-        CHECK(sitzung->komposition().kanaele[1].clips.size() == 1);
+        CHECK(session->composition().channels[1].clips.size() == 1);
 
-        // --- Mischart des angeklickten Clips
-        klick(*achse, QPoint(achse->xVon(47000), achse->yVonZeile(1)));  // CH2
-        REQUIRE(achse->gewaehlterKanal() == 1);
-        CHECK(mischart->currentIndex() == 0);
-        Q_EMIT mischart->activated(static_cast<int>(Mischart::Maximum));
-        CHECK(sitzung->komposition().kanaele[1].clips[0].mischart == Mischart::Maximum);
-        CHECK(clipZeile->text().endsWith(QStringLiteral("Maximum")));
+        // --- blend mode of the clicked clip
+        click(*axis, QPoint(axis->xOf(47000), axis->yOfRow(1)));  // CH2
+        REQUIRE(axis->selectedChannel() == 1);
+        CHECK(mixMode->currentIndex() == 0);
+        Q_EMIT mixMode->activated(static_cast<int>(MixMode::Maximum));
+        CHECK(session->composition().channels[1].clips[0].mixMode == MixMode::Maximum);
+        CHECK(clipRow->text().endsWith(QStringLiteral("Maximum")));
         CHECK(bus->undoDescription() == "Change blend mode");
 
-        // --- Entf loescht den angeklickten Clip
-        QKeyEvent entf(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
-        QCoreApplication::sendEvent(achse, &entf);
-        CHECK(sitzung->komposition().kanaele[1].clips.empty());
-        CHECK(achse->auswahl() == nullptr);
+        // --- Del deletes the clicked clip
+        QKeyEvent deleteKey(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
+        QCoreApplication::sendEvent(axis, &deleteKey);
+        CHECK(session->composition().channels[1].clips.empty());
+        CHECK(axis->selection() == nullptr);
         REQUIRE(bus->undo());
-        CHECK(sitzung->komposition().kanaele[1].clips.size() == 1);
+        CHECK(session->composition().channels[1].clips.size() == 1);
 
-        // --- Save schreibt in die geladene Datei; danach ist nichts mehr offen
-        REQUIRE(sitzung->ungespeichert());
-        speichern->click();
-        CHECK_FALSE(sitzung->ungespeichert());
+        // --- Save writes to the loaded file; nothing is unsaved afterwards
+        REQUIRE(session->unsaved());
+        saving->click();
+        CHECK_FALSE(session->unsaved());
         CHECK(name->text() == QStringLiteral("probe.lvcomp"));
-        Komposition gelesen;
-        REQUIRE(ladeKomposition(datei, gelesen));
-        CHECK(gelesen.kanaele[0].clips[0].endeMs == 27000);
-        CHECK(gelesen.kanaele[1].clips[0].mischart == Mischart::Maximum);
+        Composition loaded;
+        REQUIRE(loadComposition(file, loaded));
+        CHECK(loaded.channels[0].clips[0].endMs == 27000);
+        CHECK(loaded.channels[1].clips[0].mixMode == MixMode::Maximum);
 
-        // --- das Ende (Befund Patrik S95): es folgt dem letzten Clip, bis „Fixed end" gesetzt ist
-        auto* endeFest = panel.findChild<QCheckBox*>(QStringLiteral("composerFixedEnd"));
-        auto* endeZeit = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerEndTime"));
-        REQUIRE(endeFest != nullptr);
-        REQUIRE(endeZeit != nullptr);
-        CHECK(endeFest->isEnabled());
-        CHECK_FALSE(endeFest->isChecked());
-        CHECK_FALSE(endeZeit->isEnabled());
-        CHECK(endeZeit->value() == doctest::Approx(60.0));
-        zug(60000, 50000, 0, Qt::NoModifier, -3);  // die rechte Kante des letzten Clips hinein
-        CHECK(ch1()[1].endeMs == 50000);
-        CHECK(sitzung->laengeMs() == 52000);  // jetzt endet der Clip in CH2 zuletzt
-        CHECK(endeZeit->value() == doctest::Approx(52.0));
-        endeFest->click();  // fest: an der heutigen Stelle
-        CHECK(sitzung->komposition().laengeMs == 52000);
-        CHECK(endeZeit->isEnabled());
-        endeZeit->setValue(70.0);
-        CHECK(sitzung->laengeMs() == 70000);
-        zug(50000, 40000, 0, Qt::NoModifier, -3);  // der Clip wird kuerzer — das feste Ende bleibt
-        CHECK(ch1()[1].endeMs == 40000);
-        CHECK(sitzung->laengeMs() == 70000);
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+        // --- the end (finding Patrik S95): it follows the last clip until "Fixed end" is set
+        auto* fixedEnd = panel.findChild<QCheckBox*>(QStringLiteral("composerFixedEnd"));
+        auto* endTime = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerEndTime"));
+        REQUIRE(fixedEnd != nullptr);
+        REQUIRE(endTime != nullptr);
+        CHECK(fixedEnd->isEnabled());
+        CHECK_FALSE(fixedEnd->isChecked());
+        CHECK_FALSE(endTime->isEnabled());
+        CHECK(endTime->value() == doctest::Approx(60.0));
+        tension(60000, 50000, 0, Qt::NoModifier, -3);  // the right edge of the last clip inward
+        CHECK(ch1()[1].endMs == 50000);
+        CHECK(session->lengthMs() == 52000);  // now the clip in CH2 ends last
+        CHECK(endTime->value() == doctest::Approx(52.0));
+        fixedEnd->click();  // fixed: at the present position
+        CHECK(session->composition().lengthMs == 52000);
+        CHECK(endTime->isEnabled());
+        endTime->setValue(70.0);
+        CHECK(session->lengthMs() == 70000);
+        tension(50000, 40000, 0, Qt::NoModifier, -3);  // the clip gets shorter — the fixed end stays
+        CHECK(ch1()[1].endMs == 40000);
+        CHECK(session->lengthMs() == 70000);
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
-            CHECK(panel.grab().save(bild + QStringLiteral(".ende.png")));
+            CHECK(panel.grab().save(image + QStringLiteral(".ende.png")));
         }
-        endeFest->click();  // wieder folgen
-        CHECK(sitzung->komposition().laengeMs == 0);
-        CHECK(sitzung->laengeMs() == 52000);
-        CHECK_FALSE(endeZeit->isEnabled());
-        for (int i = 0; i < 5; ++i) REQUIRE(bus->undo());  // folgen, kuerzer, 70 s, fest, Kante
-        CHECK(ch1()[1].endeMs == 60000);
-        CHECK(sitzung->laengeMs() == 60000);
-        CHECK_FALSE(endeFest->isChecked());
-        CHECK_FALSE(sitzung->ungespeichert());
+        fixedEnd->click();  // follow again
+        CHECK(session->composition().lengthMs == 0);
+        CHECK(session->lengthMs() == 52000);
+        CHECK_FALSE(endTime->isEnabled());
+        for (int i = 0; i < 5; ++i) REQUIRE(bus->undo());  // follow, shorter, 70 s, fixed, edge
+        CHECK(ch1()[1].endMs == 60000);
+        CHECK(session->lengthMs() == 60000);
+        CHECK_FALSE(fixedEnd->isChecked());
+        CHECK_FALSE(session->unsaved());
 
-        // --- die Schleife der Komposition (S99): Loop overlap und Songs overlap themselves
-        //     gehoeren zur Komposition, laufen ueber Undo, und die Zeitachse zeigt die Fenster
+        // --- the loop of the composition (S99): Loop overlap and Songs overlap themselves
+        //     belong to the composition, go through undo, and the timeline shows the windows
         {
-            auto* ueberlappung = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerLoopOverlap"));
-            auto* songsDoppelt = panel.findChild<QCheckBox*>(QStringLiteral("composerSongsTwice"));
-            auto* achse = panel.findChild<Zeitachse*>();
-            REQUIRE(ueberlappung != nullptr);
-            REQUIRE(songsDoppelt != nullptr);
-            REQUIRE(achse != nullptr);
-            CHECK(ueberlappung->isEnabled());  // Edit ist an
-            CHECK(ueberlappung->value() == doctest::Approx(0.0));
-            CHECK(songsDoppelt->isChecked());
-            ueberlappung->setValue(12.5);
-            CHECK(sitzung->komposition().ueberlappungMs == 12500);
-            CHECK(sitzung->komposition().umlaufMs() == 47500);
-            CHECK(sitzung->ungespeichert());
-            songsDoppelt->click();
-            CHECK_FALSE(sitzung->komposition().songsDoppelt);
-            auto* bilderDoppelt = panel.findChild<QCheckBox*>(QStringLiteral("composerVisualsTwice"));
-            REQUIRE(bilderDoppelt != nullptr);
-            CHECK(bilderDoppelt->isEnabled());
-            CHECK_FALSE(bilderDoppelt->isChecked());  // Vorgabe aus
-            bilderDoppelt->click();
-            CHECK(sitzung->komposition().bilderDoppelt);
+            auto* overlap = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerLoopOverlap"));
+            auto* songsOverlap = panel.findChild<QCheckBox*>(QStringLiteral("composerSongsTwice"));
+            auto* axis = panel.findChild<Timeline*>();
+            REQUIRE(overlap != nullptr);
+            REQUIRE(songsOverlap != nullptr);
+            REQUIRE(axis != nullptr);
+            CHECK(overlap->isEnabled());  // Edit is on
+            CHECK(overlap->value() == doctest::Approx(0.0));
+            CHECK(songsOverlap->isChecked());
+            overlap->setValue(12.5);
+            CHECK(session->composition().overlapMs == 12500);
+            CHECK(session->composition().roundTripMs() == 47500);
+            CHECK(session->unsaved());
+            songsOverlap->click();
+            CHECK_FALSE(session->composition().songsOverlap);
+            auto* visualsOverlap = panel.findChild<QCheckBox*>(QStringLiteral("composerVisualsTwice"));
+            REQUIRE(visualsOverlap != nullptr);
+            CHECK(visualsOverlap->isEnabled());
+            CHECK_FALSE(visualsOverlap->isChecked());  // default off
+            visualsOverlap->click();
+            CHECK(session->composition().visualsOverlap);
             REQUIRE(bus->undo());
-            CHECK_FALSE(sitzung->komposition().bilderDoppelt);
-            CHECK_FALSE(bilderDoppelt->isChecked());
-            // der Haken Limiter (G4b a, S127): in derselben Zeile, Vorgabe an, ein Undo-Schritt
+            CHECK_FALSE(session->composition().visualsOverlap);
+            CHECK_FALSE(visualsOverlap->isChecked());
+            // the Limiter check box (G4b a, S127): in the same row, default on, one undo step
             auto* limiter = panel.findChild<QCheckBox*>(QStringLiteral("composerLimiter"));
             REQUIRE(limiter != nullptr);
             CHECK(limiter->isEnabled());
             CHECK(limiter->isChecked());
             CHECK(limiter->isVisible());
-            CHECK(limiter->parentWidget() == bilderDoppelt->parentWidget());
+            CHECK(limiter->parentWidget() == visualsOverlap->parentWidget());
             limiter->click();
-            CHECK_FALSE(sitzung->komposition().limiter);
+            CHECK_FALSE(session->composition().limiter);
             CHECK(bus->undoDescription() == "Turn off limiter");
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
-                CHECK(panel.grab().save(bild + QStringLiteral(".limiter.png")));
+                CHECK(panel.grab().save(image + QStringLiteral(".limiter.png")));
             }
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().limiter);
+            CHECK(session->composition().limiter);
             CHECK(limiter->isChecked());
-            // die Zeitachse hat die geaenderte Komposition, und sie kennt den Schalter Loop
-            const bool schleifeVorher = sitzung->schleife();
-            sitzung->setSchleife(true);
+            // the timeline has the changed composition, and it knows the Loop switch
+            const bool loopBefore = session->loop();
+            session->setLoop(true);
             QCoreApplication::processEvents();
-            QThread::msleep(80);  // ein Takt des Panels
+            QThread::msleep(80);  // a tick of the panel
             QCoreApplication::processEvents();
-            CHECK(achse->schleife());
-            CHECK(achse->zweiteStelleMs() == -1);  // die Uhr steht vorn: kein Ende, das hineinspielt
-            // die Blende der ganzen Komposition: zwei Felder, ueber Undo, Keile im Lineal
-            auto* einblende = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeIn"));
-            auto* ausblende = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeOut"));
-            REQUIRE(einblende != nullptr);
-            REQUIRE(ausblende != nullptr);
-            CHECK(einblende->isEnabled());
-            CHECK(einblende->value() == doctest::Approx(0.0));
-            einblende->setValue(6.0);
-            ausblende->setValue(9.0);
-            CHECK(sitzung->komposition().einblendeMs == 6000);
-            CHECK(sitzung->komposition().ausblendeMs == 9000);
-            CHECK(sitzung->komposition().blendeBei(3000) == doctest::Approx(0.5));
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            CHECK(axis->loop());
+            CHECK(axis->secondPositionMs() == -1);  // the clock is at the front: no end that plays into it
+            // the fade of the whole composition: two fields, via undo, wedges in the ruler
+            auto* fadeIn = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeIn"));
+            auto* fadeOut = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeOut"));
+            REQUIRE(fadeIn != nullptr);
+            REQUIRE(fadeOut != nullptr);
+            CHECK(fadeIn->isEnabled());
+            CHECK(fadeIn->value() == doctest::Approx(0.0));
+            fadeIn->setValue(6.0);
+            fadeOut->setValue(9.0);
+            CHECK(session->composition().fadeInMs == 6000);
+            CHECK(session->composition().fadeOutMs == 9000);
+            CHECK(session->composition().fadeAt(3000) == doctest::Approx(0.5));
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
-                // fuer das Bild die zweite Marke von Hand: so sieht das Fenster im Lauf aus
-                achse->setStelle(4000);
-                achse->setSchleife(true, 51500);
-                CHECK(panel.grab().save(bild + QStringLiteral(".schleife.png")));
+                // for the image the second marker by hand: this is how the window looks while running
+                axis->setPosition(4000);
+                axis->setLoop(true, 51500);
+                CHECK(panel.grab().save(image + QStringLiteral(".schleife.png")));
             }
-            sitzung->setSchleife(schleifeVorher);
-            // Undo nimmt alles zurueck, die Felder folgen
+            session->setLoop(loopBefore);
+            // undo takes everything back, the fields follow
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().ausblendeMs == 0);
-            CHECK(ausblende->value() == doctest::Approx(0.0));
+            CHECK(session->composition().fadeOutMs == 0);
+            CHECK(fadeOut->value() == doctest::Approx(0.0));
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().einblendeMs == 0);
-            CHECK(einblende->value() == doctest::Approx(0.0));
+            CHECK(session->composition().fadeInMs == 0);
+            CHECK(fadeIn->value() == doctest::Approx(0.0));
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().songsDoppelt);
-            CHECK(songsDoppelt->isChecked());
+            CHECK(session->composition().songsOverlap);
+            CHECK(songsOverlap->isChecked());
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().ueberlappungMs == 0);
-            CHECK(ueberlappung->value() == doctest::Approx(0.0));
-            CHECK_FALSE(sitzung->ungespeichert());
-            // ohne Edit sind die Felder gesperrt
+            CHECK(session->composition().overlapMs == 0);
+            CHECK(overlap->value() == doctest::Approx(0.0));
+            CHECK_FALSE(session->unsaved());
+            // without Edit the fields are locked
             edit->click();
-            CHECK_FALSE(ueberlappung->isEnabled());
-            CHECK_FALSE(songsDoppelt->isEnabled());
+            CHECK_FALSE(overlap->isEnabled());
+            CHECK_FALSE(songsOverlap->isEnabled());
             edit->click();
-            CHECK(ueberlappung->isEnabled());
+            CHECK(overlap->isEnabled());
         }
 
-        // --- die Pegelkurve der ganzen Komposition (S100, Entscheid Patrik F7 c): die Zeile
-        //     MASTER unter dem Lineal — anklickbar wie ein Clip, mit Griffen, Stuecken an
-        //     fester Zeit und dem Curve Editor; alles ueber Undo
+        // --- the level curve of the whole composition (S100, decision Patrik F7 c): the row
+        //     MASTER below the ruler — clickable like a clip, with handles, segments at
+        //     a fixed time and the Curve Editor; all via undo
         {
-            const int master = Zeitachse::kMaster;
-            const auto ziehPunkt = [&](QPoint a, QPoint b) {
-                QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(achse->mapToGlobal(a)),
+            const int master = Timeline::kMaster;
+            const auto dragPoint = [&](QPoint a, QPoint b) {
+                QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
                                   Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(achse, &druck);
+                QCoreApplication::sendEvent(axis, &pressure);
                 for (int i = 1; i <= 4; ++i)
                 {
                     const QPoint m = a + (b - a) * i / 4;
-                    QMouseEvent bewegt(QEvent::MouseMove, QPointF(m), QPointF(achse->mapToGlobal(m)),
-                                       Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: ohne Einrasten
-                    QCoreApplication::sendEvent(achse, &bewegt);
+                    QMouseEvent moved(QEvent::MouseMove, QPointF(m), QPointF(axis->mapToGlobal(m)),
+                                       Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: without snapping
+                    QCoreApplication::sendEvent(axis, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(achse->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(achse, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
-            auto* einblende = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeIn"));
-            REQUIRE(einblende != nullptr);
-            REQUIRE_FALSE(sitzung->komposition().hatKurve());
-            const int kanalZeileVorher = achse->yVonZeile(0);
-            CHECK(kanalZeileVorher > Zeitachse::kKanaeleOben);  // die Kanaele beginnen unter der Zeile MASTER
+            auto* fadeIn = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerFadeIn"));
+            REQUIRE(fadeIn != nullptr);
+            REQUIRE_FALSE(session->composition().hasCurve());
+            const int channelRowBefore = axis->yOfRow(0);
+            CHECK(channelRowBefore > Timeline::kChannelsTop);  // the channels start below the MASTER row
 
-            // ein Klick in die Zeile waehlt die Kurve — keinen Clip eines Kanals
-            const QPoint mitte(achse->xVon(30000), achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMaster)));  // MASTER, die oberste der drei
-            ziehPunkt(mitte, mitte);
-            CHECK(achse->gesamtGewaehlt());
-            REQUIRE(achse->auswahl() != nullptr);
-            CHECK(achse->auswahl()->dauerMs() == 60000);
-            CHECK_FALSE(mischart->isEnabled());
-            CHECK_FALSE(achse->kopiere());  // sie ist kein Clip
-            QKeyEvent entf(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &entf);  // Entf loescht nichts
-            CHECK(sitzung->laengeMs() == 60000);
-            CHECK_FALSE(sitzung->ungespeichert());
-            CHECK(achse->blendenGriff(master, 0, true).x() >= 0);  // der Griff sitzt am Anfang, auch ohne Blende
+            // a click into the row selects the curve — no clip of a channel
+            const QPoint center(axis->xOf(30000), axis->yOfRow(Timeline::rowOf(Timeline::kMaster)));  // MASTER, the topmost of the three
+            dragPoint(center, center);
+            CHECK(axis->isTotalSelected());
+            REQUIRE(axis->selection() != nullptr);
+            CHECK(axis->selection()->durationMs() == 60000);
+            CHECK_FALSE(mixMode->isEnabled());
+            CHECK_FALSE(axis->copy());  // it is not a clip
+            QKeyEvent deleteKey(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &deleteKey);  // Del deletes nothing
+            CHECK(session->lengthMs() == 60000);
+            CHECK_FALSE(session->unsaved());
+            CHECK(axis->fadeHandle(master, 0, true).x() >= 0);  // the handle sits at the start, even without a fade
 
-            // das Feld Fade in: der Griff der Blende steht in der Zeile bei 6 s
-            einblende->setValue(6.0);
-            const QPoint griff = achse->blendenGriff(master, 0, true);
-            REQUIRE(griff.x() >= 0);
-            CHECK(std::abs(griff.x() - achse->xVon(6000)) <= 1);
-            CHECK(griff.y() < Zeitachse::kKanaeleOben);
-            CHECK(griff.y() > Zeitachse::kLinealHoehe);
-            // am Griff ziehen: die Dauer folgt, das Feld auch
-            ziehPunkt(griff, QPoint(achse->xVon(12000), griff.y()));
-            CHECK(std::llabs(sitzung->komposition().einblendeMs - 12000) <= 400);
-            CHECK(einblende->value() == doctest::Approx(sitzung->komposition().einblendeMs / 1000.0).epsilon(0.02));
-            CHECK(achse->gesamtGewaehlt());
-            // die Form (der Weg des Rechtsklicks)
-            achse->setzeBlendenForm(master, 0, true, Kurvenform::SKurve);
-            CHECK(sitzung->komposition().einblendeForm.punkte.front().form == Kurvenform::SKurve);
+            // the field Fade in: the handle of the fade is in the row at 6 s
+            fadeIn->setValue(6.0);
+            const QPoint grip = axis->fadeHandle(master, 0, true);
+            REQUIRE(grip.x() >= 0);
+            CHECK(std::abs(grip.x() - axis->xOf(6000)) <= 1);
+            CHECK(grip.y() < Timeline::kChannelsTop);
+            CHECK(grip.y() > Timeline::kRulerHeight);
+            // drag the handle: the duration follows, and so does the field
+            dragPoint(grip, QPoint(axis->xOf(12000), grip.y()));
+            CHECK(std::llabs(session->composition().fadeInMs - 12000) <= 400);
+            CHECK(fadeIn->value() == doctest::Approx(session->composition().fadeInMs / 1000.0).epsilon(0.02));
+            CHECK(axis->isTotalSelected());
+            // the shape (the path of the right-click)
+            axis->setFadeShape(master, 0, true, CurveShape::SCurve);
+            CHECK(session->composition().fadeInShape.points.front().shape == CurveShape::SCurve);
 
-            // ein Stueck bei 30 s: es liegt an fester Zeit, der Curve Editor geht auf
-            achse->stueckHinzu(master, 0, 30000);
-            REQUIRE(sitzung->komposition().gesamtStuecke.size() == 1);
-            CHECK(sitzung->komposition().gesamtStuecke[0].mitteMs == 30000);
-            CHECK(sitzung->komposition().blendeBei(30000) == doctest::Approx(0.0));
-            KurvenFenster* kurven = panel.kurvenFenster();
-            REQUIRE(kurven != nullptr);
-            CHECK(kurven->hatKurve());
-            CHECK(kurven->teil() == Teil{TeilArt::Stueck, 0});
-            // an der Raute ziehen: es wandert
-            const QPoint raute = achse->stueckGriff(master, 0, 0, 0);
-            REQUIRE(raute.x() >= 0);
-            CHECK(raute.y() < Zeitachse::kKanaeleOben);
-            ziehPunkt(raute, QPoint(achse->xVon(40000), raute.y()));
-            REQUIRE(sitzung->komposition().gesamtStuecke.size() == 1);
-            CHECK(std::llabs(sitzung->komposition().gesamtStuecke[0].mitteMs - 40000) <= 400);
-            // der Curve Editor aendert die Kurve der Komposition, nicht die eines Clips
-            REQUIRE(achse->auswahl() != nullptr);
-            Clip ausEditor = *achse->auswahl();
-            ausEditor.grundpegel = 0.5;
-            Q_EMIT kurven->clipGeaendert(ausEditor, QStringLiteral("Change base level"));
-            CHECK(sitzung->komposition().grundpegel == doctest::Approx(0.5));
-            CHECK(sitzung->komposition().gesamtStuecke.size() == 1);
-            CHECK(std::llabs(sitzung->komposition().gesamtStuecke[0].mitteMs - 40000) <= 400);
-            CHECK(ch1()[1].grundpegel == doctest::Approx(1.0));
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            // a segment at 30 s: it lies at a fixed time, the Curve Editor opens
+            axis->addSegment(master, 0, 30000);
+            REQUIRE(session->composition().totalSegments.size() == 1);
+            CHECK(session->composition().totalSegments[0].centerMs == 30000);
+            CHECK(session->composition().fadeAt(30000) == doctest::Approx(0.0));
+            CurveWindow* curves = panel.curveWindow();
+            REQUIRE(curves != nullptr);
+            CHECK(curves->hasCurve());
+            CHECK(curves->part() == Part{PartKind::Segment, 0});
+            // drag the diamond: it moves
+            const QPoint diamond = axis->segmentHandle(master, 0, 0, 0);
+            REQUIRE(diamond.x() >= 0);
+            CHECK(diamond.y() < Timeline::kChannelsTop);
+            dragPoint(diamond, QPoint(axis->xOf(40000), diamond.y()));
+            REQUIRE(session->composition().totalSegments.size() == 1);
+            CHECK(std::llabs(session->composition().totalSegments[0].centerMs - 40000) <= 400);
+            // the Curve Editor changes the curve of the composition, not that of a clip
+            REQUIRE(axis->selection() != nullptr);
+            Clip fromEditor = *axis->selection();
+            fromEditor.baseLevel = 0.5;
+            Q_EMIT curves->clipChanged(fromEditor, QStringLiteral("Change base level"));
+            CHECK(session->composition().baseLevel == doctest::Approx(0.5));
+            CHECK(session->composition().totalSegments.size() == 1);
+            CHECK(std::llabs(session->composition().totalSegments[0].centerMs - 40000) <= 400);
+            CHECK(ch1()[1].baseLevel == doctest::Approx(1.0));
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
-                CHECK(panel.grab().save(bild + QStringLiteral(".master.png")));
+                CHECK(panel.grab().save(image + QStringLiteral(".master.png")));
             }
-            // das Stueck loeschen
-            achse->stueckLoeschen(master, 0, 0);
-            CHECK(sitzung->komposition().gesamtStuecke.empty());
-            // Undo nimmt alles zurueck: sieben Schritte
+            // delete the segment
+            axis->removeSegment(master, 0, 0);
+            CHECK(session->composition().totalSegments.empty());
+            // undo takes everything back: seven steps
             for (int i = 0; i < 7; ++i) REQUIRE(bus->undo());
-            CHECK_FALSE(sitzung->komposition().hatKurve());
-            CHECK(einblende->value() == doctest::Approx(0.0));
-            CHECK_FALSE(sitzung->ungespeichert());
-            kurven->close();
+            CHECK_FALSE(session->composition().hasCurve());
+            CHECK(fadeIn->value() == doctest::Approx(0.0));
+            CHECK_FALSE(session->unsaved());
+            curves->close();
 
-            // die rechte Kante der Zeile (Wunsch Patrik S100): bei Fixed end das Ende ziehen —
-            // ohne Fixed end folgt das Ende dem letzten Clip, die Kante laesst sich nicht ziehen
-            const auto kante = [&] {
-                return QPoint(achse->xVon(sitzung->laengeMs()) - 2, achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMaster)) + 6);
+            // the right edge of the row (Patrik's request S100): with Fixed end, drag the end —
+            // without Fixed end the end follows the last clip, the edge cannot be dragged
+            const auto edge = [&] {
+                return QPoint(axis->xOf(session->lengthMs()) - 2, axis->yOfRow(Timeline::rowOf(Timeline::kMaster)) + 6);
             };
-            ziehPunkt(kante(), QPoint(achse->xVon(70000), kante().y()));
-            CHECK(sitzung->komposition().laengeMs == 0);
-            CHECK(sitzung->laengeMs() == 60000);
-            CHECK_FALSE(sitzung->ungespeichert());
-            auto* fest = panel.findChild<QCheckBox*>(QStringLiteral("composerFixedEnd"));
-            auto* zeit = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerEndTime"));
-            REQUIRE(fest != nullptr);
-            REQUIRE(zeit != nullptr);
-            fest->click();
-            REQUIRE(sitzung->komposition().laengeMs == 60000);
-            ziehPunkt(kante(), QPoint(achse->xVon(70000), kante().y()));
-            CHECK(std::llabs(sitzung->laengeMs() - 70000) <= 400);
-            CHECK(zeit->value() == doctest::Approx(sitzung->laengeMs() / 1000.0).epsilon(0.02));
-            CHECK(achse->gesamtGewaehlt());
-            REQUIRE(bus->undo());  // das Ziehen
-            CHECK(sitzung->laengeMs() == 60000);
+            dragPoint(edge(), QPoint(axis->xOf(70000), edge().y()));
+            CHECK(session->composition().lengthMs == 0);
+            CHECK(session->lengthMs() == 60000);
+            CHECK_FALSE(session->unsaved());
+            auto* fixed = panel.findChild<QCheckBox*>(QStringLiteral("composerFixedEnd"));
+            auto* time = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerEndTime"));
+            REQUIRE(fixed != nullptr);
+            REQUIRE(time != nullptr);
+            fixed->click();
+            REQUIRE(session->composition().lengthMs == 60000);
+            dragPoint(edge(), QPoint(axis->xOf(70000), edge().y()));
+            CHECK(std::llabs(session->lengthMs() - 70000) <= 400);
+            CHECK(time->value() == doctest::Approx(session->lengthMs() / 1000.0).epsilon(0.02));
+            CHECK(axis->isTotalSelected());
+            REQUIRE(bus->undo());  // the drag
+            CHECK(session->lengthMs() == 60000);
             REQUIRE(bus->undo());  // Fixed end
-            CHECK(sitzung->komposition().laengeMs == 0);
-            CHECK_FALSE(sitzung->ungespeichert());
+            CHECK(session->composition().lengthMs == 0);
+            CHECK_FALSE(session->unsaved());
 
-            // --- S101 (Entscheid Patrik AM1: a): unter MASTER die Zeilen VISUAL und AUDIO —
-            //     dieselben Wege, je eine eigene Kurve
-            CHECK(achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMaster)) < achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterBild)));
-            CHECK(achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterBild)) < achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)));
-            CHECK(achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)) < Zeitachse::kKanaeleOben);
-            const QPoint tonMitte(achse->xVon(30000), achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)));
-            ziehPunkt(tonMitte, tonMitte);
-            CHECK(achse->gesamtGewaehlt());
-            CHECK(achse->gewaehlteMasterArt() == MasterArt::Ton);
-            REQUIRE(achse->auswahl() != nullptr);
-            CHECK(achse->auswahl()->dauerMs() == 60000);
-            CHECK_FALSE(achse->kopiere());
-            // ein Stueck im Audio-Master: der Ton faellt dort weg, das Bild nicht
-            achse->stueckHinzu(Zeitachse::kMasterTon, 0, 30000);
-            REQUIRE(sitzung->komposition().tonKurve.stuecke.size() == 1);
-            CHECK(sitzung->komposition().tonKurve.stuecke[0].mitteMs == 30000);
-            CHECK(sitzung->komposition().tonPegelBei(30000) == doctest::Approx(0.0));
-            CHECK(sitzung->komposition().bildPegelBei(30000) == doctest::Approx(1.0));
-            CHECK(sitzung->komposition().gesamtStuecke.empty());
-            // der Griff der Einblendung im Visual-Master: ziehen macht eine Blende nur fuers Bild
-            const QPoint bildMitte(achse->xVon(30000), achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterBild)));
-            ziehPunkt(bildMitte, bildMitte);
-            CHECK(achse->gewaehlteMasterArt() == MasterArt::Bild);
-            const QPoint bildGriff = achse->blendenGriff(Zeitachse::kMasterBild, 0, true);
-            REQUIRE(bildGriff.x() >= 0);
-            CHECK(bildGriff.y() > achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMaster)));
-            CHECK(bildGriff.y() < achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)));
-            ziehPunkt(bildGriff, QPoint(achse->xVon(10000), bildGriff.y()));
-            CHECK(std::llabs(sitzung->komposition().bildKurve.einblendeMs - 10000) <= 400);
-            CHECK(sitzung->komposition().einblendeMs == 0);
-            CHECK(sitzung->komposition().tonKurve.einblendeMs == 0);
-            CHECK(einblende->value() == doctest::Approx(0.0));  // das Feld Fade in gehoert MASTER
-            // das feste Ende laesst sich nur an MASTER ziehen
-            fest->click();
-            const QPoint tonKante(achse->xVon(sitzung->laengeMs()) - 2, achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)) + 4);
-            ziehPunkt(tonKante, QPoint(achse->xVon(70000), tonKante.y()));
-            CHECK(sitzung->laengeMs() == 60000);
+            // --- S101 (decision Patrik AM1: a): below MASTER the rows VISUAL and AUDIO —
+            //     the same paths, each with a curve of its own
+            CHECK(axis->yOfRow(Timeline::rowOf(Timeline::kMaster)) < axis->yOfRow(Timeline::rowOf(Timeline::kMasterVisual)));
+            CHECK(axis->yOfRow(Timeline::rowOf(Timeline::kMasterVisual)) < axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)));
+            CHECK(axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)) < Timeline::kChannelsTop);
+            const QPoint audioCenter(axis->xOf(30000), axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)));
+            dragPoint(audioCenter, audioCenter);
+            CHECK(axis->isTotalSelected());
+            CHECK(axis->selectedMasterKind() == MasterKind::Audio);
+            REQUIRE(axis->selection() != nullptr);
+            CHECK(axis->selection()->durationMs() == 60000);
+            CHECK_FALSE(axis->copy());
+            // a segment in the audio master: the audio drops out there, the image does not
+            axis->addSegment(Timeline::kMasterAudio, 0, 30000);
+            REQUIRE(session->composition().audioCurve.pieces.size() == 1);
+            CHECK(session->composition().audioCurve.pieces[0].centerMs == 30000);
+            CHECK(session->composition().audioLevelAt(30000) == doctest::Approx(0.0));
+            CHECK(session->composition().visualLevelAt(30000) == doctest::Approx(1.0));
+            CHECK(session->composition().totalSegments.empty());
+            // the handle of the fade-in in the visual master: dragging makes a fade only for the image
+            const QPoint imageCenter(axis->xOf(30000), axis->yOfRow(Timeline::rowOf(Timeline::kMasterVisual)));
+            dragPoint(imageCenter, imageCenter);
+            CHECK(axis->selectedMasterKind() == MasterKind::Image);
+            const QPoint imageHandle = axis->fadeHandle(Timeline::kMasterVisual, 0, true);
+            REQUIRE(imageHandle.x() >= 0);
+            CHECK(imageHandle.y() > axis->yOfRow(Timeline::rowOf(Timeline::kMaster)));
+            CHECK(imageHandle.y() < axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)));
+            dragPoint(imageHandle, QPoint(axis->xOf(10000), imageHandle.y()));
+            CHECK(std::llabs(session->composition().visualCurve.fadeInMs - 10000) <= 400);
+            CHECK(session->composition().fadeInMs == 0);
+            CHECK(session->composition().audioCurve.fadeInMs == 0);
+            CHECK(fadeIn->value() == doctest::Approx(0.0));  // the field Fade in belongs to MASTER
+            // the fixed end can only be dragged at MASTER
+            fixed->click();
+            const QPoint audioEdge(axis->xOf(session->lengthMs()) - 2, axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)) + 4);
+            dragPoint(audioEdge, QPoint(axis->xOf(70000), audioEdge.y()));
+            CHECK(session->lengthMs() == 60000);
             REQUIRE(bus->undo());  // Fixed end
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
-                CHECK(panel.grab().save(bild + QStringLiteral(".master3.png")));
+                CHECK(panel.grab().save(image + QStringLiteral(".master3.png")));
             }
-            REQUIRE(bus->undo());  // die Blende im Bild
-            REQUIRE(bus->undo());  // das Stueck im Ton
-            CHECK_FALSE(sitzung->komposition().hatKurve(MasterArt::Bild));
-            CHECK_FALSE(sitzung->komposition().hatKurve(MasterArt::Ton));
-            CHECK_FALSE(sitzung->ungespeichert());
+            REQUIRE(bus->undo());  // the fade in the image
+            REQUIRE(bus->undo());  // the segment in the audio
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Image));
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Audio));
+            CHECK_FALSE(session->unsaved());
 
-            // --- S101 (Entscheid Patrik KS1: a): die vierte Zeile, KARAOKE — und der Haken
-            const int zeileKaraoke = Zeitachse::zeileVon(Zeitachse::kMasterKaraoke);
-            CHECK(zeileKaraoke == -1);  // die unterste der Master-Zeilen
-            CHECK(Zeitachse::zeileVon(Zeitachse::kMaster) == -Zeitachse::kMasterZeilen);
-            CHECK(achse->yVonZeile(Zeitachse::zeileVon(Zeitachse::kMasterTon)) < achse->yVonZeile(zeileKaraoke));
-            CHECK(achse->yVonZeile(zeileKaraoke) < Zeitachse::kKanaeleOben);
-            const QPoint karaokeMitte(achse->xVon(30000), achse->yVonZeile(zeileKaraoke));
-            ziehPunkt(karaokeMitte, karaokeMitte);
-            CHECK(achse->gewaehlteMasterArt() == MasterArt::Karaoke);
-            achse->stueckHinzu(Zeitachse::kMasterKaraoke, 0, 30000);
-            REQUIRE(sitzung->komposition().karaokeKurve.stuecke.size() == 1);
-            CHECK(sitzung->komposition().karaokePegelBei(30000) == doctest::Approx(0.0));
-            CHECK(sitzung->komposition().karaokePegelBei(10000) == doctest::Approx(1.0));
-            CHECK(sitzung->komposition().bildPegelBei(30000) == doctest::Approx(1.0));
-            CHECK(sitzung->komposition().tonPegelBei(30000) == doctest::Approx(1.0));
+            // --- S101 (decision Patrik KS1: a): the fourth row, KARAOKE — and the check box
+            const int karaokeRow = Timeline::rowOf(Timeline::kMasterKaraoke);
+            CHECK(karaokeRow == -1);  // the lowest of the master rows
+            CHECK(Timeline::rowOf(Timeline::kMaster) == -Timeline::kMasterRows);
+            CHECK(axis->yOfRow(Timeline::rowOf(Timeline::kMasterAudio)) < axis->yOfRow(karaokeRow));
+            CHECK(axis->yOfRow(karaokeRow) < Timeline::kChannelsTop);
+            const QPoint karaokeCenter(axis->xOf(30000), axis->yOfRow(karaokeRow));
+            dragPoint(karaokeCenter, karaokeCenter);
+            CHECK(axis->selectedMasterKind() == MasterKind::Karaoke);
+            axis->addSegment(Timeline::kMasterKaraoke, 0, 30000);
+            REQUIRE(session->composition().karaokeCurve.pieces.size() == 1);
+            CHECK(session->composition().karaokeLevelAt(30000) == doctest::Approx(0.0));
+            CHECK(session->composition().karaokeLevelAt(10000) == doctest::Approx(1.0));
+            CHECK(session->composition().visualLevelAt(30000) == doctest::Approx(1.0));
+            CHECK(session->composition().audioLevelAt(30000) == doctest::Approx(1.0));
             REQUIRE(bus->undo());
-            CHECK_FALSE(sitzung->komposition().hatKurve(MasterArt::Karaoke));
-            // der Haken Karaoke schaltet die Ebene (der Weg des Panels Karaoke). Dass er
-            // dessen Haken folgt, prueft der Fall „Karaoke im Composer" in test_PaletteUi.cpp —
-            // hier gibt es keinen Ereignis-Bus.
+            CHECK_FALSE(session->composition().hasCurve(MasterKind::Karaoke));
+            // the Karaoke check box switches the layer (the path of the Karaoke panel). That it
+            // follows that panel's check box is checked by the case "Karaoke im Composer" in test_PaletteUi.cpp —
+            // there is no event bus here.
             auto* karaoke = panel.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
             REQUIRE(karaoke != nullptr);
-            const bool warAn = MultiEffectVisualizer::karaokeEbene();
-            CHECK(karaoke->isChecked() == warAn);
+            const bool wasOn = MultiEffectVisualizer::karaokeLayer();
+            CHECK(karaoke->isChecked() == wasOn);
             karaoke->click();
-            CHECK(MultiEffectVisualizer::karaokeEbene() == !warAn);
+            CHECK(MultiEffectVisualizer::karaokeLayer() == !wasOn);
             karaoke->click();
-            CHECK(MultiEffectVisualizer::karaokeEbene() == warAn);
+            CHECK(MultiEffectVisualizer::karaokeLayer() == wasOn);
             QSettings().remove(QStringLiteral("karaoke/enabled"));
-            if (KurvenFenster* offen = panel.kurvenFenster()) offen->close();
+            if (CurveWindow* open = panel.curveWindow()) open->close();
         }
 
-        // --- Kanalfarben (S100, Entscheid Patrik K1 b): die geladene Datei hat ihre Farben
-        //     bekommen, ohne als geaendert zu gelten; setzen und zuruecksetzen ueber Undo
+        // --- channel colors (S100, decision Patrik K1 b): the loaded file has received its colors
+        //     without counting as changed; setting and resetting via undo
         {
-            REQUIRE_FALSE(sitzung->ungespeichert());
-            const std::int32_t vorher = sitzung->komposition().kanaele[0].farbe;
-            CHECK(vorher == reihenFarbe(sitzung->komposition().kanaele[0].art, 0));
-            achse->kanalFaerben(0, 0x20C040);
-            CHECK(sitzung->komposition().kanaele[0].farbe == 0x20C040);
-            CHECK(sitzung->ungespeichert());
-            achse->kanalFaerben(0, 0x20C040);  // dieselbe noch einmal: kein Schritt
-            achse->kanalFaerben(0, -1);        // zurueck auf die Reihe
-            CHECK(sitzung->komposition().kanaele[0].farbe == vorher);
+            REQUIRE_FALSE(session->unsaved());
+            const std::int32_t previous = session->composition().channels[0].color;
+            CHECK(previous == seriesColor(session->composition().channels[0].kind, 0));
+            axis->colorChannel(0, 0x20C040);
+            CHECK(session->composition().channels[0].color == 0x20C040);
+            CHECK(session->unsaved());
+            axis->colorChannel(0, 0x20C040);  // the same one once more: no step
+            axis->colorChannel(0, -1);        // back to the series
+            CHECK(session->composition().channels[0].color == previous);
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().kanaele[0].farbe == 0x20C040);
+            CHECK(session->composition().channels[0].color == 0x20C040);
             REQUIRE(bus->undo());
-            CHECK(sitzung->komposition().kanaele[0].farbe == vorher);
-            CHECK_FALSE(sitzung->ungespeichert());
+            CHECK(session->composition().channels[0].color == previous);
+            CHECK_FALSE(session->unsaved());
         }
 
-        // --- Kanaele verschieben (S100, Entscheid Patrik V1 a): per Aufruf (der Weg des
-        //     Rechtsklicks) und durch Ziehen am Kanalnamen; die Auswahl folgt ihrem Kanal
+        // --- move channels (S100, decision Patrik V1 a): by call (the path of the
+        //     right-click) and by dragging the channel name; the selection follows its channel
         {
-            const auto namen = [&] {
-                QStringList alle;
-                for (const Kanal& k : sitzung->komposition().kanaele) alle << k.name;
-                return alle;
+            const auto names = [&] {
+                QStringList all;
+                for (const Channel& k : session->composition().channels) all << k.name;
+                return all;
             };
-            achse->kanalHinzu();  // damit es sicher zwei gibt
-            const QStringList vorher = namen();
-            const int letzter = static_cast<int>(vorher.size()) - 1;
-            REQUIRE(letzter >= 1);
-            zug(10000, 10000, 0);  // ein Klick auf den ersten Clip von CH1
-            REQUIRE(achse->gewaehlterKanal() == 0);
-            const int clipVorher = achse->gewaehlterClip();
-            REQUIRE(clipVorher >= 0);
-            const QString dateiVorher = achse->auswahl()->datei;
+            axis->addChannel();  // so that there are certainly two
+            const QStringList previous = names();
+            const int last = static_cast<int>(previous.size()) - 1;
+            REQUIRE(last >= 1);
+            tension(10000, 10000, 0);  // a click on the first clip of CH1
+            REQUIRE(axis->selectedChannel() == 0);
+            const int clipBefore = axis->selectedClip();
+            REQUIRE(clipBefore >= 0);
+            const QString fileBefore = axis->selection()->file;
 
-            achse->kanalVerschieben(0, letzter);
-            QStringList erwartet = vorher;
-            erwartet.move(0, letzter);
-            CHECK(namen() == erwartet);
-            CHECK(achse->gewaehlterKanal() == letzter);  // die Auswahl ist mitgegangen
-            CHECK(achse->gewaehlterClip() == clipVorher);
-            REQUIRE(achse->auswahl() != nullptr);
-            CHECK(achse->auswahl()->datei == dateiVorher);
-            achse->kanalVerschieben(0, 0);    // derselbe Platz: kein Schritt
-            achse->kanalVerschieben(0, 99);   // einen solchen Platz gibt es nicht
-            CHECK(namen() == erwartet);
+            axis->shiftChannel(0, last);
+            QStringList expected = previous;
+            expected.move(0, last);
+            CHECK(names() == expected);
+            CHECK(axis->selectedChannel() == last);  // the selection moved along
+            CHECK(axis->selectedClip() == clipBefore);
+            REQUIRE(axis->selection() != nullptr);
+            CHECK(axis->selection()->file == fileBefore);
+            axis->shiftChannel(0, 0);    // the same slot: no step
+            axis->shiftChannel(0, 99);   // there is no such slot
+            CHECK(names() == expected);
             REQUIRE(bus->undo());
-            CHECK(namen() == vorher);
+            CHECK(names() == previous);
 
-            // am Namen ziehen: von der ersten auf die letzte Zeile
-            zug(0, 0, 0, Qt::NoModifier, -50, letzter);
-            CHECK(namen() == erwartet);
-            // und zurueck nach oben
-            zug(0, 0, letzter, Qt::NoModifier, -50, 0);
-            CHECK(namen() == vorher);
-            // ein Klick auf den Namen ohne Bewegung verschiebt nichts
-            zug(0, 0, 0, Qt::NoModifier, -50, 0);
-            CHECK(namen() == vorher);
-            for (int i = 0; i < 3; ++i) REQUIRE(bus->undo());  // zurueck, hin, der neue Kanal
-            CHECK_FALSE(sitzung->ungespeichert());
+            // drag the name: from the first to the last row
+            tension(0, 0, 0, Qt::NoModifier, -50, last);
+            CHECK(names() == expected);
+            // and back to the top
+            tension(0, 0, last, Qt::NoModifier, -50, 0);
+            CHECK(names() == previous);
+            // a click on the name without movement moves nothing
+            tension(0, 0, 0, Qt::NoModifier, -50, 0);
+            CHECK(names() == previous);
+            for (int i = 0; i < 3; ++i) REQUIRE(bus->undo());  // back, there, the new channel
+            CHECK_FALSE(session->unsaved());
 
-            // nach Art ordnen (Entscheid Patrik S1 a): ein Audio-Kanal nach oben gelegt,
-            // dann „Visuals first" — die Auswahl folgt, die Bild-Kanaele bleiben untereinander
-            achse->audioKanalHinzu();
-            const int ton = static_cast<int>(sitzung->komposition().kanaele.size()) - 1;
-            achse->kanalVerschieben(ton, 0);
-            REQUIRE(sitzung->komposition().kanaele[0].art == KanalArt::Audio);
-            const QStringList gemischt = namen();
-            zug(10000, 10000, 1);  // derselbe Clip, jetzt eine Zeile tiefer (der Klick auf den Namen hatte die Auswahl geloest)
-            REQUIRE(achse->gewaehlterKanal() == 1);
-            achse->kanaeleSortieren(true);
-            QStringList sortiert = gemischt;
-            sortiert.move(0, ton);
-            CHECK(namen() == sortiert);
-            CHECK(achse->gewaehlterKanal() == 0);
-            REQUIRE(achse->auswahl() != nullptr);
-            CHECK(achse->auswahl()->datei == dateiVorher);
-            achse->kanaeleSortieren(true);  // liegt schon so: kein Schritt
+            // arrange by kind (decision Patrik S1 a): an audio channel placed at the top,
+            // then "Visuals first" — the selection follows, the image channels keep their order
+            axis->addAudioChannel();
+            const int tone = static_cast<int>(session->composition().channels.size()) - 1;
+            axis->shiftChannel(tone, 0);
+            REQUIRE(session->composition().channels[0].kind == ChannelKind::Audio);
+            const QStringList mixed = names();
+            tension(10000, 10000, 1);  // the same clip, now one row lower (the click on the name had cleared the selection)
+            REQUIRE(axis->selectedChannel() == 1);
+            axis->sortChannels(true);
+            QStringList sorted = mixed;
+            sorted.move(0, tone);
+            CHECK(names() == sorted);
+            CHECK(axis->selectedChannel() == 0);
+            REQUIRE(axis->selection() != nullptr);
+            CHECK(axis->selection()->file == fileBefore);
+            axis->sortChannels(true);  // is already like that: no step
             REQUIRE(bus->undo());
-            CHECK(namen() == gemischt);
-            for (int i = 0; i < 2; ++i) REQUIRE(bus->undo());  // das Verschieben, der Audio-Kanal
-            CHECK_FALSE(sitzung->ungespeichert());
+            CHECK(names() == mixed);
+            for (int i = 0; i < 2; ++i) REQUIRE(bus->undo());  // the move, the audio channel
+            CHECK_FALSE(session->unsaved());
         }
 
-        // --- eine andere Ladung: die alten Undo-Schritte tun nichts mehr
-        REQUIRE(sitzung->lade(datei));
+        // --- another load: the old undo steps no longer do anything
+        REQUIRE(session->load(file));
         REQUIRE(bus->canUndo());
         (void)bus->undo();
-        CHECK(ch1()[0].endeMs == 27000);
-        CHECK_FALSE(sitzung->ungespeichert());
+        CHECK(ch1()[0].endMs == 27000);
+        CHECK_FALSE(session->unsaved());
 
-        // --- Edit aus: wieder gesperrt
+        // --- Edit off: locked again
         edit->click();
-        zug(10000, 15000, 0);
+        tension(10000, 15000, 0);
         CHECK(ch1()[0].startMs == 5000);
-        CHECK_FALSE(sitzung->ungespeichert());
+        CHECK_FALSE(session->unsaved());
     }
 
-    TEST_CASE("C3b Panel: eine neue Komposition, Presets hineinziehen, Kanaele anlegen und verwalten")
+    TEST_CASE("C3b Panel: a new composition; drag presets in; create and manage channels")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString blau = farbPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString blue = colorPreset(dir, QStringLiteral("Blau.lvfx"), 0x0000FF);
 
-        // eine Kettendatei mit Host Switcher wird erkannt, eine ohne nicht
+        // a chain file with Host Switcher is detected, one without is not
         {
             ChainNode root;
             root.params = ListParams{};
-            ChainNode schalter;
-            schalter.params = HostSwitcherParams{};
-            root.children.push_back(std::move(schalter));
-            const QString mit = dir.filePath(QStringLiteral("Wechsler.lvfx"));
-            REQUIRE(saveChainToFile(root, mit));
-            CHECK(ComposerPanel::hatHostSwitcher(mit));
-            CHECK_FALSE(ComposerPanel::hatHostSwitcher(rot));
-            CHECK_FALSE(ComposerPanel::hatHostSwitcher(dir.filePath(QStringLiteral("fehlt.lvfx"))));
-            CHECK_FALSE(ComposerPanel::hatHostSwitcher(dir.filePath(QStringLiteral("etwas.avs"))));
+            ChainNode switchControl;
+            switchControl.params = HostSwitcherParams{};
+            root.children.push_back(std::move(switchControl));
+            const QString with = dir.filePath(QStringLiteral("Wechsler.lvfx"));
+            REQUIRE(saveChainToFile(root, with));
+            CHECK(ComposerPanel::hasHostSwitcher(with));
+            CHECK_FALSE(ComposerPanel::hasHostSwitcher(red));
+            CHECK_FALSE(ComposerPanel::hasHostSwitcher(dir.filePath(QStringLiteral("fehlt.lvfx"))));
+            CHECK_FALSE(ComposerPanel::hasHostSwitcher(dir.filePath(QStringLiteral("etwas.avs"))));
         }
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
 
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 300);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
         auto* name = panel.findChild<QLabel*>(QStringLiteral("composerDatei"));
-        auto* speichern = panel.findChild<QPushButton*>(QStringLiteral("composerSave"));
-        auto* clipZeile = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
+        auto* saving = panel.findChild<QPushButton*>(QStringLiteral("composerSave"));
+        auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
         REQUIRE(panel.findChild<QPushButton*>(QStringLiteral("composerNew")) != nullptr);
         REQUIRE(panel.findChild<QPushButton*>(QStringLiteral("composerLoad")) != nullptr);
         REQUIRE(edit != nullptr);
         REQUIRE(name != nullptr);
-        REQUIRE(speichern != nullptr);
-        REQUIRE(clipZeile != nullptr);
-        const auto kanaele = [&]() -> const std::vector<Kanal>& { return sitzung->komposition().kanaele; };
+        REQUIRE(saving != nullptr);
+        REQUIRE(clipRow != nullptr);
+        const auto channels = [&]() -> const std::vector<Channel>& { return session->composition().channels; };
 
-        // --- neu: ein leerer Kanal, noch ohne Datei; die Achse zeigt 30 s
-        sitzung->neu();
-        CHECK(sitzung->geladen());
-        CHECK(sitzung->datei().isEmpty());
-        CHECK_FALSE(sitzung->ungespeichert());
-        CHECK_FALSE(sitzung->speichere());  // ohne Datei geht nur „Save As"
-        REQUIRE(kanaele().size() == 1);
-        CHECK(kanaele()[0].name == QStringLiteral("CH1"));
+        // --- new: an empty channel, still without a file; the axis shows 30 s
+        session->fresh();
+        CHECK(session->loaded());
+        CHECK(session->file().isEmpty());
+        CHECK_FALSE(session->unsaved());
+        CHECK_FALSE(session->save());  // without a file only "Save As" works
+        REQUIRE(channels().size() == 1);
+        CHECK(channels()[0].name == QStringLiteral("CH1"));
         CHECK(name->text() == QStringLiteral("untitled"));
-        CHECK(speichern->isEnabled());
-        CHECK(Zeitachse::anzeigeLaenge(sitzung->komposition()) == 30000);
-        CHECK(achse->xVon(30000) == achse->width() - Zeitachse::kRand);
+        CHECK(saving->isEnabled());
+        CHECK(Timeline::displayLength(session->composition()) == 30000);
+        CHECK(axis->xOf(30000) == axis->width() - Timeline::kBorder);
 
-        // --- ohne Edit faellt nichts hinein
-        CHECK_FALSE(achse->lasseFallen(QPoint(achse->xVon(5000), achse->yVonZeile(0)), {rot}));
-        CHECK(kanaele()[0].clips.empty());
+        // --- without Edit nothing can be dropped in
+        CHECK_FALSE(axis->dropFiles(QPoint(axis->xOf(5000), axis->yOfRow(0)), {red}));
+        CHECK(channels()[0].clips.empty());
 
-        // --- Edit an: ein Preset hineinziehen — 20 s lang, auf dem Raster
+        // --- Edit on: drag a preset in — 20 s long, on the grid
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(5200), achse->yVonZeile(0)), {rot}));
-        REQUIRE(kanaele()[0].clips.size() == 1);
-        CHECK(kanaele()[0].clips[0].datei == rot);
-        CHECK(kanaele()[0].clips[0].startMs == 5000);
-        CHECK(kanaele()[0].clips[0].endeMs == 25000);
-        CHECK(sitzung->laengeMs() == 25000);
-        CHECK(sitzung->ungespeichert());
+        REQUIRE(axis->edit());
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(5200), axis->yOfRow(0)), {red}));
+        REQUIRE(channels()[0].clips.size() == 1);
+        CHECK(channels()[0].clips[0].file == red);
+        CHECK(channels()[0].clips[0].startMs == 5000);
+        CHECK(channels()[0].clips[0].endMs == 25000);
+        CHECK(session->lengthMs() == 25000);
+        CHECK(session->unsaved());
         CHECK(name->text() == QStringLiteral("untitled *"));
-        CHECK(clipZeile->text().startsWith(QStringLiteral("CH1 · Rot.lvfx · 0:05.0 – 0:25.0")));
+        CHECK(clipRow->text().startsWith(QStringLiteral("CH1 · Rot.lvfx · 0:05.0 – 0:25.0")));
         CHECK(bus->undoDescription() == "Add clip");
-        // im Lineal faellt nichts
-        CHECK_FALSE(achse->lasseFallen(QPoint(achse->xVon(1000), 5), {blau}));
+        // nothing can be dropped into the ruler
+        CHECK_FALSE(axis->dropFiles(QPoint(axis->xOf(1000), 5), {blue}));
 
-        // --- C4: Ein- und Ausblenden an den Griffen oben im Clip, Form per Auswahl, Bézier-Anfasser
+        // --- C4: fade-in and fade-out at the handles at the top of the clip, shape by selection, Bézier handles
         {
-            const auto zieh = [&](QPoint a, QPoint b) {
-                QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(achse->mapToGlobal(a)),
+            const auto dragMove = [&](QPoint a, QPoint b) {
+                QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
                                   Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(achse, &druck);
+                QCoreApplication::sendEvent(axis, &pressure);
                 for (int i = 1; i <= 4; ++i)
                 {
                     const QPoint m = a + (b - a) * i / 4;
-                    QMouseEvent bewegt(QEvent::MouseMove, QPointF(m), QPointF(achse->mapToGlobal(m)),
+                    QMouseEvent moved(QEvent::MouseMove, QPointF(m), QPointF(axis->mapToGlobal(m)),
                                        Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-                    QCoreApplication::sendEvent(achse, &bewegt);
+                    QCoreApplication::sendEvent(axis, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(achse->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(achse, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
-            const auto derClip = [&]() -> const VisualClip& { return kanaele()[0].clips[0]; };
-            Blenden b;
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.einMs == 0);
-            CHECK(b.ausMs == 0);
-            CHECK(achse->bezierGriff(0, 0, true, 0) == QPoint(-1, -1));  // keine Bézier-Blende
+            const auto theClip = [&]() -> const VisualClip& { return channels()[0].clips[0]; };
+            Fades b;
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeInMs == 0);
+            CHECK(b.fadeOutMs == 0);
+            CHECK(axis->bezierHandle(0, 0, true, 0) == QPoint(-1, -1));  // not a Bézier fade
 
-            // der Griff der Einblendung sitzt oben links; nach rechts gezogen: 3 s Einblendung
-            const QPoint ein = achse->blendenGriff(0, 0, true);
-            REQUIRE(ein.x() >= 0);
-            zieh(ein, QPoint(achse->xVon(8000), ein.y()));
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.einMs == 3000);
-            CHECK(b.ausMs == 0);
-            CHECK(derClip().pegelBei(1500) == doctest::Approx(0.5));
-            CHECK(derClip().startMs == 5000);  // der Clip selbst blieb, wo er war
-            CHECK(derClip().endeMs == 25000);
+            // the handle of the fade-in sits at the top left; dragged to the right: 3 s fade-in
+            const QPoint fadeIn = axis->fadeHandle(0, 0, true);
+            REQUIRE(fadeIn.x() >= 0);
+            dragMove(fadeIn, QPoint(axis->xOf(8000), fadeIn.y()));
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeInMs == 3000);
+            CHECK(b.fadeOutMs == 0);
+            CHECK(theClip().levelAt(1500) == doctest::Approx(0.5));
+            CHECK(theClip().startMs == 5000);  // the clip itself stayed where it was
+            CHECK(theClip().endMs == 25000);
             CHECK(bus->undoDescription() == "Change fade");
-            // der Griff der Ausblendung oben rechts; nach links gezogen: 5 s Ausblendung
-            const QPoint aus = achse->blendenGriff(0, 0, false);
-            zieh(aus, QPoint(achse->xVon(20000), aus.y()));
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.einMs == 3000);
-            CHECK(b.ausMs == 5000);
-            CHECK(derClip().pegelBei(17500) == doctest::Approx(0.5));
+            // the handle of the fade-out at the top right; dragged to the left: 5 s fade-out
+            const QPoint out = axis->fadeHandle(0, 0, false);
+            dragMove(out, QPoint(axis->xOf(20000), out.y()));
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeInMs == 3000);
+            CHECK(b.fadeOutMs == 5000);
+            CHECK(theClip().levelAt(17500) == doctest::Approx(0.5));
 
-            // die Form: Bézier — die Vorgabe ist eine weiche S-Kurve
-            achse->setzeBlendenForm(0, 0, true, Kurvenform::Bezier);
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.einForm == Kurvenform::Bezier);
-            CHECK(b.ausForm == Kurvenform::Linear);
-            CHECK(derClip().pegelBei(1500) == doctest::Approx(0.5).epsilon(0.02));
-            CHECK(derClip().pegelBei(600) < 0.15);
+            // the shape: Bézier — the default is a soft S-curve
+            axis->setFadeShape(0, 0, true, CurveShape::Bezier);
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeInShape == CurveShape::Bezier);
+            CHECK(b.fadeOutShape == CurveShape::Linear);
+            CHECK(theClip().levelAt(1500) == doctest::Approx(0.5).epsilon(0.02));
+            CHECK(theClip().levelAt(600) < 0.15);
             CHECK(bus->undoDescription() == "Change fade shape");
-            // der erste Anfasser nach oben links gezogen: die Kurve steigt sofort steil
-            const QPoint a1 = achse->bezierGriff(0, 0, true, 0);
+            // the first handle dragged to the top left: the curve rises steeply at once
+            const QPoint a1 = axis->bezierHandle(0, 0, true, 0);
             REQUIRE(a1.x() >= 0);
-            zieh(a1, QPoint(achse->xVon(5000) + 1, achse->yVonZeile(0) - Zeitachse::kZeilenHoehe / 2 + 5));
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.einBezier[0] < 0.1);
-            CHECK(b.einBezier[1] > 0.8);
-            CHECK(derClip().pegelBei(600) > 0.3);
-            // eine Blende der Laenge null bekommt mit der Form zwei Sekunden
-            achse->setzeBlendenForm(0, 0, false, Kurvenform::SKurve);
-            REQUIRE(liesBlenden(derClip(), b));
-            CHECK(b.ausMs == 5000);  // sie hatte schon eine Laenge: bleibt
-            CHECK(b.ausForm == Kurvenform::SKurve);
+            dragMove(a1, QPoint(axis->xOf(5000) + 1, axis->yOfRow(0) - Timeline::kRowHeight / 2 + 5));
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeInBezier[0] < 0.1);
+            CHECK(b.fadeInBezier[1] > 0.8);
+            CHECK(theClip().levelAt(600) > 0.3);
+            // a fade of length zero gets two seconds along with the shape
+            axis->setFadeShape(0, 0, false, CurveShape::SCurve);
+            REQUIRE(readFades(theClip(), b));
+            CHECK(b.fadeOutMs == 5000);  // it already had a length: stays
+            CHECK(b.fadeOutShape == CurveShape::SCurve);
 
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
-                CHECK(panel.grab().save(bild + QStringLiteral(".blenden.png")));
+                CHECK(panel.grab().save(image + QStringLiteral(".blenden.png")));
             }
-            // gespeichert und gelesen: Form und Anfasser bleiben
+            // saved and read: shape and handles stay
             const QString probe = dir.filePath(QStringLiteral("blenden.lvcomp"));
-            REQUIRE(speichereKomposition(sitzung->komposition(), probe));
-            Komposition gelesen;
-            REQUIRE(ladeKomposition(probe, gelesen));
-            Blenden g;
-            REQUIRE(liesBlenden(gelesen.kanaele[0].clips[0], g));
-            CHECK(g.einForm == Kurvenform::Bezier);
-            CHECK(g.einBezier[1] == doctest::Approx(b.einBezier[1]));
-            CHECK(g.ausForm == Kurvenform::SKurve);
+            REQUIRE(saveComposition(session->composition(), probe));
+            Composition loaded;
+            REQUIRE(loadComposition(probe, loaded));
+            Fades g;
+            REQUIRE(readFades(loaded.channels[0].clips[0], g));
+            CHECK(g.fadeInShape == CurveShape::Bezier);
+            CHECK(g.fadeInBezier[1] == doctest::Approx(b.fadeInBezier[1]));
+            CHECK(g.fadeOutShape == CurveShape::SCurve);
         }
 
-        // --- C4 Teil 2: der Curve Editor — Punkte, Presets, Dauer, Grundpegel, Stuecke
+        // --- C4 part 2: the Curve Editor — points, presets, duration, base level, segments
         {
             QTemporaryDir presetDir;
             REQUIRE(presetDir.isValid());
-            formpresets::setzeWurzelFuerTests(presetDir.path());
-            const struct Zurueck
+            formpresets::setRootForTests(presetDir.path());
+            const struct Restore
             {
-                ~Zurueck() { formpresets::setzeWurzelFuerTests({}); }
-            } zurueck;
-            const auto zieh = [](QWidget* w, QPoint a, QPoint b) {
-                QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(w->mapToGlobal(a)),
+                ~Restore() { formpresets::setRootForTests({}); }
+            } back;
+            const auto dragMove = [](QWidget* w, QPoint a, QPoint b) {
+                QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(w->mapToGlobal(a)),
                                   Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(w, &druck);
+                QCoreApplication::sendEvent(w, &pressure);
                 for (int i = 1; i <= 4; ++i)
                 {
                     const QPoint m = a + (b - a) * i / 4;
-                    QMouseEvent bewegt(QEvent::MouseMove, QPointF(m), QPointF(w->mapToGlobal(m)),
+                    QMouseEvent moved(QEvent::MouseMove, QPointF(m), QPointF(w->mapToGlobal(m)),
                                        Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-                    QCoreApplication::sendEvent(w, &bewegt);
+                    QCoreApplication::sendEvent(w, &moved);
                 }
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(w->mapToGlobal(b)),
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(w->mapToGlobal(b)),
                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(w, &los);
+                QCoreApplication::sendEvent(w, &release);
             };
-            const auto doppelklick = [](QWidget* w, QPoint ort) {
-                QMouseEvent doppel(QEvent::MouseButtonDblClick, QPointF(ort), QPointF(w->mapToGlobal(ort)),
+            const auto doubleClick = [](QWidget* w, QPoint place) {
+                QMouseEvent doubled(QEvent::MouseButtonDblClick, QPointF(place), QPointF(w->mapToGlobal(place)),
                                    Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(w, &doppel);
+                QCoreApplication::sendEvent(w, &doubled);
             };
-            const auto derClip = [&]() -> const VisualClip& { return kanaele()[0].clips[0]; };
-            CHECK(panel.kurvenFenster() == nullptr);  // das Fenster entsteht erst mit der ersten Kurve
+            const auto theClip = [&]() -> const VisualClip& { return channels()[0].clips[0]; };
+            CHECK(panel.curveWindow() == nullptr);  // the window is only created with the first curve
 
-            // Doppelklick in die Einblendung (1 s nach Clip-Anfang) oeffnet ihre Kurve
-            doppelklick(achse, QPoint(achse->xVon(6000), achse->yVonZeile(0) + 6));
-            KurvenFenster* fenster = panel.kurvenFenster();
-            REQUIRE(fenster != nullptr);
-            testfenster::platziere(*fenster);
-            CHECK(fenster->isVisible());
-            REQUIRE(fenster->hatKurve());
-            CHECK(fenster->teil() == Teil{TeilArt::Ein, -1});
-            Formflaeche* flaeche = fenster->flaeche();
-            REQUIRE(warte([&] { return flaeche->width() > 150 && flaeche->height() > 100; }));
-            REQUIRE(flaeche->form().punkte.size() == 2);
-            CHECK(flaeche->form().punkte[0].form == Kurvenform::Bezier);
-            auto* titel = fenster->findChild<QLabel*>(QStringLiteral("curveTitle"));
-            auto* presets = fenster->findChild<QComboBox*>(QStringLiteral("curvePreset"));
-            auto* dauer = fenster->findChild<QDoubleSpinBox*>(QStringLiteral("curveDuration"));
-            auto* lage = fenster->findChild<QDoubleSpinBox*>(QStringLiteral("curvePosition"));
-            auto* gekippt = fenster->findChild<QCheckBox*>(QStringLiteral("curveFlipped"));
-            auto* grund = fenster->findChild<QDoubleSpinBox*>(QStringLiteral("curveBase"));
-            auto* jetzt = fenster->findChild<QLabel*>(QStringLiteral("curveNow"));
-            auto* ansicht = fenster->findChild<QLabel*>(QStringLiteral("curveView"));
-            REQUIRE(ansicht != nullptr);
-            REQUIRE(titel != nullptr);
+            // a double-click into the fade-in (1 s after the clip start) opens its curve
+            doubleClick(axis, QPoint(axis->xOf(6000), axis->yOfRow(0) + 6));
+            CurveWindow* ownerWindow = panel.curveWindow();
+            REQUIRE(ownerWindow != nullptr);
+            testwindow::placeWindow(*ownerWindow);
+            CHECK(ownerWindow->isVisible());
+            REQUIRE(ownerWindow->hasCurve());
+            CHECK(ownerWindow->part() == Part{PartKind::In, -1});
+            ShapeCanvas* area = ownerWindow->area();
+            REQUIRE(wait([&] { return area->width() > 150 && area->height() > 100; }));
+            REQUIRE(area->shape().points.size() == 2);
+            CHECK(area->shape().points[0].shape == CurveShape::Bezier);
+            auto* title = ownerWindow->findChild<QLabel*>(QStringLiteral("curveTitle"));
+            auto* presets = ownerWindow->findChild<QComboBox*>(QStringLiteral("curvePreset"));
+            auto* duration = ownerWindow->findChild<QDoubleSpinBox*>(QStringLiteral("curveDuration"));
+            auto* placement = ownerWindow->findChild<QDoubleSpinBox*>(QStringLiteral("curvePosition"));
+            auto* flipped = ownerWindow->findChild<QCheckBox*>(QStringLiteral("curveFlipped"));
+            auto* reason = ownerWindow->findChild<QDoubleSpinBox*>(QStringLiteral("curveBase"));
+            auto* now = ownerWindow->findChild<QLabel*>(QStringLiteral("curveNow"));
+            auto* view = ownerWindow->findChild<QLabel*>(QStringLiteral("curveView"));
+            REQUIRE(view != nullptr);
+            REQUIRE(title != nullptr);
             REQUIRE(presets != nullptr);
-            REQUIRE(dauer != nullptr);
-            REQUIRE(lage != nullptr);
-            REQUIRE(gekippt != nullptr);
-            REQUIRE(grund != nullptr);
-            REQUIRE(jetzt != nullptr);
-            CHECK(titel->text() == QStringLiteral("Fade in — Rot"));
-            CHECK(dauer->value() == doctest::Approx(3.0));
-            CHECK_FALSE(lage->isVisible());  // Lage und Flipped gibt es nur am Stueck
+            REQUIRE(duration != nullptr);
+            REQUIRE(placement != nullptr);
+            REQUIRE(flipped != nullptr);
+            REQUIRE(reason != nullptr);
+            REQUIRE(now != nullptr);
+            CHECK(title->text() == QStringLiteral("Fade in — Rot"));
+            CHECK(duration->value() == doctest::Approx(3.0));
+            CHECK_FALSE(placement->isVisible());  // Placement and Flipped exist only for a segment
 
-            // ein Punkt dazu: die Blende hat zwei Abschnitte — ueber Undo, das Fenster zeigt den Stand
-            flaeche->fuegePunktEin(0.5, 0.9);
-            REQUIRE(derClip().ein.form.punkte.size() == 3);
-            CHECK(derClip().ein.form.punkte[1].y == doctest::Approx(0.9));
-            CHECK(derClip().pegelBei(1500) == doctest::Approx(0.9));
+            // one more point: the fade has two sections — via undo, the window shows the status
+            area->insertPoint(0.5, 0.9);
+            REQUIRE(theClip().in.shape.points.size() == 3);
+            CHECK(theClip().in.shape.points[1].y == doctest::Approx(0.9));
+            CHECK(theClip().levelAt(1500) == doctest::Approx(0.9));
             CHECK(bus->undoDescription() == "Add curve point");
-            CHECK(flaeche->form().punkte.size() == 3);
-            CHECK(flaeche->gewaehlterPunkt() == 1);
-            // die Laenge laesst sich auf der Zeitachse weiter ziehen, Anfasser gibt es dort keine mehr
-            CHECK(achse->blendenGriff(0, 0, true).x() >= 0);
-            CHECK(achse->bezierGriff(0, 0, true, 0) == QPoint(-1, -1));
-            zieh(achse, achse->blendenGriff(0, 0, true),
-                 QPoint(achse->xVon(9000), achse->blendenGriff(0, 0, true).y()));
-            CHECK(derClip().ein.dauerMs == 4000);
-            CHECK(derClip().ein.form.punkte.size() == 3);  // die Form blieb
+            CHECK(area->shape().points.size() == 3);
+            CHECK(area->selectedPoint() == 1);
+            // the length can still be dragged on the timeline, there are no handles there any more
+            CHECK(axis->fadeHandle(0, 0, true).x() >= 0);
+            CHECK(axis->bezierHandle(0, 0, true, 0) == QPoint(-1, -1));
+            dragMove(axis, axis->fadeHandle(0, 0, true),
+                 QPoint(axis->xOf(9000), axis->fadeHandle(0, 0, true).y()));
+            CHECK(theClip().in.durationMs == 4000);
+            CHECK(theClip().in.shape.points.size() == 3);  // the shape stayed
             REQUIRE(bus->undo());
-            CHECK(derClip().ein.dauerMs == 3000);
+            CHECK(theClip().in.durationMs == 3000);
 
-            // den Punkt mit der Maus ziehen: nach links unten
-            zieh(flaeche, flaeche->punktOrt(1), flaeche->ortVon(0.25, 0.5));
-            CHECK(derClip().ein.form.punkte[1].x == doctest::Approx(0.25).epsilon(0.03));
-            CHECK(derClip().ein.form.punkte[1].y == doctest::Approx(0.5).epsilon(0.03));
+            // drag the point with the mouse: to the bottom left
+            dragMove(area, area->pointPlace(1), area->placeOf(0.25, 0.5));
+            CHECK(theClip().in.shape.points[1].x == doctest::Approx(0.25).epsilon(0.03));
+            CHECK(theClip().in.shape.points[1].y == doctest::Approx(0.5).epsilon(0.03));
             CHECK(bus->undoDescription() == "Move curve point");
-            // die Enden einer Blende bleiben, wo sie sind
-            zieh(flaeche, flaeche->punktOrt(0), flaeche->ortVon(0.2, 0.6));
-            CHECK(derClip().ein.form.punkte[0].y == doctest::Approx(0.0));
+            // the ends of a fade stay where they are
+            dragMove(area, area->pointPlace(0), area->placeOf(0.2, 0.6));
+            CHECK(theClip().in.shape.points[0].y == doctest::Approx(0.0));
             CHECK(bus->undoDescription() == "Move curve point");
-            // Doppelklick ins Leere setzt einen Punkt, Doppelklick auf ihn nimmt ihn weg
-            doppelklick(flaeche, flaeche->ortVon(0.8, 0.2));
-            REQUIRE(derClip().ein.form.punkte.size() == 4);
-            doppelklick(flaeche, flaeche->punktOrt(2));
-            REQUIRE(derClip().ein.form.punkte.size() == 3);
+            // a double-click on an empty spot sets a point, a double-click on it removes it
+            doubleClick(area, area->placeOf(0.8, 0.2));
+            REQUIRE(theClip().in.shape.points.size() == 4);
+            doubleClick(area, area->pointPlace(2));
+            REQUIRE(theClip().in.shape.points.size() == 3);
             CHECK(bus->undoDescription() == "Delete curve point");
-            doppelklick(flaeche, flaeche->punktOrt(0));  // ein Ende bleibt
-            CHECK(derClip().ein.form.punkte.size() == 3);
+            doubleClick(area, area->pointPlace(0));  // an end stays
+            CHECK(theClip().in.shape.points.size() == 3);
 
-            // Undo: Schritt fuer Schritt zurueck — das Fenster folgt
-            REQUIRE(bus->undo());  // der Punkt bei 0.8 ist wieder da
-            REQUIRE(bus->undo());  // ... und wieder weg
-            REQUIRE(bus->undo());  // der gezogene Punkt liegt wieder bei 0.5 / 0.9
-            CHECK(flaeche->form().punkte[1].x == doctest::Approx(0.5));
+            // undo: back step by step — the window follows
+            REQUIRE(bus->undo());  // the point at 0.8 is back
+            REQUIRE(bus->undo());  // ... and gone again
+            REQUIRE(bus->undo());  // the dragged point is at 0.5 / 0.9 again
+            CHECK(area->shape().points[1].x == doctest::Approx(0.5));
             REQUIRE(bus->undo());
-            CHECK(derClip().ein.form.punkte.size() == 2);
-            CHECK(flaeche->form().punkte.size() == 2);
+            CHECK(theClip().in.shape.points.size() == 2);
+            CHECK(area->shape().points.size() == 2);
 
-            // die Form eines Abschnitts
-            flaeche->setzeAbschnittForm(0, Kurvenform::EaseIn);
-            CHECK(derClip().ein.form.punkte[0].form == Kurvenform::EaseIn);
+            // the shape of a section
+            area->setSectionShape(0, CurveShape::EaseIn);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
             CHECK(bus->undoDescription() == "Change curve shape");
 
-            // Presets: speichern, die Liste zeigt es als das geltende; aendern — „custom"; laden; loeschen
+            // Presets: save, the list shows it as the one in effect; change — "custom"; load; delete
             CHECK(presets->count() == 1);
-            REQUIRE(fenster->speicherePreset(QStringLiteral("Mein Anlauf")));
+            REQUIRE(ownerWindow->savePreset(QStringLiteral("Mein Anlauf")));
             REQUIRE(presets->count() == 2);
             CHECK(presets->currentText() == QStringLiteral("Mein Anlauf"));
-            flaeche->setzeAbschnittForm(0, Kurvenform::Linear);
+            area->setSectionShape(0, CurveShape::Linear);
             CHECK(presets->currentIndex() == 0);
-            REQUIRE(fenster->ladePreset(QStringLiteral("mein anlauf")));
-            CHECK(derClip().ein.form.punkte[0].form == Kurvenform::EaseIn);
-            CHECK(derClip().ein.dauerMs == 3000);  // die Dauer gehoert nicht zum Preset
+            REQUIRE(ownerWindow->loadPreset(QStringLiteral("mein anlauf")));
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
+            CHECK(theClip().in.durationMs == 3000);  // the duration is not part of the preset
             CHECK(bus->undoDescription() == "Load curve preset");
             CHECK(presets->currentText() == QStringLiteral("Mein Anlauf"));
-            CHECK_FALSE(fenster->ladePreset(QStringLiteral("gibt es nicht")));
-            // ein Stueck-Preset gilt nicht fuer eine Blende
-            REQUIRE(formpresets::speichere(QStringLiteral("Tal"), delle()));
-            CHECK_FALSE(fenster->ladePreset(QStringLiteral("Tal")));
-            REQUIRE(fenster->loeschePreset(QStringLiteral("Mein Anlauf")));
+            CHECK_FALSE(ownerWindow->loadPreset(QStringLiteral("gibt es nicht")));
+            // a segment preset is not valid for a fade
+            REQUIRE(formpresets::save(QStringLiteral("Tal"), dip()));
+            CHECK_FALSE(ownerWindow->loadPreset(QStringLiteral("Tal")));
+            REQUIRE(ownerWindow->deletePreset(QStringLiteral("Mein Anlauf")));
             CHECK(presets->count() == 1);
 
-            // dieselben Presets stehen im Rechtsklick-Menue der Zeitachse (hier: die Wahl daraus)
-            REQUIRE(formpresets::speichere(QStringLiteral("Steil"), einfacheBlende(Kurvenform::Exponentiell)));
-            achse->setzeBlendenPreset(0, 0, true, QStringLiteral("Steil"));
-            CHECK(derClip().ein.form.punkte[0].form == Kurvenform::Exponentiell);
-            CHECK(derClip().ein.dauerMs == 3000);                            // die Dauer bleibt
-            CHECK(derClip().aus.form.punkte[0].form == Kurvenform::SKurve);  // die andere Seite auch
+            // the same presets are in the right-click menu of the timeline (here: choosing from it)
+            REQUIRE(formpresets::save(QStringLiteral("Steil"), simpleFade(CurveShape::Exponential)));
+            axis->setFadePreset(0, 0, true, QStringLiteral("Steil"));
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::Exponential);
+            CHECK(theClip().in.durationMs == 3000);                            // the duration stays
+            CHECK(theClip().out.shape.points[0].shape == CurveShape::SCurve);  // the other side too
             CHECK(bus->undoDescription() == "Change fade shape");
-            CHECK(presets->currentText() == QStringLiteral("Steil"));  // der Curve Editor zeigt es
+            CHECK(presets->currentText() == QStringLiteral("Steil"));  // the Curve Editor shows it
             {
-                const auto schritte = bus->undoCount();
-                achse->setzeBlendenPreset(0, 0, true, QStringLiteral("gibt es nicht"));
-                achse->setzeBlendenPreset(0, 0, true, QStringLiteral("Tal"));  // ein Stueck-Preset
-                CHECK(bus->undoCount() == schritte);
+                const auto steps = bus->undoCount();
+                axis->setFadePreset(0, 0, true, QStringLiteral("gibt es nicht"));
+                axis->setFadePreset(0, 0, true, QStringLiteral("Tal"));  // a segment preset
+                CHECK(bus->undoCount() == steps);
             }
             REQUIRE(bus->undo());
-            CHECK(derClip().ein.form.punkte[0].form == Kurvenform::EaseIn);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::EaseIn);
 
-            // die Dauer; zusammen laenger als der Clip: beide Zahlen, die eingestellte bleibt
-            dauer->setValue(4.0);
-            CHECK(derClip().ein.dauerMs == 4000);
+            // the duration; together longer than the clip: both numbers, the one that was set stays
+            duration->setValue(4.0);
+            CHECK(theClip().in.durationMs == 4000);
             CHECK(bus->undoDescription() == "Change fade duration");
-            CHECK(jetzt->text().isEmpty());
-            dauer->setValue(18.0);  // 18 s + 5 s in einem Clip von 20 s
-            CHECK(derClip().ein.dauerMs == 18000);
-            CHECK(derClip().aus.dauerMs == 5000);
-            CHECK(dauer->value() == doctest::Approx(18.0));
-            CHECK(jetzt->text() == QStringLiteral("(now 15.65 s)"));
-            // von Hand aendern: erst gilt der sichtbare Stand — die Ausblendung behaelt, was sie zeigt
-            dauer->setValue(2.0);
-            CHECK(derClip().ein.dauerMs == 2000);
-            CHECK(derClip().aus.dauerMs == 4348);
-            CHECK(jetzt->text().isEmpty());
+            CHECK(now->text().isEmpty());
+            duration->setValue(18.0);  // 18 s + 5 s in a clip of 20 s
+            CHECK(theClip().in.durationMs == 18000);
+            CHECK(theClip().out.durationMs == 5000);
+            CHECK(duration->value() == doctest::Approx(18.0));
+            CHECK(now->text() == QStringLiteral("(now 15.65 s)"));
+            // change by hand: first the visible status applies — the fade-out keeps what it shows
+            duration->setValue(2.0);
+            CHECK(theClip().in.durationMs == 2000);
+            CHECK(theClip().out.durationMs == 4348);
+            CHECK(now->text().isEmpty());
 
-            // der Grundpegel des Clips
-            grund->setValue(50.0);
-            CHECK(derClip().grundpegel == doctest::Approx(0.5));
-            CHECK(derClip().pegelBei(10000) == doctest::Approx(0.5));
-            CHECK(derClip().pegelBei(1000) == doctest::Approx(0.5 * kurvenWert(Kurvenform::EaseIn, 0.5)));
+            // the base level of the clip
+            reason->setValue(50.0);
+            CHECK(theClip().baseLevel == doctest::Approx(0.5));
+            CHECK(theClip().levelAt(10000) == doctest::Approx(0.5));
+            CHECK(theClip().levelAt(1000) == doctest::Approx(0.5 * curveValue(CurveShape::EaseIn, 0.5)));
             CHECK(bus->undoDescription() == "Change base level");
 
-            // ein Stueck mitten im Clip: entsteht als Delle, das Fenster haengt daran
-            achse->stueckHinzu(0, 0, 10000);
-            REQUIRE(derClip().stuecke.size() == 1);
-            CHECK(derClip().stuecke[0].lage == doctest::Approx(0.5));
-            CHECK(derClip().stuecke[0].weiteMs == kNeuesStueckMs);
-            CHECK(fenster->teil() == Teil{TeilArt::Stueck, 0});
-            CHECK(titel->text() == QStringLiteral("Shape 1 — Rot"));
-            CHECK(lage->isVisible());
-            CHECK(lage->value() == doctest::Approx(10.0));
-            CHECK(dauer->value() == doctest::Approx(2.0));
-            CHECK(derClip().pegelBei(10000) == doctest::Approx(0.0));  // die Delle: vom Grundpegel auf null
-            CHECK(presets->count() == 2);  // jetzt die Stueck-Presets: „Tal"
+            // a segment in the middle of the clip: created as a dip, the window is attached to it
+            axis->addSegment(0, 0, 10000);
+            REQUIRE(theClip().pieces.size() == 1);
+            CHECK(theClip().pieces[0].placement == doctest::Approx(0.5));
+            CHECK(theClip().pieces[0].extentMs == kNewSegmentMs);
+            CHECK(ownerWindow->part() == Part{PartKind::Segment, 0});
+            CHECK(title->text() == QStringLiteral("Shape 1 — Rot"));
+            CHECK(placement->isVisible());
+            CHECK(placement->value() == doctest::Approx(10.0));
+            CHECK(duration->value() == doctest::Approx(2.0));
+            CHECK(theClip().levelAt(10000) == doctest::Approx(0.0));  // the dip: from the base level to zero
+            CHECK(presets->count() == 2);  // now the segment presets: "Tal"
             CHECK(presets->currentText() == QStringLiteral("Tal"));
-            // die Flaeche zeigt die Wirkung: die Delle haengt nach unten ...
-            CHECK_FALSE(flaeche->gekippt());
-            CHECK(flaeche->punktOrt(1).y() > flaeche->punktOrt(0).y());
-            CHECK_FALSE(ansicht->isVisible());
-            gekippt->click();  // der Buckel: vom Grundpegel auf voll
-            // ... der Buckel steht nach oben — dieselbe Form, anders gezeigt
-            CHECK(flaeche->gekippt());
-            CHECK(flaeche->punktOrt(1).y() < flaeche->punktOrt(0).y());
-            CHECK(ansicht->isVisible());
+            // the canvas shows the effect: the dip hangs down ...
+            CHECK_FALSE(area->flipped());
+            CHECK(area->pointPlace(1).y() > area->pointPlace(0).y());
+            CHECK_FALSE(view->isVisible());
+            flipped->click();  // the bump: from the base level to full
+            // ... the bump stands up — the same shape, shown differently
+            CHECK(area->flipped());
+            CHECK(area->pointPlace(1).y() < area->pointPlace(0).y());
+            CHECK(view->isVisible());
             CHECK(presets->currentText() == QStringLiteral("Tal"));
-            CHECK(derClip().stuecke[0].gekippt);
-            CHECK(derClip().pegelBei(10000) == doctest::Approx(1.0));
-            CHECK(derClip().pegelBei(9000) == doctest::Approx(0.5));  // am Rand ohne Sprung
+            CHECK(theClip().pieces[0].flipped);
+            CHECK(theClip().levelAt(10000) == doctest::Approx(1.0));
+            CHECK(theClip().levelAt(9000) == doctest::Approx(0.5));  // no jump at the edge
             CHECK(bus->undoDescription() == "Flip shape");
-            lage->setValue(5.0);
-            CHECK(derClip().stuecke[0].lage == doctest::Approx(0.25));
+            placement->setValue(5.0);
+            CHECK(theClip().pieces[0].placement == doctest::Approx(0.25));
             CHECK(bus->undoDescription() == "Move shape");
-            dauer->setValue(4.0);
-            CHECK(derClip().stuecke[0].weiteMs == 4000);
+            duration->setValue(4.0);
+            CHECK(theClip().pieces[0].extentMs == 4000);
             CHECK(bus->undoDescription() == "Change shape width");
-            // die Enden eines Stuecks duerfen in der Hoehe wandern, nicht zur Seite
-            zieh(flaeche, flaeche->punktOrt(0), flaeche->ortVon(0.3, 0.5));
-            CHECK(derClip().stuecke[0].form.punkte[0].x == doctest::Approx(0.0));
-            CHECK(derClip().stuecke[0].form.punkte[0].y == doctest::Approx(0.5).epsilon(0.03));
+            // the ends of a segment may move in height, not sideways
+            dragMove(area, area->pointPlace(0), area->placeOf(0.3, 0.5));
+            CHECK(theClip().pieces[0].shape.points[0].x == doctest::Approx(0.0));
+            CHECK(theClip().pieces[0].shape.points[0].y == doctest::Approx(0.5).epsilon(0.03));
             REQUIRE(bus->undo());
 
-            // das Fenster folgt dem Teil, das man oeffnet
-            achse->oeffneKurve(0, 0, {TeilArt::Aus, -1});
-            CHECK(fenster->teil() == Teil{TeilArt::Aus, -1});
-            CHECK(titel->text() == QStringLiteral("Fade out — Rot"));
-            CHECK(dauer->value() == doctest::Approx(4.35));  // 4348 ms, das Feld zeigt zwei Stellen
-            // eine Ausblendung ist rueckwaerts gezeigt: sie faellt von links oben nach rechts unten
-            CHECK(flaeche->rueckwaerts());
-            CHECK(ansicht->isVisible());
-            CHECK(flaeche->punktOrt(0).x() > flaeche->punktOrt(1).x());  // der Fuss der Blende liegt rechts
-            CHECK(flaeche->punktOrt(0).y() > flaeche->punktOrt(1).y());
-            // gezeichnet wird in dieser Ansicht: ein Punkt links unten — nach einem Viertel
-            // der Ausblendung ist der Pegel schon tief
-            const QRect ganz = flaeche->rect();
-            doppelklick(flaeche, QPoint(ganz.left() + ganz.width() / 4, ganz.top() + ganz.height() * 3 / 4));
-            REQUIRE(derClip().aus.form.punkte.size() == 3);
-            CHECK(derClip().aus.form.punkte[1].x > 0.6);  // in der Form liegt er hinten
-            CHECK(derClip().aus.form.punkte[1].y < 0.4);
+            // the window follows the part that is opened
+            axis->openCurve(0, 0, {PartKind::Off, -1});
+            CHECK(ownerWindow->part() == Part{PartKind::Off, -1});
+            CHECK(title->text() == QStringLiteral("Fade out — Rot"));
+            CHECK(duration->value() == doctest::Approx(4.35));  // 4348 ms, the field shows two digits
+            // a fade-out is shown backward: it falls from the top left to the bottom right
+            CHECK(area->backward());
+            CHECK(view->isVisible());
+            CHECK(area->pointPlace(0).x() > area->pointPlace(1).x());  // the foot of the fade is on the right
+            CHECK(area->pointPlace(0).y() > area->pointPlace(1).y());
+            // drawing takes place in this view: a point at the bottom left — after a quarter
+            // of the fade-out the level is already low
+            const QRect whole = area->rect();
+            doubleClick(area, QPoint(whole.left() + whole.width() / 4, whole.top() + whole.height() * 3 / 4));
+            REQUIRE(theClip().out.shape.points.size() == 3);
+            CHECK(theClip().out.shape.points[1].x > 0.6);  // in the shape it lies at the back
+            CHECK(theClip().out.shape.points[1].y < 0.4);
             {
-                const Bereich aus = derClip().verteilung().aus;
-                const double pegel = derClip().pegelBei(aus.vonMs + aus.weiteMs() / 4);
-                CHECK(pegel < 0.5 * 0.45);  // Grundpegel 0.5; linear waeren es 0.5 * 0.75
+                const Area out = theClip().distribution().out;
+                const double level = theClip().levelAt(out.fromMs + out.extentMs() / 4);
+                CHECK(level < 0.5 * 0.45);  // Base level 0.5; linear would be 0.5 * 0.75
             }
             REQUIRE(bus->undo());
-            CHECK(derClip().aus.form.punkte.size() == 2);
-            doppelklick(achse, QPoint(achse->xVon(5000 + 5000), achse->yVonZeile(0) + 6));
-            CHECK(fenster->teil() == Teil{TeilArt::Stueck, 0});
+            CHECK(theClip().out.shape.points.size() == 2);
+            doubleClick(axis, QPoint(axis->xOf(5000 + 5000), axis->yOfRow(0) + 6));
+            CHECK(ownerWindow->part() == Part{PartKind::Segment, 0});
 
-            // die Griffe des Stuecks oben im Clip: die Raute verschiebt, die Striche aendern die Weite
-            const QPoint raute = achse->stueckGriff(0, 0, 0, 0);
-            REQUIRE(raute.x() >= 0);
-            CHECK(std::abs(raute.x() - achse->xVon(5000 + 5000)) <= 1);
-            zieh(achse, raute, QPoint(achse->xVon(5000 + 10000), raute.y()));
-            CHECK(derClip().stuecke[0].lage == doctest::Approx(0.5));
-            CHECK(derClip().stuecke[0].weiteMs == 4000);
+            // the handles of the segment at the top of the clip: the diamond moves it, the ticks change the extent
+            const QPoint diamond = axis->segmentHandle(0, 0, 0, 0);
+            REQUIRE(diamond.x() >= 0);
+            CHECK(std::abs(diamond.x() - axis->xOf(5000 + 5000)) <= 1);
+            dragMove(axis, diamond, QPoint(axis->xOf(5000 + 10000), diamond.y()));
+            CHECK(theClip().pieces[0].placement == doctest::Approx(0.5));
+            CHECK(theClip().pieces[0].extentMs == 4000);
             CHECK(bus->undoDescription() == "Move shape");
-            CHECK(lage->value() == doctest::Approx(10.0));  // der Curve Editor zeigt die neue Lage
-            // gegen die Ausblendung gezogen: das Stueck haelt an ihr an, gestaucht wird nichts
-            zieh(achse, achse->stueckGriff(0, 0, 0, 0), QPoint(achse->xVon(5000 + 19000), raute.y()));
-            CHECK(bereichVon(derClip(), {TeilArt::Stueck, 0}).bisMs == derClip().verteilung().aus.vonMs);
-            CHECK(derClip().stuecke[0].weiteMs == 4000);
-            CHECK_FALSE(derClip().verteilung().aus.gestaucht);
+            CHECK(placement->value() == doctest::Approx(10.0));  // the Curve Editor shows the new placement
+            // dragged against the fade-out: the segment stops at it, nothing is compressed
+            dragMove(axis, axis->segmentHandle(0, 0, 0, 0), QPoint(axis->xOf(5000 + 19000), diamond.y()));
+            CHECK(rangeOf(theClip(), {PartKind::Segment, 0}).toMs == theClip().distribution().out.fromMs);
+            CHECK(theClip().pieces[0].extentMs == 4000);
+            CHECK_FALSE(theClip().distribution().out.compressed);
             REQUIRE(bus->undo());
-            // die rechte Kante nach innen: 2 s breit, die Mitte bleibt
-            const QPoint rechts = achse->stueckGriff(0, 0, 0, 1);
-            REQUIRE(rechts.x() >= 0);
-            zieh(achse, rechts, QPoint(achse->xVon(5000 + 11000), rechts.y()));
-            CHECK(derClip().stuecke[0].weiteMs == 2000);
-            CHECK(derClip().stuecke[0].lage == doctest::Approx(0.5));
+            // the right edge inward: 2 s wide, the center stays
+            const QPoint right = axis->segmentHandle(0, 0, 0, 1);
+            REQUIRE(right.x() >= 0);
+            dragMove(axis, right, QPoint(axis->xOf(5000 + 11000), right.y()));
+            CHECK(theClip().pieces[0].extentMs == 2000);
+            CHECK(theClip().pieces[0].placement == doctest::Approx(0.5));
             CHECK(bus->undoDescription() == "Change shape width");
-            CHECK(dauer->value() == doctest::Approx(2.0));
-            // die linke Kante nach aussen: wieder 4 s
-            zieh(achse, achse->stueckGriff(0, 0, 0, -1), QPoint(achse->xVon(5000 + 8000), rechts.y()));
-            CHECK(derClip().stuecke[0].weiteMs == 4000);
-            CHECK(achse->stueckGriff(0, 0, 7, 0) == QPoint(-1, -1));  // das Stueck gibt es nicht
+            CHECK(duration->value() == doctest::Approx(2.0));
+            // the left edge outward: 4 s again
+            dragMove(axis, axis->segmentHandle(0, 0, 0, -1), QPoint(axis->xOf(5000 + 8000), right.y()));
+            CHECK(theClip().pieces[0].extentMs == 4000);
+            CHECK(axis->segmentHandle(0, 0, 7, 0) == QPoint(-1, -1));  // the segment does not exist
 
-            // ein Stueck-Preset aus dem Rechtsklick-Menue: nur die Form wechselt
+            // a segment preset from the right-click menu: only the shape changes
             {
-                Pegelform spitz = delle();
-                spitz.punkte[0].form = Kurvenform::Linear;
-                spitz.punkte[1].form = Kurvenform::Linear;
-                REQUIRE(formpresets::speichere(QStringLiteral("Spitz"), spitz));
-                achse->setzeStueckPreset(0, 0, 0, QStringLiteral("Spitz"));
-                CHECK(gleich(derClip().stuecke[0].form, spitz));
-                CHECK(derClip().stuecke[0].gekippt);  // Flipped, Lage und Weite bleiben
-                CHECK(derClip().stuecke[0].weiteMs == 4000);
+                LevelShape pointed = dip();
+                pointed.points[0].shape = CurveShape::Linear;
+                pointed.points[1].shape = CurveShape::Linear;
+                REQUIRE(formpresets::save(QStringLiteral("Spitz"), pointed));
+                axis->setSegmentPreset(0, 0, 0, QStringLiteral("Spitz"));
+                CHECK(same(theClip().pieces[0].shape, pointed));
+                CHECK(theClip().pieces[0].flipped);  // Flipped, placement and extent stay
+                CHECK(theClip().pieces[0].extentMs == 4000);
                 CHECK(bus->undoDescription() == "Change shape curve");
                 CHECK(presets->currentText() == QStringLiteral("Spitz"));
-                const auto schritte = bus->undoCount();
-                achse->setzeStueckPreset(0, 0, 0, QStringLiteral("Steil"));  // ein Blenden-Preset
-                achse->setzeStueckPreset(0, 0, 4, QStringLiteral("Spitz"));  // kein solches Stueck
-                CHECK(bus->undoCount() == schritte);
+                const auto steps = bus->undoCount();
+                axis->setSegmentPreset(0, 0, 0, QStringLiteral("Steil"));  // a fade preset
+                axis->setSegmentPreset(0, 0, 4, QStringLiteral("Spitz"));  // no such segment
+                CHECK(bus->undoCount() == steps);
                 REQUIRE(bus->undo());
-                CHECK(gleich(derClip().stuecke[0].form, delle()));
+                CHECK(same(theClip().pieces[0].shape, dip()));
             }
 
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
             {
                 QCoreApplication::processEvents();
-                CHECK(fenster->grab().save(bild + QStringLiteral(".kurve.png")));
-                CHECK(panel.grab().save(bild + QStringLiteral(".stueck.png")));
+                CHECK(ownerWindow->grab().save(image + QStringLiteral(".kurve.png")));
+                CHECK(panel.grab().save(image + QStringLiteral(".stueck.png")));
             }
 
-            // ohne Edit: ansehen ja, aendern nein
+            // without Edit: viewing yes, changing no
             edit->click();
-            REQUIRE_FALSE(achse->bearbeiten());
-            CHECK(fenster->hatKurve());
-            CHECK_FALSE(flaeche->bearbeitbar());
-            const auto schritte = bus->undoCount();
-            flaeche->fuegePunktEin(0.3, 0.3);
-            CHECK(derClip().stuecke[0].form.punkte.size() == 3);
-            CHECK(bus->undoCount() == schritte);
+            REQUIRE_FALSE(axis->edit());
+            CHECK(ownerWindow->hasCurve());
+            CHECK_FALSE(area->editable());
+            const auto steps = bus->undoCount();
+            area->insertPoint(0.3, 0.3);
+            CHECK(theClip().pieces[0].shape.points.size() == 3);
+            CHECK(bus->undoCount() == steps);
             edit->click();
-            REQUIRE(achse->bearbeiten());
-            CHECK(flaeche->bearbeitbar());
+            REQUIRE(axis->edit());
+            CHECK(area->editable());
 
-            // das Stueck weg: das Fenster hat nichts mehr zu zeigen
-            achse->stueckLoeschen(0, 0, 0);
-            CHECK(derClip().stuecke.empty());
+            // the segment gone: the window has nothing left to show
+            axis->removeSegment(0, 0, 0);
+            CHECK(theClip().pieces.empty());
             CHECK(bus->undoDescription() == "Delete shape");
-            CHECK_FALSE(fenster->hatKurve());
-            CHECK(titel->text() == QStringLiteral("No curve selected"));
-            // eine Blende, die es nicht gibt, entsteht beim Oeffnen
-            Komposition ohne = sitzung->komposition();
-            ohne.kanaele[0].clips[0].aus = {};
-            sitzung->setzeKomposition(ohne);
-            achse->oeffneKurve(0, 0, {TeilArt::Aus, -1});
-            CHECK(derClip().aus.dauerMs == 2000);
+            CHECK_FALSE(ownerWindow->hasCurve());
+            CHECK(title->text() == QStringLiteral("No curve selected"));
+            // a fade that does not exist is created on opening
+            Composition without = session->composition();
+            without.channels[0].clips[0].out = {};
+            session->applyComposition(without);
+            axis->openCurve(0, 0, {PartKind::Off, -1});
+            CHECK(theClip().out.durationMs == 2000);
             CHECK(bus->undoDescription() == "Add fade");
-            CHECK(fenster->hatKurve());
-            // ebenso bei der Wahl eines Presets: zwei Sekunden, mit seiner Form
-            ohne = sitzung->komposition();
-            ohne.kanaele[0].clips[0].ein = {};
-            sitzung->setzeKomposition(ohne);
-            achse->setzeBlendenPreset(0, 0, true, QStringLiteral("Steil"));
-            CHECK(derClip().ein.dauerMs == 2000);
-            CHECK(derClip().ein.form.punkte[0].form == Kurvenform::Exponentiell);
+            CHECK(ownerWindow->hasCurve());
+            // likewise when choosing a preset: two seconds, with its shape
+            without = session->composition();
+            without.channels[0].clips[0].in = {};
+            session->applyComposition(without);
+            axis->setFadePreset(0, 0, true, QStringLiteral("Steil"));
+            CHECK(theClip().in.durationMs == 2000);
+            CHECK(theClip().in.shape.points[0].shape == CurveShape::Exponential);
         }
 
-        // --- in eine Luecke: der neue Clip reicht nur bis zum naechsten
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(0), achse->yVonZeile(0)), {blau}));
-        REQUIRE(kanaele()[0].clips.size() == 2);
-        CHECK(kanaele()[0].clips[0].datei == blau);
-        CHECK(kanaele()[0].clips[0].startMs == 0);
-        CHECK(kanaele()[0].clips[0].endeMs == 5000);
-        // auf einen Clip: er landet in der naechsten Luecke — hier dahinter
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(15000), achse->yVonZeile(0)), {blau}));
-        REQUIRE(kanaele()[0].clips.size() == 3);
-        CHECK(kanaele()[0].clips[2].startMs == 25000);
-        CHECK(kanaele()[0].clips[2].endeMs == 45000);
+        // --- into a gap: the new clip only reaches to the next one
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(0), axis->yOfRow(0)), {blue}));
+        REQUIRE(channels()[0].clips.size() == 2);
+        CHECK(channels()[0].clips[0].file == blue);
+        CHECK(channels()[0].clips[0].startMs == 0);
+        CHECK(channels()[0].clips[0].endMs == 5000);
+        // onto a clip: it lands in the next gap — here after it
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(15000), axis->yOfRow(0)), {blue}));
+        REQUIRE(channels()[0].clips.size() == 3);
+        CHECK(channels()[0].clips[2].startMs == 25000);
+        CHECK(channels()[0].clips[2].endMs == 45000);
         REQUIRE(bus->undo());
         REQUIRE(bus->undo());
-        REQUIRE(kanaele()[0].clips.size() == 1);
+        REQUIRE(channels()[0].clips.size() == 1);
 
-        // --- unter der letzten Zeile: ein neuer Kanal entsteht; zwei Dateien liegen hintereinander
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(10000), achse->yVonZeile(1)), {blau, rot}));
-        REQUIRE(kanaele().size() == 2);
-        CHECK(kanaele()[1].name == QStringLiteral("CH2"));
-        REQUIRE(kanaele()[1].clips.size() == 2);
-        CHECK(kanaele()[1].clips[0].datei == blau);
-        CHECK(kanaele()[1].clips[0].startMs == 10000);
-        CHECK(kanaele()[1].clips[1].datei == rot);
-        CHECK(kanaele()[1].clips[1].startMs == 30000);
-        CHECK(kanaele()[1].clips[1].endeMs == 50000);
+        // --- below the last row: a new channel is created; two files lie one after the other
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(10000), axis->yOfRow(1)), {blue, red}));
+        REQUIRE(channels().size() == 2);
+        CHECK(channels()[1].name == QStringLiteral("CH2"));
+        REQUIRE(channels()[1].clips.size() == 2);
+        CHECK(channels()[1].clips[0].file == blue);
+        CHECK(channels()[1].clips[0].startMs == 10000);
+        CHECK(channels()[1].clips[1].file == red);
+        CHECK(channels()[1].clips[1].startMs == 30000);
+        CHECK(channels()[1].clips[1].endMs == 50000);
         CHECK(bus->undoDescription() == "Add clips");
-        CHECK(achse->gewaehlterKanal() == 1);
-        CHECK(achse->gewaehlterClip() == 1);
+        CHECK(axis->selectedChannel() == 1);
+        CHECK(axis->selectedClip() == 1);
 
-        // --- der echte Weg: ein Drop mit Datei-URLs, wie ihn der Effect Browser liefert
+        // --- the real path: a drop with file URLs as the Effect Browser delivers it
         {
-            QMimeData daten;
-            daten.setUrls({QUrl::fromLocalFile(blau)});
-            const QPointF ort(achse->xVon(26000), achse->yVonZeile(0));
-            QDragEnterEvent hinein(ort.toPoint(), Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &hinein);
-            CHECK(hinein.isAccepted());
-            QDropEvent fall(ort, Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &fall);
-            CHECK(fall.isAccepted());
-            REQUIRE(kanaele()[0].clips.size() == 2);
-            CHECK(kanaele()[0].clips[1].datei == blau);
-            CHECK(kanaele()[0].clips[1].startMs == 26000);
-            // was kein Preset ist, wird nicht angenommen
-            QMimeData fremd;
-            fremd.setUrls({QUrl::fromLocalFile(dir.filePath(QStringLiteral("lied.mp3")))});
-            QDragEnterEvent nein(ort.toPoint(), Qt::CopyAction, &fremd, Qt::LeftButton, Qt::NoModifier);
-            nein.ignore();
-            QCoreApplication::sendEvent(achse, &nein);
-            CHECK_FALSE(nein.isAccepted());
+            QMimeData data;
+            data.setUrls({QUrl::fromLocalFile(blue)});
+            const QPointF place(axis->xOf(26000), axis->yOfRow(0));
+            QDragEnterEvent intoSegment(place.toPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &intoSegment);
+            CHECK(intoSegment.isAccepted());
+            QDropEvent testCase(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &testCase);
+            CHECK(testCase.isAccepted());
+            REQUIRE(channels()[0].clips.size() == 2);
+            CHECK(channels()[0].clips[1].file == blue);
+            CHECK(channels()[0].clips[1].startMs == 26000);
+            // what is not a preset is not accepted
+            QMimeData foreign;
+            foreign.setUrls({QUrl::fromLocalFile(dir.filePath(QStringLiteral("lied.mp3")))});
+            QDragEnterEvent rejected(place.toPoint(), Qt::CopyAction, &foreign, Qt::LeftButton, Qt::NoModifier);
+            rejected.ignore();
+            QCoreApplication::sendEvent(axis, &rejected);
+            CHECK_FALSE(rejected.isAccepted());
         }
 
-        // --- Kanaele: anlegen, umbenennen, ausschalten, loeschen — alles ueber Undo
-        achse->kanalHinzu();
-        REQUIRE(kanaele().size() == 3);
-        CHECK(kanaele()[2].name == QStringLiteral("CH3"));
-        achse->kanalUmbenennen(2, QStringLiteral("  Sterne "));
-        CHECK(kanaele()[2].name == QStringLiteral("Sterne"));
-        achse->kanalUmbenennen(2, QStringLiteral("   "));  // leer gilt nicht
-        CHECK(kanaele()[2].name == QStringLiteral("Sterne"));
-        achse->kanalSchalten(1, false);
-        CHECK_FALSE(kanaele()[1].an);
+        // --- channels: create, rename, switch off, delete — all via undo
+        axis->addChannel();
+        REQUIRE(channels().size() == 3);
+        CHECK(channels()[2].name == QStringLiteral("CH3"));
+        axis->renameChannel(2, QStringLiteral("  Sterne "));
+        CHECK(channels()[2].name == QStringLiteral("Sterne"));
+        axis->renameChannel(2, QStringLiteral("   "));  // empty is not valid
+        CHECK(channels()[2].name == QStringLiteral("Sterne"));
+        axis->setChannelOn(1, false);
+        CHECK_FALSE(channels()[1].on);
         CHECK(bus->undoDescription() == "Disable channel");
-        achse->kanalLoeschen(1);
-        REQUIRE(kanaele().size() == 2);
-        CHECK(kanaele()[1].name == QStringLiteral("Sterne"));
-        CHECK(achse->kanalBei(achse->yVonZeile(1)) == 1);
-        CHECK(achse->kanalBei(achse->yVonZeile(2)) == -1);
-        CHECK(achse->kanalBei(5) == -1);
-        REQUIRE(bus->undo());  // der Kanal samt seinen Clips ist wieder da
-        REQUIRE(kanaele().size() == 3);
-        CHECK(kanaele()[1].clips.size() == 2);
-        // ein neuer Kanal bekommt die kleinste freie Nummer
-        achse->kanalLoeschen(0);
-        achse->kanalHinzu();
-        CHECK(kanaele().back().name == QStringLiteral("CH1"));
+        axis->removeChannel(1);
+        REQUIRE(channels().size() == 2);
+        CHECK(channels()[1].name == QStringLiteral("Sterne"));
+        CHECK(axis->channelAt(axis->yOfRow(1)) == 1);
+        CHECK(axis->channelAt(axis->yOfRow(2)) == -1);
+        CHECK(axis->channelAt(5) == -1);
+        REQUIRE(bus->undo());  // the channel including its clips is back
+        REQUIRE(channels().size() == 3);
+        CHECK(channels()[1].clips.size() == 2);
+        // a new channel gets the smallest free number
+        axis->removeChannel(0);
+        axis->addChannel();
+        CHECK(channels().back().name == QStringLiteral("CH1"));
 
-        // --- gespeichert unter einem Namen: die Datei laesst sich wieder laden
-        const QString ziel = dir.filePath(QStringLiteral("neu.lvcomp"));
-        REQUIRE(sitzung->speichereNach(ziel));
+        // --- saved under a name: the file can be loaded again
+        const QString target = dir.filePath(QStringLiteral("neu.lvcomp"));
+        REQUIRE(session->saveTo(target));
         CHECK(name->text() == QStringLiteral("neu.lvcomp"));
-        CHECK_FALSE(speichern->isEnabled());
-        Komposition gelesen;
-        REQUIRE(ladeKomposition(ziel, gelesen));
-        CHECK(gelesen.kanaele.size() == 3);
-        CHECK(gelesen.kanaele[0].clips.size() == 2);  // der fruehere CH2
+        CHECK_FALSE(saving->isEnabled());
+        Composition loaded;
+        REQUIRE(loadComposition(target, loaded));
+        CHECK(loaded.channels.size() == 3);
+        CHECK(loaded.channels[0].clips.size() == 2);  // the former CH2
 
-        // --- schliessen: das Panel ist leer, Edit geht aus
-        sitzung->entlade();
+        // --- close: the panel is empty, Edit goes off
+        session->unload();
         CHECK_FALSE(edit->isChecked());
         CHECK_FALSE(edit->isEnabled());
-        CHECK_FALSE(achse->bearbeiten());
+        CHECK_FALSE(axis->edit());
     }
 
-    TEST_CASE("S126 G2 Panel: Gain am Ton-Clip — Feld statt Blend, Marke im Clip, Reset gain, Undo")
+    TEST_CASE("S126 G2 Panel: Gain on the audio clip — field instead of Blend; marker in the clip; Reset gain; Undo")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString eins = dir.filePath(QStringLiteral("Titanium.mp3"));
-        const QString zwei = dir.filePath(QStringLiteral("Zwei.mp3"));
-        for (const QString& pfad : {eins, zwei})
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString one = dir.filePath(QStringLiteral("Titanium.mp3"));
+        const QString two = dir.filePath(QStringLiteral("Zwei.mp3"));
+        for (const QString& filePath : {one, two})
         {
-            QFile f(pfad);
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
-        Komposition k;
-        Kanal bildKanal;
-        bildKanal.name = QStringLiteral("CH1");
-        bildKanal.clips = {clip(rot, 0, 60000)};
-        Kanal ton;
-        ton.name = QStringLiteral("A1");
-        ton.art = KanalArt::Audio;
-        ton.clips = {clip(eins, 0, 30000), clip(zwei, 32000, 60000)};
-        ton.clips[0].quellMs = 30000;
-        ton.clips[1].quellMs = 28000;
-        ton.clips[0].gainDb = 6.0;
-        k.kanaele = {bildKanal, ton};
-        const QString datei = dir.filePath(QStringLiteral("gain.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        Composition k;
+        Channel imageChannel;
+        imageChannel.name = QStringLiteral("CH1");
+        imageChannel.clips = {clip(red, 0, 60000)};
+        Channel tone;
+        tone.name = QStringLiteral("A1");
+        tone.kind = ChannelKind::Audio;
+        tone.clips = {clip(one, 0, 30000), clip(two, 32000, 60000)};
+        tone.clips[0].sourceMs = 30000;
+        tone.clips[1].sourceMs = 28000;
+        tone.clips[0].gainDb = 6.0;
+        k.channels = {imageChannel, tone};
+        const QString file = dir.filePath(QStringLiteral("gain.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::PappEngine); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
-        auto* engine = dynamic_cast<papp::PappEngine*>(dienste.tryResolve<IAudioEngine>());
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::FakeEngine); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
+        auto* engine = dynamic_cast<fake::FakeEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{eins, 30000}, {zwei, 28000}};
+        engine->lengths = {{one, 30000}, {two, 28000}};
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
-        panel.resize(900, 420);  // hoch genug, dass die Clips unter den Master-Zeilen im Bild sind
-        testfenster::platziere(panel);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
+        panel.resize(900, 420);  // tall enough that the clips below the master rows are in the image
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
-        auto* mischart = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
+        auto* mixMode = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
         auto* gain = panel.findChild<QDoubleSpinBox*>(QStringLiteral("composerGain"));
         REQUIRE(edit != nullptr);
-        REQUIRE(mischart != nullptr);
+        REQUIRE(mixMode != nullptr);
         REQUIRE(gain != nullptr);
-        CHECK(panel.gainFeld() == gain);
+        CHECK(panel.gainField() == gain);
         CHECK(gain->minimum() == kGainMinDb);
         CHECK(gain->maximum() == kGainMaxDb);
         CHECK(ComposerPanel::gainText(12.0) == QStringLiteral("+12.0 dB"));
         CHECK(ComposerPanel::gainText(-6.5) == QStringLiteral("-6.5 dB"));
         CHECK(ComposerPanel::gainText(0.0) == QStringLiteral("0.0 dB"));
 
-        REQUIRE(sitzung->lade(datei));
-        const auto klick = [&](std::int64_t ms, int zeile) {
-            const QPoint a(achse->xVon(ms), achse->yVonZeile(zeile));
-            QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(achse->mapToGlobal(a)),
+        REQUIRE(session->load(file));
+        const auto click = [&](std::int64_t ms, int row) {
+            const QPoint a(axis->xOf(ms), axis->yOfRow(row));
+            QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &druck);
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(a), QPointF(achse->mapToGlobal(a)),
+            QCoreApplication::sendEvent(axis, &pressure);
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(a), QPointF(axis->mapToGlobal(a)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
-        const auto gainVon = [&](int c) { return sitzung->komposition().kanaele[1].clips[static_cast<std::size_t>(c)].gainDb; };
+        const auto gainOf = [&](int c) { return session->composition().channels[1].clips[static_cast<std::size_t>(c)].gainDb; };
 
-        // --- ohne Edit: der Ton-Clip zeigt sein Gain, gesperrt; Blend ist fort
-        klick(10000, 1);
-        REQUIRE(achse->gewaehlterKanal() == 1);
-        REQUIRE(achse->gewaehlterClip() == 0);
+        // --- without Edit: the audio clip shows its gain, locked; Blend is gone
+        click(10000, 1);
+        REQUIRE(axis->selectedChannel() == 1);
+        REQUIRE(axis->selectedClip() == 0);
         CHECK(gain->isVisible());
-        CHECK_FALSE(mischart->isVisible());
+        CHECK_FALSE(mixMode->isVisible());
         CHECK_FALSE(gain->isEnabled());
         CHECK(gain->value() == doctest::Approx(6.0));
-        gain->setValue(9.0);  // gesperrt: aendert nichts an der Komposition
-        CHECK(gainVon(0) == doctest::Approx(6.0));
+        gain->setValue(9.0);  // locked: changes nothing in the composition
+        CHECK(gainOf(0) == doctest::Approx(6.0));
 
-        // --- ein Bild-Clip: Blend wie bisher, kein Gain
-        klick(10000, 0);
-        CHECK(mischart->isVisible());
+        // --- an image clip: Blend as before, no gain
+        click(10000, 0);
+        CHECK(mixMode->isVisible());
         CHECK_FALSE(gain->isVisible());
 
-        // --- mit Edit: das Feld stellt das Gain, ein Undo-Schritt
+        // --- with Edit: the field sets the gain, one undo step
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        klick(40000, 1);
-        REQUIRE(achse->gewaehlterClip() == 1);
+        REQUIRE(axis->edit());
+        click(40000, 1);
+        REQUIRE(axis->selectedClip() == 1);
         CHECK(gain->isEnabled());
         CHECK(gain->value() == doctest::Approx(0.0));
         gain->setValue(12.5);
-        CHECK(gainVon(1) == doctest::Approx(12.5));
+        CHECK(gainOf(1) == doctest::Approx(12.5));
         CHECK(bus->undoDescription() == "Change gain");
         bus->undo();
-        CHECK(gainVon(1) == doctest::Approx(0.0));
+        CHECK(gainOf(1) == doctest::Approx(0.0));
         CHECK(gain->value() == doctest::Approx(0.0));
         bus->redo();
-        CHECK(gainVon(1) == doctest::Approx(12.5));
+        CHECK(gainOf(1) == doctest::Approx(12.5));
         CHECK(gain->value() == doctest::Approx(12.5));
-        gain->setValue(40.0);  // das Feld haelt die Grenzen
-        CHECK(gainVon(1) == doctest::Approx(kGainMaxDb));
+        gain->setValue(40.0);  // the field keeps to the limits
+        CHECK(gainOf(1) == doctest::Approx(kGainMaxDb));
         gain->setValue(-6.5);
-        CHECK(gainVon(1) == doctest::Approx(-6.5));
+        CHECK(gainOf(1) == doctest::Approx(-6.5));
 
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
-            CHECK(panel.grab().save(bild));
+            CHECK(panel.grab().save(image));
         }
 
-        // --- Reset gain (Rechtsklick): auf 0 dB, ein Undo-Schritt; ohne Gain tut es nichts
-        achse->gainZuruecksetzen(1, 0);
-        CHECK(gainVon(0) == 0.0);
+        // --- Reset gain (right-click): to 0 dB, one undo step; without a gain it does nothing
+        axis->resetGain(1, 0);
+        CHECK(gainOf(0) == 0.0);
         CHECK(bus->undoDescription() == "Reset gain");
-        const int schritte = static_cast<int>(bus->undoCount());
-        achse->gainZuruecksetzen(1, 0);
-        CHECK(static_cast<int>(bus->undoCount()) == schritte);
-        achse->gainZuruecksetzen(0, 0);  // ein Bild-Clip hat kein Gain
-        CHECK(static_cast<int>(bus->undoCount()) == schritte);
+        const int steps = static_cast<int>(bus->undoCount());
+        axis->resetGain(1, 0);
+        CHECK(static_cast<int>(bus->undoCount()) == steps);
+        axis->resetGain(0, 0);  // an image clip has no gain
+        CHECK(static_cast<int>(bus->undoCount()) == steps);
         bus->undo();
-        CHECK(gainVon(0) == doctest::Approx(6.0));
-        // ohne Edit tut Reset nichts
+        CHECK(gainOf(0) == doctest::Approx(6.0));
+        // without Edit, Reset does nothing
         edit->click();
-        REQUIRE_FALSE(achse->bearbeiten());
-        achse->gainZuruecksetzen(1, 0);
-        CHECK(gainVon(0) == doctest::Approx(6.0));
+        REQUIRE_FALSE(axis->edit());
+        axis->resetGain(1, 0);
+        CHECK(gainOf(0) == doctest::Approx(6.0));
 
-        // --- S126 D1 c: Ctrl+E schaltet den angeklickten Clip aus und an — nur mit Edit
+        // --- S126 D1 c: Ctrl+E switches the clicked clip off and on — only with Edit
         const auto ctrlE = [&] {
-            QKeyEvent druck(QEvent::KeyPress, Qt::Key_E, Qt::ControlModifier);
-            QCoreApplication::sendEvent(achse, &druck);
+            QKeyEvent pressure(QEvent::KeyPress, Qt::Key_E, Qt::ControlModifier);
+            QCoreApplication::sendEvent(axis, &pressure);
         };
-        const auto clipAn = [&](int kanal, int c) {
-            return sitzung->komposition().kanaele[static_cast<std::size_t>(kanal)].clips[static_cast<std::size_t>(c)].an;
+        const auto clipOn = [&](int channel, int c) {
+            return session->composition().channels[static_cast<std::size_t>(channel)].clips[static_cast<std::size_t>(c)].on;
         };
-        klick(10000, 1);
-        ctrlE();  // ohne Edit: nichts
-        CHECK(clipAn(1, 0));
+        click(10000, 1);
+        ctrlE();  // without Edit: nothing
+        CHECK(clipOn(1, 0));
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        klick(10000, 1);
+        REQUIRE(axis->edit());
+        click(10000, 1);
         ctrlE();
-        CHECK_FALSE(clipAn(1, 0));
+        CHECK_FALSE(clipOn(1, 0));
         CHECK(bus->undoDescription() == "Disable clip");
-        klick(10000, 0);  // ein Bild-Clip ebenso, ueber den Weg des Menues
-        achse->clipSchalten(0, 0, false);
-        CHECK_FALSE(clipAn(0, 0));
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_BILD"); !bild.isEmpty())
+        click(10000, 0);  // an image clip likewise, via the path of the menu
+        axis->toggleClip(0, 0, false);
+        CHECK_FALSE(clipOn(0, 0));
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_GAIN_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
-            CHECK(panel.grab().save(bild + QStringLiteral(".off.png")));
+            CHECK(panel.grab().save(image + QStringLiteral(".off.png")));
         }
         bus->undo();
-        CHECK(clipAn(0, 0));
-        klick(10000, 1);
+        CHECK(clipOn(0, 0));
+        click(10000, 1);
         ctrlE();
-        CHECK(clipAn(1, 0));
+        CHECK(clipOn(1, 0));
         CHECK(bus->undoDescription() == "Enable clip");
-        // gespeichert und wieder geladen bleibt er aus
-        achse->clipSchalten(1, 1, false);
-        REQUIRE(sitzung->speichere());
-        REQUIRE(sitzung->lade(datei));
-        CHECK_FALSE(clipAn(1, 1));
-        CHECK(clipAn(1, 0));
+        // saved and loaded again it stays off
+        axis->toggleClip(1, 1, false);
+        REQUIRE(session->save());
+        REQUIRE(session->load(file));
+        CHECK_FALSE(clipOn(1, 1));
+        CHECK(clipOn(1, 0));
     }
 
-    TEST_CASE("C5 Panel: ein Audio-Kanal — anlegen, Songs hineinziehen, Wellenform, Kanten und Blenden")
+    TEST_CASE("C5 Panel: an audio channel — create; drag songs in; waveform; edges and fades")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        // zwei „Songs": leere Dateien genuegen, Laenge und Wellenform kommen aus der Engine aus Pappe
-        const QString eins = dir.filePath(QStringLiteral("Eins.mp3"));
-        const QString zwei = dir.filePath(QStringLiteral("Zwei.mp3"));
-        for (const QString& pfad : {eins, zwei})
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        // two "songs": empty files suffice, length and waveform come from the fake engine
+        const QString one = dir.filePath(QStringLiteral("Eins.mp3"));
+        const QString two = dir.filePath(QStringLiteral("Zwei.mp3"));
+        for (const QString& filePath : {one, two})
         {
-            QFile f(pfad);
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::PappEngine); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
-        auto* engine = dynamic_cast<papp::PappEngine*>(dienste.tryResolve<IAudioEngine>());
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::FakeEngine); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
+        auto* engine = dynamic_cast<fake::FakeEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{eins, 20000}, {zwei, 8000}};
+        engine->lengths = {{one, 20000}, {two, 8000}};
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 300);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
-        auto* clipZeile = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
-        auto* mischart = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
+        auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
+        auto* mixMode = panel.findChild<QComboBox*>(QStringLiteral("composerMischart"));
         REQUIRE(edit != nullptr);
-        REQUIRE(clipZeile != nullptr);
-        REQUIRE(mischart != nullptr);
-        const auto kanaele = [&]() -> const std::vector<Kanal>& { return sitzung->komposition().kanaele; };
-        const auto zieh = [&](QPoint a, QPoint b) {
-            QMouseEvent druck(QEvent::MouseButtonPress, QPointF(a), QPointF(achse->mapToGlobal(a)),
+        REQUIRE(clipRow != nullptr);
+        REQUIRE(mixMode != nullptr);
+        const auto channels = [&]() -> const std::vector<Channel>& { return session->composition().channels; };
+        const auto dragMove = [&](QPoint a, QPoint b) {
+            QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(a), QPointF(axis->mapToGlobal(a)),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &druck);
+            QCoreApplication::sendEvent(axis, &pressure);
             for (int i = 1; i <= 4; ++i)
             {
                 const QPoint m = a + (b - a) * i / 4;
-                QMouseEvent bewegt(QEvent::MouseMove, QPointF(m), QPointF(achse->mapToGlobal(m)),
+                QMouseEvent moved(QEvent::MouseMove, QPointF(m), QPointF(axis->mapToGlobal(m)),
                                    Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-                QCoreApplication::sendEvent(achse, &bewegt);
+                QCoreApplication::sendEvent(axis, &moved);
             }
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(b), QPointF(achse->mapToGlobal(b)),
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(b), QPointF(axis->mapToGlobal(b)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &los);
+            QCoreApplication::sendEvent(axis, &release);
         };
 
-        sitzung->neu();
+        session->fresh();
         edit->click();
-        REQUIRE(achse->bearbeiten());
+        REQUIRE(axis->edit());
 
-        // --- ein Audio-Kanal: heisst A1, ueber Undo
-        achse->audioKanalHinzu();
-        REQUIRE(kanaele().size() == 2);
-        CHECK(kanaele()[1].art == KanalArt::Audio);
-        CHECK(kanaele()[1].name == QStringLiteral("A1"));
+        // --- an audio channel: is called A1, via undo
+        axis->addAudioChannel();
+        REQUIRE(channels().size() == 2);
+        CHECK(channels()[1].kind == ChannelKind::Audio);
+        CHECK(channels()[1].name == QStringLiteral("A1"));
         CHECK(bus->undoDescription() == "Add audio channel");
 
-        // --- ein Song in den Audio-Kanal: so lang, wie er ist
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(2000), achse->yVonZeile(1)), {eins}));
-        REQUIRE(kanaele()[1].clips.size() == 1);
-        CHECK(kanaele()[1].clips[0].datei == eins);
-        CHECK(kanaele()[1].clips[0].startMs == 2000);
-        CHECK(kanaele()[1].clips[0].endeMs == 22000);
-        CHECK(kanaele()[1].clips[0].quellMs == 20000);
-        CHECK(kanaele()[1].clips[0].einsatzMs == 0);
+        // --- a song into the audio channel: as long as it is
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(2000), axis->yOfRow(1)), {one}));
+        REQUIRE(channels()[1].clips.size() == 1);
+        CHECK(channels()[1].clips[0].file == one);
+        CHECK(channels()[1].clips[0].startMs == 2000);
+        CHECK(channels()[1].clips[0].endMs == 22000);
+        CHECK(channels()[1].clips[0].sourceMs == 20000);
+        CHECK(channels()[1].clips[0].onsetMs == 0);
         CHECK(bus->undoDescription() == "Add song");
-        CHECK(sitzung->laengeMs() == 22000);  // das Ende folgt auch dem Ton
-        // die Clip-Zeile nennt am Ton den Einsatz, und Blend ist nicht zu waehlen
-        CHECK(clipZeile->text().startsWith(QStringLiteral("A1 · Eins.mp3 · 0:02.0 – 0:22.0 · from 0:00.0")));
-        CHECK_FALSE(mischart->isEnabled());
+        CHECK(session->lengthMs() == 22000);  // the end follows the audio too
+        // for audio the clip row names the song start, and Blend cannot be chosen
+        CHECK(clipRow->text().startsWith(QStringLiteral("A1 · Eins.mp3 · 0:02.0 – 0:22.0 · from 0:00.0")));
+        CHECK_FALSE(mixMode->isEnabled());
 
-        // --- was nicht passt, faellt nicht: ein Preset in den Audio-Kanal, ein Song in den Visual-Kanal
-        CHECK_FALSE(achse->lasseFallen(QPoint(achse->xVon(25000), achse->yVonZeile(1)), {rot}));
-        CHECK_FALSE(achse->lasseFallen(QPoint(achse->xVon(1000), achse->yVonZeile(0)), {zwei}));
-        CHECK(kanaele()[0].clips.empty());
-        CHECK(kanaele()[1].clips.size() == 1);
-        // aus einer gemischten Auswahl nimmt jede Zeile das Ihre
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(0), achse->yVonZeile(0)), {zwei, rot}));
-        REQUIRE(kanaele()[0].clips.size() == 1);
-        CHECK(kanaele()[0].clips[0].datei == rot);
-        CHECK(mischart->isEnabled());  // der angeklickte Clip ist jetzt ein Bild-Clip
+        // --- what does not fit cannot be dropped: a preset into the audio channel, a song into the visual channel
+        CHECK_FALSE(axis->dropFiles(QPoint(axis->xOf(25000), axis->yOfRow(1)), {red}));
+        CHECK_FALSE(axis->dropFiles(QPoint(axis->xOf(1000), axis->yOfRow(0)), {two}));
+        CHECK(channels()[0].clips.empty());
+        CHECK(channels()[1].clips.size() == 1);
+        // from a mixed selection every row takes its own
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(0), axis->yOfRow(0)), {two, red}));
+        REQUIRE(channels()[0].clips.size() == 1);
+        CHECK(channels()[0].clips[0].file == red);
+        CHECK(mixMode->isEnabled());  // the clicked clip is now an image clip
 
-        // --- unter der letzten Zeile: ein neuer Kanal der Art der Datei
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(3000), achse->yVonZeile(2)), {zwei}));
-        REQUIRE(kanaele().size() == 3);
-        CHECK(kanaele()[2].art == KanalArt::Audio);
-        CHECK(kanaele()[2].name == QStringLiteral("A2"));
-        CHECK(kanaele()[2].clips[0].endeMs == 3000 + 8000);
+        // --- below the last row: a new channel of the kind of the file
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(3000), axis->yOfRow(2)), {two}));
+        REQUIRE(channels().size() == 3);
+        CHECK(channels()[2].kind == ChannelKind::Audio);
+        CHECK(channels()[2].name == QStringLiteral("A2"));
+        CHECK(channels()[2].clips[0].endMs == 3000 + 8000);
         REQUIRE(bus->undo());
-        REQUIRE(kanaele().size() == 2);
+        REQUIRE(channels().size() == 2);
 
-        // --- der echte Weg: ein Drop mit Datei-URLs, wie Audio Browser und Playlist ihn liefern
+        // --- the real path: a drop with file URLs as Audio Browser and playlist deliver it
         {
-            QMimeData daten;
-            daten.setUrls({QUrl::fromLocalFile(zwei)});
-            const QPointF ort(achse->xVon(24000), achse->yVonZeile(1));
-            QDragEnterEvent hinein(ort.toPoint(), Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &hinein);
-            CHECK(hinein.isAccepted());
-            QDropEvent fall(ort, Qt::CopyAction, &daten, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &fall);
-            CHECK(fall.isAccepted());
-            REQUIRE(kanaele()[1].clips.size() == 2);
-            CHECK(kanaele()[1].clips[1].datei == zwei);
-            CHECK(kanaele()[1].clips[1].startMs == 24000);
-            CHECK(kanaele()[1].clips[1].endeMs == 32000);
+            QMimeData data;
+            data.setUrls({QUrl::fromLocalFile(two)});
+            const QPointF place(axis->xOf(24000), axis->yOfRow(1));
+            QDragEnterEvent intoSegment(place.toPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &intoSegment);
+            CHECK(intoSegment.isAccepted());
+            QDropEvent testCase(place, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(axis, &testCase);
+            CHECK(testCase.isAccepted());
+            REQUIRE(channels()[1].clips.size() == 2);
+            CHECK(channels()[1].clips[1].file == two);
+            CHECK(channels()[1].clips[1].startMs == 24000);
+            CHECK(channels()[1].clips[1].endMs == 32000);
         }
 
-        // --- die Wellenform: die Huellkurve jedes Songs kommt im Hintergrund
-        REQUIRE(warte([&] { return achse->hatHuelle(eins) && achse->hatHuelle(zwei); }));
+        // --- the waveform: the envelope of every song arrives in the background
+        REQUIRE(wait([&] { return axis->hasEnvelope(one) && axis->hasEnvelope(two); }));
 
-        // --- die Kanten des Ton-Clips: links aendert den Einsatz, rechts schneidet ab — nie ueber den Song hinaus
-        const auto song = [&]() -> const Clip& { return kanaele()[1].clips[0]; };
-        const int y = achse->yVonZeile(1) + 6;
-        zieh(QPoint(achse->xVon(2000) + 2, y), QPoint(achse->xVon(5000), y));
+        // --- the edges of the audio clip: left changes the song start, right cuts off — never beyond the song
+        const auto song = [&]() -> const Clip& { return channels()[1].clips[0]; };
+        const int y = axis->yOfRow(1) + 6;
+        dragMove(QPoint(axis->xOf(2000) + 2, y), QPoint(axis->xOf(5000), y));
         CHECK(song().startMs == 5000);
-        CHECK(song().einsatzMs == 3000);
-        CHECK(song().endeMs == 22000);
+        CHECK(song().onsetMs == 3000);
+        CHECK(song().endMs == 22000);
         CHECK(bus->undoDescription() == "Resize clip");
-        CHECK(clipZeile->text().contains(QStringLiteral("from 0:03.0 in the song")));
-        zieh(QPoint(achse->xVon(5000) + 2, y), QPoint(achse->xVon(0), y));  // weiter, als der Song reicht
+        CHECK(clipRow->text().contains(QStringLiteral("from 0:03.0 in the song")));
+        dragMove(QPoint(axis->xOf(5000) + 2, y), QPoint(axis->xOf(0), y));  // further than the song reaches
         CHECK(song().startMs == 2000);
-        CHECK(song().einsatzMs == 0);
-        zieh(QPoint(achse->xVon(22000) - 2, y), QPoint(achse->xVon(15000), y));
-        CHECK(song().endeMs == 15000);
-        zieh(QPoint(achse->xVon(15000) - 2, y), QPoint(achse->xVon(23500), y));  // der zweite Song liegt erst bei 24 s
-        CHECK(song().endeMs == 22000);  // laenger als der Song geht nicht
+        CHECK(song().onsetMs == 0);
+        dragMove(QPoint(axis->xOf(22000) - 2, y), QPoint(axis->xOf(15000), y));
+        CHECK(song().endMs == 15000);
+        dragMove(QPoint(axis->xOf(15000) - 2, y), QPoint(axis->xOf(23500), y));  // the second song only starts at 24 s
+        CHECK(song().endMs == 22000);  // longer than the song is not possible
 
-        // --- Ein- und Ausblenden wie am Bild — der Pegel ist die Lautstaerke
-        const QPoint ein = achse->blendenGriff(1, 0, true);
-        REQUIRE(ein.x() >= 0);
-        zieh(ein, QPoint(achse->xVon(6000), ein.y()));
-        CHECK(song().ein.dauerMs == 4000);
-        CHECK(song().pegelBei(2000) == doctest::Approx(0.5));
-        achse->oeffneKurve(1, 0, {TeilArt::Ein, -1});  // der Curve Editor haengt auch an einem Ton-Clip
-        REQUIRE(panel.kurvenFenster() != nullptr);
-        testfenster::platziere(*panel.kurvenFenster());
-        CHECK(panel.kurvenFenster()->hatKurve());
+        // --- fade-in and fade-out as for the image — the level is the volume
+        const QPoint fadeIn = axis->fadeHandle(1, 0, true);
+        REQUIRE(fadeIn.x() >= 0);
+        dragMove(fadeIn, QPoint(axis->xOf(6000), fadeIn.y()));
+        CHECK(song().in.durationMs == 4000);
+        CHECK(song().levelAt(2000) == doctest::Approx(0.5));
+        axis->openCurve(1, 0, {PartKind::In, -1});  // the Curve Editor attaches to an audio clip too
+        REQUIRE(panel.curveWindow() != nullptr);
+        testwindow::placeWindow(*panel.curveWindow());
+        CHECK(panel.curveWindow()->hasCurve());
 
-        if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_BILD"); !bild.isEmpty())
+        if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_PANEL_IMAGE"); !image.isEmpty())
         {
             QCoreApplication::processEvents();
-            CHECK(panel.grab().save(bild + QStringLiteral(".ton.png")));
+            CHECK(panel.grab().save(image + QStringLiteral(".ton.png")));
         }
 
-        // --- gespeichert und gelesen: der Ton-Clip kommt ganz zurueck
-        const QString ziel = dir.filePath(QStringLiteral("mitTon.lvcomp"));
-        REQUIRE(sitzung->speichereNach(ziel));
-        Komposition gelesen;
-        REQUIRE(ladeKomposition(ziel, gelesen));
-        CHECK(gleich(gelesen, sitzung->komposition()));
-        CHECK(gelesen.kanaele[1].clips[0].ein.dauerMs == 4000);
+        // --- saved and read: the audio clip comes back completely
+        const QString target = dir.filePath(QStringLiteral("mitTon.lvcomp"));
+        REQUIRE(session->saveTo(target));
+        Composition loaded;
+        REQUIRE(loadComposition(target, loaded));
+        CHECK(same(loaded, session->composition()));
+        CHECK(loaded.channels[1].clips[0].in.durationMs == 4000);
     }
 
-    TEST_CASE("S98 Panel: Schatten beim Hineinziehen, Vorgabelaenge, Einfuegemarke, Kopieren / Ausschneiden / Einfuegen")
+    TEST_CASE("S98 Panel: shadow while dragging in; default length; insert marker; copy / cut / paste")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
-        Zeitachse::leereAblage();
+        OwnSettings storedSettings;
+        Timeline::clearStore();
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        const QString eins = dir.filePath(QStringLiteral("Eins.mp3"));
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        const QString one = dir.filePath(QStringLiteral("Eins.mp3"));
         {
-            QFile f(eins);
+            QFile f(one);
             REQUIRE(f.open(QIODevice::WriteOnly));
         }
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::PappEngine); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
-        auto* engine = dynamic_cast<papp::PappEngine*>(dienste.tryResolve<IAudioEngine>());
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::FakeEngine); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
+        auto* engine = dynamic_cast<fake::FakeEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(bus != nullptr);
         REQUIRE(engine != nullptr);
-        engine->laengen = {{eins, 20000}};
+        engine->lengths = {{one, 20000}};
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 300);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
-        auto* clipZeile = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
+        auto* clipRow = panel.findChild<QLabel*>(QStringLiteral("composerClip"));
         REQUIRE(edit != nullptr);
-        REQUIRE(clipZeile != nullptr);
-        const auto kanaele = [&]() -> const std::vector<Kanal>& { return sitzung->komposition().kanaele; };
-        const auto ort = [&](int kanal, std::int64_t ms) { return QPoint(achse->xVon(ms), achse->yVonZeile(kanal)); };
-        const auto taste = [&](int key) {
-            QKeyEvent druck(QEvent::KeyPress, key, Qt::ControlModifier);
-            QCoreApplication::sendEvent(achse, &druck);
+        REQUIRE(clipRow != nullptr);
+        const auto channels = [&]() -> const std::vector<Channel>& { return session->composition().channels; };
+        const auto place = [&](int channel, std::int64_t ms) { return QPoint(axis->xOf(ms), axis->yOfRow(channel)); };
+        const auto pianoKey = [&](int key) {
+            QKeyEvent pressure(QEvent::KeyPress, key, Qt::ControlModifier);
+            QCoreApplication::sendEvent(axis, &pressure);
         };
 
-        sitzung->neu();  // CH1
-        // ohne Edit faellt nichts — also auch kein Schatten
-        CHECK(achse->fallSchatten(ort(0, 5000), {rot}).empty());
+        session->fresh();  // CH1
+        // without Edit nothing can be dropped — so no shadow either
+        CHECK(axis->dropShadows(place(0, 5000), {red}).empty());
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        achse->audioKanalHinzu();  // Kanal 1: A1
-        achse->kanalHinzu();       // Kanal 2: CH2
-        REQUIRE(kanaele().size() == 3);
+        REQUIRE(axis->edit());
+        axis->addAudioChannel();  // Channel 1: A1
+        axis->addChannel();       // Channel 2: CH2
+        REQUIRE(channels().size() == 3);
 
-        // --- der Schatten: wo ein hineingezogenes Preset landen wuerde, mit seinem Anfang
-        CHECK(Sitzung::neuerClipMs() == 20000);  // die Vorgabelaenge
-        auto schatten = achse->fallSchatten(ort(0, 5000), {rot});
-        REQUIRE(schatten.size() == 1);
-        CHECK(schatten[0].kanal == 0);
-        CHECK(schatten[0].startMs == 5000);
-        CHECK(schatten[0].endeMs == 25000);
-        // in einer Zeile der anderen Art faellt nichts: kein Schatten
-        CHECK(achse->fallSchatten(ort(1, 5000), {rot}).empty());
-        CHECK(achse->fallSchatten(ort(0, 5000), {eins}).empty());
-        // ein Song in A1: so lang, wie er ist
-        schatten = achse->fallSchatten(ort(1, 3000), {eins});
-        REQUIRE(schatten.size() == 1);
-        CHECK(schatten[0].kanal == 1);
-        CHECK(schatten[0].startMs == 3000);
-        CHECK(schatten[0].endeMs == 23000);
-        // unter der letzten Zeile: ein neuer Kanal
-        schatten = achse->fallSchatten(ort(3, 2000), {rot});
-        REQUIRE(schatten.size() == 1);
-        CHECK(schatten[0].kanal == 3);
-        // der Schatten aendert nichts ...
-        CHECK(kanaele().size() == 3);
-        CHECK(kanaele()[0].clips.empty());
-        // ... und das Fallenlassen landet genau dort
-        REQUIRE(achse->lasseFallen(ort(0, 5000), {rot}));
-        REQUIRE(kanaele()[0].clips.size() == 1);
-        CHECK(kanaele()[0].clips[0].startMs == 5000);
-        CHECK(kanaele()[0].clips[0].endeMs == 25000);
-        // auf einem Clip: der Schatten zeigt die naechste Luecke
-        schatten = achse->fallSchatten(ort(0, 10000), {rot});
-        REQUIRE(schatten.size() == 1);
-        CHECK(schatten[0].startMs == 25000);
+        // --- the shadow: where a preset being dragged in would land, with its start
+        CHECK(Session::newClipMs() == 20000);  // the default length
+        auto shadow = axis->dropShadows(place(0, 5000), {red});
+        REQUIRE(shadow.size() == 1);
+        CHECK(shadow[0].channel == 0);
+        CHECK(shadow[0].startMs == 5000);
+        CHECK(shadow[0].endMs == 25000);
+        // in a row of the other kind nothing can be dropped: no shadow
+        CHECK(axis->dropShadows(place(1, 5000), {red}).empty());
+        CHECK(axis->dropShadows(place(0, 5000), {one}).empty());
+        // a song in A1: as long as it is
+        shadow = axis->dropShadows(place(1, 3000), {one});
+        REQUIRE(shadow.size() == 1);
+        CHECK(shadow[0].channel == 1);
+        CHECK(shadow[0].startMs == 3000);
+        CHECK(shadow[0].endMs == 23000);
+        // below the last row: a new channel
+        shadow = axis->dropShadows(place(3, 2000), {red});
+        REQUIRE(shadow.size() == 1);
+        CHECK(shadow[0].channel == 3);
+        // the shadow changes nothing ...
+        CHECK(channels().size() == 3);
+        CHECK(channels()[0].clips.empty());
+        // ... and the drop lands exactly there
+        REQUIRE(axis->dropFiles(place(0, 5000), {red}));
+        REQUIRE(channels()[0].clips.size() == 1);
+        CHECK(channels()[0].clips[0].startMs == 5000);
+        CHECK(channels()[0].clips[0].endMs == 25000);
+        // on a clip: the shadow shows the next gap
+        shadow = axis->dropShadows(place(0, 10000), {red});
+        REQUIRE(shadow.size() == 1);
+        CHECK(shadow[0].startMs == 25000);
 
-        // --- die Vorgabelaenge neuer Bild-Clips ist einstellbar
-        Sitzung::setNeuerClipSekunden(8);
-        schatten = achse->fallSchatten(ort(0, 40000), {rot});
-        REQUIRE(schatten.size() == 1);
-        CHECK(schatten[0].endeMs - schatten[0].startMs == 8000);
-        REQUIRE(achse->lasseFallen(ort(0, 40000), {rot}));
-        CHECK(kanaele()[0].clips[1].dauerMs() == 8000);
-        Sitzung::setNeuerClipSekunden(5000);  // Unsinn wird geklemmt
-        CHECK(Sitzung::neuerClipMs() == 600000);
-        Sitzung::setNeuerClipSekunden(20);
+        // --- the default length of new image clips can be set
+        Session::setNewClipSeconds(8);
+        shadow = axis->dropShadows(place(0, 40000), {red});
+        REQUIRE(shadow.size() == 1);
+        CHECK(shadow[0].endMs - shadow[0].startMs == 8000);
+        REQUIRE(axis->dropFiles(place(0, 40000), {red}));
+        CHECK(channels()[0].clips[1].durationMs() == 8000);
+        Session::setNewClipSeconds(5000);  // nonsense is clamped
+        CHECK(Session::newClipMs() == 600000);
+        Session::setNewClipSeconds(20);
 
-        // --- die Einfuegemarke: ein Klick auf eine freie Stelle einer Zeile
-        CHECK(achse->markeKanal() == -1);
-        klick(*achse, ort(2, 12000));
-        CHECK(achse->markeKanal() == 2);
-        CHECK(achse->markeMs() == 12000);
-        CHECK(achse->auswahl() == nullptr);
-        CHECK(clipZeile->text().contains(QStringLiteral("Insert mark")));
-        CHECK(clipZeile->text().contains(QStringLiteral("CH2")));
-        // die Abspielmarke bleibt dabei, wo sie ist
-        CHECK(sitzung->stelleMs() == 0);
-        // ein Klick auf einen Clip waehlt ihn — die Marke bleibt
-        klick(*achse, ort(0, 10000));
-        REQUIRE(achse->auswahl() != nullptr);
-        CHECK(achse->markeKanal() == 2);
+        // --- the insertion marker: a click on a free position of a row
+        CHECK(axis->markerChannel() == -1);
+        click(*axis, place(2, 12000));
+        CHECK(axis->markerChannel() == 2);
+        CHECK(axis->markerMs() == 12000);
+        CHECK(axis->selection() == nullptr);
+        CHECK(clipRow->text().contains(QStringLiteral("Insert mark")));
+        CHECK(clipRow->text().contains(QStringLiteral("CH2")));
+        // the play marker stays where it is
+        CHECK(session->positionMs() == 0);
+        // a click on a clip selects it — the marker stays
+        click(*axis, place(0, 10000));
+        REQUIRE(axis->selection() != nullptr);
+        CHECK(axis->markerChannel() == 2);
 
-        // --- kopieren und einfuegen: an die Marke, mit dem Anfang — und mit allem, was der Clip traegt
-        achse->setzeBlendenForm(0, 0, true, Kurvenform::Linear);  // eine Einblendung von zwei Sekunden
-        klick(*achse, ort(0, 10000));
-        CHECK_FALSE(Zeitachse::ablageVoll());
-        REQUIRE(achse->kopiere());
-        bool ton = true;
-        CHECK(Zeitachse::ablageVoll(&ton));
-        CHECK_FALSE(ton);
-        REQUIRE(achse->fuegeEin());
-        REQUIRE(kanaele()[2].clips.size() == 1);
-        CHECK(kanaele()[2].clips[0].startMs == 12000);
-        CHECK(kanaele()[2].clips[0].endeMs == 32000);
-        CHECK(kanaele()[2].clips[0].datei == rot);
-        CHECK(kanaele()[2].clips[0].ein.dauerMs == 2000);
-        CHECK(kanaele()[0].clips.size() == 2);  // das Original bleibt
-        // der eingefuegte ist angeklickt, die Marke steht hinter ihm: noch einmal Einfuegen haengt an
-        CHECK(achse->gewaehlterKanal() == 2);
-        CHECK(achse->markeMs() == 32000);
-        REQUIRE(achse->fuegeEin());
-        REQUIRE(kanaele()[2].clips.size() == 2);
-        CHECK(kanaele()[2].clips[1].startMs == 32000);
-        // ueber Undo
+        // --- copy and paste: at the marker, with the start — and with everything the clip carries
+        axis->setFadeShape(0, 0, true, CurveShape::Linear);  // a fade-in of two seconds
+        click(*axis, place(0, 10000));
+        CHECK_FALSE(Timeline::isStoreFull());
+        REQUIRE(axis->copy());
+        bool tone = true;
+        CHECK(Timeline::isStoreFull(&tone));
+        CHECK_FALSE(tone);
+        REQUIRE(axis->paste());
+        REQUIRE(channels()[2].clips.size() == 1);
+        CHECK(channels()[2].clips[0].startMs == 12000);
+        CHECK(channels()[2].clips[0].endMs == 32000);
+        CHECK(channels()[2].clips[0].file == red);
+        CHECK(channels()[2].clips[0].in.durationMs == 2000);
+        CHECK(channels()[0].clips.size() == 2);  // the original stays
+        // the pasted one is clicked, the marker is after it: pasting once more appends
+        CHECK(axis->selectedChannel() == 2);
+        CHECK(axis->markerMs() == 32000);
+        REQUIRE(axis->paste());
+        REQUIRE(channels()[2].clips.size() == 2);
+        CHECK(channels()[2].clips[1].startMs == 32000);
+        // via undo
         REQUIRE(bus->undo());
-        CHECK(kanaele()[2].clips.size() == 1);
+        CHECK(channels()[2].clips.size() == 1);
         REQUIRE(bus->redo());
-        CHECK(kanaele()[2].clips.size() == 2);
+        CHECK(channels()[2].clips.size() == 2);
 
-        // --- mit den Tasten: Ctrl+X schneidet aus, Ctrl+V fuegt an der Marke ein
-        klick(*achse, ort(2, 15000));
-        REQUIRE(achse->auswahl() != nullptr);
-        taste(Qt::Key_X);
-        CHECK(kanaele()[2].clips.size() == 1);
-        klick(*achse, ort(2, 60000));  // die Marke an eine neue Stelle
-        CHECK(achse->markeMs() == 60000);
-        taste(Qt::Key_V);
-        REQUIRE(kanaele()[2].clips.size() == 2);
-        CHECK(kanaele()[2].clips[1].startMs == 60000);
-        CHECK(kanaele()[2].clips[1].dauerMs() == 20000);
-        // Ctrl+C kopiert den angeklickten (den eben eingefuegten)
-        Zeitachse::leereAblage();
-        taste(Qt::Key_C);
-        CHECK(Zeitachse::ablageVoll());
+        // --- with the keys: Ctrl+X cuts, Ctrl+V pastes at the marker
+        click(*axis, place(2, 15000));
+        REQUIRE(axis->selection() != nullptr);
+        pianoKey(Qt::Key_X);
+        CHECK(channels()[2].clips.size() == 1);
+        click(*axis, place(2, 60000));  // the marker to a new position
+        CHECK(axis->markerMs() == 60000);
+        pianoKey(Qt::Key_V);
+        REQUIRE(channels()[2].clips.size() == 2);
+        CHECK(channels()[2].clips[1].startMs == 60000);
+        CHECK(channels()[2].clips[1].durationMs() == 20000);
+        // Ctrl+C copies the clicked one (the one just pasted)
+        Timeline::clearStore();
+        pianoKey(Qt::Key_C);
+        CHECK(Timeline::isStoreFull());
 
-        // --- ein Bild-Clip geht nicht in einen Audio-Kanal
-        klick(*achse, ort(1, 1000));
-        CHECK(achse->markeKanal() == 1);
-        CHECK_FALSE(achse->fuegeEin());
-        CHECK(kanaele()[1].clips.empty());
+        // --- an image clip does not go into an audio channel
+        click(*axis, place(1, 1000));
+        CHECK(axis->markerChannel() == 1);
+        CHECK_FALSE(axis->paste());
+        CHECK(channels()[1].clips.empty());
 
-        // --- ein Song: ohne Marke landet die Kopie hinter dem angeklickten Clip, in dessen Kanal
-        REQUIRE(achse->lasseFallen(ort(1, 0), {eins}));
-        REQUIRE(kanaele()[1].clips.size() == 1);
-        achse->setMarke(-1, 0);
-        klick(*achse, ort(1, 5000));
-        REQUIRE(achse->auswahl() != nullptr);
-        REQUIRE(achse->kopiere());
-        CHECK(Zeitachse::ablageVoll(&ton));
-        CHECK(ton);
-        CHECK(achse->markeKanal() == -1);
-        REQUIRE(achse->fuegeEin());
-        REQUIRE(kanaele()[1].clips.size() == 2);
-        CHECK(kanaele()[1].clips[1].startMs == 20000);
-        CHECK(kanaele()[1].clips[1].quellMs == 20000);
-        // und ein Song geht nicht in einen Bild-Kanal
-        klick(*achse, ort(0, 100000));
-        CHECK(achse->markeKanal() == 0);
-        CHECK_FALSE(achse->fuegeEin());
+        // --- a song: without a marker the copy lands after the clicked clip, in its channel
+        REQUIRE(axis->dropFiles(place(1, 0), {one}));
+        REQUIRE(channels()[1].clips.size() == 1);
+        axis->setMarker(-1, 0);
+        click(*axis, place(1, 5000));
+        REQUIRE(axis->selection() != nullptr);
+        REQUIRE(axis->copy());
+        CHECK(Timeline::isStoreFull(&tone));
+        CHECK(tone);
+        CHECK(axis->markerChannel() == -1);
+        REQUIRE(axis->paste());
+        REQUIRE(channels()[1].clips.size() == 2);
+        CHECK(channels()[1].clips[1].startMs == 20000);
+        CHECK(channels()[1].clips[1].sourceMs == 20000);
+        // and a song does not go into an image channel
+        click(*axis, place(0, 100000));
+        CHECK(axis->markerChannel() == 0);
+        CHECK_FALSE(axis->paste());
 
-        // --- ohne Edit: keine Marke, kein Einfuegen, kein Ausschneiden — Kopieren schon
+        // --- without Edit: no marker, no pasting, no cutting — copying does work
         edit->click();
-        REQUIRE_FALSE(achse->bearbeiten());
-        CHECK(achse->markeKanal() == -1);
-        klick(*achse, ort(1, 5000));
-        REQUIRE(achse->auswahl() != nullptr);
-        CHECK(achse->markeKanal() == -1);
-        CHECK(achse->kopiere());
-        CHECK_FALSE(achse->schneideAus());
-        CHECK_FALSE(achse->fuegeEin());
-        CHECK(kanaele()[1].clips.size() == 2);
-        Zeitachse::leereAblage();
+        REQUIRE_FALSE(axis->edit());
+        CHECK(axis->markerChannel() == -1);
+        click(*axis, place(1, 5000));
+        REQUIRE(axis->selection() != nullptr);
+        CHECK(axis->markerChannel() == -1);
+        CHECK(axis->copy());
+        CHECK_FALSE(axis->cutOut());
+        CHECK_FALSE(axis->paste());
+        CHECK(channels()[1].clips.size() == 2);
+        Timeline::clearStore();
     }
 
-    // S102, Entscheid Patrik ZO4: a — die Zeitachse fuehrt ihr Rollen selbst.
-    // Ohne Fassade: die Achse in ihrem Rahmen, acht Kanaele in einem Fenster,
-    // in das sie nicht passen.
-    TEST_CASE("S102 Zeitachse: sie rollt selbst — das Lineal bleibt stehen, die Zeilen rollen darunter")
+    // S102, decision Patrik ZO4: a — the timeline handles its scrolling itself.
+    // Without a facade: the axis in its frame, eight channels in a window
+    // they do not fit into.
+    TEST_CASE("S102 Timeline: it scrolls itself — the ruler stays in place and the rows scroll below it")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
+        Composition k;
         for (int i = 0; i < 8; ++i)
         {
-            Kanal kanal;
-            kanal.name = QStringLiteral("CH%1").arg(i + 1);
-            kanal.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
-            k.kanaele.push_back(kanal);
+            Channel channel;
+            channel.name = QStringLiteral("CH%1").arg(i + 1);
+            channel.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
+            k.channels.push_back(channel);
         }
 
-        auto* achse = new Zeitachse;
-        ZeitachsenRahmen rahmen(achse);
-        QScrollBar* balken = rahmen.balkenSenkrecht();
-        REQUIRE(balken != nullptr);
-        achse->setKomposition(k, true);
-        rahmen.resize(700, 200);
-        testfenster::platziere(rahmen);
-        rahmen.show();
-        REQUIRE(warte([&] { return rahmen.isVisible() && achse->height() == 200; }));
+        auto* axis = new Timeline;
+        TimelineFrame frame(axis);
+        QScrollBar* beam = frame.verticalBar();
+        REQUIRE(beam != nullptr);
+        axis->setComposition(k, true);
+        frame.resize(700, 200);
+        testwindow::placeWindow(frame);
+        frame.show();
+        REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 200; }));
 
-        // Lineal, vier Master-Zeilen, acht Kanaele, vier Pixel Luft
-        const int inhalt = Zeitachse::kKanaeleOben + 8 * Zeitachse::kZeilenHoehe + 4;
-        CHECK(achse->inhaltHoehe() == inhalt);
-        CHECK(achse->rollYMax() == inhalt - 200);
-        CHECK(achse->rollY() == 0);
-        REQUIRE(warte([&] { return balken->isVisible(); }));
-        CHECK(balken->maximum() == achse->rollYMax());
+        // Ruler, four master rows, eight channels, four pixels of room
+        const int content = Timeline::kChannelsTop + 8 * Timeline::kRowHeight + 4;
+        CHECK(axis->contentHeight() == content);
+        CHECK(axis->rollYMax() == content - 200);
+        CHECK(axis->rollY() == 0);
+        REQUIRE(wait([&] { return beam->isVisible(); }));
+        CHECK(beam->maximum() == axis->rollYMax());
 
-        int spruenge = 0;
-        QObject::connect(achse, &Zeitachse::sprung, achse, [&spruenge](qint64) { ++spruenge; });
-        const int xMitte = achse->xVon(5000);
+        int jumps = 0;
+        QObject::connect(axis, &Timeline::jump, axis, [&jumps](qint64) { ++jumps; });
+        const int xCenter = axis->xOf(5000);
 
-        SUBCASE("nicht gerollt liegt alles, wo es bis S101 lag")
+        SUBCASE("not scrolled everything lies where it lay up to S101")
         {
-            CHECK(achse->yVonZeile(0) == Zeitachse::kKanaeleOben + Zeitachse::kZeilenHoehe / 2);
-            CHECK(achse->kanalBei(achse->yVonZeile(0)) == 0);
-            CHECK(achse->kanalBei(Zeitachse::kLinealHoehe + 2) == -1);  // eine Master-Zeile
-            CHECK(achse->zeileBei(Zeitachse::kLinealHoehe + 2) == -Zeitachse::kMasterZeilen);
-            CHECK(achse->zeileBei(Zeitachse::kLinealHoehe - 1) == Zeitachse::kKeineZeile);
+            CHECK(axis->yOfRow(0) == Timeline::kChannelsTop + Timeline::kRowHeight / 2);
+            CHECK(axis->channelAt(axis->yOfRow(0)) == 0);
+            CHECK(axis->channelAt(Timeline::kRulerHeight + 2) == -1);  // one master row
+            CHECK(axis->rowAt(Timeline::kRulerHeight + 2) == -Timeline::kMasterRows);
+            CHECK(axis->rowAt(Timeline::kRulerHeight - 1) == Timeline::kNoRow);
         }
 
-        SUBCASE("gerollt wandern die Zeilen nach oben, das Lineal nicht")
+        SUBCASE("when scrolled the rows move up but the ruler does not")
         {
-            const int yVorher = achse->yVonZeile(0);
-            achse->setRollY(100);
-            CHECK(achse->rollY() == 100);
-            CHECK(balken->value() == 100);
-            CHECK(achse->yVonZeile(0) == yVorher - 100);
+            const int yBefore = axis->yOfRow(0);
+            axis->setRollY(100);
+            CHECK(axis->rollY() == 100);
+            CHECK(beam->value() == 100);
+            CHECK(axis->yOfRow(0) == yBefore - 100);
 
-            // ein Klick ins Lineal springt weiter — auch wenn darunter Zeilen liegen
-            klick(*achse, QPoint(xMitte, 10));
-            CHECK(spruenge == 1);
-            CHECK(achse->gewaehlterKanal() == -1);
-            CHECK(achse->kanalBei(10) == -1);
+            // a click into the ruler still jumps — even if there are rows below it
+            click(*axis, QPoint(xCenter, 10));
+            CHECK(jumps == 1);
+            CHECK(axis->selectedChannel() == -1);
+            CHECK(axis->channelAt(10) == -1);
 
-            // CH1 liegt jetzt ganz unter dem Lineal: gleich darunter ist CH3 zu sehen
-            achse->setRollY(150);
-            CHECK(achse->yVonZeile(0) < Zeitachse::kLinealHoehe);
-            CHECK(achse->kanalBei(Zeitachse::kLinealHoehe + 6) == 2);
+            // CH1 now lies completely under the ruler: CH3 is visible right below it
+            axis->setRollY(150);
+            CHECK(axis->yOfRow(0) < Timeline::kRulerHeight);
+            CHECK(axis->channelAt(Timeline::kRulerHeight + 6) == 2);
 
-            // ein Klick auf den Clip einer gerollten Zeile trifft ihn
-            REQUIRE(achse->yVonZeile(5) < achse->height());
-            klick(*achse, QPoint(xMitte, achse->yVonZeile(5)));
-            CHECK(achse->gewaehlterKanal() == 5);
-            CHECK(achse->gewaehlterClip() == 0);
-            CHECK(spruenge == 1);
+            // a click on the clip of a scrolled row hits it
+            REQUIRE(axis->yOfRow(5) < axis->height());
+            click(*axis, QPoint(xCenter, axis->yOfRow(5)));
+            CHECK(axis->selectedChannel() == 5);
+            CHECK(axis->selectedClip() == 0);
+            CHECK(jumps == 1);
         }
 
-        SUBCASE("auch die Master-Zeilen rollen mit")
+        SUBCASE("the master rows scroll along too")
         {
-            achse->setRollY(30);
-            const int zeileTon = Zeitachse::zeileVon(Zeitachse::kMasterTon);
-            REQUIRE(achse->yVonZeile(zeileTon) > Zeitachse::kLinealHoehe);
-            klick(*achse, QPoint(xMitte, achse->yVonZeile(zeileTon)));
-            CHECK(achse->gewaehlterKanal() == Zeitachse::kMasterTon);
-            // MASTER selbst liegt unter dem Lineal und ist dort nicht zu treffen
-            const int zeileMaster = Zeitachse::zeileVon(Zeitachse::kMaster);
-            CHECK(achse->yVonZeile(zeileMaster) < Zeitachse::kLinealHoehe);
+            axis->setRollY(30);
+            const int audioRow = Timeline::rowOf(Timeline::kMasterAudio);
+            REQUIRE(axis->yOfRow(audioRow) > Timeline::kRulerHeight);
+            click(*axis, QPoint(xCenter, axis->yOfRow(audioRow)));
+            CHECK(axis->selectedChannel() == Timeline::kMasterAudio);
+            // MASTER itself lies under the ruler and cannot be hit there
+            const int masterRow = Timeline::rowOf(Timeline::kMaster);
+            CHECK(axis->yOfRow(masterRow) < Timeline::kRulerHeight);
         }
 
-        SUBCASE("die Grenzen: nicht ueber den Anfang, nicht ueber das Ende")
+        SUBCASE("the limits: not past the start and not past the end")
         {
-            achse->setRollY(9999);
-            CHECK(achse->rollY() == achse->rollYMax());
-            achse->setRollY(-5);
-            CHECK(achse->rollY() == 0);
+            axis->setRollY(9999);
+            CHECK(axis->rollY() == axis->rollYMax());
+            axis->setRollY(-5);
+            CHECK(axis->rollY() == 0);
         }
 
-        SUBCASE("das Mausrad ohne Taste rollt, der Balken und die Achse halten Gleichstand")
+        SUBCASE("the mouse wheel without a key scrolls; the bar and the axis stay in step")
         {
-            const auto rad = [&](int raster, Qt::KeyboardModifiers tasten) {
-                const QPointF ort(xMitte, 100);
-                QWheelEvent ereignis(ort, achse->mapToGlobal(ort), QPoint(), QPoint(0, raster), Qt::NoButton,
-                                     tasten, Qt::NoScrollPhase, false);
-                QCoreApplication::sendEvent(achse, &ereignis);
+            const auto wheel = [&](int grid, Qt::KeyboardModifiers keys) {
+                const QPointF place(xCenter, 100);
+                QWheelEvent event(place, axis->mapToGlobal(place), QPoint(), QPoint(0, grid), Qt::NoButton,
+                                     keys, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(axis, &event);
             };
-            rad(-120, Qt::NoModifier);
-            CHECK(achse->rollY() == 60);
-            CHECK(balken->value() == 60);
-            rad(120, Qt::NoModifier);
-            CHECK(achse->rollY() == 0);
-            // mit Ctrl rollt es nicht (das wird der Zeit-Zoom)
-            rad(-120, Qt::ControlModifier);
-            CHECK(achse->rollY() == 0);
+            wheel(-120, Qt::NoModifier);
+            CHECK(axis->rollY() == 60);
+            CHECK(beam->value() == 60);
+            wheel(120, Qt::NoModifier);
+            CHECK(axis->rollY() == 0);
+            // with Ctrl it does not scroll (that becomes the time zoom)
+            wheel(-120, Qt::ControlModifier);
+            CHECK(axis->rollY() == 0);
 
-            balken->setValue(120);
-            CHECK(achse->rollY() == 120);
+            beam->setValue(120);
+            CHECK(axis->rollY() == 120);
         }
 
-        SUBCASE("passt alles ins Fenster, gibt es nichts zu rollen und keinen Balken")
+        SUBCASE("if everything fits into the window there is nothing to scroll and no bar")
         {
-            achse->setRollY(150);
-            rahmen.resize(700, inhalt + 60);
-            REQUIRE(warte([&] { return achse->height() == inhalt + 60; }));
-            CHECK(achse->rollYMax() == 0);
-            CHECK(achse->rollY() == 0);
-            CHECK(warte([&] { return !balken->isVisible(); }));
+            axis->setRollY(150);
+            frame.resize(700, content + 60);
+            REQUIRE(wait([&] { return axis->height() == content + 60; }));
+            CHECK(axis->rollYMax() == 0);
+            CHECK(axis->rollY() == 0);
+            CHECK(wait([&] { return !beam->isVisible(); }));
         }
 
-        SUBCASE("im Bearbeiten eine Zeile mehr; eine andere Komposition beginnt oben")
+        SUBCASE("one row more while editing; another composition starts at the top")
         {
-            achse->setBearbeiten(true);
-            CHECK(achse->inhaltHoehe() == inhalt + Zeitachse::kZeilenHoehe);
-            CHECK(balken->maximum() == achse->rollYMax());
-            achse->setRollY(80);
-            achse->setKomposition(k, true);
-            CHECK(achse->rollY() == 0);
-            CHECK(balken->value() == 0);
+            axis->setEditing(true);
+            CHECK(axis->contentHeight() == content + Timeline::kRowHeight);
+            CHECK(beam->maximum() == axis->rollYMax());
+            axis->setRollY(80);
+            axis->setComposition(k, true);
+            CHECK(axis->rollY() == 0);
+            CHECK(beam->value() == 0);
         }
     }
 
-    // S102, Entscheide Patrik ZO1: a (Ctrl+Rad zoomt die Zeit, Shift+Rad rollt
-    // waagrecht), ZO5: a (um den Mauszeiger), ZO9: a (eine geladene Komposition
-    // beginnt ganz).
-    TEST_CASE("S102 Zeitachse: Zeit-Zoom — um den Zeiger, waagrecht rollen, die Kanalnamen bleiben stehen")
+    // S102, decisions Patrik ZO1: a (Ctrl+wheel zooms the time, Shift+wheel scrolls
+    // horizontally), ZO5: a (around the mouse pointer), ZO9: a (a loaded composition
+    // starts out whole).
+    TEST_CASE("S102 Timeline: time zoom — around the cursor; scroll horizontally; the channel names stay in place")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
+        Composition k;
         for (int i = 0; i < 3; ++i)
         {
-            Kanal kanal;
-            kanal.name = QStringLiteral("CH%1").arg(i + 1);
-            kanal.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
-            k.kanaele.push_back(kanal);
+            Channel channel;
+            channel.name = QStringLiteral("CH%1").arg(i + 1);
+            channel.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
+            k.channels.push_back(channel);
         }
 
-        auto* achse = new Zeitachse;
-        ZeitachsenRahmen rahmen(achse);
-        QScrollBar* balken = rahmen.balkenWaagrecht();
-        REQUIRE(balken != nullptr);
-        achse->setKomposition(k, true);
-        rahmen.resize(700, 300);
-        testfenster::platziere(rahmen);
-        rahmen.show();
-        REQUIRE(warte([&] { return rahmen.isVisible() && achse->width() == 700; }));
+        auto* axis = new Timeline;
+        TimelineFrame frame(axis);
+        QScrollBar* beam = frame.horizontalBar();
+        REQUIRE(beam != nullptr);
+        axis->setComposition(k, true);
+        frame.resize(700, 300);
+        testwindow::placeWindow(frame);
+        frame.show();
+        REQUIRE(wait([&] { return frame.isVisible() && axis->width() == 700; }));
 
-        const std::int64_t laenge = Zeitachse::anzeigeLaenge(k);  // 30 s: die Laenge und Luft dahinter
-        const int breite = achse->width() - Zeitachse::kKopfBreite - Zeitachse::kRand;
-        const double ganz = static_cast<double>(laenge) / breite;
-        const auto rad = [&](int raster, Qt::KeyboardModifiers tasten, int x, bool quer = false) {
-            const QPointF ort(x, 150);
-            QWheelEvent ereignis(ort, achse->mapToGlobal(ort), QPoint(),
-                                 quer ? QPoint(raster, 0) : QPoint(0, raster), Qt::NoButton, tasten,
+        const std::int64_t length = Timeline::displayLength(k);  // 30 s: the length and some room after it
+        const int totalWidth = axis->width() - Timeline::kHeaderWidth - Timeline::kBorder;
+        const double whole = static_cast<double>(length) / totalWidth;
+        const auto wheel = [&](int grid, Qt::KeyboardModifiers keys, int x, bool transverse = false) {
+            const QPointF place(x, 150);
+            QWheelEvent event(place, axis->mapToGlobal(place), QPoint(),
+                                 transverse ? QPoint(grid, 0) : QPoint(0, grid), Qt::NoButton, keys,
                                  Qt::NoScrollPhase, false);
-            QCoreApplication::sendEvent(achse, &ereignis);
+            QCoreApplication::sendEvent(axis, &event);
         };
-        int spruenge = 0;
-        qint64 gesprungen = -1;
-        QObject::connect(achse, &Zeitachse::sprung, achse, [&](qint64 ms) {
-            ++spruenge;
-            gesprungen = ms;
+        int jumps = 0;
+        qint64 jumpedTo = -1;
+        QObject::connect(axis, &Timeline::jump, axis, [&](qint64 ms) {
+            ++jumps;
+            jumpedTo = ms;
         });
 
-        SUBCASE("ohne Zoom: die ganze Laenge auf der Breite, wie bis S101")
+        SUBCASE("without zoom: the whole length across the width as up to S101")
         {
-            CHECK(achse->zeitGanz());
-            CHECK(achse->msJePixel() == doctest::Approx(ganz));
-            CHECK(achse->rollXMax() == 0);
-            CHECK_FALSE(balken->isVisible());
-            for (const std::int64_t ms : {std::int64_t{0}, std::int64_t{5000}, std::int64_t{12000}, laenge})
-                CHECK(achse->xVon(ms) ==
-                      Zeitachse::kKopfBreite +
-                          static_cast<int>(static_cast<double>(ms) / static_cast<double>(laenge) * breite + 0.5));
-            // weiter heraus geht es nicht
-            rad(-120, Qt::ControlModifier, achse->xVon(5000));
-            CHECK(achse->zeitGanz());
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->msPerPixel() == doctest::Approx(whole));
+            CHECK(axis->rollXMax() == 0);
+            CHECK_FALSE(beam->isVisible());
+            for (const std::int64_t ms : {std::int64_t{0}, std::int64_t{5000}, std::int64_t{12000}, length})
+                CHECK(axis->xOf(ms) ==
+                      Timeline::kHeaderWidth +
+                          static_cast<int>(static_cast<double>(ms) / static_cast<double>(length) * totalWidth + 0.5));
+            // it does not zoom out any further
+            wheel(-120, Qt::ControlModifier, axis->xOf(5000));
+            CHECK(axis->showsWholeTime());
         }
 
-        SUBCASE("Ctrl+Rad zoomt um den Zeiger: die Zeit unter ihm bleibt stehen")
+        SUBCASE("Ctrl+wheel zooms around the cursor: the time below it stays in place")
         {
-            const int x = achse->xVon(8000);
-            rad(120, Qt::ControlModifier, x);
-            CHECK_FALSE(achse->zeitGanz());
-            CHECK(achse->msJePixel() == doctest::Approx(ganz / Zeitachse::kZoomSchritt));
-            CHECK(std::abs(achse->xVon(8000) - x) <= 1);
-            for (int i = 0; i < 8; ++i) rad(120, Qt::ControlModifier, x);
-            CHECK(achse->msJePixel() == doctest::Approx(ganz / std::pow(Zeitachse::kZoomSchritt, 9)));
-            CHECK(std::abs(achse->xVon(8000) - x) <= 1);
-            CHECK(std::abs(achse->stelleVon(x) - 8000) <= static_cast<std::int64_t>(achse->msJePixel()) + 1);
-            // der Balken erscheint und haelt Gleichstand
-            CHECK(achse->rollXMax() > 0);
-            REQUIRE(warte([&] { return balken->isVisible(); }));
-            CHECK(balken->maximum() == achse->rollXMax());
-            CHECK(balken->value() == achse->rollX());
-            // wieder heraus, bis alles hineinpasst: dann ist sie wieder „ganz"
-            for (int i = 0; i < 12; ++i) rad(-120, Qt::ControlModifier, x);
-            CHECK(achse->zeitGanz());
-            CHECK(achse->rollX() == 0);
-            CHECK(warte([&] { return !balken->isVisible(); }));
+            const int x = axis->xOf(8000);
+            wheel(120, Qt::ControlModifier, x);
+            CHECK_FALSE(axis->showsWholeTime());
+            CHECK(axis->msPerPixel() == doctest::Approx(whole / Timeline::kZoomStep));
+            CHECK(std::abs(axis->xOf(8000) - x) <= 1);
+            for (int i = 0; i < 8; ++i) wheel(120, Qt::ControlModifier, x);
+            CHECK(axis->msPerPixel() == doctest::Approx(whole / std::pow(Timeline::kZoomStep, 9)));
+            CHECK(std::abs(axis->xOf(8000) - x) <= 1);
+            CHECK(std::abs(axis->positionOf(x) - 8000) <= static_cast<std::int64_t>(axis->msPerPixel()) + 1);
+            // the bar appears and stays in step
+            CHECK(axis->rollXMax() > 0);
+            REQUIRE(wait([&] { return beam->isVisible(); }));
+            CHECK(beam->maximum() == axis->rollXMax());
+            CHECK(beam->value() == axis->rollX());
+            // out again until everything fits: then it is "whole" again
+            for (int i = 0; i < 12; ++i) wheel(-120, Qt::ControlModifier, x);
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->rollX() == 0);
+            CHECK(wait([&] { return !beam->isVisible(); }));
         }
 
-        SUBCASE("der feinste Massstab: eine Millisekunde je Pixel")
+        SUBCASE("the finest scale: one millisecond per pixel")
         {
-            achse->zoomeZeit(1e9, achse->xVon(8000));
-            CHECK(achse->msJePixel() == doctest::Approx(Zeitachse::kFeinsteMsJePixel));
-            CHECK(achse->rollXMax() == static_cast<int>(laenge) - breite);
-            // das Zeichnen laeuft auch dort durch (nur das sichtbare Stueck)
-            QElapsedTimer uhr;
-            uhr.start();
-            const QPixmap bild = achse->grab();
-            CHECK_FALSE(bild.isNull());
-            MESSAGE("Zeichnen beim feinsten Massstab: " << uhr.elapsed() << " ms");
-            CHECK(uhr.elapsed() < 500);
+            axis->zoomTime(1e9, axis->xOf(8000));
+            CHECK(axis->msPerPixel() == doctest::Approx(Timeline::kFinestMsPerPixel));
+            CHECK(axis->rollXMax() == static_cast<int>(length) - totalWidth);
+            // drawing works there too (only the visible part)
+            QElapsedTimer clock;
+            clock.start();
+            const QPixmap image = axis->grab();
+            CHECK_FALSE(image.isNull());
+            MESSAGE("Drawing at the finest scale: " << clock.elapsed() << " ms");
+            CHECK(clock.elapsed() < 500);
         }
 
-        SUBCASE("Shift+Rad rollt waagrecht — auch wenn das System das Rad quer meldet")
+        SUBCASE("Shift+wheel scrolls horizontally — even when the system reports the wheel sideways")
         {
-            achse->zoomeZeit(4.0, achse->xVon(0));
-            REQUIRE(achse->rollX() == 0);
-            rad(-120, Qt::ShiftModifier, 300);
-            CHECK(achse->rollX() == 60);
-            rad(-120, Qt::ShiftModifier, 300, true);
-            CHECK(achse->rollX() == 120);
-            rad(120, Qt::ShiftModifier, 300);
-            CHECK(achse->rollX() == 60);
-            // ein Rad, das von sich aus quer rollt (Touchpad), ohne Taste
-            rad(-120, Qt::NoModifier, 300, true);
-            CHECK(achse->rollX() == 120);
-            balken->setValue(30);
-            CHECK(achse->rollX() == 30);
-            achse->setRollX(999999);
-            CHECK(achse->rollX() == achse->rollXMax());
+            axis->zoomTime(4.0, axis->xOf(0));
+            REQUIRE(axis->rollX() == 0);
+            wheel(-120, Qt::ShiftModifier, 300);
+            CHECK(axis->rollX() == 60);
+            wheel(-120, Qt::ShiftModifier, 300, true);
+            CHECK(axis->rollX() == 120);
+            wheel(120, Qt::ShiftModifier, 300);
+            CHECK(axis->rollX() == 60);
+            // a wheel that scrolls sideways by itself (touchpad), without a key
+            wheel(-120, Qt::NoModifier, 300, true);
+            CHECK(axis->rollX() == 120);
+            beam->setValue(30);
+            CHECK(axis->rollX() == 30);
+            axis->setRollX(999999);
+            CHECK(axis->rollX() == axis->rollXMax());
         }
 
-        SUBCASE("gerollt: Clips werden getroffen, wo sie stehen — nicht unter der Spalte der Kanalnamen")
+        SUBCASE("scrolled: clips are hit where they stand — not below the column of the channel names")
         {
-            achse->zoomeZeit(4.0, achse->xVon(0));
-            // der Clip (2 bis 12 s) beginnt links ausserhalb, sein Ende ist zu sehen
-            achse->setRollX(static_cast<int>(6000.0 / achse->msJePixel()));
-            REQUIRE(achse->xVon(2000) < Zeitachse::kKopfBreite);
-            const int xImClip = achse->xVon(9000);
-            REQUIRE(xImClip > Zeitachse::kKopfBreite);
-            REQUIRE(xImClip < achse->width());
-            klick(*achse, QPoint(xImClip, achse->yVonZeile(1)));
-            CHECK(achse->gewaehlterKanal() == 1);
-            CHECK(achse->gewaehlterClip() == 0);
-            // dieselbe Zeile, ueber dem Kanalnamen: dort liegt der Clip nur darunter
-            klick(*achse, QPoint(Zeitachse::kKopfBreite - 20, achse->yVonZeile(2)));
-            CHECK(achse->gewaehlterKanal() == -1);
+            axis->zoomTime(4.0, axis->xOf(0));
+            // the clip (2 to 12 s) starts outside on the left, its end is visible
+            axis->setRollX(static_cast<int>(6000.0 / axis->msPerPixel()));
+            REQUIRE(axis->xOf(2000) < Timeline::kHeaderWidth);
+            const int xInClip = axis->xOf(9000);
+            REQUIRE(xInClip > Timeline::kHeaderWidth);
+            REQUIRE(xInClip < axis->width());
+            click(*axis, QPoint(xInClip, axis->yOfRow(1)));
+            CHECK(axis->selectedChannel() == 1);
+            CHECK(axis->selectedClip() == 0);
+            // the same row, over the channel name: there the clip only lies underneath
+            click(*axis, QPoint(Timeline::kHeaderWidth - 20, axis->yOfRow(2)));
+            CHECK(axis->selectedChannel() == -1);
 
-            // ein Klick ins Lineal springt an die Zeit, die dort steht
-            klick(*achse, QPoint(xImClip, 10));
-            CHECK(spruenge == 1);
-            CHECK(std::abs(gesprungen - 9000) <= static_cast<qint64>(achse->msJePixel()) + 1);
-            // ueber der Spalte der Kanalnamen: die erste sichtbare Stelle
-            klick(*achse, QPoint(20, 10));
-            CHECK(spruenge == 2);
-            CHECK(gesprungen == achse->stelleVon(Zeitachse::kKopfBreite));
-            CHECK(gesprungen > 5000);
+            // a click into the ruler jumps to the time shown there
+            click(*axis, QPoint(xInClip, 10));
+            CHECK(jumps == 1);
+            CHECK(std::abs(jumpedTo - 9000) <= static_cast<qint64>(axis->msPerPixel()) + 1);
+            // over the column of the channel names: the first visible position
+            click(*axis, QPoint(20, 10));
+            CHECK(jumps == 2);
+            CHECK(jumpedTo == axis->positionOf(Timeline::kHeaderWidth));
+            CHECK(jumpedTo > 5000);
 
-            // `LUMIVIZ_COMPOSER_ZOOM_BILD=<datei.png>` legt ein Bild der gerollten Achse ab
-            if (const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_BILD"); !bild.isEmpty())
+            // `LUMIVIZ_COMPOSER_ZOOM_IMAGE=<datei.png>` stores an image of the scrolled axis
+            if (const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_IMAGE"); !image.isEmpty())
             {
-                achse->setStelle(8000);
-                CHECK(rahmen.grab().save(bild));
+                axis->setPosition(8000);
+                CHECK(frame.grab().save(image));
             }
         }
 
-        SUBCASE("wird das Fenster breiter, bis alles hineinpasst, ist die Achse wieder ganz")
+        SUBCASE("when the window grows until everything fits the axis is whole again")
         {
-            achse->zoomeZeit(1.2, achse->xVon(5000));
-            REQUIRE_FALSE(achse->zeitGanz());
-            const double fest = achse->msJePixel();
-            rahmen.resize(760, 300);  // noch zu schmal: der Massstab bleibt
-            REQUIRE(warte([&] { return achse->width() >= 740; }));
-            CHECK_FALSE(achse->zeitGanz());
-            CHECK(achse->msJePixel() == doctest::Approx(fest));
-            rahmen.resize(1000, 300);
-            REQUIRE(warte([&] { return achse->width() == 1000; }));
-            CHECK(achse->zeitGanz());
-            CHECK(achse->rollX() == 0);
+            axis->zoomTime(1.2, axis->xOf(5000));
+            REQUIRE_FALSE(axis->showsWholeTime());
+            const double fixed = axis->msPerPixel();
+            frame.resize(760, 300);  // still too narrow: the scale stays
+            REQUIRE(wait([&] { return axis->width() >= 740; }));
+            CHECK_FALSE(axis->showsWholeTime());
+            CHECK(axis->msPerPixel() == doctest::Approx(fixed));
+            frame.resize(1000, 300);
+            REQUIRE(wait([&] { return axis->width() == 1000; }));
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->rollX() == 0);
         }
 
-        SUBCASE("eine geladene Komposition beginnt ganz; die bearbeitete Fassung behaelt den Zoom")
+        SUBCASE("a loaded composition starts whole; the edited version keeps the zoom")
         {
-            achse->zoomeZeit(4.0, achse->xVon(8000));
-            const double fest = achse->msJePixel();
-            const int gerollt = achse->rollX();
-            REQUIRE(gerollt > 0);
-            achse->zeigeBearbeitet(k);
-            CHECK(achse->msJePixel() == doctest::Approx(fest));
-            CHECK(achse->rollX() == gerollt);
-            achse->setKomposition(k, true);
-            CHECK(achse->zeitGanz());
-            CHECK(achse->rollX() == 0);
-            achse->zoomeZeit(4.0, achse->xVon(8000));
-            achse->zeigeZeitGanz();
-            CHECK(achse->zeitGanz());
+            axis->zoomTime(4.0, axis->xOf(8000));
+            const double fixed = axis->msPerPixel();
+            const int scrolled = axis->rollX();
+            REQUIRE(scrolled > 0);
+            axis->showEdited(k);
+            CHECK(axis->msPerPixel() == doctest::Approx(fixed));
+            CHECK(axis->rollX() == scrolled);
+            axis->setComposition(k, true);
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->rollX() == 0);
+            axis->zoomTime(4.0, axis->xOf(8000));
+            axis->showWholeTime();
+            CHECK(axis->showsWholeTime());
         }
     }
 
-    // S102, Entscheide Patrik ZO1: a (Alt+Rad die Zeilenhoehe, Ctrl+Alt+Rad
-    // beides), ZO2: a (Master-Zeilen immer 60 %), ZO3: a (50 % bis 300 %, in
-    // niedrigen Zeilen keine Punkte der Kurve), ZO5: a (um den Mauszeiger).
-    TEST_CASE("S102 Zeitachse: Hoehen-Zoom — Alt+Rad, Master-Zeilen 60 %, Grenzen, niedrige Zeilen")
+    // S102, decisions Patrik ZO1: a (Alt+wheel the row height, Ctrl+Alt+wheel
+    // both), ZO2: a (master rows always 60 %), ZO3: a (50 % to 300 %, no points
+    // of the curve in low rows), ZO5: a (around the mouse pointer).
+    TEST_CASE("S102 Timeline: height zoom — Alt+wheel; master rows 60 %; limits; low rows")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
+        Composition k;
         for (int i = 0; i < 8; ++i)
         {
-            Kanal kanal;
-            kanal.name = QStringLiteral("CH%1").arg(i + 1);
+            Channel channel;
+            channel.name = QStringLiteral("CH%1").arg(i + 1);
             VisualClip c = clip(QStringLiteral("x.lvfx"), 2000, 22000);
-            c.ein.dauerMs = 6000;  // eine Einblendung: ihr Griff sitzt oben im Clip
-            kanal.clips.push_back(c);
-            k.kanaele.push_back(kanal);
+            c.in.durationMs = 6000;  // a fade-in: its handle sits at the top of the clip
+            channel.clips.push_back(c);
+            k.channels.push_back(channel);
         }
 
-        auto* achse = new Zeitachse;
-        ZeitachsenRahmen rahmen(achse);
-        achse->setKomposition(k, true);
-        rahmen.resize(700, 300);
-        testfenster::platziere(rahmen);
-        rahmen.show();
-        // acht Kanaele passen nicht in 300 Pixel: der Rollbalken erscheint und
-        // nimmt der Achse Breite — erst danach steht ihr Massstab fest
-        REQUIRE(warte([&] { return rahmen.isVisible() && achse->height() == 300 && achse->width() < 700; }));
+        auto* axis = new Timeline;
+        TimelineFrame frame(axis);
+        axis->setComposition(k, true);
+        frame.resize(700, 300);
+        testwindow::placeWindow(frame);
+        frame.show();
+        // eight channels do not fit into 300 pixels: the scroll bar appears and
+        // takes width from the axis — only after that is its scale settled
+        REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 300 && axis->width() < 700; }));
 
-        const auto rad = [&](QPoint grad, Qt::KeyboardModifiers tasten, QPoint wo) {
-            const QPointF ort(wo);
-            QWheelEvent ereignis(ort, achse->mapToGlobal(ort), QPoint(), grad, Qt::NoButton, tasten,
+        const auto wheel = [&](QPoint degree, Qt::KeyboardModifiers keys, QPoint where) {
+            const QPointF place(where);
+            QWheelEvent event(place, axis->mapToGlobal(place), QPoint(), degree, Qt::NoButton, keys,
                                  Qt::NoScrollPhase, false);
-            QCoreApplication::sendEvent(achse, &ereignis);
+            QCoreApplication::sendEvent(axis, &event);
         };
-        int gemeldet = 0;
-        QObject::connect(achse, &Zeitachse::zeilenProzentGeaendert, achse, [&gemeldet](int p) { gemeldet = p; });
+        int reported = 0;
+        QObject::connect(axis, &Timeline::rowPercentChanged, axis, [&reported](int p) { reported = p; });
 
-        SUBCASE("Normalhoehe: wie bis S101")
+        SUBCASE("Normal height: as up to S101")
         {
-            CHECK(achse->zeilenProzent() == 100);
-            CHECK(achse->kanalHoch() == Zeitachse::kZeilenHoehe);
-            CHECK(achse->masterHoch() == Zeitachse::kMasterHoehe);
-            CHECK(achse->zeileOben(0) == Zeitachse::kKanaeleOben);
-            CHECK(achse->kurvenpunkteZiehbar());
+            CHECK(axis->rowPercent() == 100);
+            CHECK(axis->channelHeight() == Timeline::kRowHeight);
+            CHECK(axis->masterHeight() == Timeline::kMasterHeight);
+            CHECK(axis->rowTop(0) == Timeline::kChannelsTop);
+            CHECK(axis->curvePointsDraggable());
         }
 
-        SUBCASE("die Grenzen 50 % und 300 %, die Master-Zeilen immer 60 % eines Kanals")
+        SUBCASE("the limits 50 % and 300 %; the master rows always 60 % of a channel")
         {
-            achse->setZeilenProzent(10);
-            CHECK(achse->zeilenProzent() == 50);
-            CHECK(gemeldet == 50);
-            CHECK(achse->kanalHoch() == 18);
-            CHECK(achse->masterHoch() == 18 * 60 / 100);
-            CHECK(achse->inhaltHoehe() ==
-                  Zeitachse::kLinealHoehe + 4 * achse->masterHoch() + 8 * achse->kanalHoch() + 4);
-            CHECK(achse->rollYMax() == 0);  // jetzt passen alle acht Kanaele ins Fenster
-            CHECK(achse->kanalBei(achse->yVonZeile(7)) == 7);
-            CHECK_FALSE(achse->grab().isNull());
-            // `LUMIVIZ_COMPOSER_ZOOM_BILD=<datei.png>` legt hier `<datei>_50.png` und `<datei>_300.png` ab
-            const QString bild = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_BILD");
-            const auto ablegen = [&](const QString& zusatz) {
-                if (bild.isEmpty()) return;
+            axis->setRowPercent(10);
+            CHECK(axis->rowPercent() == 50);
+            CHECK(reported == 50);
+            CHECK(axis->channelHeight() == 18);
+            CHECK(axis->masterHeight() == 18 * 60 / 100);
+            CHECK(axis->contentHeight() ==
+                  Timeline::kRulerHeight + 4 * axis->masterHeight() + 8 * axis->channelHeight() + 4);
+            CHECK(axis->rollYMax() == 0);  // now all eight channels fit into the window
+            CHECK(axis->channelAt(axis->yOfRow(7)) == 7);
+            CHECK_FALSE(axis->grab().isNull());
+            // `LUMIVIZ_COMPOSER_ZOOM_IMAGE=<datei.png>` stores `<file>_50.png` and `<file>_300.png` here
+            const QString image = qEnvironmentVariable("LUMIVIZ_COMPOSER_ZOOM_IMAGE");
+            const auto storeLine = [&](const QString& extra) {
+                if (image.isEmpty()) return;
                 QCoreApplication::processEvents();
-                CHECK(rahmen.grab().save(QString(bild).replace(QStringLiteral(".png"), zusatz + QStringLiteral(".png"))));
+                CHECK(frame.grab().save(QString(image).replace(QStringLiteral(".png"), extra + QStringLiteral(".png"))));
             };
-            ablegen(QStringLiteral("_50"));
+            storeLine(QStringLiteral("_50"));
 
-            achse->setZeilenProzent(999);
-            CHECK(achse->zeilenProzent() == 300);
-            CHECK(achse->kanalHoch() == 108);
-            CHECK(achse->masterHoch() == 108 * 60 / 100);
-            CHECK(achse->rollYMax() == achse->inhaltHoehe() - 300);
-            CHECK_FALSE(achse->grab().isNull());
-            ablegen(QStringLiteral("_300"));
+            axis->setRowPercent(999);
+            CHECK(axis->rowPercent() == 300);
+            CHECK(axis->channelHeight() == 108);
+            CHECK(axis->masterHeight() == 108 * 60 / 100);
+            CHECK(axis->rollYMax() == axis->contentHeight() - 300);
+            CHECK_FALSE(axis->grab().isNull());
+            storeLine(QStringLiteral("_300"));
         }
 
-        SUBCASE("Alt+Rad: zehn Prozent je Raste, um den Zeiger — auch wenn das System das Rad quer meldet")
+        SUBCASE("Alt+wheel: ten percent per notch around the cursor — even when the system reports the wheel sideways")
         {
-            const QPoint wo(300, achse->yVonZeile(1));
-            REQUIRE(wo.y() < achse->height());
-            rad(QPoint(0, 120), Qt::AltModifier, wo);
-            CHECK(achse->zeilenProzent() == 110);
-            CHECK(achse->kanalBei(wo.y()) == 1);
-            CHECK(std::abs(achse->yVonZeile(1) - wo.y()) <= 1);
-            rad(QPoint(120, 0), Qt::AltModifier, wo);  // so meldet Windows das Rad mit Alt
-            CHECK(achse->zeilenProzent() == 120);
-            for (int i = 0; i < 6; ++i) rad(QPoint(0, 120), Qt::AltModifier, wo);
-            CHECK(achse->zeilenProzent() == 180);
-            CHECK(achse->kanalBei(wo.y()) == 1);
-            CHECK(std::abs(achse->yVonZeile(1) - wo.y()) <= 2);
-            rad(QPoint(0, -240), Qt::AltModifier, wo);
-            CHECK(achse->zeilenProzent() == 160);
-            // ein feines Rad: zwei halbe Rasten sind ein Schritt
-            rad(QPoint(0, 60), Qt::AltModifier, wo);
-            CHECK(achse->zeilenProzent() == 160);
-            rad(QPoint(0, 60), Qt::AltModifier, wo);
-            CHECK(achse->zeilenProzent() == 170);
-            // die Zeit bleibt dabei, wie sie ist
-            CHECK(achse->zeitGanz());
+            const QPoint where(300, axis->yOfRow(1));
+            REQUIRE(where.y() < axis->height());
+            wheel(QPoint(0, 120), Qt::AltModifier, where);
+            CHECK(axis->rowPercent() == 110);
+            CHECK(axis->channelAt(where.y()) == 1);
+            CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 1);
+            wheel(QPoint(120, 0), Qt::AltModifier, where);  // this is how Windows reports the wheel with Alt
+            CHECK(axis->rowPercent() == 120);
+            for (int i = 0; i < 6; ++i) wheel(QPoint(0, 120), Qt::AltModifier, where);
+            CHECK(axis->rowPercent() == 180);
+            CHECK(axis->channelAt(where.y()) == 1);
+            CHECK(std::abs(axis->yOfRow(1) - where.y()) <= 2);
+            wheel(QPoint(0, -240), Qt::AltModifier, where);
+            CHECK(axis->rowPercent() == 160);
+            // a fine wheel: two half notches are one step
+            wheel(QPoint(0, 60), Qt::AltModifier, where);
+            CHECK(axis->rowPercent() == 160);
+            wheel(QPoint(0, 60), Qt::AltModifier, where);
+            CHECK(axis->rowPercent() == 170);
+            // the time stays as it is
+            CHECK(axis->showsWholeTime());
         }
 
-        SUBCASE("Ctrl+Alt+Rad: Zeit und Hoehe zusammen")
+        SUBCASE("Ctrl+Alt+wheel: time and height together")
         {
-            rad(QPoint(0, 120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
-            CHECK(achse->zeilenProzent() == 110);
-            CHECK_FALSE(achse->zeitGanz());
-            rad(QPoint(0, -120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
-            CHECK(achse->zeilenProzent() == 100);
-            CHECK(achse->zeitGanz());
+            wheel(QPoint(0, 120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
+            CHECK(axis->rowPercent() == 110);
+            CHECK_FALSE(axis->showsWholeTime());
+            wheel(QPoint(0, -120), Qt::ControlModifier | Qt::AltModifier, QPoint(300, 150));
+            CHECK(axis->rowPercent() == 100);
+            CHECK(axis->showsWholeTime());
         }
 
-        SUBCASE("niedrige Zeilen: unter 24 Pixeln greift man keine Punkte der Kurve, der Clip laesst sich verschieben")
+        SUBCASE("low rows: below 24 pixels no points of the curve can be grabbed but the clip can be moved")
         {
-            achse->setBearbeiten(true);
-            Komposition zuletzt;
-            QString was;
-            QObject::connect(achse, &Zeitachse::bearbeitet, achse, [&](const Komposition& neu, const QString& w) {
-                zuletzt = neu;
-                was = w;
+            axis->setEditing(true);
+            Composition mostRecent;
+            QString what;
+            QObject::connect(axis, &Timeline::edited, axis, [&](const Composition& fresh, const QString& w) {
+                mostRecent = fresh;
+                what = w;
             });
-            const auto zieh = [&](QPoint von, QPoint nach) {
-                QMouseEvent druck(QEvent::MouseButtonPress, QPointF(von), QPointF(achse->mapToGlobal(von)),
+            const auto dragMove = [&](QPoint from, QPoint to) {
+                QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(from), QPointF(axis->mapToGlobal(from)),
                                   Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(achse, &druck);
-                QMouseEvent weg(QEvent::MouseMove, QPointF(nach), QPointF(achse->mapToGlobal(nach)),
-                                Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: frei, ohne Einrasten
-                QCoreApplication::sendEvent(achse, &weg);
-                QMouseEvent los(QEvent::MouseButtonRelease, QPointF(nach), QPointF(achse->mapToGlobal(nach)),
+                QCoreApplication::sendEvent(axis, &pressure);
+                QMouseEvent path(QEvent::MouseMove, QPointF(to), QPointF(axis->mapToGlobal(to)),
+                                Qt::NoButton, Qt::LeftButton, Qt::AltModifier);  // Alt: free, without snapping
+                QCoreApplication::sendEvent(axis, &path);
+                QMouseEvent release(QEvent::MouseButtonRelease, QPointF(to), QPointF(axis->mapToGlobal(to)),
                                 Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
-                QCoreApplication::sendEvent(achse, &los);
+                QCoreApplication::sendEvent(axis, &release);
             };
 
-            // 70 %: 25 Pixel — der Griff der Einblendung laesst sich ziehen
-            achse->setZeilenProzent(70);
-            REQUIRE(achse->kurvenpunkteZiehbar());
-            QPoint griff = achse->blendenGriff(0, 0, true);
-            REQUIRE(griff.x() > 0);
-            zieh(griff, griff + QPoint(40, 0));
-            CHECK(was == QStringLiteral("Change fade"));
-            REQUIRE(zuletzt.kanaele.size() == 8);
-            CHECK(zuletzt.kanaele[0].clips[0].ein.dauerMs > 6000);
-            CHECK(zuletzt.kanaele[0].clips[0].startMs == 2000);
+            // 70 %: 25 pixels — the handle of the fade-in can be dragged
+            axis->setRowPercent(70);
+            REQUIRE(axis->curvePointsDraggable());
+            QPoint grip = axis->fadeHandle(0, 0, true);
+            REQUIRE(grip.x() > 0);
+            dragMove(grip, grip + QPoint(40, 0));
+            CHECK(what == QStringLiteral("Change fade"));
+            REQUIRE(mostRecent.channels.size() == 8);
+            CHECK(mostRecent.channels[0].clips[0].in.durationMs > 6000);
+            CHECK(mostRecent.channels[0].clips[0].startMs == 2000);
 
-            // 60 %: 21 Pixel — an derselben Stelle wird der Clip verschoben
-            achse->setKomposition(k, true);
-            achse->setZeilenProzent(60);
-            REQUIRE_FALSE(achse->kurvenpunkteZiehbar());
-            griff = achse->blendenGriff(0, 0, true);
-            REQUIRE(griff.x() > 0);
-            was.clear();
-            zieh(griff, griff + QPoint(40, 0));
-            CHECK(was == QStringLiteral("Move clip"));
-            CHECK(zuletzt.kanaele[0].clips[0].ein.dauerMs == 6000);
-            CHECK(zuletzt.kanaele[0].clips[0].startMs > 2000);
+            // 60 %: 21 pixels — at the same position the clip is moved
+            axis->setComposition(k, true);
+            axis->setRowPercent(60);
+            REQUIRE_FALSE(axis->curvePointsDraggable());
+            grip = axis->fadeHandle(0, 0, true);
+            REQUIRE(grip.x() > 0);
+            what.clear();
+            dragMove(grip, grip + QPoint(40, 0));
+            CHECK(what == QStringLiteral("Move clip"));
+            CHECK(mostRecent.channels[0].clips[0].in.durationMs == 6000);
+            CHECK(mostRecent.channels[0].clips[0].startMs > 2000);
         }
 
-        SUBCASE("ein Name, der nicht in seine Zeile passt, steht im Tooltip")
+        SUBCASE("a name that does not fit into its row is in the tooltip")
         {
-            achse->setZeilenProzent(50);
-            const QPoint ort(20, achse->yVonZeile(-Zeitachse::kMasterZeilen));  // die Zeile MASTER, 10 Pixel hoch
-            QHelpEvent hilfe(QEvent::ToolTip, ort, achse->mapToGlobal(ort));
-            QCoreApplication::sendEvent(achse, &hilfe);
+            axis->setRowPercent(50);
+            const QPoint place(20, axis->yOfRow(-Timeline::kMasterRows));  // the MASTER row, 10 pixels high
+            QHelpEvent help(QEvent::ToolTip, place, axis->mapToGlobal(place));
+            QCoreApplication::sendEvent(axis, &help);
             CHECK(QToolTip::text() == QStringLiteral("MASTER"));
             QToolTip::hideText();
         }
     }
 
-    // Alt allein losgelassen schaltet unter Windows die Menueleiste auf die
-    // Tastatur. Nach Alt+Rad darf das nicht geschehen — sonst saesse nach jedem
-    // Hoehen-Zoom der Fokus im Menue.
-    TEST_CASE("S102 Zeitachse: nach Alt+Rad bleibt die Menueleiste in Ruhe")
+    // On Windows, releasing Alt alone switches the menu bar to the
+    // keyboard. That must not happen after Alt+wheel — otherwise the focus would
+    // be in the menu after every height zoom.
+    TEST_CASE("S102 Timeline: after Alt+wheel the menu bar stays at rest")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
-        Kanal kanal;
-        kanal.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
-        k.kanaele.push_back(kanal);
+        Composition k;
+        Channel channel;
+        channel.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 12000));
+        k.channels.push_back(channel);
 
-        QMainWindow fenster;
-        fenster.menuBar()->addMenu(QStringLiteral("File"))->addAction(QStringLiteral("Open"));
-        auto* achse = new Zeitachse;
-        fenster.setCentralWidget(achse);
-        achse->setKomposition(k, true);
-        fenster.resize(700, 300);
-        testfenster::platziere(fenster);
-        fenster.show();
-        REQUIRE(warte([&] { return fenster.isVisible() && achse->height() > 100; }));
-        achse->setFocus();
+        QMainWindow ownerWindow;
+        ownerWindow.menuBar()->addMenu(QStringLiteral("File"))->addAction(QStringLiteral("Open"));
+        auto* axis = new Timeline;
+        ownerWindow.setCentralWidget(axis);
+        axis->setComposition(k, true);
+        ownerWindow.resize(700, 300);
+        testwindow::placeWindow(ownerWindow);
+        ownerWindow.show();
+        REQUIRE(wait([&] { return ownerWindow.isVisible() && axis->height() > 100; }));
+        axis->setFocus();
 
-        const auto altDruck = [&] {
-            QKeyEvent vorab(QEvent::ShortcutOverride, Qt::Key_Alt, Qt::AltModifier);
-            QCoreApplication::sendEvent(&fenster, &vorab);
-            QKeyEvent druck(QEvent::KeyPress, Qt::Key_Alt, Qt::AltModifier);
-            QCoreApplication::sendEvent(&fenster, &druck);
+        const auto altPress = [&] {
+            QKeyEvent shortcutOverride(QEvent::ShortcutOverride, Qt::Key_Alt, Qt::AltModifier);
+            QCoreApplication::sendEvent(&ownerWindow, &shortcutOverride);
+            QKeyEvent pressure(QEvent::KeyPress, Qt::Key_Alt, Qt::AltModifier);
+            QCoreApplication::sendEvent(&ownerWindow, &pressure);
         };
-        const auto altLos = [&] {
-            QKeyEvent los(QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
-            QCoreApplication::sendEvent(&fenster, &los);
+        const auto altRelease = [&] {
+            QKeyEvent release(QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
+            QCoreApplication::sendEvent(&ownerWindow, &release);
         };
 
-        // Gegenprobe: Alt allein schaltet die Menueleiste ein — sonst belegte der Fall nichts
-        altDruck();
-        altLos();
-        if (fenster.menuBar()->activeAction() == nullptr)
+        // Cross-check: Alt alone does activate the menu bar — otherwise the case would prove nothing
+        altPress();
+        altRelease();
+        if (ownerWindow.menuBar()->activeAction() == nullptr)
         {
-            MESSAGE("Alt allein schaltet die Menueleiste hier nicht ein — der Fall belegt in dieser Umgebung nichts");
+            MESSAGE("Alt alone does not activate the menu bar here — the case proves nothing in this environment");
             return;
         }
-        altDruck();  // und wieder aus
-        altLos();
-        REQUIRE(fenster.menuBar()->activeAction() == nullptr);
+        altPress();  // and off again
+        altRelease();
+        REQUIRE(ownerWindow.menuBar()->activeAction() == nullptr);
 
-        // zweite Gegenprobe: ein Rad mit Alt, das niemand behandelt, haelt die
-        // Menueleiste NICHT ab — ohne den Eingriff der Zeitachse ginge sie an
-        const QPointF ort(300, 150);
+        // second cross-check: a wheel with Alt that nobody handles does NOT keep
+        // the menu bar from activating — without the timeline stepping in it would come on
+        const QPointF place(300, 150);
         {
-            altDruck();
-            QWheelEvent fremd(ort, fenster.mapToGlobal(ort), QPoint(), QPoint(120, 0), Qt::NoButton,
+            altPress();
+            QWheelEvent foreign(place, ownerWindow.mapToGlobal(place), QPoint(), QPoint(120, 0), Qt::NoButton,
                               Qt::AltModifier, Qt::NoScrollPhase, false);
-            QCoreApplication::sendEvent(fenster.menuBar(), &fremd);
-            altLos();
-            CHECK(fenster.menuBar()->activeAction() != nullptr);
-            altDruck();
-            altLos();
-            REQUIRE(fenster.menuBar()->activeAction() == nullptr);
+            QCoreApplication::sendEvent(ownerWindow.menuBar(), &foreign);
+            altRelease();
+            CHECK(ownerWindow.menuBar()->activeAction() != nullptr);
+            altPress();
+            altRelease();
+            REQUIRE(ownerWindow.menuBar()->activeAction() == nullptr);
         }
 
-        altDruck();
-        QWheelEvent rad(ort, achse->mapToGlobal(ort), QPoint(), QPoint(120, 0), Qt::NoButton, Qt::AltModifier,
+        altPress();
+        QWheelEvent rad(place, axis->mapToGlobal(place), QPoint(), QPoint(120, 0), Qt::NoButton, Qt::AltModifier,
                         Qt::NoScrollPhase, false);
-        QCoreApplication::sendEvent(achse, &rad);
-        altLos();
-        CHECK(achse->zeilenProzent() == 110);
-        CHECK(fenster.menuBar()->activeAction() == nullptr);
+        QCoreApplication::sendEvent(axis, &rad);
+        altRelease();
+        CHECK(axis->rowPercent() == 110);
+        CHECK(ownerWindow.menuBar()->activeAction() == nullptr);
     }
 
-    // S102, Entscheid Patrik ZO9: a — die Hoehe der Zeilen merkt die App.
-    TEST_CASE("S102 Panel: die Hoehe der Zeilen bleibt ueber den Neustart")
+    // S102, decision Patrik ZO9: a — the app remembers the height of the rows.
+    TEST_CASE("S102 Panel: the height of the rows survives the restart")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>(
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>(
             [](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::PappEngine); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::FakeEngine); });
         {
-            ComposerPanel panel(dienste);
-            CHECK(panel.zeitachse()->zeilenProzent() == 100);
-            panel.zeitachse()->setZeilenProzent(150);
+            ComposerPanel panel(services);
+            CHECK(panel.timeline()->rowPercent() == 100);
+            panel.timeline()->setRowPercent(150);
         }
         CHECK(QSettings().value(QStringLiteral("composer/rowHeightPercent")).toInt() == 150);
         {
-            ComposerPanel panel(dienste);
-            CHECK(panel.zeitachse()->zeilenProzent() == 150);
+            ComposerPanel panel(services);
+            CHECK(panel.timeline()->rowPercent() == 150);
 
-            // S102, Entscheid Patrik ZO8: a — der Knopf Fit und Ctrl+0 setzen zurueck
+            // S102, decision Patrik ZO8: a — the Fit button and Ctrl+0 reset
             auto* fit = panel.findChild<QPushButton*>(QStringLiteral("composerFit"));
             REQUIRE(fit != nullptr);
             CHECK(fit->toolTip().contains(QStringLiteral("Ctrl+0")));
-            for (const QString& geste : Zeitachse::zoomGesten()) CHECK(fit->toolTip().contains(geste));
+            for (const QString& gesture : Timeline::zoomGestures()) CHECK(fit->toolTip().contains(gesture));
             fit->click();
-            CHECK(panel.zeitachse()->zeilenProzent() == 100);
+            CHECK(panel.timeline()->rowPercent() == 100);
             CHECK(QSettings().value(QStringLiteral("composer/rowHeightPercent")).toInt() == 100);
 
-            // das Kuerzel: belegt ist die Verdrahtung, nicht der Weg der Taste durch das Fenster
-            auto* kuerzel = panel.findChild<QShortcut*>(QStringLiteral("composerFitShortcut"));
-            REQUIRE(kuerzel != nullptr);
-            CHECK(kuerzel->key() == QKeySequence(Qt::CTRL | Qt::Key_0));
-            CHECK(kuerzel->context() == Qt::WidgetWithChildrenShortcut);
-            panel.zeitachse()->setZeilenProzent(200);
-            Q_EMIT kuerzel->activated();
-            CHECK(panel.zeitachse()->zeilenProzent() == 100);
+            // the shortcut: what is proven is the wiring, not the path of the key through the window
+            auto* shortcut = panel.findChild<QShortcut*>(QStringLiteral("composerFitShortcut"));
+            REQUIRE(shortcut != nullptr);
+            CHECK(shortcut->key() == QKeySequence(Qt::CTRL | Qt::Key_0));
+            CHECK(shortcut->context() == Qt::WidgetWithChildrenShortcut);
+            panel.timeline()->setRowPercent(200);
+            Q_EMIT shortcut->activated();
+            CHECK(panel.timeline()->rowPercent() == 100);
         }
     }
 
-    // S102, Entscheide Patrik ZO7: a (Schwenken mit der mittleren Maustaste)
-    // und ZO8: a (zuruecksetzen).
-    TEST_CASE("S102 Zeitachse: Schwenken mit der mittleren Maustaste, Zuruecksetzen")
+    // S102, decisions Patrik ZO7: a (panning with the middle mouse button)
+    // and ZO8: a (resetting).
+    TEST_CASE("S102 Timeline: panning with the middle mouse button; reset")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
+        Composition k;
         for (int i = 0; i < 8; ++i)
         {
-            Kanal kanal;
-            kanal.name = QStringLiteral("CH%1").arg(i + 1);
-            kanal.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 22000));
-            k.kanaele.push_back(kanal);
+            Channel channel;
+            channel.name = QStringLiteral("CH%1").arg(i + 1);
+            channel.clips.push_back(clip(QStringLiteral("x.lvfx"), 2000, 22000));
+            k.channels.push_back(channel);
         }
-        auto* achse = new Zeitachse;
-        ZeitachsenRahmen rahmen(achse);
-        achse->setKomposition(k, true);
-        rahmen.resize(700, 300);
-        testfenster::platziere(rahmen);
-        rahmen.show();
-        REQUIRE(warte([&] { return rahmen.isVisible() && achse->height() == 300 && achse->width() < 700; }));
+        auto* axis = new Timeline;
+        TimelineFrame frame(axis);
+        axis->setComposition(k, true);
+        frame.resize(700, 300);
+        testwindow::placeWindow(frame);
+        frame.show();
+        REQUIRE(wait([&] { return frame.isVisible() && axis->height() == 300 && axis->width() < 700; }));
 
-        const auto maus = [&](QEvent::Type art, QPoint ort, Qt::MouseButton taste, Qt::MouseButtons gedrueckt) {
-            QMouseEvent ereignis(art, QPointF(ort), QPointF(achse->mapToGlobal(ort)), taste, gedrueckt,
+        const auto mouse = [&](QEvent::Type kind, QPoint place, Qt::MouseButton pianoKey, Qt::MouseButtons pressed) {
+            QMouseEvent event(kind, QPointF(place), QPointF(axis->mapToGlobal(place)), pianoKey, pressed,
                                  Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &ereignis);
+            QCoreApplication::sendEvent(axis, &event);
         };
 
-        SUBCASE("nichts verstellt: nichts zu schwenken, nichts zurueckzusetzen")
+        SUBCASE("nothing changed: nothing to pan and nothing to reset")
         {
-            CHECK_FALSE(achse->zoomVerstellt());
-            const int yVorher = achse->rollY();
-            maus(QEvent::MouseButtonPress, QPoint(400, 150), Qt::MiddleButton, Qt::MiddleButton);
-            maus(QEvent::MouseMove, QPoint(300, 150), Qt::NoButton, Qt::MiddleButton);
-            maus(QEvent::MouseButtonRelease, QPoint(300, 150), Qt::MiddleButton, Qt::NoButton);
-            CHECK(achse->rollX() == 0);  // die ganze Laenge steht schon da
-            CHECK(achse->rollY() == yVorher);
+            CHECK_FALSE(axis->zoomChanged());
+            const int yBefore = axis->rollY();
+            mouse(QEvent::MouseButtonPress, QPoint(400, 150), Qt::MiddleButton, Qt::MiddleButton);
+            mouse(QEvent::MouseMove, QPoint(300, 150), Qt::NoButton, Qt::MiddleButton);
+            mouse(QEvent::MouseButtonRelease, QPoint(300, 150), Qt::MiddleButton, Qt::NoButton);
+            CHECK(axis->rollX() == 0);  // the whole length is already there
+            CHECK(axis->rollY() == yBefore);
         }
 
-        SUBCASE("der Inhalt folgt der Maus, in beide Richtungen, bis an die Grenzen")
+        SUBCASE("the content follows the mouse in both directions up to the limits")
         {
-            achse->zoomeZeit(4.0, achse->xVon(0));
-            REQUIRE(achse->rollXMax() > 200);
-            REQUIRE(achse->rollYMax() > 50);
-            CHECK(achse->zoomVerstellt());
+            axis->zoomTime(4.0, axis->xOf(0));
+            REQUIRE(axis->rollXMax() > 200);
+            REQUIRE(axis->rollYMax() > 50);
+            CHECK(axis->zoomChanged());
 
-            maus(QEvent::MouseButtonPress, QPoint(400, 200), Qt::MiddleButton, Qt::MiddleButton);
-            maus(QEvent::MouseMove, QPoint(280, 160), Qt::NoButton, Qt::MiddleButton);
-            CHECK(achse->rollX() == 120);
-            CHECK(achse->rollY() == 40);
-            // zurueck ueber den Anfang hinaus: am Anfang ist Schluss
-            maus(QEvent::MouseMove, QPoint(600, 290), Qt::NoButton, Qt::MiddleButton);
-            CHECK(achse->rollX() == 0);
-            CHECK(achse->rollY() == 0);
-            maus(QEvent::MouseMove, QPoint(340, 180), Qt::NoButton, Qt::MiddleButton);
-            CHECK(achse->rollX() == 60);
-            CHECK(achse->rollY() == 20);
-            maus(QEvent::MouseButtonRelease, QPoint(340, 180), Qt::MiddleButton, Qt::NoButton);
-            // losgelassen: eine Bewegung ohne Taste schwenkt nicht mehr
-            maus(QEvent::MouseMove, QPoint(100, 100), Qt::NoButton, Qt::NoButton);
-            CHECK(achse->rollX() == 60);
-            CHECK(achse->rollY() == 20);
-            // und die mittlere Taste hat nichts angeklickt
-            CHECK(achse->gewaehlterKanal() == -1);
+            mouse(QEvent::MouseButtonPress, QPoint(400, 200), Qt::MiddleButton, Qt::MiddleButton);
+            mouse(QEvent::MouseMove, QPoint(280, 160), Qt::NoButton, Qt::MiddleButton);
+            CHECK(axis->rollX() == 120);
+            CHECK(axis->rollY() == 40);
+            // back past the start: the start is as far as it goes
+            mouse(QEvent::MouseMove, QPoint(600, 290), Qt::NoButton, Qt::MiddleButton);
+            CHECK(axis->rollX() == 0);
+            CHECK(axis->rollY() == 0);
+            mouse(QEvent::MouseMove, QPoint(340, 180), Qt::NoButton, Qt::MiddleButton);
+            CHECK(axis->rollX() == 60);
+            CHECK(axis->rollY() == 20);
+            mouse(QEvent::MouseButtonRelease, QPoint(340, 180), Qt::MiddleButton, Qt::NoButton);
+            // released: a movement without a button no longer pans
+            mouse(QEvent::MouseMove, QPoint(100, 100), Qt::NoButton, Qt::NoButton);
+            CHECK(axis->rollX() == 60);
+            CHECK(axis->rollY() == 20);
+            // and the middle button has clicked nothing
+            CHECK(axis->selectedChannel() == -1);
 
-            achse->setzeZoomZurueck();
-            CHECK_FALSE(achse->zoomVerstellt());
-            CHECK(achse->zeitGanz());
-            CHECK(achse->rollX() == 0);
+            axis->resetZoom();
+            CHECK_FALSE(axis->zoomChanged());
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->rollX() == 0);
         }
 
-        SUBCASE("mitten in einem Zug am Clip schwenkt die mittlere Taste nicht")
+        SUBCASE("in the middle of a drag on the clip the middle button does not pan")
         {
-            achse->setBearbeiten(true);
-            achse->zoomeZeit(4.0, achse->xVon(0));
-            const QPoint imClip(achse->xVon(6000), achse->yVonZeile(0));
-            maus(QEvent::MouseButtonPress, imClip, Qt::LeftButton, Qt::LeftButton);
-            maus(QEvent::MouseButtonPress, imClip, Qt::MiddleButton, Qt::LeftButton | Qt::MiddleButton);
-            maus(QEvent::MouseMove, imClip + QPoint(-80, 0), Qt::NoButton, Qt::LeftButton | Qt::MiddleButton);
-            CHECK(achse->rollX() == 0);
-            maus(QEvent::MouseButtonRelease, imClip + QPoint(-80, 0), Qt::LeftButton, Qt::NoButton);
+            axis->setEditing(true);
+            axis->zoomTime(4.0, axis->xOf(0));
+            const QPoint inClip(axis->xOf(6000), axis->yOfRow(0));
+            mouse(QEvent::MouseButtonPress, inClip, Qt::LeftButton, Qt::LeftButton);
+            mouse(QEvent::MouseButtonPress, inClip, Qt::MiddleButton, Qt::LeftButton | Qt::MiddleButton);
+            mouse(QEvent::MouseMove, inClip + QPoint(-80, 0), Qt::NoButton, Qt::LeftButton | Qt::MiddleButton);
+            CHECK(axis->rollX() == 0);
+            mouse(QEvent::MouseButtonRelease, inClip + QPoint(-80, 0), Qt::LeftButton, Qt::NoButton);
         }
 
-        SUBCASE("zuruecksetzen: die ganze Laenge und die Normalhoehe")
+        SUBCASE("reset: the whole length and the normal height")
         {
-            achse->zoomeZeit(3.0, achse->xVon(8000));
-            achse->setZeilenProzent(220);
-            REQUIRE(achse->zoomVerstellt());
-            achse->setzeZoomZurueck();
-            CHECK(achse->zeitGanz());
-            CHECK(achse->zeilenProzent() == 100);
-            CHECK_FALSE(achse->zoomVerstellt());
+            axis->zoomTime(3.0, axis->xOf(8000));
+            axis->setRowPercent(220);
+            REQUIRE(axis->zoomChanged());
+            axis->resetZoom();
+            CHECK(axis->showsWholeTime());
+            CHECK(axis->rowPercent() == 100);
+            CHECK_FALSE(axis->zoomChanged());
         }
     }
 
-    // S102, Entscheid Patrik ZO6: der Ausschnitt folgt der Abspielmarke —
-    // stetig (die Vorgabe) oder seitenweise; eine gedrueckte Maustaste haelt ihn.
-    TEST_CASE("S102 Zeitachse: Mitlaufen mit der Abspielmarke — stetig, seitenweise, gehalten")
+    // S102, decision Patrik ZO6: the excerpt follows the play marker —
+    // continuously (the default) or page-wise; a pressed mouse button holds it.
+    TEST_CASE("S102 Timeline: follow the playhead — smooth; by page; held")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
 
-        Komposition k;
+        Composition k;
         for (int i = 0; i < 3; ++i)
         {
-            Kanal kanal;
-            kanal.name = QStringLiteral("CH%1").arg(i + 1);
-            kanal.clips.push_back(clip(QStringLiteral("x.lvfx"), 0, 100000));
-            k.kanaele.push_back(kanal);
+            Channel channel;
+            channel.name = QStringLiteral("CH%1").arg(i + 1);
+            channel.clips.push_back(clip(QStringLiteral("x.lvfx"), 0, 100000));
+            k.channels.push_back(channel);
         }
-        auto* achse = new Zeitachse;
-        ZeitachsenRahmen rahmen(achse);
-        achse->setKomposition(k, true);
-        rahmen.resize(700, 300);
-        testfenster::platziere(rahmen);
-        rahmen.show();
-        REQUIRE(warte([&] { return rahmen.isVisible() && achse->width() == 700; }));
-        const int breite = achse->width() - Zeitachse::kKopfBreite - Zeitachse::kRand;
-        const int mitte = Zeitachse::kKopfBreite + breite / 2;
-        using Mitlaufen = Zeitachse::Mitlaufen;
+        auto* axis = new Timeline;
+        TimelineFrame frame(axis);
+        axis->setComposition(k, true);
+        frame.resize(700, 300);
+        testwindow::placeWindow(frame);
+        frame.show();
+        REQUIRE(wait([&] { return frame.isVisible() && axis->width() == 700; }));
+        const int totalWidth = axis->width() - Timeline::kHeaderWidth - Timeline::kBorder;
+        const int center = Timeline::kHeaderWidth + totalWidth / 2;
+        using FollowPlayhead = Timeline::FollowPlayhead;
 
-        SUBCASE("ohne Zoom oder ausgeschaltet bewegt sich nichts")
+        SUBCASE("without zoom or switched off nothing moves")
         {
-            achse->setMitlaufen(Mitlaufen::Stetig);
-            achse->setStelle(60000);
-            CHECK(achse->rollX() == 0);  // die ganze Laenge steht da
-            achse->zoomeZeit(8.0, achse->xVon(0));
-            achse->setMitlaufen(Mitlaufen::Aus);
-            achse->setStelle(70000);
-            CHECK(achse->rollX() == 0);
+            axis->setFollowPlayhead(FollowPlayhead::Continuous);
+            axis->setPosition(60000);
+            CHECK(axis->rollX() == 0);  // the whole length is there
+            axis->zoomTime(8.0, axis->xOf(0));
+            axis->setFollowPlayhead(FollowPlayhead::Off);
+            axis->setPosition(70000);
+            CHECK(axis->rollX() == 0);
         }
 
-        SUBCASE("stetig: die Marke bleibt in der Mitte — am Anfang und am Ende laeuft sie selbst")
+        SUBCASE("smooth: the marker stays in the middle — at the start and at the end it moves itself")
         {
-            achse->zoomeZeit(8.0, achse->xVon(0));
-            achse->setMitlaufen(Mitlaufen::Stetig);
-            achse->setStelle(1000);
-            CHECK(achse->rollX() == 0);
-            CHECK(achse->xVon(1000) < mitte);
+            axis->zoomTime(8.0, axis->xOf(0));
+            axis->setFollowPlayhead(FollowPlayhead::Continuous);
+            axis->setPosition(1000);
+            CHECK(axis->rollX() == 0);
+            CHECK(axis->xOf(1000) < center);
             for (const std::int64_t ms : {std::int64_t{40000}, std::int64_t{40033}, std::int64_t{60000}})
             {
-                achse->setStelle(ms);
-                CHECK(std::abs(achse->xVon(ms) - mitte) <= 1);
+                axis->setPosition(ms);
+                CHECK(std::abs(axis->xOf(ms) - center) <= 1);
             }
-            achse->setStelle(Zeitachse::anzeigeLaenge(k) - 100);
-            CHECK(achse->rollX() == achse->rollXMax());
-            // zurueck an den Anfang (Schleife): der Ausschnitt geht mit
-            achse->setStelle(0);
-            CHECK(achse->rollX() == 0);
+            axis->setPosition(Timeline::displayLength(k) - 100);
+            CHECK(axis->rollX() == axis->rollXMax());
+            // back to the start (loop): the excerpt goes along
+            axis->setPosition(0);
+            CHECK(axis->rollX() == 0);
         }
 
-        SUBCASE("seitenweise: erst wenn die Marke den Ausschnitt verlaesst — dann steht sie links")
+        SUBCASE("by page: only when the marker leaves the excerpt — then it stands on the left")
         {
-            achse->zoomeZeit(8.0, achse->xVon(0));
-            achse->setMitlaufen(Mitlaufen::Seitenweise);
-            const std::int64_t rand = achse->stelleVon(achse->width() - Zeitachse::kRand - 1);
-            achse->setStelle(rand - 500);
-            CHECK(achse->rollX() == 0);
-            achse->setStelle(rand + 500);
-            CHECK(achse->rollX() > 0);
-            CHECK(std::abs(achse->xVon(rand + 500) - Zeitachse::kKopfBreite) <= 1);
-            const int seite = achse->rollX();
-            achse->setStelle(rand + 2000);  // innerhalb der neuen Seite: sie bleibt stehen
-            CHECK(achse->rollX() == seite);
-            achse->setStelle(0);  // die Schleife springt zurueck
-            CHECK(achse->rollX() == 0);
+            axis->zoomTime(8.0, axis->xOf(0));
+            axis->setFollowPlayhead(FollowPlayhead::PageWise);
+            const std::int64_t rim = axis->positionOf(axis->width() - Timeline::kBorder - 1);
+            axis->setPosition(rim - 500);
+            CHECK(axis->rollX() == 0);
+            axis->setPosition(rim + 500);
+            CHECK(axis->rollX() > 0);
+            CHECK(std::abs(axis->xOf(rim + 500) - Timeline::kHeaderWidth) <= 1);
+            const int side = axis->rollX();
+            axis->setPosition(rim + 2000);  // within the new page: it stands still
+            CHECK(axis->rollX() == side);
+            axis->setPosition(0);  // the loop jumps back
+            CHECK(axis->rollX() == 0);
         }
 
-        SUBCASE("eine gedrueckte Maustaste haelt den Ausschnitt, ein gezogener Rollbalken auch")
+        SUBCASE("a pressed mouse button holds the excerpt and so does a dragged scroll bar")
         {
-            achse->zoomeZeit(8.0, achse->xVon(0));
-            achse->setMitlaufen(Mitlaufen::Stetig);
-            const QPoint frei(300, 280);  // unter den Kanaelen
-            QMouseEvent druck(QEvent::MouseButtonPress, QPointF(frei), QPointF(achse->mapToGlobal(frei)),
+            axis->zoomTime(8.0, axis->xOf(0));
+            axis->setFollowPlayhead(FollowPlayhead::Continuous);
+            const QPoint free(300, 280);  // below the channels
+            QMouseEvent pressure(QEvent::MouseButtonPress, QPointF(free), QPointF(axis->mapToGlobal(free)),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &druck);
-            achse->setStelle(50000);
-            CHECK(achse->rollX() == 0);
-            QMouseEvent los(QEvent::MouseButtonRelease, QPointF(frei), QPointF(achse->mapToGlobal(frei)),
+            QCoreApplication::sendEvent(axis, &pressure);
+            axis->setPosition(50000);
+            CHECK(axis->rollX() == 0);
+            QMouseEvent release(QEvent::MouseButtonRelease, QPointF(free), QPointF(axis->mapToGlobal(free)),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(achse, &los);
-            achse->setStelle(50033);
-            CHECK(std::abs(achse->xVon(50033) - mitte) <= 1);
+            QCoreApplication::sendEvent(axis, &release);
+            axis->setPosition(50033);
+            CHECK(std::abs(axis->xOf(50033) - center) <= 1);
 
-            QScrollBar* balken = rahmen.balkenWaagrecht();
-            Q_EMIT balken->sliderPressed();
-            balken->setValue(10);
-            achse->setStelle(60000);
-            CHECK(achse->rollX() == 10);
-            Q_EMIT balken->sliderReleased();
-            achse->setStelle(60033);
-            CHECK(std::abs(achse->xVon(60033) - mitte) <= 1);
+            QScrollBar* beam = frame.horizontalBar();
+            Q_EMIT beam->sliderPressed();
+            beam->setValue(10);
+            axis->setPosition(60000);
+            CHECK(axis->rollX() == 10);
+            Q_EMIT beam->sliderReleased();
+            axis->setPosition(60033);
+            CHECK(std::abs(axis->xOf(60033) - center) <= 1);
         }
 
-        SUBCASE("gemessen: so lange zeichnet die Achse ein Bild (zwoelf Kanaele, acht davon Songs mit Wellenform)")
+        SUBCASE("measured: how long the axis takes to draw a frame (twelve channels; eight of them songs with waveform)")
         {
-            Komposition gross;
-            std::vector<float> huelle(6000);  // fuenf Minuten, ein Wert je 50 ms
-            for (std::size_t i = 0; i < huelle.size(); ++i) huelle[i] = static_cast<float>((i * 37) % 100) / 100.0f;
+            Composition large;
+            std::vector<float> envelope(6000);  // five minutes, one value per 50 ms
+            for (std::size_t i = 0; i < envelope.size(); ++i) envelope[i] = static_cast<float>((i * 37) % 100) / 100.0f;
             for (int i = 0; i < 12; ++i)
             {
-                Kanal kanal;
-                kanal.name = QStringLiteral("K%1").arg(i + 1);
-                kanal.art = i < 4 ? KanalArt::Visual : KanalArt::Audio;
+                Channel channel;
+                channel.name = QStringLiteral("K%1").arg(i + 1);
+                channel.kind = i < 4 ? ChannelKind::Visual : ChannelKind::Audio;
                 for (int c = 0; c < 4; ++c)
                 {
-                    VisualClip teil = clip(i < 4 ? QStringLiteral("x.lvfx") : QStringLiteral("song.mp3"),
+                    VisualClip part = clip(i < 4 ? QStringLiteral("x.lvfx") : QStringLiteral("song.mp3"),
                                            c * 300000, c * 300000 + 290000);
-                    teil.ein.dauerMs = 8000;
-                    teil.aus.dauerMs = 8000;
-                    kanal.clips.push_back(teil);
+                    part.in.durationMs = 8000;
+                    part.out.durationMs = 8000;
+                    channel.clips.push_back(part);
                 }
-                gross.kanaele.push_back(kanal);
+                large.channels.push_back(channel);
             }
-            achse->setKomposition(gross, true);
-            achse->setHuelle(QStringLiteral("song.mp3"), huelle, 50);
-            rahmen.resize(1600, 600);
-            REQUIRE(warte([&] { return achse->height() > 500; }));
-            achse->zoomeZeit(20.0, achse->xVon(0));
-            const auto messe = [&](Mitlaufen art) {
-                achse->setMitlaufen(art);
-                achse->setStelle(200000);
-                QElapsedTimer uhr;
-                uhr.start();
-                const int bilder = 60;
-                for (int i = 1; i <= bilder; ++i)
+            axis->setComposition(large, true);
+            axis->setEnvelope(QStringLiteral("song.mp3"), envelope, 50);
+            frame.resize(1600, 600);
+            REQUIRE(wait([&] { return axis->height() > 500; }));
+            axis->zoomTime(20.0, axis->xOf(0));
+            const auto measure = [&](FollowPlayhead kind) {
+                axis->setFollowPlayhead(kind);
+                axis->setPosition(200000);
+                QElapsedTimer clock;
+                clock.start();
+                const int images = 60;
+                for (int i = 1; i <= images; ++i)
                 {
-                    achse->setStelle(200000 + i * 33);
-                    (void)achse->grab();
+                    axis->setPosition(200000 + i * 33);
+                    (void)axis->grab();
                 }
-                return static_cast<double>(uhr.elapsed()) / bilder;
+                return static_cast<double>(clock.elapsed()) / images;
             };
-            // Gegenprobe: auch ohne Mitlaufen zeichnet die Achse je Takt neu — die Marke wandert
-            const double ohne = messe(Mitlaufen::Aus);
-            const double stetig = messe(Mitlaufen::Stetig);
-            MESSAGE("Zeitachse 1600 x 600, zwoelf Kanaele, ms je Bild (mit grab): ohne Mitlaufen "
-                    << ohne << ", stetig " << stetig);
-            CHECK(stetig < 33.0);  // der Takt des Panels: 30-mal je Sekunde
+            // Cross-check: without following too, the axis redraws per tick — the marker moves
+            const double without = measure(FollowPlayhead::Off);
+            const double steadiness = measure(FollowPlayhead::Continuous);
+            MESSAGE("Timeline 1600 x 600, twelve channels, ms per frame (with grab): without following "
+                    << without << ", smooth " << steadiness);
+            CHECK(steadiness < 33.0);  // the tick of the panel: 30 times per second
         }
     }
 
-    // Das Mitlaufen am echten Panel: der Schalter, und dass der Ausschnitt bei
-    // laufender Komposition folgt — im Stand nicht.
-    TEST_CASE("S102 Panel: Scroll with playhead — der Schalter, laufend folgt der Ausschnitt, im Stand nicht")
+    // Following the playhead on the real panel: the switch, and that the excerpt follows
+    // while the composition is running — not when it is stopped.
+    TEST_CASE("S102 Panel: Scroll with playhead — the switch; while running the excerpt follows but not at a standstill")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
-        // die Einstellungen: Vorgabe an und stetig
-        CHECK(Sitzung::mitlaufenAn());
-        CHECK_FALSE(Sitzung::mitlaufenSeitenweise());
-        Sitzung::setMitlaufenSeitenweise(true);
-        CHECK(Sitzung::mitlaufenSeitenweise());
-        Sitzung::setMitlaufenSeitenweise(false);
+        // the settings: default on and continuous
+        CHECK(Session::followPlayheadOn());
+        CHECK_FALSE(Session::followPlayheadPageWise());
+        Session::setFollowPlayheadPageWise(true);
+        CHECK(Session::followPlayheadPageWise());
+        Session::setFollowPlayheadPageWise(false);
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        Komposition k;
-        Kanal kanal;
-        kanal.name = QStringLiteral("CH1");
-        kanal.clips = {clip(rot, 0, 120000)};
-        k.kanaele = {kanal};
-        const QString datei = dir.filePath(QStringLiteral("lang.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        Composition k;
+        Channel channel;
+        channel.name = QStringLiteral("CH1");
+        channel.clips = {clip(red, 0, 120000)};
+        k.channels = {channel};
+        const QString file = dir.filePath(QStringLiteral("lang.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        VisualizerWidget widget(dienste);
+        ServiceContainer services;
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 300);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
-        auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("composerScrollWithPlayhead"));
-        auto* an = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
-        auto* spielen = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
-        REQUIRE(schalter != nullptr);
-        REQUIRE(an != nullptr);
-        REQUIRE(spielen != nullptr);
-        CHECK(schalter->isChecked());
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
+        auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("composerScrollWithPlayhead"));
+        auto* on = panel.findChild<QCheckBox*>(QStringLiteral("composerAn"));
+        auto* play = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
+        REQUIRE(switchControl != nullptr);
+        REQUIRE(on != nullptr);
+        REQUIRE(play != nullptr);
+        CHECK(switchControl->isChecked());
 
-        Sitzung::setOeffnenHaelt(true);
-        REQUIRE(sitzung->lade(datei));
-        an->click();
-        REQUIRE(sitzung->an());
-        if (sitzung->laeuft()) spielen->click();  // im Stand beginnen
-        REQUIRE(warte([&] { return !sitzung->laeuft(); }));
-        // (die Breite erst beim Pruefen lesen: das Fenster findet seine Breite nach dem ersten Bild)
-        const auto mitte = [&] {
-            return Zeitachse::kKopfBreite + (achse->width() - Zeitachse::kKopfBreite - Zeitachse::kRand) / 2;
+        Session::setOpenHolds(true);
+        REQUIRE(session->load(file));
+        on->click();
+        REQUIRE(session->on());
+        if (session->running()) play->click();  // start in the stopped state
+        REQUIRE(wait([&] { return !session->running(); }));
+        // (read the width only when checking: the window finds its width after the first frame)
+        const auto center = [&] {
+            return Timeline::kHeaderWidth + (axis->width() - Timeline::kHeaderWidth - Timeline::kBorder) / 2;
         };
-        MESSAGE("Panel Composer: schmalste Breite " << panel.minimumSizeHint().width() << " Pixel");
+        MESSAGE("Composer panel: narrowest width " << panel.minimumSizeHint().width() << " Pixel");
 
-        // hineingezoomt, im Stand: ein Sprung laesst den Ausschnitt, wo er ist
-        achse->zoomeZeit(16.0, achse->xVon(0));
-        REQUIRE(achse->rollXMax() > 1000);
-        sitzung->springe(60000);
-        REQUIRE(warte([&] { return achse->xVon(60000) != Zeitachse::kKopfBreite && sitzung->stelleMs() >= 60000; }));
+        // zoomed in, stopped: a jump leaves the excerpt where it is
+        axis->zoomTime(16.0, axis->xOf(0));
+        REQUIRE(axis->rollXMax() > 1000);
+        session->jumpTo(60000);
+        REQUIRE(wait([&] { return axis->xOf(60000) != Timeline::kHeaderWidth && session->positionMs() >= 60000; }));
         QCoreApplication::processEvents();
-        CHECK(achse->rollX() == 0);
+        CHECK(axis->rollX() == 0);
 
-        // laufend: der Ausschnitt folgt, die Marke steht in der Mitte
-        spielen->click();
-        REQUIRE(warte([&] { return sitzung->laeuft() && achse->rollX() > 0; }));
-        REQUIRE(warte([&] { return achse->stelleMs() > 60300; }));
-        // gemessen an der Stelle, die die Achse zeigt — ihr Takt hinkt der Uhr der Sitzung nach
-        CHECK(achse->mitlaufen() == Zeitachse::Mitlaufen::Stetig);
-        CHECK(std::abs(achse->xVon(achse->stelleMs()) - mitte()) <= 1);
+        // running: the excerpt follows, the marker is in the middle
+        play->click();
+        REQUIRE(wait([&] { return session->running() && axis->rollX() > 0; }));
+        REQUIRE(wait([&] { return axis->positionMs() > 60300; }));
+        // measured at the position the axis shows — its tick lags behind the clock of the session
+        CHECK(axis->followPlayhead() == Timeline::FollowPlayhead::Continuous);
+        CHECK(std::abs(axis->xOf(axis->positionMs()) - center()) <= 1);
 
-        // Schalter aus: der Ausschnitt bleibt stehen, die Einstellung ist gemerkt
-        schalter->click();
-        CHECK_FALSE(Sitzung::mitlaufenAn());
+        // switch off: the excerpt stands still, the setting is remembered
+        switchControl->click();
+        CHECK_FALSE(Session::followPlayheadOn());
         QCoreApplication::processEvents();
-        const int gerollt = achse->rollX();
-        const std::int64_t jetzt = achse->stelleMs();
-        REQUIRE(warte([&] { return achse->stelleMs() > jetzt + 300; }));
-        CHECK(achse->rollX() == gerollt);
-        spielen->click();
+        const int scrolled = axis->rollX();
+        const std::int64_t now = axis->positionMs();
+        REQUIRE(wait([&] { return axis->positionMs() > now + 300; }));
+        CHECK(axis->rollX() == scrolled);
+        play->click();
 
-        // ein neues Panel liest den Schalter aus den Einstellungen
-        ComposerPanel zweites(dienste);
-        auto* schalter2 = zweites.findChild<QCheckBox*>(QStringLiteral("composerScrollWithPlayhead"));
-        REQUIRE(schalter2 != nullptr);
-        CHECK_FALSE(schalter2->isChecked());
+        // a new panel reads the switch from the settings
+        ComposerPanel second(services);
+        auto* switch2 = second.findChild<QCheckBox*>(QStringLiteral("composerScrollWithPlayhead"));
+        REQUIRE(switch2 != nullptr);
+        CHECK_FALSE(switch2->isChecked());
     }
 
-    // Naht N9 waechst (S102, Entscheid Patrik ZO6): die Art des Mitlaufens
-    // steht in Settings, im Block des Composers.
-    TEST_CASE("S102 Naht N9: Settings — Scroll with playhead, Smooth oder By page")
+    // Seam N9 grows (S102, decision Patrik ZO6): the kind of following
+    // is in Settings, in the Composer block.
+    TEST_CASE("S102 Seam N9: Settings — Scroll with playhead; Smooth or By page")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
-        ServiceContainer dienste;
+        ServiceContainer services;
         {
-            SettingsPanel settings(dienste);
-            auto* wahl = settings.findChild<QComboBox*>(QStringLiteral("composerScrollWithPlayheadMode"));
-            REQUIRE(wahl != nullptr);
-            REQUIRE(wahl->count() == 2);
-            CHECK(wahl->itemText(0) == QStringLiteral("Smooth"));
-            CHECK(wahl->itemText(1) == QStringLiteral("By page"));
-            // Vorgabe: stetig
-            CHECK(wahl->currentIndex() == 0);
-            CHECK_FALSE(Sitzung::mitlaufenSeitenweise());
-            wahl->setCurrentIndex(1);
-            CHECK(Sitzung::mitlaufenSeitenweise());
-            // die Nachbarn im selben Block bleiben, wie sie waren
+            SettingsPanel settings(services);
+            auto* choice = settings.findChild<QComboBox*>(QStringLiteral("composerScrollWithPlayheadMode"));
+            REQUIRE(choice != nullptr);
+            REQUIRE(choice->count() == 2);
+            CHECK(choice->itemText(0) == QStringLiteral("Smooth"));
+            CHECK(choice->itemText(1) == QStringLiteral("By page"));
+            // default: continuous
+            CHECK(choice->currentIndex() == 0);
+            CHECK_FALSE(Session::followPlayheadPageWise());
+            choice->setCurrentIndex(1);
+            CHECK(Session::followPlayheadPageWise());
+            // the neighbors in the same block stay as they were
             CHECK(settings.findChild<QWidget*>(QStringLiteral("composerNewClipSeconds")) != nullptr);
-            // S105: der Haken zum Sichttest erscheint nur, wenn die Steuerung neben der
-            // Exe liegt — neben der Test-Exe liegt sie nicht (wie im Release-Paket)
+            // S105: the Sichttest check box only appears if the controller lies next to the
+            // exe — next to the test exe it does not (as in the release package)
             CHECK(settings.findChild<QWidget*>(QStringLiteral("composerSichttestPlaysAfterLoad")) == nullptr);
             CHECK(settings.findChild<QWidget*>(QStringLiteral("composerAtEnd")) != nullptr);
-            CHECK(Sitzung::neuerClipMs() == 20000);
+            CHECK(Session::newClipMs() == 20000);
         }
         {
-            // ein neu geoeffnetes Settings-Panel zeigt die Wahl
-            SettingsPanel settings(dienste);
-            auto* wahl = settings.findChild<QComboBox*>(QStringLiteral("composerScrollWithPlayheadMode"));
-            REQUIRE(wahl != nullptr);
-            CHECK(wahl->currentIndex() == 1);
-            wahl->setCurrentIndex(0);
-            CHECK_FALSE(Sitzung::mitlaufenSeitenweise());
+            // a newly opened Settings panel shows the choice
+            SettingsPanel settings(services);
+            auto* choice = settings.findChild<QComboBox*>(QStringLiteral("composerScrollWithPlayheadMode"));
+            REQUIRE(choice != nullptr);
+            CHECK(choice->currentIndex() == 1);
+            choice->setCurrentIndex(0);
+            CHECK_FALSE(Session::followPlayheadPageWise());
         }
     }
 
-    TEST_CASE("S127 Loop 3b Panel: eine .lvloop ins echte Composer-Panel ziehen — ein Loop-Clip mit seinem Durchlauf")
+    TEST_CASE("S127 Loop 3b Panel: drag a .lvloop into the real Composer panel — a loop clip with its pass")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        const QString rot = farbPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
-        QDir wurzel = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
-        for (int i = 0; i < 6; ++i) wurzel.cdUp();
-        const QString drums = wurzel.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
-        const QString effekte = wurzel.filePath(QStringLiteral("asset/loop/effects_demo.lvloop"));
+        const QString red = colorPreset(dir, QStringLiteral("Rot.lvfx"), 0xFF0000);
+        QDir root = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();
+        for (int i = 0; i < 6; ++i) root.cdUp();
+        const QString drums = root.filePath(QStringLiteral("asset/loop/drums_demo.lvloop"));
+        const QString effects = root.filePath(QStringLiteral("asset/loop/effects_demo.lvloop"));
         REQUIRE(QFileInfo::exists(drums));
-        REQUIRE(QFileInfo::exists(effekte));
+        REQUIRE(QFileInfo::exists(effects));
         lumi::loop::Loop drumsLoop;
-        lumi::loop::Loop effektLoop;
-        REQUIRE(lumi::loop::ladeLoop(drums, drumsLoop));
-        REQUIRE(lumi::loop::ladeLoop(effekte, effektLoop));
+        lumi::loop::Loop effectLoop;
+        REQUIRE(lumi::loop::loadLoop(drums, drumsLoop));
+        REQUIRE(lumi::loop::loadLoop(effects, effectLoop));
 
-        Komposition k;
-        Kanal bildKanal;
-        bildKanal.name = QStringLiteral("CH1");
-        bildKanal.clips = {clip(rot, 0, 60000)};
-        Kanal ton;
-        ton.name = QStringLiteral("A1");
-        ton.art = KanalArt::Audio;
-        k.kanaele = {bildKanal, ton};
-        const QString datei = dir.filePath(QStringLiteral("loops.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        Composition k;
+        Channel imageChannel;
+        imageChannel.name = QStringLiteral("CH1");
+        imageChannel.clips = {clip(red, 0, 60000)};
+        Channel tone;
+        tone.name = QStringLiteral("A1");
+        tone.kind = ChannelKind::Audio;
+        k.channels = {imageChannel, tone};
+        const QString file = dir.filePath(QStringLiteral("loops.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new papp::PappEngine); });
-        ICommandBus* bus = dienste.tryResolve<ICommandBus>();
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new fake::FakeEngine); });
+        ICommandBus* bus = services.tryResolve<ICommandBus>();
         REQUIRE(bus != nullptr);
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 420);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        REQUIRE(warte([&] { return panel.zeitachse()->width() > 400; }));
-        Sitzung* sitzung = panel.sitzung();
-        Zeitachse* achse = panel.zeitachse();
-        REQUIRE(sitzung->lade(datei));
+        REQUIRE(wait([&] { return panel.timeline()->width() > 400; }));
+        Session* session = panel.session();
+        Timeline* axis = panel.timeline();
+        REQUIRE(session->load(file));
         auto* edit = panel.findChild<QCheckBox*>(QStringLiteral("composerEdit"));
         REQUIRE(edit != nullptr);
         edit->click();
-        REQUIRE(achse->bearbeiten());
-        const auto tonClips = [&] { return sitzung->komposition().kanaele[1].clips; };
+        REQUIRE(axis->edit());
+        const auto audioClips = [&] { return session->composition().channels[1].clips; };
 
-        // --- ein Loop in den Ton-Kanal: so lang wie ein Durchlauf, ohne Quelllaenge (er endet nie)
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(5200), achse->yVonZeile(1)), {drums}));
-        REQUIRE(tonClips().size() == 1);
-        const Clip c = tonClips()[0];
-        CHECK(c.datei == drums);
-        CHECK(istLoop(c.datei));
-        CHECK(c.startMs == 5000);  // auf dem Raster
-        CHECK(c.dauerMs() == static_cast<std::int64_t>(std::llround(drumsLoop.durchlaufMs())));
-        CHECK(c.quellMs == 0);
-        CHECK(bus->undoDescription() == "Add song");  // ein Ton-Clip, wie ein Song
+        // --- a loop into the audio channel: as long as one pass, without a source length (it never ends)
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(5200), axis->yOfRow(1)), {drums}));
+        REQUIRE(audioClips().size() == 1);
+        const Clip c = audioClips()[0];
+        CHECK(c.file == drums);
+        CHECK(isLoop(c.file));
+        CHECK(c.startMs == 5000);  // on the grid
+        CHECK(c.durationMs() == static_cast<std::int64_t>(std::llround(drumsLoop.passMs())));
+        CHECK(c.sourceMs == 0);
+        CHECK(bus->undoDescription() == "Add song");  // an audio clip, like a song
 
-        // --- ein zweiter, mit Effekten, dahinter
-        const std::int64_t hinter = c.endeMs + 1000;
-        REQUIRE(achse->lasseFallen(QPoint(achse->xVon(hinter), achse->yVonZeile(1)), {effekte}));
-        REQUIRE(tonClips().size() == 2);
-        CHECK(tonClips()[1].datei == effekte);
-        CHECK(tonClips()[1].dauerMs() == static_cast<std::int64_t>(std::llround(effektLoop.durchlaufMs())));
-        // das Ende der Komposition folgt ihm
-        CHECK(sitzung->laengeMs() == tonClips()[1].endeMs);
+        // --- a second one, with effects, after it
+        const std::int64_t behind = c.endMs + 1000;
+        REQUIRE(axis->dropFiles(QPoint(axis->xOf(behind), axis->yOfRow(1)), {effects}));
+        REQUIRE(audioClips().size() == 2);
+        CHECK(audioClips()[1].file == effects);
+        CHECK(audioClips()[1].durationMs() == static_cast<std::int64_t>(std::llround(effectLoop.passMs())));
+        // the end of the composition follows it
+        CHECK(session->lengthMs() == audioClips()[1].endMs);
 
-        // --- ein Loop in einen Bild-Kanal wird kein Bild-Clip
-        const std::size_t bilder = sitzung->komposition().kanaele[0].clips.size();
-        (void)achse->lasseFallen(QPoint(achse->xVon(30000), achse->yVonZeile(0)), {drums});
-        for (const Clip& b : sitzung->komposition().kanaele[0].clips) CHECK_FALSE(istLoop(b.datei));
-        CHECK(sitzung->komposition().kanaele[0].clips.size() == bilder);
+        // --- a loop into an image channel does not become an image clip
+        const std::size_t images = session->composition().channels[0].clips.size();
+        (void)axis->dropFiles(QPoint(axis->xOf(30000), axis->yOfRow(0)), {drums});
+        for (const Clip& b : session->composition().channels[0].clips) CHECK_FALSE(isLoop(b.file));
+        CHECK(session->composition().channels[0].clips.size() == images);
 
-        // --- Undo nimmt die Clips einzeln zurueck
-        while (tonClips().size() > 0 && bus->canUndo()) REQUIRE(bus->undo());
-        CHECK(tonClips().empty());
+        // --- undo takes the clips back one by one
+        while (audioClips().size() > 0 && bus->canUndo()) REQUIRE(bus->undo());
+        CHECK(audioClips().empty());
     }
 
-    TEST_CASE("S142 Panel 29e: Play wartet auf die Toene der Loop-Clips — im Feld Zeit steht es (TV7 a)")
+    TEST_CASE("S142 Panel 29e: Play waits for the tones of the loop clips — the time field says so (TV7 a)")
     {
         int argc = 1;
         char arg0[10] = "UnitTests";
         char* argv[2] = {arg0, nullptr};
         QApplication app{argc, argv};
-        EigeneEinstellungen einstellungen;
+        OwnSettings storedSettings;
 
-        // die Engine aus Pappe dekodiert, haelt aber an, solange der Fall es will
-        class HaltendeEngine : public papp::PappEngine
+        // the fake engine decodes, but holds as long as the case wants it to
+        class HoldingEngine : public fake::FakeEngine
         {
         public:
-            std::atomic<bool> halten{false};
-            std::atomic<int> gefragt{0};
+            std::atomic<bool> hold{false};
+            std::atomic<int> asked{0};
             [[nodiscard]] std::vector<float> decodeStereo(const QString&, int, double) override
             {
-                ++gefragt;
-                while (halten) std::this_thread::yield();
+                ++asked;
+                while (hold) std::this_thread::yield();
                 return std::vector<float>(200, 0.5f);
             }
         };
 
         QTemporaryDir dir;
         REQUIRE(dir.isValid());
-        // ein Loop, dessen Klang eine Datei ist, die es nicht gibt: er liegt nie im Tonspeicher
+        // a loop whose sound is a file that does not exist: it is never in the tone cache
         lumi::loop::Loop loop;
-        loop.schlaegeJeTakt = 1;
-        lumi::loop::Muster m;
+        loop.beatsPerBar = 1;
+        lumi::loop::Pattern m;
         m.name = QStringLiteral("M");
-        m.spuren = {{QStringLiteral("A"), dir.filePath(QStringLiteral("klopf.wav")), 1.0, 0.0, false}};
-        m.zeilen = {{1, 0, 0, 0}};
-        loop.muster = {m};
-        loop.kanaele = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
-        const QString loopDatei = dir.filePath(QStringLiteral("beat.lvloop"));
-        REQUIRE(lumi::loop::speichereLoop(loop, loopDatei));
-        Komposition k;
-        Kanal ton;
-        ton.name = QStringLiteral("A1");
-        ton.art = KanalArt::Audio;
-        ton.clips = {clip(loopDatei, 0, 8000)};
-        k.kanaele = {ton};
-        const QString datei = dir.filePath(QStringLiteral("loops.lvcomp"));
-        REQUIRE(speichereKomposition(k, datei));
+        m.lanes = {{QStringLiteral("A"), dir.filePath(QStringLiteral("klopf.wav")), 1.0, 0.0, false}};
+        m.rows = {{1, 0, 0, 0}};
+        loop.pattern = {m};
+        loop.channels = {{QStringLiteral("K"), true, {{QStringLiteral("M"), 0, 1}}}};
+        const QString loopFile = dir.filePath(QStringLiteral("beat.lvloop"));
+        REQUIRE(lumi::loop::saveLoop(loop, loopFile));
+        Composition k;
+        Channel tone;
+        tone.name = QStringLiteral("A1");
+        tone.kind = ChannelKind::Audio;
+        tone.clips = {clip(loopFile, 0, 8000)};
+        k.channels = {tone};
+        const QString file = dir.filePath(QStringLiteral("loops.lvcomp"));
+        REQUIRE(saveComposition(k, file));
 
-        ServiceContainer dienste;
-        dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
-        dienste.registerSingleton<IAudioEngine>(
-            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new HaltendeEngine); });
-        auto* engine = dynamic_cast<HaltendeEngine*>(dienste.tryResolve<IAudioEngine>());
+        ServiceContainer services;
+        services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+        services.registerSingleton<IAudioEngine>(
+            [](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new HoldingEngine); });
+        auto* engine = dynamic_cast<HoldingEngine*>(services.tryResolve<IAudioEngine>());
         REQUIRE(engine != nullptr);
 
-        VisualizerWidget widget(dienste);
+        VisualizerWidget widget(services);
         widget.setFrameMode(RenderPacing::Unlimited, 60);
         widget.resize(200, 150);
-        testfenster::platziere(widget);
+        testwindow::placeWindow(widget);
         widget.show();
-        if (!widget.hasVisualizer() || !warte([&] { return widget.isVisible(); }))
+        if (!widget.hasVisualizer() || !wait([&] { return widget.isVisible(); }))
         {
-            MESSAGE("Kein Visualizer oder kein sichtbares Fenster (Headless?) — uebersprungen");
+            MESSAGE("No visualizer or no visible window (headless?) — skipped");
             return;
         }
-        ComposerPanel panel(dienste);
-        panel.setFenster(&widget);
+        ComposerPanel panel(services);
+        panel.setVisualizerWindow(&widget);
         panel.resize(900, 420);
-        testfenster::platziere(panel);
+        testwindow::placeWindow(panel);
         panel.show();
-        auto* zeit = panel.findChild<QLabel*>(QStringLiteral("composerZeit"));
+        auto* time = panel.findChild<QLabel*>(QStringLiteral("composerZeit"));
         auto* play = panel.findChild<QPushButton*>(QStringLiteral("composerPlay"));
-        REQUIRE(zeit != nullptr);
+        REQUIRE(time != nullptr);
         REQUIRE(play != nullptr);
-        Sitzung* sitzung = panel.sitzung();
+        Session* session = panel.session();
 
-        // --- laden: die Toene werden gleich vorab gerechnet (H1 a) — hier haengen sie
-        lumi::loop::tonspeicher().leere();
-        engine->halten = true;
-        REQUIRE(sitzung->lade(datei));
-        REQUIRE(warte([&] { return engine->gefragt.load() > 0; }));
+        // --- load: the tones are computed ahead at once (H1 a) — here they hang
+        lumi::loop::toneCache().clear();
+        engine->hold = true;
+        REQUIRE(session->load(file));
+        REQUIRE(wait([&] { return engine->asked.load() > 0; }));
 
-        // --- Play: die Uhr steht, das Feld Zeit sagt, was gerechnet wird; Play zeigt Pause
+        // --- Play: the clock is stopped, the time field says what is being computed; Play shows Pause
         play->click();
-        CHECK(sitzung->wartetAufToene());
-        CHECK_FALSE(sitzung->laeuft());
-        REQUIRE(warte([&] { return zeit->text().startsWith(QStringLiteral("Preparing sounds… 0 / 1")); }));
+        CHECK(session->isWaitingForTones());
+        CHECK_FALSE(session->running());
+        REQUIRE(wait([&] { return time->text().startsWith(QStringLiteral("Preparing sounds… 0 / 1")); }));
         CHECK(play->toolTip() == QStringLiteral("Pause"));
 
-        // --- Pause bricht das Warten ab; Play wartet wieder
+        // --- Pause cancels the waiting; Play waits again
         play->click();
-        CHECK_FALSE(sitzung->wartetAufToene());
-        CHECK_FALSE(sitzung->laeuft());
+        CHECK_FALSE(session->isWaitingForTones());
+        CHECK_FALSE(session->running());
         play->click();
-        CHECK(sitzung->wartetAufToene());
+        CHECK(session->isWaitingForTones());
 
-        // --- die Toene sind da: die Uhr laeuft
-        engine->halten = false;
-        sitzung->warteAufToene();
-        CHECK_FALSE(sitzung->wartetAufToene());
-        CHECK(sitzung->laeuft());
-        REQUIRE(warte([&] { return !zeit->text().startsWith(QStringLiteral("Preparing")); }));
-        // die Tonfuehrung holt den Klang fuer ihren Clip selbst noch einmal: eine Datei, die es nicht
-        // gibt, liegt nie im Speicher — dann klingt der Clip, sobald auch sein Auftrag fertig ist (D)
-        REQUIRE(warte([&] { return sitzung->tonVorbereitung().gesamt == 0; }));
-        sitzung->stoppe();
-        lumi::loop::tonspeicher().leere();
+        // --- the tones are there: the clock runs
+        engine->hold = false;
+        session->waitForTones();
+        CHECK_FALSE(session->isWaitingForTones());
+        CHECK(session->running());
+        REQUIRE(wait([&] { return !time->text().startsWith(QStringLiteral("Preparing")); }));
+        // the audio routing fetches the sound for its clip itself once more: a file that does not
+        // exist is never in the cache — then the clip sounds as soon as its own job is done too (D)
+        REQUIRE(wait([&] { return session->audioPreparation().total == 0; }));
+        session->stop();
+        lumi::loop::toneCache().clear();
     }
 }

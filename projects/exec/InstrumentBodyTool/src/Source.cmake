@@ -3,8 +3,8 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/InstrumentBodyTool/src/Source.cmake
-# Target:   InstrumentBodyTool — rechnet einen Instrumentkoerper aus seinem Bauplan
-#           (Spielweisen_Konzept.md §4.1, BM5 a; Stufe 31c-4)
+# Target:   InstrumentBodyTool — computes an instrument body from its build plan
+#           (Spielweisen_Konzept.md §4.1, BM5 a; stage 31c-4)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -15,16 +15,16 @@ dbg(${DBG_OFTEN}
 # Local file lists for THIS directory
 # ==============================================================================
 
-# Der Leser des Bauplans aus loop/ der App wird DIREKT mitkompiliert: die
-# Executables-Phase laeuft vor dem App-Container (Muster MilkdropStandalone).
-# Explizite Liste — waechst der Leser, muss sie mitwachsen (der Linker meldet es).
+# The build plan reader from the app's loop/ is compiled in DIRECTLY: the
+# executables phase runs before the app container (pattern MilkdropStandalone).
+# Explicit list — if the reader grows, this must grow with it (the linker reports it).
 set(_lumiviz_src "${CMAKE_SOURCE_DIR}/projects/apps/LumiViz/src")
 
 set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
-    "${_lumiviz_src}/loop/KoerperBauplan.cpp"
-    "${_lumiviz_src}/loop/Koerper.cpp"
-    "${_lumiviz_src}/core/Mitgeliefert.cpp"
+    "${_lumiviz_src}/loop/BodyBuildPlan.cpp"
+    "${_lumiviz_src}/loop/Body.cpp"
+    "${_lumiviz_src}/core/Bundled.cpp"
 )
 
 set(_local_headers

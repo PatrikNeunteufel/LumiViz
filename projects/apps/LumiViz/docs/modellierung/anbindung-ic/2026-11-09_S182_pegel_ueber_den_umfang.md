@@ -28,7 +28,7 @@ Wächter „Loop Pegel 27c“ ist grün und sieht das Gefälle nicht.
 
 ## 2 IC hat dasselbe Gefälle
 
-IC `hoertest/listen/*/liste.json`, Messwert `lufs_vorher` (vor dem Angleichen auf −23 LUFS), Stärke a-12:
+IC `hoertest/listen/*/liste.json`, Messwert `lufs_before` (vor dem Angleichen auf −23 LUFS), Stärke a-12:
 
 | IC-Instrument | tief | Mitte | hoch |
 |---|---|---|---|
@@ -43,7 +43,7 @@ sind Bit für Bit gleich).
 
 ### 3.1 Wurlitzer — belegt durch Probe
 
-Vorgabe (`stab/Vorgaben.cpp`, `baueVorgabeWurlitzer`, aus IC): Masse der Zunge **fest 2 g** über alle 64 Tasten
+Vorgabe (`tonebar/Defaults.cpp`, `buildDefaultWurlitzer`, aus IC): Masse der Zunge **fest 2 g** über alle 64 Tasten
 („offen: 2 g (Einschaetzung, Stahlzunge)“), **ein** Filzhammer für alle Tasten (Stulov wie der Flügel an Taste 40,
 „uebertragen“), elektrostatischer Tonabnehmer 3 mm.
 
@@ -65,7 +65,7 @@ Probe mit Varianten der `.lvinst` (je eine Änderung, ohne neu zu stimmen — es
 
 ### 3.2 Kalimba — aus dem Code
 
-`Stab.cpp`, Zupfen: die Zunge wird statisch um δ = `velocityMax` mm ausgelenkt (bei jeder Taste gleich, 1 mm), die
+`ToneBar.cpp`, Zupfen: die Zunge wird statisch um δ = `velocityMax` mm ausgelenkt (bei jeder Taste gleich, 1 mm), die
 Ausgabe ist akustisch die **Beschleunigung**. Bei fester Auslenkung wächst sie mit ω²: über drei Oktaven
 (Taste 50–86) +36 dB, gemessen +33,7 LU. Masse fest 3 g („Einschaetzung“). Ob ein Spieler eher gleiche Auslenkung
 oder gleiche Kraft gibt, und wie die Zungen über den Umfang gebaut sind, ist ohne Quelle.

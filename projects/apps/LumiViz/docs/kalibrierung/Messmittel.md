@@ -39,18 +39,18 @@ Daraus folgen drei Eigenschaften:
 
 ## Die Familie (AVS)
 
-Erzeugt mit `asset/calibration/avs/make_raster_avs.py`.
+Erzeugt mit `asset/calibration/avs/make_grid_avs.py`.
 
 | Muster | Punkte | Deckt auf | Abnahme |
 |---|---|---|---|
-| `gitter` | g² (32 → 1024) | Verschiebung, Verzerrung, Drehung, Spiegelung — die Farbe kodiert die Herkunft (rot = Spalte, grün = Zeile), ein versetzter Punkt sagt auch **woher** er kommt | MAE 0,001 ✅ |
-| `verlauf` | 2·z (240 → 480) | Farbe, Gamma, Sättigung, Blend-Modi — alles, was eine **Fläche** braucht und ein Punktgitter nicht liefern kann | MAE 0,002 ✅ |
+| `gridValue` | g² (32 → 1024) | Verschiebung, Verzerrung, Drehung, Spiegelung — die Farbe kodiert die Herkunft (rot = Spalte, grün = Zeile), ein versetzter Punkt sagt auch **woher** er kommt | MAE 0,001 ✅ |
+| `contour` | 2·z (240 → 480) | Farbe, Gamma, Sättigung, Blend-Modi — alles, was eine **Fläche** braucht und ein Punktgitter nicht liefern kann | MAE 0,002 ✅ |
 | `keil` | 2·z (32 → 64) | Helligkeitsskala, Clipping, Gamma — bewusst grau, damit sich Helligkeits- nicht mit Farbfehlern vermischt | MAE 0,000 ✅ |
-| `kreuz` | 10 | Ursprung, Achsrichtung, Seitenverhältnis — die Fragen, an denen man sich sonst verrennt | MAE 0,000 ✅ |
+| `cross` | 10 | Ursprung, Achsrichtung, Seitenverhältnis — die Fragen, an denen man sich sonst verrennt | MAE 0,000 ✅ |
 
 ```bash
-python asset/calibration/avs/make_raster_avs.py raster.avs --muster gitter --gitter 32
-python asset/calibration/avs/make_raster_avs.py verlauf.avs --muster verlauf --gitter 240
+python asset/calibration/avs/make_grid_avs.py raster.avs --pattern gitter --grid 32
+python asset/calibration/avs/make_grid_avs.py verlauf.avs --pattern verlauf --grid 240
 ```
 
 ### Obergrenze der Punktzahl
@@ -77,7 +77,7 @@ Punkten ab.
 
 > **Ein Messmittel wird abgenommen, BEVOR damit gemessen wird.**
 
-Beim `gitter`-Raster habe ich das getan (MAE 0,001, leeres Differenzbild).
+Beim `gridValue`-Raster habe ich das getan (MAE 0,001, leeres Differenzbild).
 Beim dichteren 96er nicht — und ein kompletter Lauf über alle dreizehn
 Listen-Blend-Modi meldete daraufhin durchgehend Abweichungen (MAE 0,131–0,184).
 Sechs der dreizehn zeigten exakt die Zahl des kaputten Messmittels. Gemessen
@@ -108,7 +108,7 @@ Quelle.
 ### Listen-Kontext: Blend, Buffer, Reihenfolge
 
 ```bash
-python asset/calibration/avs/make_listenprobe_avs.py "<ziel>" --raster raster.avs --knoten "<preset.avs>#<index>" --reihenfolge
+python asset/calibration/avs/make_listprobe_avs.py "<ziel>" --raster raster.avs --node "<preset.avs>#<index>" --order
 ```
 
 Baut Proben mit dem Raster als Untergrund und einer Liste darüber, deren Kopf
@@ -128,7 +128,7 @@ ein bestandener Test:
 ### Buffer-Kreislauf
 
 ```bash
-python asset/calibration/avs/make_bufferprobe_avs.py "<ziel>" --raster gitter.avs --zweit verlauf.avs
+python asset/calibration/avs/make_bufferprobe_avs.py "<ziel>" --raster gitter.avs --second verlauf.avs
 ```
 
 Baut den vollständigen Kreislauf **Raster → sichern → zweites Bild →

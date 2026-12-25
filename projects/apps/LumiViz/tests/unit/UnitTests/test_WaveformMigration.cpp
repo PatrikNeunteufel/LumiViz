@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_WaveformMigration.cpp
- * @brief  Unit-Tests fuer die Waveform-Key-Migration (Phase 4 Schritt 5.3):
- *         Alias-Map alt->neu (inkl. waveform.color.*-Legacy), E3-Wert-Konverter
- *         (waveform.smoothing -> audio.smooth.timeMs), Roundtrip Alt-Preset ->
- *         Soll-Keys -> Save/Load im neuen Schema (Parameter_Key_Migration.md §3)
+ * @brief  Unit tests for the Waveform key migration (phase 4 step 5.3):
+ *         alias map old->new (incl. waveform.color.* legacy), E3 value converter
+ *         (waveform.smoothing -> audio.smooth.timeMs), round trip old preset ->
+ *         target keys -> save/load in the new schema (Parameter_Key_Migration.md §3)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -31,14 +31,14 @@ using lumi::modules::PipelineStage;
 namespace
 {
 
-/// Alt-Schema-Preset (formatVersion 1) mit Vertretern aller Key-Familien aus §3
+/// Old-schema preset (formatVersion 1) with representatives of all key families from §3
 VisualizerPreset makeLegacyPreset()
 {
     VisualizerPreset p;
     p.name = "LegacyWave";
     p.visualizerId = "waveform";
     p.formatVersion = 1;
-    p.parameters["audio.gain"] = 1.5f;                  // Stufe 1, unveraendert
+    p.parameters["audio.gain"] = 1.5f;                  // Stage 1, unchanged
     p.parameters["waveform.channelMode"] = 2;           // -> map.channelMode (Both)
     p.parameters["waveform.sampleCount"] = 256;         // -> map.sampleCount (Resize!)
     p.parameters["waveform.smoothing"] = 0.9f;          // -> audio.smooth.timeMs (E3!)
@@ -58,39 +58,39 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Waveform 5.3: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Waveform 5.3: alias map is registered on instantiation")
 {
-    WaveformVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
+    WaveformVisualizer viz;  // The constructor registers the alias map (once)
 
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.channelMode")
           == "map.channelMode");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.sampleCount")
           == "map.sampleCount");
-    // Kanal-strukturierte Render-Keys (E8)
+    // Render keys structured by channel (E8)
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.monoOffset")
           == "render.mono.offset");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.rightFillBrightness")
           == "render.right.fillBrightness");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.displayWidth")
-          == "render.displayWidth");  // kanal-unabhaengig -> flach
-    // Post-Effekte
+          == "render.displayWidth");  // channel-independent -> flat
+    // Post effects
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.mirrorEnabled")
           == "post.mirror.enabled");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.maxHoldFrames")
           == "post.hold.maxFrames");
-    // Farb-Handles + Legacy-Alias waveform.color.* (§7.4)
+    // Colour handles + legacy alias waveform.color.* (§7.4)
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.monoColor.angle")
           == "color.mono.angle");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.rightColor.gradientData")
           == "color.right.gradientData");
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "waveform.color.angle")
           == "color.mono.angle");
-    // Identitaet: audio.* bleibt
+    // Identity: audio.* stays
     CHECK(VisualizerPresetManager::translateLegacyKey("waveform", "audio.gain")
           == "audio.gain");
 }
 
-TEST_CASE("Waveform 5.3: E3-Wert-Konverter smoothing -> audio.smooth.timeMs")
+TEST_CASE("Waveform 5.3: E3 value converter smoothing -> audio.smooth.timeMs")
 {
     WaveformVisualizer viz;
 
@@ -99,7 +99,7 @@ TEST_CASE("Waveform 5.3: E3-Wert-Konverter smoothing -> audio.smooth.timeMs")
     CHECK(key == "audio.smooth.timeMs");
     CHECK(std::get<float>(value) == doctest::Approx(158.2f).epsilon(0.01));
 
-    // Randfaelle: s <= 0 -> 0 ms; s >= 1 -> geclampt (endlich)
+    // Edge cases: s <= 0 -> 0 ms; s >= 1 -> clamped (finite)
     auto [k0, v0] = VisualizerPresetManager::translateLegacyParam(
         "waveform", "waveform.smoothing", 0.0f);
     CHECK(std::get<float>(v0) == 0.0f);
@@ -109,7 +109,7 @@ TEST_CASE("Waveform 5.3: E3-Wert-Konverter smoothing -> audio.smooth.timeMs")
     CHECK(std::get<float>(v1) > 0.0f);
 }
 
-TEST_CASE("Waveform 5.3: SmoothingModule glaettet Arrays mit unabhaengigem per-Index-Zustand")
+TEST_CASE("Waveform 5.3: SmoothingModule smooths arrays with an independent state per index")
 {
     using lumi::modules::SmoothingAlgorithm;
     using lumi::modules::SmoothingModule;
@@ -118,17 +118,17 @@ TEST_CASE("Waveform 5.3: SmoothingModule glaettet Arrays mit unabhaengigem per-I
     smoother.setAlgorithm(SmoothingAlgorithm::EMA);
     smoother.setTimeMs(100.0f);
 
-    // Erster Frame primt den Zustand (Ausgabe = Eingabe)
+    // The first frame primes the state (output = input)
     std::vector<float> frame1{0.0f, 1.0f};
     std::vector<float> out(2);
     smoother.processArrayPerIndex(frame1.data(), 2, 1.0f / 60.0f, out.data());
     CHECK(out[0] == doctest::Approx(0.0f));
     CHECK(out[1] == doctest::Approx(1.0f));
 
-    // Zweiter Frame: jeder Index bewegt sich unabhaengig Richtung Zielwert
+    // Second frame: every index moves independently towards the target value
     std::vector<float> frame2{1.0f, 0.0f};
     smoother.processArrayPerIndex(frame2.data(), 2, 1.0f / 60.0f, out.data());
-    const float alpha = 1.0f - std::exp(-(1.0f / 60.0f) / 0.1f);  // EMA-Formel des Moduls
+    const float alpha = 1.0f - std::exp(-(1.0f / 60.0f) / 0.1f);  // EMA formula of the module
     CHECK(out[0] == doctest::Approx(alpha).epsilon(0.001));
     CHECK(out[1] == doctest::Approx(1.0f - alpha).epsilon(0.001));
 
@@ -139,7 +139,7 @@ TEST_CASE("Waveform 5.3: SmoothingModule glaettet Arrays mit unabhaengigem per-I
     CHECK(out[1] == doctest::Approx(0.0f));
 }
 
-TEST_CASE("Waveform 5.3: paramDescs nur Soll-Keys, jede Stufe gesetzt, kein smoothing")
+TEST_CASE("Waveform 5.3: paramDescs only target keys and every stage set and no smoothing")
 {
     WaveformVisualizer viz;
 
@@ -149,9 +149,9 @@ TEST_CASE("Waveform 5.3: paramDescs nur Soll-Keys, jede Stufe gesetzt, kein smoo
     for (const auto& desc : viz.paramDescs())
     {
         CAPTURE(desc.id);
-        CHECK(desc.id.rfind("waveform.", 0) != 0);  // Alt-Schema komplett weg
+        CHECK(desc.id.rfind("waveform.", 0) != 0);  // Old schema completely gone
         CHECK(desc.stage != PipelineStage::None);
-        // E3: der Glaettungs-Skalar hat KEINEN Nachfolge-Key
+        // E3: the smoothing scalar has NO successor key
         CHECK(desc.id.find("smoothing") == std::string::npos);
 
         sawMapSampleCount |= (desc.id == "map.sampleCount");
@@ -163,7 +163,7 @@ TEST_CASE("Waveform 5.3: paramDescs nur Soll-Keys, jede Stufe gesetzt, kein smoo
     CHECK(sawLeftColor);
 }
 
-TEST_CASE("Waveform 5.3: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Waveform 5.3: old preset (formatVersion 1) lands on target keys")
 {
     WaveformVisualizer viz;
     VisualizerPresetManager mgr;
@@ -177,7 +177,7 @@ TEST_CASE("Waveform 5.3: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<int>(v) == 2);
     REQUIRE(viz.getParam("map.sampleCount", v));
     CHECK(std::get<int>(v) == 256);
-    // E3: alter Glaettungs-Skalar wirkt jetzt als audio.smooth.timeMs
+    // E3: the old smoothing scalar now acts as audio.smooth.timeMs
     REQUIRE(viz.getParam("audio.smooth.timeMs", v));
     CHECK(std::get<float>(v) == doctest::Approx(158.2f).epsilon(0.01));
     REQUIRE(viz.getParam("render.mono.offset", v));
@@ -205,7 +205,7 @@ TEST_CASE("Waveform 5.3: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     CHECK(std::get<float>(v) == doctest::Approx(3.0f));
 }
 
-TEST_CASE("Waveform 5.3: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Waveform 5.3: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -217,7 +217,7 @@ TEST_CASE("Waveform 5.3: Capture/Save/Load-Roundtrip nur im neuen Schema")
     REQUIRE(mgr.applyPreset(&viz, makeLegacyPreset()));
     VisualizerPreset captured = mgr.capturePreset(&viz, "Migriert");
 
-    // Gespeichert wird ausschliesslich im neuen Schema (kein Dual-Write, §9)
+    // Saved only in the new schema (no dual write, §9)
     for (const auto& [key, value] : captured.parameters)
     {
         CAPTURE(key);

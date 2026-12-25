@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
  * @file   EffectPaletteWindow.hpp
- * @brief  Nicht-modales Fenster zum Einfuegen von Effekten in die Kette
+ * @brief  Non-modal window for inserting effects into the chain
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Ersetzt die Add-Combo der Effektkette (Entscheid Patrik S79): 84 Module in
- * einer flachen Liste liessen sich weder suchen noch filtern. Das Fenster
- * bleibt offen, bis man es schliesst, und fuegt auf zwei Wegen ein:
- *   - Button „Add" / Doppelklick / Enter: in die gewaehlte Liste der Kette,
- *     sonst unter den markierten Effekt, sonst ans Ende (wie bisher „+");
- *   - Drag & Drop: an die Stelle im Kettenbaum, auf die man zieht.
- * Das Einfuegen selbst macht das Panel — das Fenster meldet nur den
- * Paletten-Index (`addRequested`, bzw. MIME `kPaletteMime` beim Ziehen).
+ * Replaces the Add combo of the effect chain (decision Patrik S79): 84 modules in
+ * one flat list could neither be searched nor filtered. The window
+ * stays open until it is closed, and inserts in two ways:
+ *   - button "Add" / double-click / Enter: into the selected list of the chain,
+ *     otherwise below the marked effect, otherwise at the end (as "+" did so far);
+ *   - drag & drop: at the position in the chain tree one drags to.
+ * The panel does the inserting itself — the window only reports the
+ * palette index (`addRequested`, or MIME `kPaletteMime` when dragging).
  ****************************************************************************************
  */
 #pragma once
@@ -32,12 +32,12 @@ class QToolButton;
 
 namespace lumi::ui {
 
-/// MIME-Typ eines gezogenen Paletteneintrags; Nutzlast = Index als Dezimaltext.
+/// MIME type of a dragged palette entry; payload = index as decimal text.
 inline constexpr const char* kPaletteMime = "application/x-lumiviz-palette-index";
 
 struct EffectType;  // UI/panels/EffectPalette.hpp
 
-/// Baum der Palette: zieht Eintraege als `kPaletteMime`.
+/// Tree of the palette: drags entries as `kPaletteMime`.
 class PaletteTree : public QTreeWidget
 {
 public:
@@ -45,7 +45,7 @@ public:
 
 protected:
     [[nodiscard]] QStringList mimeTypes() const override;
-    /// Nur kopieren: bei „Move" entfernte Qt nach dem Drop die Quellzeile.
+    /// Copy only: with "Move", Qt would remove the source row after the drop.
     [[nodiscard]] Qt::DropActions supportedDropActions() const override
     {
         return Qt::CopyAction;
@@ -60,27 +60,27 @@ class EffectPaletteWindow : public QWidget
 public:
     explicit EffectPaletteWindow(QWidget* parent = nullptr);
 
-    /// Einfuegen erlaubt? (nur mit aktivem Multi-Effect-Visualizer)
+    /// Inserting allowed? (only with an active Multi Effect visualizer)
     void setInsertEnabled(bool enabled);
 
-    /// Nach einem erfolgreichen Einfuegen (Button ODER Drop): in „Recently used".
+    /// After a successful insertion (button OR drop): into "Recently used".
     void noteUsed(int paletteIndex);
 
-    /// Favoriten und „Recently used", wie sie gespeichert sind (S93) — fuer
-    /// das Kontextmenue der Kette, das sie ohne dieses Fenster zeigt.
-    /// Paletten-Indizes; was es in der Palette nicht mehr gibt, faellt weg.
-    [[nodiscard]] static QList<int> gespeicherteFavoriten();
-    [[nodiscard]] static QList<int> gespeicherteZuletzt();
-    /// `noteUsed` ohne Fenster: nur die gespeicherte Liste nachfuehren.
-    static void merkeBenutzt(int paletteIndex);
+    /// Favorites and "Recently used" as they are saved (S93) — for
+    /// the context menu of the chain, which shows them without this window.
+    /// Palette indices; what no longer exists in the palette is dropped.
+    [[nodiscard]] static QList<int> savedFavorites();
+    [[nodiscard]] static QList<int> savedRecent();
+    /// `noteUsed` without a window: only update the saved list.
+    static void rememberUsed(int paletteIndex);
 
-    /// Oeffnen bzw. nach vorn holen, Fokus in die Suche.
+    /// Open or bring to the front, focus in the search.
     void present();
 
-    /// Uebergeordneter Filter (S89, KE3): nur Eintraege, fuer die `erlaubt`
-    /// true liefert, erscheinen ueberhaupt — unabhaengig von Suche und Chips.
-    /// Rollen-Chips, hinter denen kein erlaubter Eintrag steht, verschwinden.
-    void setUebergeordneterFilter(bool (*erlaubt)(const EffectType&), const QString& titel);
+    /// Superordinate filter (S89, KE3): only entries for which `allowed`
+    /// returns true appear at all — independent of search and chips.
+    /// Role chips with no allowed entry behind them disappear.
+    void setParentFilter(bool (*allowed)(const EffectType&), const QString& title);
 
 signals:
     void addRequested(int paletteIndex);
@@ -98,7 +98,7 @@ private:
     void loadSettings();
     void saveLists() const;
 
-    /// Paletten-Index des aktuellen Eintrags, -1 bei Kopf/Leer.
+    /// Palette index of the current entry, -1 for header/empty.
     [[nodiscard]] int currentIndex() const;
     [[nodiscard]] bool matches(int paletteIndex) const;
     QTreeWidgetItem* makeLeaf(QTreeWidgetItem* parent, int paletteIndex);
@@ -113,10 +113,10 @@ private:
     QToolButton* m_favButton = nullptr;
     QPushButton* m_addButton = nullptr;
     bool m_insertEnabled = false;
-    bool (*m_erlaubt)(const EffectType&) = nullptr;  ///< nullptr = alles
+    bool (*m_allowed)(const EffectType&) = nullptr;  ///< nullptr = everything
 
-    QList<int> m_favorites;  ///< Paletten-Indizes
-    QList<int> m_recent;     ///< juengster zuerst
+    QList<int> m_favorites;  ///< palette indices
+    QList<int> m_recent;     ///< latest first
 };
 
 }  // namespace lumi::ui

@@ -21,9 +21,9 @@
  * the CState defaults already encoded in PresetState — an older document
  * loads cleanly on a newer build (AVS philosophy, never fail hard).
  *
- * 1.1.0 (Strang R, S65): Regelwerk-Felder (regelwerk, vier Einzelschalter,
- * psWarp/psComp) als optionale Strings/Bools — fehlend ⇒ Legacy + Auto,
- * damit laden alle Bestands-Dokumente unverändert.
+ * 1.1.0 (strand R, S65): ruleset fields (regelwerk, four single switches,
+ * psWarp/psComp) as optional strings/bools — missing ⇒ Legacy + Auto,
+ * so all existing documents load unchanged.
  ****************************************************************************************
  */
 
@@ -54,9 +54,9 @@ namespace lumi::milkdrop {
 [[nodiscard]] bool isMilkdropFile(const QString& path);
 
 /**
- * Einzelne Elemente (S83) — dieselben Felder wie im Dokument, damit die
- * Knoten-Voreinstellungen einer Custom Wave/Shape/Sprite nichts Eigenes
- * erfinden. Fehlende Felder behalten die Vorgaben der State-Struktur.
+ * Single elements (S83) — the same fields as in the document, so that the
+ * node presets of a custom wave/shape/sprite do not invent anything of
+ * their own. Missing fields keep the defaults of the state structure.
  */
 [[nodiscard]] QJsonObject waveToJson(const WaveState& w);
 [[nodiscard]] WaveState waveFromJson(const QJsonObject& o);

@@ -10,8 +10,8 @@
 > `Specification.de.md`; eigenes, öffentliches Repository — bis `v0.4.0` hieß sie
 > `docs/Konzept_Steuerung.md`, §3 bis §9 tragen dieselben Nummern) ·
 > [Composer_Konzept.md](ui/Composer_Konzept.md) §12.2, Nähte N19 bis N26 ·
-> `include/sichttest/Anbindung.hpp` · `include/sichttest/AppAktionen.hpp` ·
-> `include/composer/SichttestAktionen.hpp` · `include/loop/SichttestAktionen.hpp`
+> `include/sichttest/Connection.hpp` · `include/sichttest/AppActions.hpp` ·
+> `include/composer/SichttestActions.hpp` · `include/loop/SichttestActions.hpp`
 > **Sprache:** Deutsch
 
 ---
@@ -39,14 +39,14 @@ Ohne `--testing` lädt LumiViz nichts davon und öffnet keinen Tester.
   `sichttest\Sichttest.exe`.
 - Der Tester findet über `.sichttest/sichttest.projekt.json` (Repo-Root) die
   Exe und die Listen `Sichttest_Composer_*.md` unter `.claude/handover`.
-  Die Datei nennt `anwendung` `LumiViz`, `start` die Release-clang-Exe
+  Die Datei nennt `application` `LumiViz`, `start` die Release-clang-Exe
   (`out/build/windows-ninja-release-clang/exec/LumiViz/bin/Release/LumiViz.exe`
-  mit `--testing`) und `listen` (Ordner `.claude/handover`, `muster`
+  mit `--testing`) und `lists` (Ordner `.claude/handover`, `pattern`
   `Sichttest_Composer_*.md`) — das Format beschreibt Specification §7.
 - An jedem Punkt **Vorbereiten** steht im Tester **▶ Ausführen**.
 - Die Steuerung verbindet sich erst, **nachdem** LumiViz seinen Startzustand
   wiederhergestellt hat (in `MainWindow`, nach dem Wiederherstellen, hinter
-  `lumi::sichttest::verlangt`) — sonst überschriebe das Wiederherstellen, was
+  `lumi::sichttest::requested`) — sonst überschriebe das Wiederherstellen, was
   eine erste Aktion eben hergestellt hat.
 
 **Was dabei geschieht:**
@@ -92,7 +92,7 @@ Keine öffnet einen Dialog. Eine relative Datei gilt ab dem Root des Projekts
 | `wiedergabe start\|pause\|stopp` | Transport des Composers | — |
 | `schleife an\|aus` | Loop des Composers | — |
 | `sync_kette an\|aus` | Sync on Effect Chain | — |
-| `panel_zeigen name=<Kennung oder Titel>` | Panel öffnen und nach vorn | — |
+| `panel_zeigen name=<Kennung oder Titel>` | Panel öffnen und nach vorn; der Titel gilt in der Sprache der Oberfläche, die Kennung immer | — |
 | `preset_laden datei=<pfad>` | `.avs`, `.milk`, `.lvfx`, `.lvfx2` in die Effektkette | fragt vorher |
 | `karaoke an\|aus` | Schalter Karaoke on | — |
 | `karaoke_laden datei=<pfad>` | `.lvkar` in die Karaoke-Ebene, schaltet sie ein | fragt vorher |
@@ -141,13 +141,13 @@ liegen unter `asset/sichttest/`. Vorbild ist
 
 | Was | Wo |
 |---|---|
-| Laden der DLL, Anmelden, Pfade — **die eine** Datei mit den Köpfen des Pakets, hinter `SICHTTEST_VORHANDEN` | `src/sichttest/Anbindung.cpp` |
-| Aktionen der App (Panel, Preset, Karaoke, Playlist, Player) | `src/sichttest/AppAktionen.cpp` |
-| Aktionen des Composers | `src/composer/SichttestAktionen.cpp` |
-| Aktionen des Panels Loop | `src/loop/SichttestAktionen.cpp` |
+| Laden der DLL, Anmelden, Pfade — **die eine** Datei mit den Köpfen des Pakets, hinter `SICHTTEST_VORHANDEN` | `src/sichttest/Connection.cpp` |
+| Aktionen der App (Panel, Preset, Karaoke, Playlist, Player) | `src/sichttest/AppActions.cpp` |
+| Aktionen des Composers | `src/composer/SichttestActions.cpp` |
+| Aktionen des Panels Loop | `src/loop/SichttestActions.cpp` |
 | Start mit `--testing` nach dem Startzustand; Meldung bei laufender Instanz | `src/UI/MainWindow.cpp`, `src/Application.cpp` (Vermerk `Composer-Naht N20`, `N21`) |
 | Projektdatei für den Tester | `.sichttest/sichttest.projekt.json` |
-| Verknüpfung nach dem Bau | `CMakeLists.txt` (Block `[Sichttest]`), `tools/sichttest/TestingVerknuepfung.ps1` |
+| Verknüpfung nach dem Bau | `CMakeLists.txt` (Block `[Sichttest]`), `tools/sichttest/TestingShortcut.ps1` |
 | Festes Material der Listen (Vorlagen, Presets, Testsignale) | `asset/sichttest/` |
 
 **Nicht der Kanal:** `core/EinzelInstanz` (ein QObject mit `QLocalServer`, das
@@ -156,9 +156,9 @@ Anwendung soll für den Tester nicht lauschen; der Kanal gehört der DLL
 (Specification §4).
 
 **Eine neue Aktion** ist eine Funktion, die sich auch ohne Tester rufen lässt
-(`Ergebnis f(VisualizerWidget&, const QJsonObject&)`), plus eine Zeile beim
+(`Result f(VisualizerWidget&, const QJsonObject&)`), plus eine Zeile beim
 Anmelden. Die Köpfe des Pakets braucht sie nicht — sie spricht nur mit
-`lumi::sichttest::Anbindung`.
+`lumi::sichttest::Connector`.
 
 ---
 
@@ -209,10 +209,10 @@ noch die Anbindung *irgendeiner* Anwendung, LumiViz-Eigenes steht hier.
   Zeiten;
 - `panel_zeigen` an echten Docks, `karaoke_laden` mit dem Visualizer Multi
   Effect;
-- die Aktionen des Panels Loop stehen in `test_LoopSpieler.cpp` (Fall „Loop
+- die Aktionen des Panels Loop stehen in `test_LoopPlayer.cpp` (Fall „Loop
   Sichttest-Aktionen", gegen die Engine aus Pappe, ohne Ton und ohne Fenster);
 - **die Probe der DLL** (laden, anmelden, mit dem Tester verbinden) läuft nur
-  mit `LUMIVIZ_SICHTTEST_PROBE=<Ordner mit LumiViz.exe>` — sie startet den
+  mit `LUMIVIZ_SICHTTEST_PROBE=<Folder mit LumiViz.exe>` — sie startet den
   Tester und verbindet sich mit einem schon laufenden.
 
 ---

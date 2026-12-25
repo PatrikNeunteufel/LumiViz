@@ -20,8 +20,8 @@ WP1 a, WP1-R a, WP2 b).
 | `W_comp.milk` | der Warp schreibt `uv.x` als Rot, der Comp liest bei `bTexWrap=0` an `uv + (0,5, 0)` (S131) | `sampler_main` wiederholt wie in der Referenz: Sägezahn statt rechts voller Hälfte |
 | `M_comp_skalar.milk` | der Comp zeigt `mul(uv − 0,5, float2x2(1, 0,5, 0, 1))` als Rot/Grün (S131) | quadratische Matrix aus Skalaren zeilenweise wie HLSL: Rot hängt nur an x |
 | `M_comp_zeilen.milk` | dasselbe mit `mul(float2x2(float2, float2), uv − 0,5)` (S131) | quadratische Matrix aus Zeilen-Vektoren: Grün hängt nur an y |
-| `N_comp.milk` | der Comp zeigt `sampler_pw_noise_lq` ganzflächig (S131) | Rauschtextur in richtiger Lage — **mit `--zufall-lumiviz` fahren**, sonst würfeln die Seiten verschieden |
-| `N_warp.milk` | dasselbe im Warp, der Comp reicht durch (S131) | Rauschtextur im Warp — ebenso mit `--zufall-lumiviz` |
+| `N_comp.milk` | der Comp zeigt `sampler_pw_noise_lq` ganzflächig (S131) | Rauschtextur in richtiger Lage — **mit `--random-lumiviz` fahren**, sonst würfeln die Seiten verschieden |
+| `N_warp.milk` | dasselbe im Warp, der Comp reicht durch (S131) | Rauschtextur im Warp — ebenso mit `--random-lumiviz` |
 
 Die drei Sonden aus S131 (Entscheid Patrik S1 a) zeichnen ganzflächig, dort
 greift die MAE: mit beiden Schaltern auf „bisher“ `R_comp` 0,193, `W_comp`
@@ -32,16 +32,16 @@ Die vier Sonden aus S131 zu Matrizen und Rauschen (Entscheide S2 a, S3 a):
 vor den Fixes `M_comp_*` 0,076 — von `compare_milkref.py` „OK“ genannt, im
 Bild aber die vertauschte Achse — und `N_comp` unter „Original“ 0,340 (unter
 „bisher“ 0,013: der Comp las Rauschen erst seit S130 gespiegelt). Der ganze
-Ordner mit `--zufall-lumiviz` gefahren schadet den übrigen Sonden nicht.
+Ordner mit `--random-lumiviz` gefahren schadet den übrigen Sonden nicht.
 
 **Urteil am Bild, nicht an der MAE.** Die Sonden zeichnen wenig; ein
 gespiegeltes Quadrat ergibt eine winzige MAE, und `compare_milkref.py` meldet
-„OK“. Deshalb danach `ysonde_auswerten.py`: Rot oben/unten für die Verläufe,
+„OK“. Deshalb danach `yprobe_evaluate.py`: Rot oben/unten für die Verläufe,
 Schwerpunkt des Rots für die Quadrate, Referenz gegen LumiViz (Grenze 0,03).
 
 ```
-python asset/calibration/milkdrop/compare_milkref.py --presets asset/calibration/milkdrop/ysonde --size 640x480 --saaten 0 --zufall-lumiviz --out out/ysonde
-python asset/calibration/milkdrop/ysonde/ysonde_auswerten.py out/ysonde --size 640x480
+python asset/calibration/milkdrop/compare_milkref.py --presets asset/calibration/milkdrop/ysonde --size 640x480 --seeds 0 --random-lumiviz --out out/ysonde
+python asset/calibration/milkdrop/ysonde/yprobe_evaluate.py out/ysonde --size 640x480
 ```
 
 Den Look bis S129 zum Vergleich: `LUMIVIZ_MILKDROP_WARP_Y=bisher` und
@@ -55,7 +55,7 @@ Texturen (Puffer, Blur, geladene Bilder) liegen in GL-Lage, y nach oben. Der
 Warp-Shader bekam `uv` in GL-Lage; der Comp-Shader bekam `uv` in D3D-Lage
 (S75), las damit aber direkt in den GL-Texturen. Seit S130 sieht jeder Shader
 den Raum der Referenz, und jedes Lesen geht über eine Umrechnung (`lv_koord`
-in der Preamble, `TranspileOptions::referenzRaum`).
+in der Preamble, `TranspileOptions::referenceSpace`).
 
 Waves, Rahmen und Motion Vectors sind aus (`fWaveAlpha=0`, `ob_a`, `ib_a`,
 `mv_a`), `zoom=1`, `warp=0` — im Bild steht nur, was die Sonde zeichnet.

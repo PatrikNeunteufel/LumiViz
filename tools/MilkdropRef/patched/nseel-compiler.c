@@ -2,7 +2,7 @@
   Expression Evaluator Library (NS-EEL) v2
   Copyright (C) 2004-2008 Cockos Incorporated
   Copyright (C) 1999-2003 Nullsoft, Inc.
-  
+
   nseel-compiler.c
 
   This software is provided 'as-is', without any express or implied
@@ -472,15 +472,15 @@ static EEL_F g_closefact = NSEEL_CLOSEFACTOR;
 static const EEL_F eel_zero=0.0, eel_one=1.0;
 
 #if defined(_MSC_VER) && _MSC_VER >= 1400
-/* MilkdropRef-Patch (Vorbild AvsRef): __floor ist in modernem MSVC ein
-   reservierter Intrinsic-Name (C2169/C7552) — Wrapper umbenannt,
-   Semantik unveraendert */
+/* MilkdropRef patch (modelled on AvsRef): in modern MSVC __floor is a
+   reserved intrinsic name (C2169/C7552) — wrapper renamed,
+   semantics unchanged */
 static double eel_floorwrap(double a) { return floor(a); }
 #endif
 
-/* MilkdropRef-Patch (Vorbild AvsRef): Adressen von dllimport-CRT-Funktionen
-   sind in statischen Initialisierern keine Konstanten mehr (C2099) —
-   Wrapper statt Zeiger-Alias, Semantik unveraendert */
+/* MilkdropRef patch (modelled on AvsRef): addresses of dllimport CRT functions
+   are no longer constants in static initializers (C2099) —
+   wrapper instead of a pointer alias, semantics unchanged */
 static double eel_asinwrap(double a) { return asin(a); }
 static double eel_acoswrap(double a) { return acos(a); }
 static double eel_atanwrap(double a) { return atan(a); }

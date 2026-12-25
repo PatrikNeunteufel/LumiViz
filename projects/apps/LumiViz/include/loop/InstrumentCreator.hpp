@@ -1,63 +1,63 @@
 /**
  * @file InstrumentCreator.hpp
- * @brief Loop: der Instrument-Creator — die Bausteine eines gerechneten
- *        Instruments als Regler, als eigenes Fenster
- *        (docs/audio/Loop_Konzept.md §4f, Stufe 10b; Skizze gebilligt,
- *        Patrik S110; Entscheide I2 b und I3 a)
+ * @brief Loop: the Instrument Creator — the building blocks of a computed
+ *        instrument as controls, in a window of its own
+ *        (docs/audio/Loop_Konzept.md §4f, stage 10b; sketch approved,
+ *        Patrik S110; decisions I2 b and I3 a)
  *
- * **Kopf:** Name, die Vorlage, Reset, Save, Save as..., Level des ganzen
- * Instruments, Peak; darunter Type, Genres, Description und die Zeile
- * **Tuning** (`SaitenZeile`, Stufe 23e) — die Saiten des Instruments.
- * **Links (Stufe 10c; Skizze gebilligt, Patrik S111):** die Liste der
- * Schichten — Haken (an oder stumm), Name, Schwingung, Lautstaerke und
- * Versatz; darunter Add layer, Add layer from instrument..., Duplicate,
- * Remove, hinauf und hinunter.
- * **Mitte (seit Stufe 16c; Skizze gebilligt, Patrik S118, Entscheid S1 a):**
- * die gewaehlte Schicht — ihr Name, darunter die Zeile **Signal path**
- * (`SignalWeg`): fest Source, dann die Bausteine der Reihe (Filter, Drive,
- * Envelope), der Knopf + Add, fest Level. Unter der Zeile stehen die Regler
- * des gewaehlten Kastens und, bei einem Baustein, ← Move, Move →, Remove.
- * Source zeigt Transpose, Start offset, Oscillator (Waveform, Voices, Detune,
- * Pitch sweep — bei Sine die Obertoene, bei Plucked string Damping) und
- * Vibrato; Level den Regler Level. Ziehen ordnet die Bausteine um.
- * **Plucked string (Stufe 23e; Skizze gebilligt, Patrik S132):** unter
- * Waveform die Auswahl Model (Classic, Extended KS, Waveguide). Bei Classic
- * steht Damping wie bisher; sonst die Gruppen **String** (zuerst das
- * Saitenbild mit den ziehbaren Marken pluck, neck, bridge; dann Pluck position,
- * Pluck, Ring time, High damping, Stiffness, String variation) und **Body**
- * (Body, Body amount); bei Waveguide dazu **Pickups** (Pickup select, je
- * Tonabnehmer Type und Position, Cable mit der Resonanz daneben). Der Kasten
- * Source nennt das Verfahren.
- * **Rechts:** das Bild einer Schwingung und die Huellkurve einer Note — die
- * Summe aller Schichten als Linie, die gewaehlte gestrichelt — und eine
- * kleine Klaviatur zum Anspielen; „Selected layer only" laesst die gewaehlte
- * allein hoeren.
- * **Eine Schicht der Art Sample (Stufe 11a; Skizze gebilligt, Patrik S115):**
- * unter Waveform stehen File mit **File...**, Root note, Fine tune, Sample
- * start und der Sustain loop mit Loop from und Loop to; Voices, Detune und
- * Vibrato fehlen. Rechts zeigt das obere Bild die Aufnahme, mit einer roten
- * Marke fuer Sample start und einem blauen Bereich fuer den Sustain loop —
- * beide lassen sich im Bild ziehen.
+ * **Header:** name, the preset, Reset, Save, Save as..., Level of the whole
+ * instrument, Peak; below it Type, Genres, Description and the row
+ * **Tuning** (`StringRow`, stage 23e) — the strings of the instrument.
+ * **Left (stage 10c; sketch approved, Patrik S111):** the list of
+ * layers — check box (on or muted), name, oscillation, volume and
+ * offset; below it Add layer, Add layer from instrument..., Duplicate,
+ * Remove, up and down.
+ * **Middle (since stage 16c; sketch approved, Patrik S118, decision S1 a):**
+ * the selected layer — its name, below it the row **Signal path**
+ * (`SignalPath`): fixed Source, then the effect blocks of the chain (Filter, Drive,
+ * Envelope), the button + Add, fixed Level. Below the row are the controls
+ * of the selected box and, for an effect block, ← Move, Move →, Remove.
+ * Source shows Transpose, Start offset, Oscillator (Waveform, Voices, Detune,
+ * Pitch sweep — for Sine the overtones, for Plucked string Damping) and
+ * Vibrato; Level the Level control. Dragging reorders the effect blocks.
+ * **Plucked string (stage 23e; sketch approved, Patrik S132):** below
+ * Waveform the selection Model (Classic, Extended KS, Waveguide). For Classic
+ * there is Damping as before; otherwise the groups **String** (first the
+ * string image with the draggable markers pluck, neck, bridge; then Pluck position,
+ * Pluck, Ring time, High damping, Stiffness, String variation) and **Body**
+ * (Body, Body amount); for Waveguide also **Pickups** (Pickup select, per
+ * pickup Type and Position, Cable with the resonance next to it). The
+ * Source box names the method.
+ * **Right:** the image of one oscillation and the envelope of a note — the
+ * sum of all layers as a line, the selected one dashed — and a
+ * small keyboard for auditioning; "Selected layer only" lets the selected one
+ * be heard alone.
+ * **A layer of the kind Sample (stage 11a; sketch approved, Patrik S115):**
+ * below Waveform are File with **File...**, Root note, Fine tune, Sample
+ * start and the Sustain loop with Loop from and Loop to; Voices, Detune and
+ * Vibrato are missing. On the right the upper image shows the recording, with a red
+ * marker for Sample start and a blue range for the Sustain loop —
+ * both can be dragged in the image.
  *
- * **Eine Schicht der Art Shape (Stufe 19e; Skizze gebilligt, Patrik S120):**
- * unter Waveform stehen Shape mit **Browse...**, Contour (eine Kontur der
- * Datei oder „All, one path"), Harmonics, Harmonics envelope, Angle, Start und
- * die Haken Stereo XY und Reverse; darunter wie sonst Voices, Detune, Pitch
- * sweep. Rechts steht unter One cycle das Bild „Shape, as it plays".
+ * **A layer of the kind Shape (stage 19e; sketch approved, Patrik S120):**
+ * below Waveform are Shape with **Browse...**, Contour (a contour of the
+ * file or "All, one path"), Harmonics, Harmonics envelope, Angle, Start and
+ * the check boxes Stereo XY and Reverse; below them as usual Voices, Detune, Pitch
+ * sweep. On the right, below One cycle, is the image "Shape, as it plays".
  *
- * Der Creator arbeitet an einer Kopie. Erst **Save** schreibt die Datei
- * `.lvinst` — ein mitgeliefertes Instrument laesst sich nur unter neuem Namen
- * speichern (Save as...). Zum Anspielen schreibt er die Kopie in eine
- * Vorhoer-Datei und nennt sie dem, der spielt.
+ * The Creator works on a copy. Only **Save** writes the
+ * `.lvinst` file — a bundled instrument can only be saved under a new name
+ * (Save as...). For auditioning it writes the copy to a
+ * preview file and names it to whoever plays.
  */
 #pragma once
 
-#include "loop/Grundton.hpp"
+#include "loop/Fundamental.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Loop.hpp"  // Muster: was die Tasten spielen (Stufe 24d)
+#include "loop/Loop.hpp"  // pattern: what the keys play (stage 24d)
 #include "loop/Sample.hpp"
-#include "shape/Kontur.hpp"
-#include "shape/Tonform.hpp"
+#include "shape/Contour.hpp"
+#include "shape/ToneShape.hpp"
 
 #include <QPoint>
 #include <QPolygonF>
@@ -90,69 +90,69 @@ class QToolButton;
 namespace lumi::loop
 {
 
-class AufnahmeFenster;
-class FormFenster;
-class KernAnsicht;
-class SaitenBild;
-class SaitenZeile;
-class SignalWeg;
-class StrumZeile;
+class RecordingWindow;
+class ShapeWindow;
+class CoreView;
+class StringImage;
+class StringRow;
+class SignalPath;
+class StrumRow;
 
-/// Eine Kurve als Bild: Werte von -1 bis 1 (oder 0 bis 1), ueber die Breite
-/// verteilt; auf Wunsch ein senkrechter Strich an einer Stelle.
-class KurvenBild : public QWidget
+/// A curve as an image: values from -1 to 1 (or 0 to 1), spread over the
+/// width; on request a vertical line at one position.
+class CurveImage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit KurvenBild(QWidget* parent = nullptr);
-    /// `nurOben`: die Werte sind Betraege (0 bis 1), die Nulllinie liegt unten.
-    /// `marke`: 0 bis 1 = ein Strich an dieser Stelle der Breite; unter null = keiner.
-    void setWerte(std::vector<float> werte, bool nurOben, double marke = -1.0, const QString& markenText = {});
-    [[nodiscard]] const std::vector<float>& werte() const { return m_werte; }
-    /// Eine zweite Kurve, gestrichelt unter der ersten; leer = keine.
-    void setZweite(std::vector<float> werte);
-    [[nodiscard]] const std::vector<float>& zweite() const { return m_zweite; }
+    explicit CurveImage(QWidget* parent = nullptr);
+    /// `topOnly`: the values are magnitudes (0 to 1), the zero line is at the bottom.
+    /// `marker`: 0 to 1 = a line at this position of the width; below zero = none.
+    void setValues(std::vector<float> values, bool topOnly, double marker = -1.0, const QString& markerText = {});
+    [[nodiscard]] const std::vector<float>& values() const { return m_values; }
+    /// A second curve, dashed below the first; empty = none.
+    void setSecond(std::vector<float> values);
+    [[nodiscard]] const std::vector<float>& second() const { return m_second; }
     [[nodiscard]] QSize sizeHint() const override { return {260, 96}; }
 
-    /// Die Werte als Flaeche zeichnen, gespiegelt um die Nulllinie — so sieht
-    /// eine Aufnahme aus (die Werte sind dann Betraege, 0 bis 1).
-    void setGespiegelt(bool an);
-    [[nodiscard]] bool gespiegelt() const { return m_gespiegelt; }
+    /// Draw the values as an area, mirrored about the zero line — this is what
+    /// a recording looks like (the values are then magnitudes, 0 to 1).
+    void setMirrored(bool on);
+    [[nodiscard]] bool mirrored() const { return m_mirrored; }
 
-    // --- Griffe zum Ziehen (Stufe 11a: das Bild einer Aufnahme) ---------------
-    /// Welcher Griff: der Anfang (rot), der Bereich von und bis (blau).
-    enum Griff : int
+    // --- Handles for dragging (stage 11a: the image of a recording) ---------------
+    /// Which handle: the start (red), the range from and to (blue).
+    enum Handle : int
     {
-        KeinGriff = -1,
-        GriffStart = 0,
-        GriffVon,
-        GriffBis,
+        NoHandle = -1,
+        HandleStart = 0,
+        HandleFrom,
+        HandleTo,
     };
-    /// Die Griffe als Stellen der Breite, 0 bis 1; unter null = diesen gibt es
-    /// nicht. Der Bereich zwischen `von` und `bis` ist hinterlegt.
-    void setGriffe(double start, double von, double bis);
-    [[nodiscard]] double griff(Griff welcher) const;
-    /// Die Stelle (0 bis 1) unter einem x, und das x einer Stelle.
-    [[nodiscard]] double stelleBei(int x) const;
-    [[nodiscard]] int xVon(double stelle) const;
-    /// Der Griff unter einem x; `KeinGriff` = keiner in Reichweite.
-    [[nodiscard]] Griff griffBei(int x) const;
-    /// So weit neben einem Griff greift die Maus ihn noch.
-    static constexpr int kGriffWeite = 6;
-    /// Der Bereich als Zuschnitt (Fenster „Record sample", Stufe 11b): nicht
-    /// das Innere ist hinterlegt, sondern was ausserhalb liegt ist grau, und
-    /// die beiden Griffe sind rot.
-    void setAussenGrau(bool an);
-    [[nodiscard]] bool aussenGrau() const { return m_aussenGrau; }
-    /// Eine blaue Linie an einer Stelle (0 bis 1) — wo gerade gespielt wird;
-    /// unter null = keine. Sie laesst sich nicht greifen.
-    void setZeiger(double stelle);
-    [[nodiscard]] double zeiger() const { return m_zeiger; }
+    /// The handles as positions of the width, 0 to 1; below zero = this one does not
+    /// exist. The range between `from` and `to` has a colored background.
+    void setHandles(double start, double from, double to);
+    [[nodiscard]] double grip(Handle which) const;
+    /// The position (0 to 1) under an x, and the x of a position.
+    [[nodiscard]] double positionAt(int x) const;
+    [[nodiscard]] int xOf(double position) const;
+    /// The handle under an x; `NoHandle` = none within reach.
+    [[nodiscard]] Handle handleAt(int x) const;
+    /// How far beside a handle the mouse still grabs it.
+    static constexpr int kHandleReach = 6;
+    /// The range as a crop ("Record sample" window, stage 11b): instead of a
+    /// background for the inside, what lies outside is gray, and
+    /// the two handles are red.
+    void setOutsideGray(bool on);
+    [[nodiscard]] bool outsideGray() const { return m_outsideGray; }
+    /// A blue line at a position (0 to 1) — where playback currently is;
+    /// below zero = none. It cannot be grabbed.
+    void setPositionCursor(double position);
+    [[nodiscard]] double pointer() const { return m_cursor; }
 
 Q_SIGNALS:
-    /// Ein Griff wird gezogen: er soll an diese Stelle (0 bis 1).
-    void griffGezogen(int welcher, double stelle);
+    /// A handle is being dragged: it should go to this position (0 to 1).
+    void handleDragged(int which, double position);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -161,75 +161,75 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
-    [[nodiscard]] QPolygonF linie(const std::vector<float>& werte) const;
+    [[nodiscard]] QPolygonF line(const std::vector<float>& values) const;
 
-    std::vector<float> m_werte;
-    std::vector<float> m_zweite;
-    bool m_nurOben = false;
-    double m_marke = -1.0;
-    QString m_markenText;
-    bool m_gespiegelt = false;
-    bool m_aussenGrau = false;
-    double m_zeiger = -1.0;
-    double m_griffe[3] = {-1.0, -1.0, -1.0};
-    Griff m_gezogen = KeinGriff;
+    std::vector<float> m_values;
+    std::vector<float> m_second;
+    bool m_topOnly = false;
+    double m_marker = -1.0;
+    QString m_markerText;
+    bool m_mirrored = false;
+    bool m_outsideGray = false;
+    double m_cursor = -1.0;
+    double m_handles[3] = {-1.0, -1.0, -1.0};
+    Handle m_dragged = NoHandle;
 };
 
-/// „Shape, as it plays" (Stufe 19e; Skizze gebilligt, Patrik S120): die
-/// Zeichnung gestrichelt, darueber die Form mit der eingestellten Zahl von
-/// Harmonischen, und ein Pfeil fuer Angle — die Richtung, aus der der Ton von
-/// der Form abgenommen wird.
-class FormBild : public QWidget
+/// "Shape, as it plays" (stage 19e; sketch approved, Patrik S120): the
+/// drawing dashed, over it the shape with the number of harmonics that is
+/// set, and an arrow for Angle — the direction from which the tone is
+/// taken from the shape.
+class ShapeImage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit FormBild(QWidget* parent = nullptr);
-    /// `form` = nullptr: nichts zu zeigen (keine Form genannt oder nicht gefunden).
-    void setForm(const std::shared_ptr<const shape::Tonform>& form, double harmonische, double winkelGrad);
-    /// Die Zeichnung und die Form, wie sie spielt — als geschlossene Zuege in
-    /// den Koordinaten der Form (−1 … 1, y nach oben); leer = nichts zu zeigen.
-    [[nodiscard]] const QPolygonF& zeichnung() const { return m_zeichnung; }
-    [[nodiscard]] const QPolygonF& umriss() const { return m_umriss; }
-    [[nodiscard]] double winkelGrad() const { return m_winkelGrad; }
+    explicit ShapeImage(QWidget* parent = nullptr);
+    /// `form` = nullptr: nothing to show (no shape named or not found).
+    void setShape(const std::shared_ptr<const shape::ToneShape>& shape, double harmonics, double angleDegrees);
+    /// The drawing and the shape as it plays — as closed strokes in
+    /// the coordinates of the shape (−1 … 1, y upward); empty = nothing to show.
+    [[nodiscard]] const QPolygonF& drawing() const { return m_drawing; }
+    [[nodiscard]] const QPolygonF& outline() const { return m_outline; }
+    [[nodiscard]] double angleDegrees() const { return m_angleDegrees; }
     [[nodiscard]] QSize sizeHint() const override { return {260, 150}; }
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    QPolygonF m_zeichnung;
-    QPolygonF m_umriss;
-    double m_winkelGrad = 0.0;
+    QPolygonF m_drawing;
+    QPolygonF m_outline;
+    double m_angleDegrees = 0.0;
 };
 
-/// Zwei Oktaven Tasten, C3 bis C5: ein Klick verlangt den Ton.
-class Tastenleiste : public QWidget
+/// Two octaves of keys, C3 to C5: a click requests the tone.
+class KeyStrip : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit Tastenleiste(QWidget* parent = nullptr);
-    static constexpr int kTief = 48;  ///< C3
-    static constexpr int kHoch = 72;  ///< C5
-    /// Die Tonhoehe unter dem Punkt; -1 = keine.
-    [[nodiscard]] int hoeheBei(QPoint ort) const;
-    /// Ein Punkt auf der Taste dieser Tonhoehe (fuer Tests).
-    [[nodiscard]] QPoint ortVon(int hoehe) const;
+    explicit KeyStrip(QWidget* parent = nullptr);
+    static constexpr int kLow = 48;  ///< C3
+    static constexpr int kHigh = 72;  ///< C5
+    /// The pitch under the point; -1 = none.
+    [[nodiscard]] int pitchAt(QPoint place) const;
+    /// A point on the key of this pitch (for tests).
+    [[nodiscard]] QPoint placeOf(int height) const;
     [[nodiscard]] QSize sizeHint() const override { return {260, 48}; }
-    /// Eine Taste hervorheben — die Tonhoehe, die „Repeat note" gerade spielt
-    /// (Wunsch Patrik S116); -1 = keine.
-    void setGewaehlt(int hoehe);
-    [[nodiscard]] int gewaehlt() const { return m_gewaehlt; }
-    /// Seit 34m-9 (NT1 a, Skizze S273): die Tasten, die das Instrument spielt (`kernSpielbareTasten`; leer = alle). Die
-    /// uebrigen sind schraffiert und geben beim Klick keinen Ton; eine Taste mit Naturton traegt seine Nummer.
-    void setSpielbar(std::vector<kern::SpielbareTaste> tasten);
-    [[nodiscard]] bool klingt(int hoehe) const;
-    /// Der Tooltip ueber dieser Taste (leer bei einer spielbaren; fuer Tests).
-    [[nodiscard]] QString hinweisVon(int hoehe) const;
+    /// Highlight a key — the pitch "Repeat note" is currently playing
+    /// (request Patrik S116); -1 = none.
+    void setSelected(int height);
+    [[nodiscard]] int selected() const { return m_selected; }
+    /// Since 34m-9 (NT1 a, sketch S273): the keys the instrument plays (`corePlayableKeys`; empty = all). The
+    /// others are hatched and make no tone when clicked; a key with a natural tone carries its number.
+    void setPlayable(std::vector<core_models::PlayableKey> keys);
+    [[nodiscard]] bool isPlaying(int height) const;
+    /// The tooltip over this key (empty for a playable one; for tests).
+    [[nodiscard]] QString hintOf(int height) const;
 
 Q_SIGNALS:
-    void taste(int hoehe);
+    void key(int height);
 
 protected:
     bool event(QEvent* event) override;
@@ -238,11 +238,11 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
-    [[nodiscard]] QRect tastenRect(int hoehe) const;
-    [[nodiscard]] int naturtonVon(int hoehe) const;
-    int m_gedrueckt = -1;
-    int m_gewaehlt = -1;
-    std::vector<kern::SpielbareTaste> m_spielbar;
+    [[nodiscard]] QRect keyRect(int height) const;
+    [[nodiscard]] int naturalToneOf(int height) const;
+    int m_pressed = -1;
+    int m_selected = -1;
+    std::vector<core_models::PlayableKey> m_playable;
 };
 
 class InstrumentCreator : public QWidget
@@ -251,592 +251,573 @@ class InstrumentCreator : public QWidget
 
 public:
     explicit InstrumentCreator(QWidget* parent = nullptr);
-    /// Bricht nicht ab, wartet: eine laufende Messung des Pegels endet erst mit ihrem Instrument (CR1 a).
+    /// Does not cancel, waits: a running level measurement ends only with its instrument (CR1 a).
     ~InstrumentCreator() override;
 
-    /// Dieses Instrument zeigen — eine Kopie. Sein `name` sagt, woher es
-    /// kommt: ein mitgeliefertes (Name) oder eine eigene Datei (Pfad).
-    void oeffne(const Instrument& instrument);
-    /// Die Kopie, wie die Regler sie gerade stellen.
+    /// Show this instrument — a copy. Its `name` says where it comes
+    /// from: a bundled one (name) or an own file (path).
+    void openInstrument(const Instrument& instrument);
+    /// The copy as the controls currently set it.
     [[nodiscard]] const Instrument& instrument() const { return m_instrument; }
-    /// Weicht die Kopie von dem ab, was geoeffnet oder zuletzt gespeichert wurde?
-    [[nodiscard]] bool geaendert() const;
-    /// Die eigene Datei, in die Save schreibt; leer = es gibt keine (ein
-    /// mitgeliefertes Instrument: nur Save as...).
-    [[nodiscard]] const QString& datei() const { return m_datei; }
+    /// Does the copy differ from what was opened or last saved?
+    [[nodiscard]] bool changed() const;
+    /// The own file Save writes to; empty = there is none (a
+    /// bundled instrument: only Save as...).
+    [[nodiscard]] const QString& file() const { return m_file; }
 
-    // --- was die Bedienelemente ausloesen (auch fuer Tests) -------------------
-    /// Die Kopie aendern; Bilder, Regler und Titel ziehen nach.
-    void aendere(const std::function<void(Instrument&)>& tu);
+    // --- what the controls trigger (also for tests) -------------------
+    /// Change the copy; images, controls and title follow.
+    void change(const std::function<void(Instrument&)>& action);
 
-    // --- die Schichten (Stufe 10c) --------------------------------------------
-    /// Der Platz der gewaehlten Schicht; ihre Regler stehen in der Mitte.
-    [[nodiscard]] int gewaehlt() const { return m_gewaehlt; }
-    [[nodiscard]] const Schicht& schicht() const { return m_instrument.schichten[static_cast<std::size_t>(m_gewaehlt)]; }
-    void waehle(int platz);
-    /// Die gewaehlte Schicht aendern.
-    void aendereSchicht(const std::function<void(Schicht&)>& tu);
-    /// Eine neue Schicht mit Grundeinstellung, sie ist danach gewaehlt.
-    /// false = das Instrument traegt schon `kSchichtenMax`.
-    bool neueSchicht();
-    /// Die Schichten eines anderen Instruments dazunehmen — kopiert, nicht
-    /// verbunden; eine ohne Namen heisst wie das Instrument. So viele kamen
-    /// dazu (was ueber `kSchichtenMax` geht, bleibt weg); die erste davon ist
-    /// danach gewaehlt.
-    int schichtenAus(const Instrument& quelle);
-    /// Die gewaehlte Schicht noch einmal, gleich dahinter. false = kein Platz.
-    bool verdopple();
-    /// Die gewaehlte Schicht entfernen. false = es ist die einzige.
-    bool entferne();
-    /// Die gewaehlte Schicht einen Platz hinauf (-1) oder hinunter (+1).
-    bool schiebe(int richtung);
-    /// Anspielen nur mit der gewaehlten Schicht — auch wenn sie stumm ist.
-    void setNurGewaehlte(bool an);
-    [[nodiscard]] bool nurGewaehlte() const { return m_nurGewaehlte; }
-    /// Wie eine Schicht in der Liste heisst: „2 Shimmer" oder „Layer 2".
-    [[nodiscard]] static QString schichtTitel(const Schicht& schicht, int platz);
-    /// Zurueck auf das, was geoeffnet oder zuletzt gespeichert wurde.
-    void setzeZurueck();
-    /// In die eigene Datei schreiben — ein eigenes Instrument an seinen Platz
-    /// im Benutzerordner, eine Datei an freiem Ort dorthin. false = es gibt
-    /// keine (ein mitgeliefertes: `speichereAlsEigenes`), oder das Schreiben
-    /// gelang nicht.
-    bool speichere();
+    // --- the layers (stage 10c) --------------------------------------------
+    /// The slot of the selected layer; its controls are in the middle.
+    [[nodiscard]] int selected() const { return m_selected; }
+    [[nodiscard]] const Layer& layer() const { return m_instrument.layers[static_cast<std::size_t>(m_selected)]; }
+    void select(int slot);
+    /// Change the selected layer.
+    void changeLayer(const std::function<void(Layer&)>& action);
+    /// A new layer with basic settings; it is selected afterwards.
+    /// false = the instrument already carries `kLayersMax`.
+    bool newLayer();
+    /// Add the layers of another instrument — copied, not
+    /// linked; one without a name is named like the instrument. Returns how many were
+    /// added (what exceeds `kLayersMax` is left out); the first of them is
+    /// selected afterwards.
+    int layersFrom(const Instrument& source);
+    /// The selected layer once more, right behind it. false = no room.
+    bool duplicate();
+    /// Remove the selected layer. false = it is the only one.
+    bool remove();
+    /// Move the selected layer one slot up (-1) or down (+1).
+    bool slide(int direction);
+    /// Audition with the selected layer only — even if it is muted.
+    void setSelectedOnly(bool on);
+    [[nodiscard]] bool selectedOnly() const { return m_selectedOnly; }
+    /// What a layer is called in the list: "2 Shimmer" or "Layer 2".
+    [[nodiscard]] static QString layerTitle(const Layer& layer, int slot);
+    /// Back to what was opened or last saved.
+    void reset();
+    /// Write to the own file — an own instrument to its place
+    /// in the user folder, a file in any other location there. false = there is
+    /// none (a bundled one: `saveAsOwn`), or writing
+    /// did not succeed.
+    bool save();
 
-    // --- Match level (Stufe 27f, Entscheid Patrik LL14 a) -------------------
-    /// Die Standardprobe jetzt messen und die Anzeige stellen — gemerkt, im
-    /// Vordergrund (vor Match und Save, die den Wert brauchen). Nach einer
-    /// Aenderung geschieht es von selbst, kurz verzoegert, auf einem Thread.
-    void messeAbstand();
-    /// Was der Takt nach einer Aenderung tut (CR1 a, wie IP1 a im Fenster
-    /// *Instruments*): Gemerktes sofort zeigen, sonst auf einem Thread messen
-    /// und solange *Measuring loudness...* zeigen. Laeuft schon eine Messung,
-    /// misst der Creator danach das Instrument, wie es dann ist.
-    void starteMessung();
-    /// Ob gerade auf dem Thread gemessen wird.
-    [[nodiscard]] bool misstNoch() const { return m_messung != nullptr; }
-    /// Warten, bis keine Messung mehr laeuft, und das Ergebnis zeigen (fuer Tests).
-    void warteAufAbstand();
-    /// Der zuletzt gemessene Abstand zum Bezug in dB (positiv = lauter); leer =
-    /// nicht zu messen (Drums, Sample ohne Aufnahme, still).
-    [[nodiscard]] std::optional<double> abstand() const { return m_abstand; }
-    /// „Match": Level so, dass die Standardprobe auf dem Bezug liegt — ein Schritt.
-    /// false = nicht zu messen, oder es liegt schon dort.
-    bool gleicheAn();
-    /// Vor Save und Save as...: weicht es mehr als `kBezugToleranzDb` ab, fragen —
-    /// *Match and save*, *Save as it is* oder abbrechen. false = abgebrochen.
-    bool frageNachPegel();
-    /// Als neue Datei an freiem Ort schreiben; sie ist danach die Datei des
-    /// Creators. Seit S117 fuehrt kein Knopf mehr hierher (Save as... fragt
-    /// nach dem Namen); `speichere` schreibt so eine geladene Datei an ihren Ort.
-    bool speichereUnter(const QString& pfad);
-    /// Der Satz im Dialog „Save instrument": wohin die Kopie kommt und was
-    /// bleibt, wie es ist — je nachdem, ob das Instrument neu, mitgeliefert
-    /// oder schon eine eigene Datei ist.
-    [[nodiscard]] QString kopieSatz() const;
-    /// Unter diesem Titel als eigenes Instrument in den Benutzerordner
-    /// schreiben (Stufe 14b, Entscheid P2 a): die Datei heisst
-    /// `eigenerName(titel)`, das Instrument danach `user:<name>`; ein
-    /// vorhandenes mit dem Namen wird ersetzt. false = aus dem Titel wird
-    /// kein Name, oder das Schreiben gelang nicht.
-    bool speichereAlsEigenes(const QString& titel);
-    /// Der Titel, den Save fuer eine eigene Kopie vorschlaegt: der eigene —
-    /// oder mit einer Zahl dahinter, wenn er noch der der Vorlage ist
-    /// („House Piano 2", die erste, die es unter den eigenen nicht gibt).
-    [[nodiscard]] QString vorschlagTitel() const;
-    /// Wie das Instrument nach dem Speichern heisst: `user:<name>` oder der
-    /// Pfad seiner Datei; leer = noch nie gespeichert.
-    [[nodiscard]] QString nennung() const;
-    /// Die Genres aus einem Text mit Kommas — ohne Leeres, ohne Doppelte.
-    [[nodiscard]] static QStringList genresAus(const QString& text);
-    /// Einen Ton mit den Einstellungen anspielen, wie sie gerade stehen: die
-    /// Kopie kommt in die Vorhoer-Datei, `vorhoerenVerlangt` nennt sie — mit den
-    /// Noten nach *Play as* (Stufe 24d). false = die Datei liess sich nicht
-    /// schreiben.
-    bool spieleAn(int hoehe);
+    // --- Match level (stage 27f, decision Patrik LL14 a) -------------------
+    /// Measure the standard probe now and set the display — remembered, in the
+    /// foreground (before Match and Save, which need the value). After a
+    /// change it happens by itself, slightly delayed, on a thread.
+    void measureDistance();
+    /// What the timer tick does after a change (CR1 a, like IP1 a in the
+    /// *Instruments* window): show what is remembered at once, otherwise measure on a thread
+    /// and show *Measuring loudness...* meanwhile. If a measurement is already running,
+    /// the Creator afterwards measures the instrument as it is then.
+    void startMeasurement();
+    /// Whether a measurement is running on the thread right now.
+    [[nodiscard]] bool isStillMeasuring() const { return m_measurement != nullptr; }
+    /// Wait until no measurement is running any more, and show the result (for tests).
+    void waitForDistance();
+    /// The most recently measured distance from the reference in dB (positive = louder); empty =
+    /// cannot be measured (drums, sample without a recording, silent).
+    [[nodiscard]] std::optional<double> distance() const { return m_distance; }
+    /// "Match": set Level so that the standard probe sits at the reference — one step.
+    /// false = cannot be measured, or it is there already.
+    bool match();
+    /// Before Save and Save as...: if it deviates by more than `kReferenceToleranceDb`, ask —
+    /// *Match and save*, *Save as it is* or cancel. false = cancelled.
+    bool askForLevel();
+    /// Write as a new file in a free place; it is the creator's file afterwards. Since S117 no
+    /// button leads here any more (Save as... asks for the name); `save` writes a file loaded
+    /// that way back to its place.
+    bool saveAs(const QString& filePath);
+    /// The sentence in the "Save instrument" dialog: where the copy goes and what stays as it
+    /// is — depending on whether the instrument is new, bundled or already a file of the user's own.
+    [[nodiscard]] QString copySentence() const;
+    /// Write to the user folder under this title as an own instrument (stage 14b, decision P2 a):
+    /// the file is called `ownName(title)`, the instrument `user:<name>` afterwards; an existing
+    /// one with that name is replaced. false = the title yields no name, or writing failed.
+    bool saveAsOwn(const QString& title);
+    /// The title Save suggests for an own copy: its own one — or with a number after it if it is
+    /// still that of the preset ("House Piano 2", the first one that does not exist among the own ones).
+    [[nodiscard]] QString suggestedTitle() const;
+    /// What the instrument is called after saving: `user:<name>` or the path of its file;
+    /// empty = never saved yet.
+    [[nodiscard]] QString soundRef() const;
+    /// The genres from a text with commas — without empty ones, without duplicates.
+    [[nodiscard]] static QStringList genresFrom(const QString& text);
+    /// Audition a tone with the settings as they are right now: the copy goes into the preview
+    /// file, `previewRequested` names it — with the notes according to *Play as* (stage 24d).
+    /// false = the file could not be written.
+    bool audition(int height);
 
-    // --- Spielweisen (Stufe 24d; Skizze gebilligt, Patrik S134, S-W8 a) ----------
-    /// **Play as** unter der Klaviatur: wie ein Tastenklick spielt. Wird nicht
-    /// gespeichert; nur bei einem Instrument mit Tuning zu sehen.
-    enum class SpielAls : int
+    // --- Articulations (stage 24d; sketch approved, Patrik S134, S-W8 a) ----------
+    /// **Play as** below the keyboard: how a click on a key plays. It is not saved; only visible
+    /// for an instrument with tuning.
+    enum class PlayAs : int
     {
         Normal = 0,
-        Auf = 1,       ///< *Up stroke*
+        Up = 1,       ///< *Up stroke*
         PalmMute = 2,
         Tapping = 3,
-        Harmonic = 4,  ///< der angeklickte Ton als Flageolett
-        Akkord = 5,    ///< *Strum chord*: die leeren Saiten mit Strum des Instruments
-        // Stufe 26g (S-L3 a Folge): die verbundenen — sie kommen auf dem angeklickten Ton an
-        // (von Claude gesetzt: ein Ganzton darunter angeschlagen, nach einem Achtel weiter)
-        HammerOn = 6,  ///< *Hammer-on*: ein Ganzton tiefer, dann per Legato der Ton
-        Slide = 7,     ///< *Slide*: ein Ganzton tiefer, dann hinauf gleitend
-        Bend = 8,      ///< *Bend*: ein Ganzton tiefer angeschlagen und zum Ton gebogen (full)
+        Harmonic = 4,  ///< the clicked tone as a flageolet
+        Chord = 5,    ///< *Strum chord*: the open strings with the instrument's Strum
+        // Stage 26g (S-L3 a, follow-up): the connected ones — they arrive at the clicked tone
+        // (set by Claude: struck a whole tone below, moving on after an eighth)
+        HammerOn = 6,  ///< *Hammer-on*: a whole tone lower, then the tone by legato
+        Slide = 7,     ///< *Slide*: a whole tone lower, then gliding up
+        Bend = 8,      ///< *Bend*: struck a whole tone lower and bent up to the tone (full)
     };
-    void setzeSpielAls(SpielAls wie);
-    [[nodiscard]] SpielAls spielAls() const { return m_spielAls; }
-    /// Die Noten, die ein Klick auf `hoehe` spielt: jede an Schritt 0, mit Saite
-    /// und Artikulationen; dazu Strum und Anschlaege wie im Muster. Laenge und
-    /// Schritt setzt, wer spielt — ausser bei *Hammer-on* und *Slide*: zwei Noten an
-    /// Schritt 0 und 2 (Laengen 2 und 4, ein Schritt ein Sechzehntel), die das Panel
-    /// so spielt (`LoopPanel::spieleCreatorNoten`).
-    [[nodiscard]] Muster vorhoerNoten(int hoehe) const;
-    /// Die Zeile Strum unter Tuning (fuer Tests).
-    [[nodiscard]] StrumZeile* strumZeile() const { return m_strumZeile; }
-    /// Die Vorhoer-Datei (im Ordner fuer Zwischendateien).
-    [[nodiscard]] static QString vorhoerDatei();
+    void setPlayAs(PlayAs as);
+    [[nodiscard]] PlayAs playAs() const { return m_playAs; }
+    /// The notes a click on `height` plays: each at step 0, with string and articulations; plus
+    /// Strum and strokes as in the pattern. Length and step are set by whoever plays — except for
+    /// *Hammer-on* and *Slide*: two notes at steps 0 and 2 (lengths 2 and 4, one step being a
+    /// sixteenth), which the panel plays as they are (`LoopPanel::playCreatorNotes`).
+    [[nodiscard]] Pattern previewNotes(int height) const;
+    /// The Strum row below Tuning (for tests).
+    [[nodiscard]] StrumRow* strumRow() const { return m_strumRow; }
+    /// The preview file (in the folder for temporary files).
+    [[nodiscard]] static QString previewFile();
 
-    // --- die Aufnahme einer Sample-Schicht (Stufe 11a) -------------------------
-    /// Die Aufnahme der gewaehlten Schicht setzen: ein eigenes Sample
-    /// (`user:<name>`) oder der Pfad einer Tondatei. Eine andere Aufnahme
-    /// beginnt von vorn: Sample start 0, kein Sustain loop.
-    void setzeSample(const QString& nennung);
-    /// Eine gewaehlte Tondatei nehmen (Entscheid S2 a): zu den eigenen Samples
-    /// kopiert (`user:<name>`) oder am Ort gelassen (ihr Pfad). false = die
-    /// Kopie gelang nicht.
-    bool nimmSampleDatei(const QString& pfad, bool kopieren);
-    /// So lang ist die Aufnahme der gewaehlten Schicht, in Millisekunden;
-    /// 0 = keine genannt oder nicht zu laden.
-    [[nodiscard]] double sampleLaengeMs();
-    /// Der Sustain loop der gewaehlten Schicht an oder aus; beim ersten
-    /// Einschalten liegt er auf dem mittleren Teil der Aufnahme.
-    void setzeSchleife(bool an);
+    // --- the recording of a sample layer (stage 11a) -------------------------
+    /// Set the recording of the selected layer: an own sample (`user:<name>`) or the path of an
+    /// audio file. A different recording starts afresh: Sample start 0, no Sustain loop.
+    void setSample(const QString& soundRef);
+    /// Take a chosen audio file (decision S2 a): copied to the own samples (`user:<name>`) or left
+    /// in place (its path). false = copying failed.
+    bool takeSampleFile(const QString& filePath, bool copy);
+    /// The length of the selected layer's recording, in milliseconds; 0 = none named, or it
+    /// cannot be loaded.
+    [[nodiscard]] double sampleLengthMs();
+    /// The Sustain loop of the selected layer on or off; when first switched on it lies on the
+    /// middle part of the recording.
+    void setLoop(bool on);
 
-    // --- die Form einer Shape-Schicht (Stufe 19e) --------------------------------
-    /// Die Form der gewaehlten Schicht setzen: eine mitgelieferte beim Namen,
-    /// eine eigene (`user:<name>`) oder der Pfad einer `.lvcontour`. Eine
-    /// andere Form hat andere Konturen: Contour steht danach auf „All, one path".
-    void setzeForm(const QString& nennung);
-    /// Das Bild „Shape, as it plays" (fuer Tests).
-    [[nodiscard]] FormBild* formBild() const { return m_formBild; }
-    /// **Edit...** neben Shape (Stufe 20a): die Form der gewaehlten Schicht im
-    /// Fenster Edit shape oeffnen. Nach Save oder Save as... spielt die Schicht
-    /// das Ergebnis. false = keine Shape-Schicht, oder ihre Form ist nicht zu lesen.
-    bool oeffneFormBearbeiten(bool zeigen = true);
-    /// **New shape...** im Menue hinter Browse...: das Fenster leer oeffnen;
-    /// was dort mit Save as... gespeichert wird, spielt danach die gewaehlte
-    /// Schicht. false = keine Shape-Schicht.
-    bool oeffneNeueForm(bool zeigen = true);
-    /// Das Fenster Edit shape; nullptr, solange es nie geoeffnet wurde.
-    [[nodiscard]] FormFenster* formFenster() const { return m_formFenster; }
-    /// Was der Creator nach dem letzten Speichern aus Edit shape sagt („2
-    /// contours did not fit ..."); leer = nichts.
-    [[nodiscard]] const QString& formMeldung() const { return m_formMeldung; }
+    // --- the shape of a Shape layer (stage 19e) --------------------------------
+    /// Set the shape of the selected layer: a bundled one by name, an own one (`user:<name>`) or
+    /// the path of a `.lvcontour`. A different shape has different contours: Contour is at
+    /// "All, one path" afterwards.
+    void setShape(const QString& soundRef);
+    /// The image "Shape, as it plays" (for tests).
+    [[nodiscard]] ShapeImage* shapeImage() const { return m_shapeImage; }
+    /// **Edit...** next to Shape (stage 20a): open the shape of the selected layer in the Edit shape
+    /// window. After Save or Save as... the layer plays the result. false = not a Shape layer, or
+    /// its shape cannot be read.
+    bool openShapeEditing(bool showWindow = true);
+    /// **New shape...** in the menu behind Browse...: open the window empty; whatever is saved
+    /// there with Save as... is then played by the selected layer. false = not a Shape layer.
+    bool openNewShape(bool showWindow = true);
+    /// The Edit shape window; nullptr as long as it has never been opened.
+    [[nodiscard]] ShapeWindow* shapeWindow() const { return m_shapeWindow; }
+    /// What the creator says after the last save from Edit shape ("2 contours did not fit ...");
+    /// empty = nothing.
+    [[nodiscard]] const QString& shapeMessage() const { return m_shapeMessage; }
 
-    // --- die Farbe einer Schicht (Stufe 20d, F1 a) --------------------------------
-    /// Die eigene Farbe der Schicht auf `platz` setzen (`#rrggbb`); leer =
-    /// Automatic, die abgeleitete.
-    void setzeSchichtFarbe(int platz, const QString& farbe);
+    // --- the colour of a layer (stage 20d, F1 a) --------------------------------
+    /// Set the own colour of the layer at `slot` (`#rrggbb`); empty = Automatic, the derived one.
+    void setLayerColor(int slot, const QString& color);
 
-    // --- Detect und Reference tone (Stufe 11a, Schritt 3) ----------------------
-    /// **Detect:** den Grundton der Aufnahme der gewaehlten Schicht messen, ab
-    /// Sample start. Das Ergebnis steht danach unter Root note („Detected: A3
-    /// +12 ct" oder „No clear pitch found") — uebernommen wird erst mit Apply.
-    /// false = kein klarer Ton, oder keine Aufnahme geladen.
-    bool messe();
-    /// Was zuletzt fuer die gewaehlte Schicht und ihre Aufnahme gemessen wurde;
-    /// `gefunden` ist false, wenn nichts gemessen oder nichts gefunden ist.
-    [[nodiscard]] Grundton gemessen() const;
-    /// **Apply:** das Gemessene uebernehmen — Root note und Fine tune. false =
-    /// es gibt nichts zu uebernehmen.
-    bool uebernimmGemessenes();
-    /// **Reference tone:** die Klaviatur spielt die gewaehlte Sample-Schicht
-    /// allein und dazu einen Sinus derselben Note — zum Stimmen nach Gehoer.
-    void setReferenzton(bool an);
-    [[nodiscard]] bool referenzton() const { return m_referenzton; }
+    // --- Detect and Reference tone (stage 11a, step 3) ----------------------
+    /// **Detect:** measure the fundamental of the selected layer's recording, from Sample start on.
+    /// The result is then shown below Root note ("Detected: A3 +12 ct" or "No clear pitch
+    /// found") — it is applied only with Apply. false = no clear tone, or no recording loaded.
+    bool measure();
+    /// What was most recently measured for the selected layer and its recording; `found` is false
+    /// if nothing was measured or nothing was found.
+    [[nodiscard]] Fundamental measured() const;
+    /// **Apply:** apply what was measured — Root note and Fine tune. false = there is nothing to
+    /// apply.
+    bool applyMeasured();
+    /// **Reference tone:** the keyboard plays the selected sample layer alone, together with a sine
+    /// of the same note — for tuning by ear.
+    void setReferenceTone(bool on);
+    [[nodiscard]] bool referenceTone() const { return m_referenceTone; }
 
-    // --- Repeat note (Wunsch Patrik S116) ----------------------------------------
-    /// **Repeat note:** an = der zuletzt angeklickte Ton (anfangs C4) spielt
-    /// immer wieder, mit den Einstellungen, wie sie gerade stehen — so hoert
-    /// man jede Aenderung beim naechsten Schlag. Ein Klick auf eine Taste
-    /// wechselt die Tonhoehe; sie ist auf der Klaviatur hervorgehoben, solange
-    /// es laeuft. Endet, wenn das Fenster zugeht.
-    void setzeWiederholen(bool an);
-    [[nodiscard]] bool wiederholt() const;
-    /// Die Tonhoehe, die wiederholt wird (auch die zuletzt angeklickte ohne Repeat).
-    [[nodiscard]] int wiederholHoehe() const { return m_wiederholHoehe; }
-    /// So lang ist ein Schlag im Tempo des Loops, in Millisekunden — der
-    /// Editor nennt es.
-    void setzeSchlagMs(double ms);
-    /// **every n beats** (Wunsch Patrik S116: „bei delay usw will man etwas
-    /// mehr hoeren"): der Abstand zwischen zwei Toenen in Schlaegen — 1, 2, 4,
-    /// 8 oder 16, vorbelegt 2. So lang darf der Ton auch klingen.
-    void setzeWiederholSchlaege(int schlaege);
-    [[nodiscard]] int wiederholSchlaege() const { return m_wiederholSchlaege; }
-    /// Der Abstand in Millisekunden: die Schlaege im Tempo des Loops, mindestens 250 ms.
-    [[nodiscard]] int wiederholMs() const;
+    // --- Repeat note (request by Patrik S116) ----------------------------------------
+    /// **Repeat note:** on = the most recently clicked tone (initially C4) plays again and again, with
+    /// the settings as they are right now — so every change is heard at the next beat. A click on a
+    /// key changes the pitch; it is highlighted on the keyboard as long as this runs. Ends when the
+    /// window closes.
+    void setRepeat(bool on);
+    [[nodiscard]] bool isRepeating() const;
+    /// The pitch being repeated (without Repeat, too, the most recently clicked one).
+    [[nodiscard]] int repeatPitch() const { return m_repeatPitch; }
+    /// The length of a beat at the loop's tempo, in milliseconds — told by the editor.
+    void setBeatMs(double ms);
+    /// **every n beats** (request by Patrik, S116: "with delay etc. you want to hear a bit more"):
+    /// the distance between two tones in beats — 1, 2, 4, 8 or 16, preset to 2. The tone may
+    /// also sound that long.
+    void setRepeatBeats(int beats);
+    [[nodiscard]] int repeatBeats() const { return m_repeatBeats; }
+    /// The distance in milliseconds: the beats at the loop's tempo, at least 250 ms.
+    [[nodiscard]] int repeatMs() const;
 
-    // --- Signal path (Stufe 16c) -------------------------------------------------
-    /// Was in der Zeile gewaehlt ist — seine Regler stehen darunter: Source,
-    /// Level oder der Platz eines Bausteins in `schicht().reihe` (ab 0).
-    static constexpr int kStelleSource = -1;
-    static constexpr int kStelleLevel = -2;
-    /// Eine Kern-Schicht (Stufe 34d, FU3 a): ihre Zeile heisst Core, Body, Level — Source ist dort *Core*, dies
-    /// *Body* (der Koerper an der Schicht, FU1 a). Bausteine hat sie nicht: der Kern rechnet den ganzen Ton.
-    static constexpr int kStelleKoerper = -3;
-    [[nodiscard]] int stelle() const { return m_stelle; }
-    /// Einen Kasten waehlen; was es nicht gibt, waehlt Source.
-    void waehleStelle(int stelle);
-    /// **+ Add:** ein neuer Filter (Low-pass, Cutoff × 4) oder Drive (30 %)
-    /// hinter dem gewaehlten Baustein — bei Source vorn, bei Level hinten; er
-    /// ist danach gewaehlt. false = die Reihe traegt schon `kBausteineMax`.
-    bool fuegeFilterEin();
-    bool fuegeDriveEin();
-    /// **← Move / Move →:** den gewaehlten Baustein einen Platz nach vorn (-1)
-    /// oder hinten (+1). false = kein Baustein gewaehlt, oder er steht am Rand.
-    bool schiebeBaustein(int richtung);
-    /// Ziehen: den Baustein vom Platz `von` an den Platz `nach` der Reihe; er
-    /// ist danach gewaehlt. false = einen der Plaetze gibt es nicht.
-    bool verschiebeBaustein(int von, int nach);
-    /// **Remove:** den gewaehlten Baustein entfernen. false = keiner gewaehlt —
-    /// oder es ist die Envelope: sie bleibt, jede Schicht hat genau eine.
-    bool entferneBaustein();
-    /// Die Zeile selbst (fuer Tests).
-    [[nodiscard]] SignalWeg* signalWeg() const { return m_pfad; }
-    /// Die Ansicht einer Kern-Schicht unter der Zeile (Kasten Core oder Body; FU3 a, seit 31g zum Bearbeiten).
-    [[nodiscard]] KernAnsicht* kernAnsicht() const { return m_kernAnsicht; }
-    /// *Retune* (31g, IK2-11 a, IK2-13 a): die gestimmten Werte der gewaehlten Kern-Schicht und ihren Bezug neu rechnen,
-    /// auf einem eigenen Faden; das Ergebnis kommt in die Schicht, wenn ihre Werte noch dieselben sind. false = es
-    /// laeuft schon, oder die Schicht rechnet kein Kern.
-    bool stimmeNach();
-    [[nodiscard]] bool stimmt() const { return m_stimmung != nullptr; }
-    /// *Cancel*: das Signal setzen; am naechsten Schritt endet der Faden, und die Werte bleiben, wie sie sind.
-    void brichStimmenAb();
-    /// Fuer Tests: warten, bis *Retune* fertig ist, und das Ergebnis uebernehmen.
-    void warteAufStimmen();
+    // --- Signal path (stage 16c) -------------------------------------------------
+    /// What is selected in the row — its controls are below it: Source, Level or the slot of an
+    /// effect block in `layer().series` (from 0).
+    static constexpr int kPositionSource = -1;
+    static constexpr int kPositionLevel = -2;
+    /// A core layer (stage 34d, FU3 a): its row reads Core, Body, Level — there Source is *Core*, and this is
+    /// *Body* (the body at the layer, FU1 a). It has no effect blocks: the core computes the whole tone.
+    static constexpr int kPositionBody = -3;
+    [[nodiscard]] int position() const { return m_position; }
+    /// Select a box; anything that does not exist selects Source.
+    void selectPosition(int position);
+    /// **+ Add:** a new filter (Low-pass, Cutoff × 4) or Drive (30 %) behind the selected effect
+    /// block — at the front for Source, at the back for Level; it is selected afterwards. false = the
+    /// chain already holds `kEffectBlocksMax`.
+    bool insertFilter();
+    bool insertDrive();
+    /// **← Move / Move →:** move the selected effect block one slot to the front (-1) or to the back
+    /// (+1). false = no effect block selected, or it is at the edge.
+    bool shiftEffectBlock(int direction);
+    /// Dragging: move the effect block from slot `from` to slot `to` of the chain; it is selected
+    /// afterwards. false = one of the slots does not exist.
+    bool moveEffectBlock(int from, int to);
+    /// **Remove:** remove the selected effect block. false = none selected — or it is the Envelope:
+    /// it stays, every layer has exactly one.
+    bool removeEffectBlock();
+    /// The row itself (for tests).
+    [[nodiscard]] SignalPath* signalPath() const { return m_path; }
+    /// The view of a core layer below the row (box Core or Body; FU3 a, editable since 31g).
+    [[nodiscard]] CoreView* coreView() const { return m_coreView; }
+    /// *Retune* (31g, IK2-11 a, IK2-13 a): recompute the tuned values of the selected core layer and their reference,
+    /// on a thread of its own; the result goes into the layer if its values are still the same. false = it is
+    /// already running, or the layer computes no core.
+    bool retune();
+    [[nodiscard]] bool isTuning() const { return m_tuning != nullptr; }
+    /// *Cancel*: set the signal; the thread ends at the next step, and the values stay as they are.
+    void cancelTuning();
+    /// For tests: wait until *Retune* is done, and apply the result.
+    void waitForTuning();
 
     // --- Play at (31g, §6a 7) -----------------------------------------------------
-    /// Mit welcher Anschlagstufe ein Tastenklick spielt, −40 (pp) … 0 dB (ff); nur mit einer Kern-Schicht zu sehen und
-    /// nicht gespeichert.
-    void setzeSpielStufe(int stufe);
-    [[nodiscard]] int spielStufe() const { return m_spielStufe; }
+    /// The velocity level a click on a key plays with, −40 (pp) … 0 dB (ff); only visible with a core layer and
+    /// not saved.
+    void setPlayVelocityLevel(int velocityLevel);
+    [[nodiscard]] int playVelocityLevel() const { return m_playVelocityLevel; }
 
-    // --- Tuning (Stufe 23e) --------------------------------------------------------
-    /// Die Zeile Tuning unter Type / Genres / Description: die Saiten des
-    /// Instruments (`Instrument::saiten`).
-    [[nodiscard]] SaitenZeile* saitenZeile() const { return m_saitenZeile; }
-    /// Das Saitenbild der Gruppe String (fuer Tests).
-    [[nodiscard]] SaitenBild* saitenBild() const { return m_saitenBild; }
+    // --- Tuning (stage 23e) --------------------------------------------------------
+    /// The Tuning row below Type / Genres / Description: the strings of the instrument
+    /// (`Instrument::strings`).
+    [[nodiscard]] StringRow* stringRow() const { return m_stringRow; }
+    /// The string image of the String group (for tests).
+    [[nodiscard]] StringImage* stringImage() const { return m_stringImage; }
 
-    // --- Gruppen ein- und ausklappen (Wunsch Patrik S116) -----------------------
-    /// Die Gruppen Oscillator und Vibrato (unter Source) lassen sich an
-    /// ihrer Ueberschrift ein- und ausklappen; das Programm merkt die Stellung
-    /// (`loop/creatorFolded/<schluessel>`), sie gilt fuer jede Schicht und jedes
-    /// Instrument. `schluessel`: `oscillator`, `string`, `body`, `pickups` (Stufe 23e), `vibrato` — Envelope und Filter
-    /// sind seit Stufe 16c Bausteine der Zeile Signal path, keine Gruppen mehr.
-    void setzeGruppeZu(const QString& schluessel, bool zu);
-    [[nodiscard]] bool gruppeZu(const QString& schluessel) const;
-    /// Nur fuer Tests: aus = die Stellung wird weder gelesen noch gemerkt.
-    static void setzeGruppenMerken(bool an);
+    // --- Folding and unfolding groups (request by Patrik, S116) -----------------------
+    /// The groups Oscillator and Vibrato (below Source) can be folded and unfolded at their
+    /// heading; the program remembers the state (`loop/creatorFolded/<key>`), it applies to
+    /// every layer and every instrument. `key`: `oscillator`, `string`, `body`, `pickups` (stage 23e),
+    /// `vibrato` — since stage 16c Envelope and Filter are effect blocks of the Signal path row, no
+    /// longer groups.
+    void setGroupClosed(const QString& key, bool closed);
+    [[nodiscard]] bool groupClosed(const QString& key) const;
+    /// For tests only: off = the state is neither read nor remembered.
+    static void setRememberGroups(bool on);
 
-    // --- Record... (Stufe 11b, Schritt 3) --------------------------------------
-    /// Wer die Audio-Engine nennt, ueber die das Fenster „Record sample"
-    /// aufnimmt und spielt — gefragt wird, wenn es sich oeffnet. Ohne ihn (oder
-    /// nennt er keine) sagt das Fenster, dass es nicht aufnehmen kann.
-    void setEngineGeber(std::function<IAudioEngine*()> geber);
-    /// **Record...:** das Fenster „Record sample" oeffnen (von vorn: keine
-    /// Aufnahme). Was dort mit Save as... gespeichert wird, ist danach die
-    /// Aufnahme der gewaehlten Schicht. false = die gewaehlte Schicht ist
-    /// keine Sample-Schicht.
-    bool oeffneAufnahme(bool zeigen = true);
-    /// **Edit...** (Stufe 17b; Entscheide M1 a, M3 a, M4 a, Patrik S119): was
-    /// die gewaehlte Schicht spielt, im selben Fenster oeffnen — ein eigenes
-    /// Sample, einen Klang des Kits, eine Datei an freiem Ort. Nach Save oder
-    /// Save as... spielt die Schicht das Ergebnis; ihr Sample start und ihre
-    /// Schleife ruecken um das vorn Weggeschnittene mit. false = keine
-    /// Sample-Schicht, kein Sample, seine Daten sind nicht zu laden, oder es
-    /// ist zu lang (`bearbeitenHindernis`).
-    bool oeffneBearbeiten(bool zeigen = true);
-    /// Warum Edit... das Sample der gewaehlten Schicht nicht oeffnet, obwohl
-    /// es da ist: es ist laenger als `AufnahmeFenster::kHoechstensSekunden`.
-    /// Leer = kein Hindernis (oder nichts zu oeffnen).
-    [[nodiscard]] QString bearbeitenHindernis();
-    /// Das Fenster „Record sample"; nullptr, solange Record... noch nie gedrueckt wurde.
-    [[nodiscard]] AufnahmeFenster* aufnahmeFenster() const { return m_aufnahme; }
+    // --- Record... (stage 11b, step 3) --------------------------------------
+    /// Names the audio engine through which the "Record sample" window records and plays — it is
+    /// asked when the window opens. Without it (or if it names none) the window says that it
+    /// cannot record.
+    void setEngineProvider(std::function<IAudioEngine*()> provider);
+    /// **Record...:** open the "Record sample" window (afresh: no recording). Whatever is saved
+    /// there with Save as... is then the recording of the selected layer. false = the selected
+    /// layer is not a sample layer.
+    bool openRecording(bool showWindow = true);
+    /// **Edit...** (stage 17b; decisions M1 a, M3 a, M4 a, Patrik S119): open what the selected layer
+    /// plays in the same window — an own sample, a sound of the kit, a file in a free place. After
+    /// Save or Save as... the layer plays the result; its Sample start and its loop move along by
+    /// what was cut off at the front. false = not a sample layer, no sample, its data cannot be
+    /// loaded, or it is too long (`editObstacle`).
+    bool openEditing(bool showWindow = true);
+    /// Why Edit... does not open the selected layer's sample although it is there: it is longer than
+    /// `RecordingWindow::kMaxSeconds`. Empty = no obstacle (or nothing to open).
+    [[nodiscard]] QString editObstacle();
+    /// The "Record sample" window; nullptr as long as Record... has never been pressed.
+    [[nodiscard]] RecordingWindow* recordingWindow() const { return m_recording; }
 
 Q_SIGNALS:
-    /// Die Daten dieser Aufnahme werden gebraucht (fuer das Bild und die
-    /// Laenge): wer eine Audio-Engine hat, dekodiert sie und merkt sie
-    /// (`merkeSampleDaten`, Sample.hpp) — noch waehrend des Signals.
-    void sampleVerlangt(const QString& nennung);
-    /// Das Instrument ist gespeichert und heisst jetzt so: `user:<name>` oder
-    /// der Pfad seiner Datei (Save, Save as...).
-    void gespeichert(const QString& nennung);
-    /// Anspielen: das Instrument beim Pfad seiner Vorhoer-Datei, die Noten nach
-    /// *Play as* (`vorhoerNoten`, seit Stufe 24d; bis dahin `tonVerlangt` mit
-    /// einer Tonhoehe). `klingtMs` > 0 von „Repeat note": so lang darf es
-    /// klingen — bis das naechste kommt —, damit ein langer Ausklang ganz zu
-    /// hoeren ist; 0 = die uebliche Laenge.
-    void vorhoerenVerlangt(const QString& nennung, const Muster& noten, int klingtMs);
+    /// The data of this recording are needed (for the image and the length): whoever has an audio
+    /// engine decodes them and remembers them (`rememberSampleData`, Sample.hpp) — still during the
+    /// signal.
+    void sampleRequested(const QString& soundRef);
+    /// The instrument is saved and is now called this: `user:<name>` or the path of its file
+    /// (Save, Save as...).
+    void saved(const QString& soundRef);
+    /// Audition: the instrument by the path of its preview file, the notes according to *Play as*
+    /// (`previewNotes`, since stage 24d; until then `toneRequested` with one pitch). `soundingMs` > 0
+    /// from "Repeat note": it may sound that long — until the next one comes —, so that a long
+    /// release tail can be heard in full; 0 = the usual length.
+    void previewRequested(const QString& soundRef, const Pattern& notes, int soundingMs);
 
 protected:
-    /// Das Mausrad ueber einem Regler der Schicht rollt das Feld, statt ihn zu verstellen.
-    bool eventFilter(QObject* objekt, QEvent* ereignis) override;
-    /// Das Fenster ist zu: „Repeat note" endet.
+    /// The mouse wheel over a control of the layer scrolls the area instead of changing the control.
+    bool eventFilter(QObject* object, QEvent* event) override;
+    /// The window is closed: "Repeat note" ends.
     void hideEvent(QHideEvent* event) override;
-    /// Ungespeichertes: Save, Discard oder Cancel.
+    /// Unsaved changes: Save, Discard or Cancel.
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    /// Ein Regler mit seinem Wert daneben.
-    struct Regler
+    /// A control with its value beside it.
+    struct Control
     {
         QLabel* name = nullptr;
-        QSlider* schieber = nullptr;
-        QLabel* wert = nullptr;
-        std::function<int(const Schicht&)> lese;
-        std::function<QString(const Schicht&)> text;
+        QSlider* slider = nullptr;
+        QLabel* value = nullptr;
+        std::function<int(const Layer&)> read;
+        std::function<QString(const Layer&)> text;
     };
     void setupUI();
-    /// Ein Regler der gewaehlten Schicht.
-    Regler& regler(QGridLayout* gitter, const QString& name, const char* kennung, int von, int bis,
-                   std::function<int(const Schicht&)> lese, std::function<void(Schicht&, int)> schreibe,
-                   std::function<QString(const Schicht&)> text);
-    /// Save bei einem mitgelieferten oder neuen Instrument und Save as... bei
-    /// jedem (Entscheid E1 a, S117): nach dem Namen der eigenen Kopie fragen
-    /// und sie in den Benutzerordner schreiben. false = abgebrochen.
-    bool frageNachNamen();
-    /// Das Menue hinter „Add layer from instrument...".
-    void zeigeQuellen();
-    void zeigeListe();
-    /// Die Kopie fuer die Bilder: je Schicht eine Stimme ohne Vibrato;
-    /// `nurGewaehlte` = nur die gewaehlte Schicht, eingeschaltet.
-    [[nodiscard]] Instrument fuerBild(bool nurGewaehlte) const;
-    /// Regler, Sichtbarkeit, Bilder, Titel aus `m_instrument`.
-    void zeigeAlles();
-    void zeigeBilder();
-    /// Das Menue hinter „File...": die eigenen Samples und „From file...".
-    void zeigeSampleWahl();
-    /// „From file...": die Datei waehlen und nach S2 a fragen.
-    void frageNachSampleDatei();
-    /// Die gemerkten Daten einer Aufnahme; fehlen sie, einmal verlangen.
-    [[nodiscard]] std::shared_ptr<const SampleDaten> holeSample(const QString& nennung);
+    /// A control of the selected layer.
+    Control& control(QGridLayout* gridLayout, const QString& name, const char* id, int from, int to,
+                   std::function<int(const Layer&)> read, std::function<void(Layer&, int)> write,
+                   std::function<QString(const Layer&)> text);
+    /// Save for a bundled or new instrument and Save as... for any (decision E1 a, S117): ask for
+    /// the name of the own copy and write it to the user folder. false = cancelled.
+    bool askForName();
+    /// The menu behind "Add layer from instrument...".
+    void showSources();
+    void showList();
+    /// The copy for the images: one voice per layer without vibrato; `selectedOnly` = only the
+    /// selected layer, switched on.
+    [[nodiscard]] Instrument forImage(bool selectedOnly) const;
+    /// Controls, visibility, images, title from `m_instrument`.
+    void showAll();
+    void showImages();
+    /// The menu behind "File...": the own samples and "From file...".
+    void showSampleSelection();
+    /// "From file...": choose the file and ask according to S2 a.
+    void askForSampleFile();
+    /// The remembered data of a recording; if they are missing, request them once.
+    [[nodiscard]] std::shared_ptr<const SampleData> fetchSample(const QString& soundRef);
 
     Instrument m_instrument;
-    Instrument m_vorlage;   ///< wie geoeffnet oder zuletzt gespeichert
-    QString m_datei;
-    QString m_eigenerName;  ///< der Name im Benutzerordner; leer = kein eigenes (`user:<name>`)
-    QString m_herkunft;     ///< „based on …"
-    int m_gewaehlt = 0;
-    bool m_nurGewaehlte = false;
+    Instrument m_preset;   ///< as opened or last saved
+    QString m_file;
+    QString m_ownName;  ///< the name in the user folder; empty = not an own one (`user:<name>`)
+    QString m_origin;     ///< „based on …"
+    int m_selected = 0;
+    bool m_selectedOnly = false;
 
-    QListWidget* m_liste = nullptr;
-    QPushButton* m_neu = nullptr;
-    QPushButton* m_neuAus = nullptr;
-    QPushButton* m_doppelt = nullptr;
-    QPushButton* m_weg = nullptr;
-    QPushButton* m_hinauf = nullptr;
-    QPushButton* m_hinunter = nullptr;
-    QLabel* m_schichtKopf = nullptr;
-    QLineEdit* m_schichtName = nullptr;
-    QSlider* m_gesamt = nullptr;      ///< Level des ganzen Instruments
-    QLabel* m_gesamtWert = nullptr;
-    QLabel* m_legende = nullptr;
-    QCheckBox* m_nurWahl = nullptr;
-    QLineEdit* m_titel = nullptr;
-    QLabel* m_herkunftZeile = nullptr;
-    QPushButton* m_zurueck = nullptr;
-    QPushButton* m_speichern = nullptr;
-    QPushButton* m_speichernUnter = nullptr;
+    QListWidget* m_list = nullptr;
+    QPushButton* m_new = nullptr;
+    QPushButton* m_newFrom = nullptr;
+    QPushButton* m_duplicate = nullptr;
+    QPushButton* m_removeButton = nullptr;
+    QPushButton* m_up = nullptr;
+    QPushButton* m_down = nullptr;
+    QLabel* m_layerHeader = nullptr;
+    QLineEdit* m_layerName = nullptr;
+    QSlider* m_total = nullptr;      ///< Level of the whole instrument
+    QLabel* m_totalValue = nullptr;
+    QLabel* m_legend = nullptr;
+    QCheckBox* m_selectionOnly = nullptr;
+    QLineEdit* m_title = nullptr;
+    QLabel* m_originRow = nullptr;
+    QPushButton* m_undoStack = nullptr;
+    QPushButton* m_save = nullptr;
+    QPushButton* m_saveAs = nullptr;
     QPushButton* m_publish = nullptr;
-    QLabel* m_spitze = nullptr;
-    QPushButton* m_angleichen = nullptr;  ///< Match (27f)
-    QLabel* m_abstandZeile = nullptr;     ///< wie weit es vom Bezug liegt (27f)
-    QTimer* m_messTakt = nullptr;         ///< misst kurz nach einer Aenderung
-    std::optional<double> m_abstand;
-    /// Die Messung des Pegels auf ihrem Thread (CR1 a); in InstrumentCreator.cpp.
-    struct Messung;
-    std::unique_ptr<Messung> m_messung;  ///< nullptr = es wird nicht gemessen
-    QTimer* m_messFertig = nullptr;      ///< sieht nach, ob die Messung fertig ist
-    /// Den Abstand zeigen: Zeile, Farbe, Match.
-    void zeigeAbstand(const std::optional<double>& abstand);
-    /// Ist die Messung fertig, ihr Ergebnis zeigen — wenn das Instrument noch so ist, sonst neu messen.
-    void sieheNachMessung();
-    // die zweite Zeile im Kopf (Stufe 14b): fuer das Fenster „Instruments"
-    QComboBox* m_art = nullptr;
+    QLabel* m_peak = nullptr;
+    QPushButton* m_match = nullptr;  ///< Match (27f)
+    QLabel* m_distanceRow = nullptr;     ///< how far it is from the reference (27f)
+    QTimer* m_measurementTimer = nullptr;         ///< measures shortly after a change
+    std::optional<double> m_distance;
+    /// The level measurement on its thread (CR1 a); in InstrumentCreator.cpp.
+    struct Measurement;
+    std::unique_ptr<Measurement> m_measurement;  ///< nullptr = no measurement is running
+    QTimer* m_measurementDoneTimer = nullptr;      ///< checks whether the measurement is done
+    /// Show the distance: row, colour, Match.
+    void showDistance(const std::optional<double>& distance);
+    /// When the measurement is done, show its result — if the instrument is still the same, otherwise measure again.
+    void checkMeasurement();
+    // the second row in the header (stage 14b): for the "Instruments" window
+    QComboBox* m_kind = nullptr;
     QLineEdit* m_genres = nullptr;
-    QLineEdit* m_beschreibung = nullptr;
-    QComboBox* m_welle = nullptr;
-    std::vector<Regler> m_regler;
-    std::vector<std::size_t> m_nurSinus;     ///< Plaetze in `m_regler`: die Obertoene
-    /// Was die gezupfte Saite nicht kennt: Voices, Detune, Decay, Sustain, Filter, Vibrato.
-    std::vector<std::size_t> m_nichtSaite;
-    std::size_t m_daempfung = 0;             ///< Platz des Reglers Damping (nur Saite)
-    // --- nur Sample (Stufe 11a)
-    std::vector<std::size_t> m_nurSample;    ///< Plaetze: Fine tune, Sample start, Loop from, Loop to
-    std::vector<std::size_t> m_nichtSample;  ///< was eine Aufnahme nicht kennt: Voices, Detune, Vibrato
-    std::vector<std::size_t> m_nurTonweg;    ///< Pitch sweep, Sweep time: nicht bei Saite und Rauschen (Stufe 11d)
-    std::size_t m_reglerWegZeit = 0;         ///< Platz von Sweep time: grau, solange Pitch sweep auf 0 steht
-    QLabel* m_filterArtName = nullptr;       ///< „Type" in der Gruppe Filter (Stufe 11e)
-    QComboBox* m_filterArt = nullptr;        ///< Low-pass, High-pass, Band-pass
-    std::size_t m_reglerResonanz = 0;        ///< Platz von Resonance: grau, solange Cutoff auf „open" steht
-    std::size_t m_reglerStart = 0;
-    std::size_t m_reglerVon = 0;
-    std::size_t m_reglerBis = 0;
-    std::vector<QWidget*> m_sampleZeilen;    ///< was sonst nur bei Sample zu sehen ist
+    QLineEdit* m_description = nullptr;
+    QComboBox* m_waveform = nullptr;
+    std::vector<Control> m_controls;
+    std::vector<std::size_t> m_sineOnly;     ///< Slots in `m_controls`: the overtones
+    /// What the plucked string does not know: Voices, Detune, Decay, Sustain, Filter, Vibrato.
+    std::vector<std::size_t> m_notString;
+    std::size_t m_damping = 0;             ///< Slot of the Damping control (string only)
+    // --- sample only (stage 11a)
+    std::vector<std::size_t> m_sampleOnly;    ///< Slots: Fine tune, Sample start, Loop from, Loop to
+    std::vector<std::size_t> m_notSample;  ///< what a recording does not know: Voices, Detune, Vibrato
+    std::vector<std::size_t> m_pitchSweepOnly;    ///< Pitch sweep, Sweep time: not for string and noise (stage 11d)
+    std::size_t m_controlSweepTime = 0;         ///< Slot of Sweep time: gray as long as Pitch sweep is at 0
+    QLabel* m_filterKindName = nullptr;       ///< "Type" in the Filter group (stage 11e)
+    QComboBox* m_filterKind = nullptr;        ///< Low-pass, High-pass, Band-pass
+    std::size_t m_controlResonance = 0;        ///< Slot of Resonance: gray as long as Cutoff is at "open"
+    std::size_t m_controlStart = 0;
+    std::size_t m_controlFrom = 0;
+    std::size_t m_controlTo = 0;
+    std::vector<QWidget*> m_sampleRows;    ///< what else is only visible for a sample
     QLabel* m_sampleName = nullptr;
-    QPushButton* m_sampleWahl = nullptr;
-    QComboBox* m_grundton = nullptr;
-    QCheckBox* m_schleife = nullptr;
-    // --- nur Shape (Stufe 19e)
-    std::vector<std::size_t> m_nurForm;      ///< Plaetze: Harmonics, Harmonics envelope, Angle, Start
-    std::vector<QWidget*> m_formZeilen;      ///< was sonst nur bei Shape zu sehen ist
-    QLabel* m_formName = nullptr;
-    QPushButton* m_formWahl = nullptr;
-    QPushButton* m_formBearbeiten = nullptr;  ///< Edit... (Stufe 20a)
-    FormFenster* m_formFenster = nullptr;
-    void richteFormFensterEin();
-    /// Was das Fenster gespeichert hat, in die gewaehlte Schicht setzen — mit
-    /// Use as: Layers je weiterer angehakter Kontur eine Kopie (L1 a).
-    void uebernimmForm(const QString& nennung);
-    QString m_formMeldung;
-    /// Das Menue der Farbe einer Schicht: Colour... und Automatic.
-    void zeigeFarbMenue(int platz, QPoint wo);
-    /// Wo in der Liste der Farbpunkt einer Schicht steht (in Punkten des Viewports).
-    [[nodiscard]] QRect farbPunktRect(int platz) const;
-    QComboBox* m_formKontur = nullptr;
-    QCheckBox* m_formStereo = nullptr;
-    QCheckBox* m_formRueckwaerts = nullptr;
-    /// Die Zeichnung der gewaehlten Schicht, einmal je Nennung gelesen (fuer
-    /// die Zeile Contour); `m_formGefunden` = sie liess sich lesen.
-    QString m_formGelesen;
-    bool m_formGelesenDa = false;
-    std::uint64_t m_formFassung = 0;  ///< `shape::zeichnungFassung` beim Lesen
-    bool m_formGefunden = false;
-    shape::Zeichnung m_formZeichnung;
-    void liesForm(const QString& nennung);
-    /// Das Menue hinter „Browse...": die mitgelieferten und die eigenen Formen, „From file...".
-    void zeigeFormWahl();
-    FormBild* m_formBild = nullptr;
-    QLabel* m_formBildTitel = nullptr;
-    QLabel* m_formLegende = nullptr;
-    QWidget* m_vibratoTitel = nullptr;       ///< die Ueberschrift Vibrato: weg, wenn kein Regler darunter steht
-    /// Eine Gruppe von Zeilen unter einer Ueberschrift, die sich einklappen laesst.
-    struct Gruppe
+    QPushButton* m_sampleSelection = nullptr;
+    QComboBox* m_rootNote = nullptr;
+    QCheckBox* m_loopCheckBox = nullptr;
+    // --- Shape only (stage 19e)
+    std::vector<std::size_t> m_shapeOnly;      ///< Slots: Harmonics, Harmonics envelope, Angle, Start
+    std::vector<QWidget*> m_shapeRows;      ///< what else is only visible for Shape
+    QLabel* m_shapeName = nullptr;
+    QPushButton* m_shapeSelection = nullptr;
+    QPushButton* m_shapeEdit = nullptr;  ///< Edit... (stage 20a)
+    ShapeWindow* m_shapeWindow = nullptr;
+    void setUpShapeWindow();
+    /// Put what the window saved into the selected layer — with Use as: Layers, one copy per
+    /// further checked contour (L1 a).
+    void applyShape(const QString& soundRef);
+    QString m_shapeMessage;
+    /// The menu for the colour of a layer: Colour... and Automatic.
+    void showColorMenu(int slot, QPoint where);
+    /// Where in the list the colour dot of a layer is (in points of the viewport).
+    [[nodiscard]] QRect colorDotRect(int slot) const;
+    QComboBox* m_shapeContour = nullptr;
+    QCheckBox* m_shapeStereo = nullptr;
+    QCheckBox* m_shapeBackward = nullptr;
+    /// The drawing of the selected layer, read once per reference (for the Contour row);
+    /// `m_shapeFound` = it could be read.
+    QString m_shapeRead;
+    bool m_shapeReadPresent = false;
+    std::uint64_t m_shapeVersion = 0;  ///< `shape::drawingVersion` at the time of reading
+    bool m_shapeFound = false;
+    shape::Drawing m_shapeDrawing;
+    void readShape(const QString& soundRef);
+    /// The menu behind "Browse...": the bundled and the own shapes, "From file...".
+    void showShapeSelection();
+    ShapeImage* m_shapeImage = nullptr;
+    QLabel* m_shapeImageTitle = nullptr;
+    QLabel* m_shapeLegend = nullptr;
+    QWidget* m_vibratoTitle = nullptr;       ///< the Vibrato heading: gone if there is no control below it
+    /// A group of rows below a heading that can be folded.
+    struct Group
     {
-        QString schluessel;         ///< `oscillator`, `vibrato`
-        QToolButton* kopf = nullptr;
-        int zeile = 0;              ///< die Zeile der Ueberschrift im Gitter
-        bool zu = false;
-        int ende = -1;              ///< die erste Zeile, die nicht mehr dazugehoert; -1 = bis zur naechsten Ueberschrift
+        QString key;         ///< `oscillator`, `vibrato`
+        QToolButton* header = nullptr;
+        int row = 0;              ///< the row of the heading in the grid layout
+        bool closed = false;
+        int end = -1;              ///< the first row that no longer belongs to it; -1 = up to the next heading
     };
-    std::vector<Gruppe> m_gruppen;
-    QGridLayout* m_gitter = nullptr;
-    QScrollArea* m_rollen = nullptr;  ///< die Regler der Schicht: rollt, wenn sie nicht ins Fenster passen
-    QCheckBox* m_wiederholen = nullptr;  ///< „Repeat note"
-    QComboBox* m_wiederholAbstand = nullptr;  ///< „every n beats"
-    int m_wiederholSchlaege = 2;
-    QTimer* m_wiederholTakt = nullptr;
-    int m_wiederholHoehe = 60;           ///< C4, bis eine Taste angeklickt wird
-    double m_schlagMs = 500.0;           ///< ein Schlag bei 120 BPM
-    /// Was eingeklappt ist, ausblenden; die Pfeile der Ueberschriften stellen.
-    void klappeGruppen();
-    // --- Signal path (Stufe 16c)
-    int m_stelle = kStelleSource;
-    int m_stelleFuer = 0;  ///< fuer diese Schicht gilt `m_stelle`; eine andere beginnt bei Source
-    SignalWeg* m_pfad = nullptr;
-    KernAnsicht* m_kernAnsicht = nullptr;  ///< statt der Regler, wenn eine Kern-Schicht Core oder Body zeigt (FU3 a)
-    struct Stimmung;
-    std::unique_ptr<Stimmung> m_stimmung;  ///< *Retune* laeuft (31g)
-    /// Das Signal setzen und auf den Faden warten (Schliessen, anderes Instrument, Ende des Programms): das Fenster
-    /// ueberlebt er nie (Bootstrap_Integration.md §6).
-    void beendeStimmung();
-    QTimer* m_stimmFertig = nullptr;       ///< sieht nach, ob es fertig ist
-    void sieheNachStimmung();
-    int m_spielStufe = 0;                  ///< Play at
-    QWidget* m_stufenZeile = nullptr;
-    QSlider* m_stufenRegler = nullptr;
-    QLabel* m_stufenWert = nullptr;
-    QLabel* m_ungemessen = nullptr;        ///< die Marke *Unmeasured* neben Type (Z2 a, IK2-9)
-    QLabel* m_wegTitel = nullptr;      ///< „Signal path — Layer 1 "Body"“
-    QLabel* m_stellenTitel = nullptr;  ///< der Name des gewaehlten Kastens ueber seinen Reglern
-    QPushButton* m_bausteinVor = nullptr;
-    QPushButton* m_bausteinZurueck = nullptr;
-    QPushButton* m_bausteinWeg = nullptr;
-    /// Zeilen des Gitters, die zu einem Kasten gehoeren: von (einschliesslich) bis (ausschliesslich).
-    struct Abschnitt
+    std::vector<Group> m_groups;
+    QGridLayout* m_grid = nullptr;
+    QScrollArea* m_scrollArea = nullptr;  ///< the controls of the layer: scrolls if they do not fit into the window
+    QCheckBox* m_repeat = nullptr;  ///< „Repeat note"
+    QComboBox* m_repeatInterval = nullptr;  ///< „every n beats"
+    int m_repeatBeats = 2;
+    QTimer* m_repeatTimer = nullptr;
+    int m_repeatPitch = 60;           ///< C4 until a key is clicked
+    double m_beatMs = 500.0;           ///< one beat at 120 BPM
+    /// Hide what is folded; set the arrows of the headings.
+    void foldGroups();
+    // --- Signal path (stage 16c)
+    int m_position = kPositionSource;
+    int m_positionFor = 0;  ///< `m_position` applies to this layer; another one starts at Source
+    SignalPath* m_path = nullptr;
+    CoreView* m_coreView = nullptr;  ///< instead of the controls when a core layer shows Core or Body (FU3 a)
+    struct Tuning;
+    std::unique_ptr<Tuning> m_tuning;  ///< *Retune* is running (31g)
+    /// Set the signal and wait for the thread (closing, another instrument, end of the program): it never outlives
+    /// the window (Bootstrap_Integration.md §6).
+    void finishTuning();
+    QTimer* m_tuningDoneTimer = nullptr;       ///< checks whether it is done
+    void checkTuning();
+    int m_playVelocityLevel = 0;                  ///< Play at
+    QWidget* m_velocityLevelRow = nullptr;
+    QSlider* m_velocityLevelSlider = nullptr;
+    QLabel* m_stepsValue = nullptr;
+    QLabel* m_unmeasured = nullptr;        ///< the *Unmeasured* mark next to Type (Z2 a, IK2-9)
+    QLabel* m_pathTitle = nullptr;      ///< „Signal path — Layer 1 "Body"“
+    QLabel* m_positionTitle = nullptr;  ///< the name of the selected box above its controls
+    QPushButton* m_moveEffectBlockLeft = nullptr;
+    QPushButton* m_moveEffectBlockRight = nullptr;
+    QPushButton* m_removeEffectBlock = nullptr;
+    /// Rows of the grid layout that belong to a box: from (inclusive) to (exclusive).
+    struct Section
     {
-        int von = 0;
-        int bis = 0;
+        int from = 0;
+        int to = 0;
     };
-    Abschnitt m_zeilenLevel;
-    Abschnitt m_zeilenSource;
-    Abschnitt m_zeilenHuelle;
-    Abschnitt m_zeilenFilter;
-    Abschnitt m_zeilenDrive;
-    /// Der gewaehlte Baustein dieser Schicht, wenn er ein Filter (ein Drive) ist; sonst nullptr.
-    [[nodiscard]] const SchichtFilter* gewaehlterFilter(const Schicht& schicht) const;
-    [[nodiscard]] SchichtFilter* gewaehlterFilter(Schicht& schicht) const;
-    [[nodiscard]] const SchichtDrive* gewaehlterDrive(const Schicht& schicht) const;
-    [[nodiscard]] SchichtDrive* gewaehlterDrive(Schicht& schicht) const;
-    /// Die Zeilen des Gitters, deren Regler zum gewaehlten Kasten gehoeren.
-    [[nodiscard]] const Abschnitt& gewaehlterAbschnitt() const;
-    /// Einen Baustein hinter dem gewaehlten einsetzen (`fuegeFilterEin`, `fuegeDriveEin`).
-    bool fuegeEin(const SchichtBaustein& baustein);
-    /// Die Kaesten der Zeile, ihr Titel, die Knoepfe Move und Remove.
-    void zeigeWeg();
-    /// Im Gitter nur zeigen, was zum gewaehlten Kasten gehoert.
-    void zeigeStelle();
-    /// Das Menue hinter + Add.
-    void zeigeAddMenue(QPoint unten);
-    QLabel* m_wellenTitel = nullptr;
-    QLabel* m_bildHinweis = nullptr;
-    QString m_sampleVersucht;                ///< diese Aufnahme liess sich nicht laden: nicht bei jedem Zug neu fragen
-    // --- Detect und Reference tone (Schritt 3)
-    /// Fuer welche Schicht und Aufnahme `m_gemessen` gilt (`messSchluessel`); leer = nichts gemessen.
-    QString m_gemessenFuer;
-    Grundton m_gemessen;
-    [[nodiscard]] QString messSchluessel() const;
+    Section m_levelRows;
+    Section m_sourceRows;
+    Section m_envelopeRows;
+    Section m_filterRows;
+    Section m_driveRows;
+    /// The selected effect block of this layer if it is a filter (a drive); otherwise nullptr.
+    [[nodiscard]] const LayerFilter* selectedFilter(const Layer& layer) const;
+    [[nodiscard]] LayerFilter* selectedFilter(Layer& layer) const;
+    [[nodiscard]] const LayerDrive* selectedDrive(const Layer& layer) const;
+    [[nodiscard]] LayerDrive* selectedDrive(Layer& layer) const;
+    /// The rows of the grid layout whose controls belong to the selected box.
+    [[nodiscard]] const Section& selectedSection() const;
+    /// Insert an effect block behind the selected one (`insertFilter`, `insertDrive`).
+    bool paste(const LayerEffectBlock& effectBlock);
+    /// The boxes of the row, their title, the buttons Move and Remove.
+    void showPath();
+    /// Show only what belongs to the selected box in the grid layout.
+    void showPosition();
+    /// The menu behind + Add.
+    void showAddMenu(QPoint bottom);
+    QLabel* m_waveTitle = nullptr;
+    QLabel* m_imageHint = nullptr;
+    QString m_sampleAttempted;                ///< this recording could not be loaded: do not ask again at every drag
+    // --- Detect and Reference tone (step 3)
+    /// The layer and recording `m_measured` applies to (`measurementKey`); empty = nothing measured.
+    QString m_measuredFor;
+    Fundamental m_measured;
+    [[nodiscard]] QString measurementKey() const;
     QPushButton* m_detect = nullptr;
     QLabel* m_detectText = nullptr;
     QPushButton* m_detectApply = nullptr;
-    QCheckBox* m_referenz = nullptr;
-    bool m_referenzton = false;
-    // --- Record... (Stufe 11b)
-    QPushButton* m_sampleAufnahme = nullptr;
-    AufnahmeFenster* m_aufnahme = nullptr;
-    // --- Edit... (Stufe 17b)
-    QPushButton* m_sampleBearbeiten = nullptr;
-    QString m_bearbeitet;  ///< das Sample, fuer das Edit... das Fenster geoeffnet hat; leer = Record...
-    void richteAufnahmeEin();
-    void zeigeAufnahme();
-    /// Was das Fenster gespeichert hat, in die gewaehlte Schicht setzen.
-    void uebernimmSample(const QString& nennung, double vornWegMs);
-    std::function<IAudioEngine*()> m_engineGeber;
-    KurvenBild* m_wellenBild = nullptr;
-    KurvenBild* m_huellBild = nullptr;
-    Tastenleiste* m_tasten = nullptr;
-    SaitenZeile* m_saitenZeile = nullptr;  ///< die Zeile Tuning (Stufe 23e)
-    QCheckBox* m_geraeusche = nullptr;     ///< *Mechanical noises* (S303, GR2 a, UF12 a): nur mit Tastatur
-    // --- Spielweisen (Stufe 24d, S-W8 a: N, O, P)
-    StrumZeile* m_strumZeile = nullptr;      ///< N: die Strum-Vorgabe des Instruments
-    QWidget* m_spielTitel = nullptr;         ///< O: die Ueberschrift Playing
-    std::vector<std::size_t> m_nurSpiel;     ///< Plaetze in `m_regler`: Up level, Mute, Tap level, Touch
-    std::vector<QWidget*> m_spielHinweise;   ///< die Zeilen in Klartext unter den Reglern
-    // --- In a legato (Stufe 25c-4, S-L13 a): im Kasten Source, nur mit Tuning
-    QComboBox* m_legatoWahl = nullptr;       ///< Own note / Follow string
-    QLabel* m_legatoHinweis = nullptr;       ///< der Satz darunter, was die Wahl bewirkt
-    std::vector<QWidget*> m_legatoZeilen;    ///< Name, Auswahl, Satz
-    QComboBox* m_spielAlsWahl = nullptr;     ///< P: Play as
-    QWidget* m_spielAlsZeile = nullptr;
-    SpielAls m_spielAls = SpielAls::Normal;
-    // --- die Saite nach der Physik (Stufe 23e): Model, die Gruppen String und Body
-    QComboBox* m_saitenModell = nullptr;     ///< Model: Classic, Extended KS, Waveguide
-    std::vector<QWidget*> m_modellZeile;     ///< Name und Auswahl Model: nur bei Plucked string
-    QWidget* m_saitenTitel = nullptr;        ///< die Ueberschrift String
-    QWidget* m_korpusTitel = nullptr;        ///< die Ueberschrift Body
-    QComboBox* m_korpus = nullptr;           ///< Body: None, Acoustic guitar (Parlor), Classical guitar
-    std::vector<QWidget*> m_korpusZeile;     ///< Name und Auswahl Body
-    std::vector<std::size_t> m_nurPhysik;    ///< Plaetze in `m_regler`: die Regler von String und Body
-    std::size_t m_reglerKorpusAnteil = 0;    ///< Body amount: grau ohne Korpus
-    SaitenBild* m_saitenBild = nullptr;      ///< das Saitenbild, die erste Zeile der Gruppe String
-    // --- die Gruppe Pickups, nur bei Waveguide (Stufe 23e, Nachtrag S-U3 a)
-    QWidget* m_abnehmerTitel = nullptr;
-    std::vector<QWidget*> m_abnehmerZeilen;          ///< Pickup select, Neck, Bridge, die Resonanz
-    QButtonGroup* m_abnehmerWahl = nullptr;          ///< Neck, Both, Bridge
-    std::array<QComboBox*, 2> m_abnehmerArt{};       ///< Type je Platz (Neck, Bridge)
-    std::array<QDoubleSpinBox*, 2> m_abnehmerLage{}; ///< Position je Platz, mm vom Steg
-    std::vector<std::size_t> m_nurWellenleiter;      ///< Plaetze in `m_regler`: Cable
-    QLabel* m_resonanzText = nullptr;                ///< „Resonance: neck ≈ 4.1 kHz · bridge ≈ 2.9 kHz"
+    QCheckBox* m_reference = nullptr;
+    bool m_referenceTone = false;
+    // --- Record... (stage 11b)
+    QPushButton* m_sampleRecording = nullptr;
+    RecordingWindow* m_recording = nullptr;
+    // --- Edit... (stage 17b)
+    QPushButton* m_sampleEdit = nullptr;
+    QString m_edited;  ///< the sample for which Edit... has opened the window; empty = Record...
+    void setUpRecording();
+    void showRecording();
+    /// Put what the window saved into the selected layer.
+    void applySample(const QString& soundRef, double trimmedFrontMs);
+    std::function<IAudioEngine*()> m_engineProvider;
+    CurveImage* m_waveImage = nullptr;
+    CurveImage* m_envelopeImage = nullptr;
+    KeyStrip* m_keys = nullptr;
+    StringRow* m_stringRow = nullptr;  ///< the Tuning row (stage 23e)
+    QCheckBox* m_noises = nullptr;     ///< *Mechanical noises* (S303, GR2 a, UF12 a): only with a keyboard
+    // --- Articulations (stage 24d, S-W8 a: N, O, P)
+    StrumRow* m_strumRow = nullptr;      ///< N: the instrument's default Strum
+    QWidget* m_playTitle = nullptr;         ///< O: the Playing heading
+    std::vector<std::size_t> m_playOnly;     ///< Slots in `m_controls`: Up level, Mute, Tap level, Touch
+    std::vector<QWidget*> m_playHints;   ///< the rows in plain text below the controls
+    // --- In a legato (stage 25c-4, S-L13 a): in the Source box, only with tuning
+    QComboBox* m_legatoSelection = nullptr;       ///< Own note / Follow string
+    QLabel* m_legatoHint = nullptr;       ///< the sentence below it saying what the choice does
+    std::vector<QWidget*> m_legatoRows;    ///< Name, selection, sentence
+    QComboBox* m_playAsSelection = nullptr;     ///< P: Play as
+    QWidget* m_playAsRow = nullptr;
+    PlayAs m_playAs = PlayAs::Normal;
+    // --- the string according to physics (stage 23e): Model, the groups String and Body
+    QComboBox* m_stringModel = nullptr;     ///< Model: Classic, Extended KS, Waveguide
+    std::vector<QWidget*> m_modelRow;     ///< Name and selection of Model: only for Plucked string
+    QWidget* m_stringTitle = nullptr;        ///< the String heading
+    QWidget* m_bodyTitle = nullptr;        ///< the Body heading
+    QComboBox* m_body = nullptr;           ///< Body: None, Acoustic guitar (Parlor), Classical guitar
+    std::vector<QWidget*> m_bodyRow;     ///< Name and selection of Body
+    std::vector<std::size_t> m_physicsOnly;    ///< Slots in `m_controls`: the controls of String and Body
+    std::size_t m_controlBodyAmount = 0;    ///< Body amount: gray without a body
+    StringImage* m_stringImage = nullptr;      ///< the string image, the first row of the String group
+    // --- the Pickups group, only for Waveguide (stage 23e, addendum S-U3 a)
+    QWidget* m_pickupTitle = nullptr;
+    std::vector<QWidget*> m_pickupRows;          ///< Pickup select, Neck, Bridge, the resonance
+    QButtonGroup* m_pickupSelection = nullptr;          ///< Neck, Both, Bridge
+    std::array<QComboBox*, 2> m_pickupKind{};       ///< Type per slot (Neck, Bridge)
+    std::array<QDoubleSpinBox*, 2> m_pickupPlacement{}; ///< Position per slot, mm from the bridge
+    std::vector<std::size_t> m_waveguideOnly;      ///< Slots in `m_controls`: Cable
+    QLabel* m_resonanceText = nullptr;                ///< „Resonance: neck ≈ 4.1 kHz · bridge ≈ 2.9 kHz"
 };
 
 }  // namespace lumi::loop

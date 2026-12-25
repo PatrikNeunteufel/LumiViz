@@ -1,19 +1,19 @@
 /**
  ****************************************************************************************
  * @file   test_TexerIIGlSmoke.cpp
- * @brief  GL-Smoke-Gate fuer Texer II (S50): rendert die ECHTE Chain
- *         (Clear -> Texer II) offscreen und haelt die beiden an AvsRef
- *         gemessenen Eigenschaften fest — das Default-Sprite ist 20 px breit
- *         (nicht 16), und der Renderer blendet NICHT fest additiv, sondern
- *         folgt dem BLEND_LINE-Modus mit Default REPLACE.
+ * @brief  GL smoke gate for Texer II (S50): renders the REAL chain
+ *         (Clear -> Texer II) offscreen and pins the two properties
+ *         measured against AvsRef — the default sprite is 20 px wide
+ *         (not 16), and the renderer does NOT blend with a fixed additive mode but
+ *         follows the BLEND_LINE mode with default REPLACE.
  *
- * Beide Befunde fallen bei EINEM Frame auf Schwarz nicht auf: Replace und
- * Additiv liefern dort dasselbe Bild. Sichtbar werden sie erst, wenn Sprites
- * uebereinander liegen — also genau in den Presets, die davon leben
+ * Neither finding shows with ONE frame on black: replace and
+ * additive give the same image there. They become visible only when sprites
+ * lie on top of each other — that is, exactly in the presets that live from it
  * (Whacko Revisited: Milky Way Xtreme, High Voltage, Mister Santa).
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -48,7 +48,7 @@ double lumaSum(const QImage& img)
     return sum;
 }
 
-/// Breite der Zeile durch die Bildmitte, in der ueberhaupt Licht liegt.
+/// Width of the part of the row through the image center that carries any light at all.
 int litWidth(const QImage& img, int y, double threshold = 8.0 / 255.0)
 {
     int first = -1;
@@ -66,7 +66,7 @@ int litWidth(const QImage& img, int y, double threshold = 8.0 / 255.0)
 
 }  // namespace
 
-TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
+TEST_CASE("TexerIIGlSmoke: default sprite 20 px and blend follows the render mode")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -81,7 +81,7 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -90,9 +90,9 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Chain: Clear NUR im ersten Frame -> Texer II mit einem Sprite in der
-    // Mitte. Ohne Clear ab Frame 2 macht sich ein additiver Blend sofort als
-    // wachsende Energie bemerkbar.
+    // Chain: Clear ONLY in the first frame -> Texer II with one sprite in the
+    // center. Without Clear from frame 2 on, an additive blend shows at once as
+    // growing energy.
     ChainNode root;
     root.params = ListParams{};
 
@@ -104,7 +104,7 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     ChainNode texer;
     TexerIIParams tp;
     tp.initCode = "n=1";
-    tp.pointCode = "x=0;y=0;";  // ein Sprite, Originalgroesse
+    tp.pointCode = "x=0;y=0;";  // one sprite, original size
     texer.params = tp;
 
     root.children.push_back(std::move(clear));
@@ -123,21 +123,21 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     REQUIRE(first.width() == kSize);
     REQUIRE(first.height() == kSize);
 
-    // Gate 1: Das Default-Sprite ist 20 px breit. Gemessen an AvsRef mit der
-    // echten texer2.ape: Ausdehnung = 20 px * sizex, linear ueber sizex
-    // 0,5..8. Der alte 16er-Kegel kam wegen des quadrierten Alphas sogar nur
-    // auf 14 sichtbare Pixel.
+    // Gate 1: the default sprite is 20 px wide. Measured against AvsRef with the
+    // real texer2.ape: extent = 20 px * sizex, linear over sizex
+    // 0.5..8. The old 16 px cone even reached only
+    // 14 visible pixels because of the squared alpha.
     const int width = litWidth(first, kSize / 2);
     CHECK(width >= 19);
     CHECK(width <= 21);
 
-    // Gate 2: Mitte hell, Rand dunkel — das Sprite sitzt, wo es soll.
+    // Gate 2: center bright, border dark — the sprite sits where it should.
     CHECK(luma(first, kSize / 2, kSize / 2) > 0.9);
     CHECK(luma(first, 4, 4) < 0.01);
 
-    // Gate 3: zweiter Frame OHNE Clear, gleicher Sprite auf dieselbe Stelle.
-    // Default-Blend ist REPLACE -> die Energie darf NICHT wachsen. Fest
-    // additiv gerendert stieg sie in der Messung auf das 1,86-fache.
+    // Gate 3: second frame WITHOUT Clear, the same sprite on the same position.
+    // The default blend is REPLACE -> the energy must NOT grow. Rendered with a fixed
+    // additive mode it rose to 1.86 times in the measurement.
     const double sumFirst = lumaSum(first);
     REQUIRE(sumFirst > 0.0);
     vis.render(dt);
@@ -146,20 +146,20 @@ TEST_CASE("TexerIIGlSmoke: Default-Sprite 20 px, Blend folgt dem Render-Mode")
     const double sumSecond = lumaSum(second);
     CHECK(sumSecond == doctest::Approx(sumFirst).epsilon(0.02));
 
-    // Gate 4: mit Set Render Mode = additiv (1) MUSS sie dagegen wachsen —
-    // der Modus wird also wirklich beachtet und nicht nur ignoriert.
+    // Gate 4: with Set Render Mode = additive (1) it MUST grow, in contrast —
+    // so the mode is really respected and not just ignored.
     ChainNode srm;
     SetRenderModeParams sp;
-    sp.lineBlend = 1;  // additiv
+    sp.lineBlend = 1;  // additive
     srm.params = sp;
     vis.chain().children.insert(vis.chain().children.begin() + 1, std::move(srm));
     vis.recompileChain();
-    vis.render(dt);  // Frame mit Clear-Zustand von oben, jetzt additiv
+    vis.render(dt);  // frame with the clear state from above, now additive
     const double sumAdd = lumaSum(vis.debugGrabRootSurface());
     CHECK(sumAdd > sumFirst * 1.2);
 }
 
-TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
+TEST_CASE("TexerIIGlSmoke: w/h in the script and size from the frame slot")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -174,7 +174,7 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -183,7 +183,7 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Ein Frame der Kette Clear -> Texer II mit den gegebenen Slots.
+    // One frame of the chain Clear -> Texer II with the given slots.
     const auto shot = [&ctx](const char* init, const char* frame,
                              const char* point) {
         ChainNode root;
@@ -192,9 +192,9 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
         clear.params = ClearParams{};
         ChainNode texer;
         TexerIIParams tp;
-        // "Resize" muss AN sein, sonst wirken sizex/sizey per Vertrag ueberhaupt
-        // nicht (Sprite in Originalgroesse) — der Panel-Default ist aus, die
-        // Importe bringen das Flag aus dem Blob mit.
+        // "Resize" must be ON, otherwise sizex/sizey have by contract no effect at all
+        // (sprite in original size) — the panel default is off, the
+        // imports bring the flag along from the blob.
         tp.resizing = true;
         tp.initCode = init;
         tp.frameCode = frame;
@@ -212,32 +212,32 @@ TEST_CASE("TexerIIGlSmoke: w/h im Skript, Groesse aus dem Frame-Slot")
         return vis.debugGrabRootSurface();
     };
 
-    // Gate 1: `w` ist die Flaechenbreite und erreicht den Frame-Slot. Ohne w
-    // war n=w*0.1 gleich 0 — "Alien Alloy" (alle vier Texer rechnen so) blieb
-    // komplett schwarz (Befund S51). Gegenprobe mit dem Literal, das bei
-    // kSize=128 herauskommt: 128*0,1 = 12,8 -> 12 Sprites, beide Bilder muessen
-    // identisch sein. Gepinnt an AvsRef (Sonde 5_vars/texer2_n_aus_w: 6526 px,
-    // genau wie das Literal n=32 bei 320x240).
+    // Gate 1: `w` is the canvas width and reaches the frame slot. Without w
+    // n=w*0.1 was equal to 0 — "Alien Alloy" (all four Texers compute this way) stayed
+    // completely black (finding S51). Counter-check with the literal that results at
+    // kSize=128: 128*0.1 = 12.8 -> 12 sprites, both images must
+    // be identical. Pinned to AvsRef (probe 5_vars/texer2_n_aus_w: 6526 px,
+    // exactly like the literal n=32 at 320x240).
     const char* spread = "x=(i-0.5)*1.6; y=0;";
-    const QImage ausW = shot("", "n=w*0.1", spread);
+    const QImage fromW = shot("", "n=w*0.1", spread);
     const QImage literal = shot("", "n=12", spread);
-    REQUIRE(!ausW.isNull());
-    const double sumAusW = lumaSum(ausW);
-    CHECK(sumAusW > 0.0);
-    CHECK(sumAusW == doctest::Approx(lumaSum(literal)).epsilon(0.001));
+    REQUIRE(!fromW.isNull());
+    const double sumFromW = lumaSum(fromW);
+    CHECK(sumFromW > 0.0);
+    CHECK(sumFromW == doctest::Approx(lumaSum(literal)).epsilon(0.001));
 
-    // Gate 2: `h` ebenso — sizey aus h gerechnet muss dasselbe ergeben wie das
-    // Literal (128/64 = 2).
+    // Gate 2: `h` likewise — sizey computed from h must yield the same as the
+    // literal (128/64 = 2).
     const QImage hSize = shot("", "n=1; sizex=h/64; sizey=h/64", "x=0;y=0;");
     const QImage hLiteral = shot("", "n=1; sizex=2; sizey=2", "x=0;y=0;");
     CHECK(lumaSum(hSize) == doctest::Approx(lumaSum(hLiteral)).epsilon(0.001));
 
-    // Gate 3: Die Groesse aus dem FRAME-Slot wirkt (Sprite 20 px * 2 = 40),
-    // die aus dem INIT-Slot NICHT — AVS belegt sizex/sizey je Frame neu vor.
-    // Gemessen (S51): AvsRef zeichnet sizex=2 im Frame-Slot mit 8945 Pixeln,
-    // dasselbe sizex=2 im Init-Slot nur mit 2247 (= Default-Groesse). Genau
-    // diese Reihenfolge war vertauscht: die Vorbelegung stand NACH dem
-    // Frame-Slot und loeschte dessen Ergebnis.
+    // Gate 3: the size from the FRAME slot takes effect (sprite 20 px * 2 = 40),
+    // the one from the INIT slot does NOT — AVS presets sizex/sizey anew per frame.
+    // Measured (S51): AvsRef draws sizex=2 in the frame slot with 8945 pixels,
+    // the same sizex=2 in the init slot only with 2247 (= default size). Exactly
+    // this order was swapped: the presetting came AFTER the
+    // frame slot and erased its result.
     CHECK(litWidth(hLiteral, kSize / 2) >= 38);
     CHECK(litWidth(hLiteral, kSize / 2) <= 42);
     const QImage initSize = shot("n=1; sizex=2; sizey=2", "", "x=0;y=0;");

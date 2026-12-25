@@ -1,16 +1,16 @@
-"""Datei-Icons bauen: `lyrics_lrc.svg` erzeugen und alle SVG-Icons als .ico ablegen.
+"""Build file icons: create `lyrics_lrc.svg` and store all SVG icons as .ico.
 
-Aufruf (normales Python mit PySide6 und Pillow):
+Usage (plain Python with PySide6 and Pillow):
 
     python asset/img/logo/icons/build_icons.py
 
-- schreibt `lyrics_lrc.svg` (Songtext-Datei, im Stil der `audio_*.svg`);
-- legt zu jeder `*.svg` in diesem Ordner eine gleichnamige `.ico` mit den
-  Groessen 16–256 px ab — das Format, das Windows fuer Datei-Icons braucht.
+- writes `lyrics_lrc.svg` (lyrics file, in the style of `audio_*.svg`);
+- stores for every `*.svg` in this folder an `.ico` of the same name with the
+  sizes 16–256 px — the format Windows needs for file icons.
 
-Die Zuordnung Endung -> Icon und der Hinweis fuer einen spaeteren Installer
-stehen in `README.md` daneben. `avs.ico`, `milkdrop.ico` und `lumiviz.ico`
-sind Handarbeit und werden hier nicht angefasst.
+The mapping extension -> icon and the hint for a later installer
+are in `README.md` next to it. `avs.ico`, `milkdrop.ico` and `lumiviz.ico`
+are handmade and are not touched here.
 """
 import io
 import pathlib
@@ -21,29 +21,29 @@ from PySide6.QtCore import QByteArray, QBuffer, QIODevice, Qt
 from PySide6.QtGui import QGuiApplication, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
-ORDNER = pathlib.Path(__file__).parent
-GROESSEN = (16, 24, 32, 48, 64, 128, 256)
-HAND = {"avs", "milkdrop", "lumiviz"}  # diese .ico gibt es schon, nicht ueberschreiben
+FOLDER = pathlib.Path(__file__).parent
+SIZES = (16, 24, 32, 48, 64, 128, 256)
+HAND = {"avs", "milkdrop", "lumiviz"}  # these .ico files exist already, do not overwrite
 
 
 def lrc_svg() -> str:
-    """Rahmen und Grund wie die Audio-Icons; statt der Welle vier Textzeilen,
-    die zweite als laufende Zeile hervorgehoben (zur Haelfte „gesungen")."""
-    farbe, hell = "#ff4fa3", "#ffc2df"
-    zeilen = [(30, 62, 0.35), (44, 76, 1.0), (58, 54, 0.35), (72, 68, 0.35)]
-    teile = []
-    for y, breite, deck in zeilen:
-        x = 64 - breite / 2
+    """Frame and background like the audio icons; instead of the wave four lines of text,
+    the second highlighted as the running line (half of it "sung")."""
+    color, bright = "#ff4fa3", "#ffc2df"
+    rows = [(30, 62, 0.35), (44, 76, 1.0), (58, 54, 0.35), (72, 68, 0.35)]
+    parts = []
+    for y, breadth, deck in rows:
+        x = 64 - breadth / 2
         if deck >= 1.0:
-            teile.append(f'  <rect x="{x - 4:.1f}" y="{y - 5}" width="{breite + 8}" height="12" '
-                         f'rx="6" fill="{farbe}" fill-opacity="0.22"/>')
-            teile.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breite}" height="6" rx="3" '
-                         f'fill="{hell}" fill-opacity="0.45"/>')
-            teile.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breite * 0.55:.1f}" height="6" '
-                         f'rx="3" fill="{hell}"/>')
+            parts.append(f'  <rect x="{x - 4:.1f}" y="{y - 5}" width="{breadth + 8}" height="12" '
+                         f'rx="6" fill="{color}" fill-opacity="0.22"/>')
+            parts.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breadth}" height="6" rx="3" '
+                         f'fill="{bright}" fill-opacity="0.45"/>')
+            parts.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breadth * 0.55:.1f}" height="6" '
+                         f'rx="3" fill="{bright}"/>')
         else:
-            teile.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breite}" height="5" rx="2.5" '
-                         f'fill="{farbe}" fill-opacity="{deck}"/>')
+            parts.append(f'  <rect x="{x:.1f}" y="{y - 2}" width="{breadth}" height="5" rx="2.5" '
+                         f'fill="{color}" fill-opacity="{deck}"/>')
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" width="128" height="128" viewBox="0 0 128 128">
   <defs>
@@ -59,43 +59,43 @@ def lrc_svg() -> str:
   </defs>
   <rect x="4" y="4" width="120" height="120" rx="22" ry="22" fill="url(#rand)"/>
   <rect x="10" y="10" width="108" height="108" rx="17" ry="17" fill="url(#grund)"/>
-{chr(10).join(teile)}
-  <rect x="24" y="92" width="80" height="1.5" fill="{farbe}" fill-opacity="0.6"/>
-  <text x="64" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="bold" font-size="20" fill="{hell}">LRC</text>
+{chr(10).join(parts)}
+  <rect x="24" y="92" width="80" height="1.5" fill="{color}" fill-opacity="0.6"/>
+  <text x="64" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="bold" font-size="20" fill="{bright}">LRC</text>
 </svg>
 '''
 
 
-def als_png(renderer: QSvgRenderer, kante: int) -> Image.Image:
-    img = QImage(kante, kante, QImage.Format_ARGB32)
+def as_png(renderer: QSvgRenderer, edge: int) -> Image.Image:
+    img = QImage(edge, edge, QImage.Format_ARGB32)
     img.fill(Qt.transparent)
     p = QPainter(img)
     p.setRenderHint(QPainter.Antialiasing, True)
     p.setRenderHint(QPainter.SmoothPixmapTransform, True)
     renderer.render(p)
     p.end()
-    daten = QByteArray()
-    puffer = QBuffer(daten)
-    puffer.open(QIODevice.WriteOnly)
-    img.save(puffer, "PNG")
-    return Image.open(io.BytesIO(bytes(daten))).convert("RGBA")
+    data = QByteArray()
+    buffer = QBuffer(data)
+    buffer.open(QIODevice.WriteOnly)
+    img.save(buffer, "PNG")
+    return Image.open(io.BytesIO(bytes(data))).convert("RGBA")
 
 
 def main() -> int:
-    app = QGuiApplication(sys.argv)  # Schriften fuer den SVG-Text
-    (ORDNER / "lyrics_lrc.svg").write_text(lrc_svg(), encoding="utf-8", newline="\n")
-    for svg in sorted(ORDNER.glob("*.svg")):
+    app = QGuiApplication(sys.argv)  # Fonts for the SVG text
+    (FOLDER / "lyrics_lrc.svg").write_text(lrc_svg(), encoding="utf-8", newline="\n")
+    for svg in sorted(FOLDER.glob("*.svg")):
         if svg.stem in HAND:
             continue
         renderer = QSvgRenderer(str(svg))
         if not renderer.isValid():
-            print(f"FEHLER: {svg.name} laesst sich nicht lesen")
+            print(f"ERROR: {svg.name} cannot be read")
             return 1
-        bilder = [als_png(renderer, k) for k in GROESSEN]
-        ziel = svg.with_suffix(".ico")
-        bilder[-1].save(ziel, format="ICO", sizes=[(k, k) for k in GROESSEN],
-                        append_images=bilder[:-1])
-        print(f"{ziel.name}: {len(GROESSEN)} Groessen")
+        images = [as_png(renderer, k) for k in SIZES]
+        target_path = svg.with_suffix(".ico")
+        images[-1].save(target_path, format="ICO", sizes=[(k, k) for k in SIZES],
+                        append_images=images[:-1])
+        print(f"{target_path.name}: {len(SIZES)} sizes")
     del app
     return 0
 

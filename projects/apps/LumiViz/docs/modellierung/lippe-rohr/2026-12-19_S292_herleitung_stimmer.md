@@ -78,7 +78,7 @@ liegt und der Ton höchstens 30 Cent über der Spitze. Anhalt für die 30 Cent: 
 
 ## 5. Deckel und Register (gebaut, kein neuer Entscheid)
 
-- **Deckel (BF2 a):** `BlechSpiel::druckHoechstPa` — mf und ff höchstens dort gestimmt, das Ende der Kennlinie höchstens
+- **Deckel (BF2 a):** `BrassPerformance::pressureMaxPa` — mf und ff höchstens dort gestimmt, das Ende der Kennlinie höchstens
   dort. Mit 25 kPa endet an der Posaune nur Taste 74 am Deckel (28,3 kPa im ff); am Alphorn der 17. und 18. Naturton. Im pp unter
   25 kPa liegen die Naturtöne 2–18, wie in BF2 a.
 - **Register:** an der festen Bohrung zählt der Ton zur nächsten Spitze. Mit Zug bleibt es bei der Spitze darunter:
@@ -121,7 +121,7 @@ liegt und der Ton höchstens 30 Cent über der Spitze. Anhalt für die 30 Cent: 
 
 ### NG1 — Das Gesetz für die Stärke der zweiten Schwingung
 
-**Ort:** Konzept §6, LQ1 a (S291); Kern `BlechSpiel::lippeQuer…`; die Werte kommen in 34m-10g-3 in die Tafel.
+**Ort:** Konzept §6, LQ1 a (S291); Kern `BrassPerformance::lippeQuer…`; die Werte kommen in 34m-10g-3 in die Tafel.
 
 **Heutiger Wortlaut (LQ1 a):** „Die Stärke der zweiten Schwingung folgt der Lippenfrequenz: a₂ = 1,1 · (f_L / 185 Hz)²,
 höchstens 1,1.“
@@ -147,7 +147,7 @@ Schwelle halten muss und der Ast darunter sich im Stimmer nicht bevorzugen läss
 
 ### NG2 — Wie der Stimmer den Zug der Posaune wählt
 
-**Ort:** Stimmer `BlechStimmen.cpp`, Schritt 1 („Register und Zug“, Herleitung S250 §9.2); wirkt nur an der Posaune und nur mit
+**Ort:** Stimmer `BrassTuning.cpp`, Schritt 1 („Register und Zug“, Herleitung S250 §9.2); wirkt nur an der Posaune und nur mit
 der zweiten Schwingung.
 
 **Heutiger Wortlaut:** „mit Zug ein Gitter von 22 Zuglagen, je Spitze die Zuglage, bei der ihr Tal (kleinste Schwelle) auf der
@@ -177,9 +177,9 @@ endgültigen Stimmer, 2c und 34m-10g, gemessen je 82–330 s, zusammen rund 10�
 Patrik, 2026-12-19, „Alle nach Empfehlung“:
 
 - **NG1 a** (ändert LQ1 a): a₂ = 1,1 · (1 + (155 Hz / f_L)⁶)^(−1/3) — unten wie 1,1 · (f_L / 155 Hz)², oben 1,1; im Kern
-  `lippeQuerStaerke` 1,1, `lippeQuerBeiHz` 155, `lippeQuerExponent` 2, `lippeQuerHoechstens` 1,1, `lippeQuerRundung` 3.
+  `lipTransverseStrength` 1,1, `lipTransverseAtHz` 155, `lipTransverseExponent` 2, `lipTransverseMax` 1,1, `lipTransverseRounding` 3.
   Belegkraft: angepasst. Bekannte Abweichungen mit Wert: Trompete B♭3 beim 1,32-Fachen von Doc, Ton der Posaune an 41–46
   91–143 Cent über der Spitze.
 - **NG2 a:** vom Tal der Schwelle aus wird der Zug länger gestellt, solange die Schwelle auf der Taste höchstens 2 % steigt,
-  höchstens bis 30 Cent über die Spitze; im Kern `zugZugabe` 0,02, `zugLageCent` 30.
-- BF2 a ist im Stimmer gebaut (`druckHoechstPa`, 25 000 Pa).
+  höchstens bis 30 Cent über die Spitze; im Kern `slideExtra` 0,02, `slidePositionCent` 30.
+- BF2 a ist im Stimmer gebaut (`pressureMaxPa`, 25 000 Pa).

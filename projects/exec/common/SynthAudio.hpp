@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   SynthAudio.hpp
- * @brief  Der synthetische Prüfstands-Klang — EINE Quelle für alle vier Renderer
+ * @brief  The synthetic test bench sound — ONE source for all four renderers
  *         (AvsStandalone, MilkdropStandalone, tools/AvsRef, tools/MilkdropRef)
  *
  * @author Patrik Neunteufel
@@ -9,44 +9,44 @@
  * @version 1.0.0
  *
  * @details
- * Referenzvergleiche beruhen darauf, dass **beide Seiten dasselbe hören**. Bis
- * S74 stand die Formel dafür VIERMAL im Baum, jedes Mal als Kopie mit dem
- * Kommentar „formelgleich zu …". Diese Datei ist die Zusammenlegung: alle vier
- * Werkzeuge binden sie ein, Abweichungen sind damit baulich ausgeschlossen.
+ * Reference comparisons rest on **both sides hearing the same**. Until
+ * S74 the formula for this existed FOUR times in the tree, each time as a copy with the
+ * comment "same formula as …". This file merges them: all four
+ * tools include it, so deviations are ruled out by construction.
  *
- * Bewusst **ohne Qt und ohne C++20** — `tools/AvsRef` ist ein 32-bit-MSVC-
- * Projekt um den originalen vis_avs-Kern, `tools/MilkdropRef` ein D3D9-Host.
- * Beide bauen außerhalb der CMakeCraft-Solution und dürfen nichts davon sehen.
+ * Deliberately **without Qt and without C++20** — `tools/AvsRef` is a 32-bit MSVC
+ * project around the original vis_avs core, `tools/MilkdropRef` a D3D9 host.
+ * Both build outside the CMakeCraft solution and must not see any of it.
  *
- * ## Zwei Muster
+ * ## Two patterns
  *
- * - **Klassisch** (Vorgabe): 220-Hz-Sinus + 120-BPM-Beat-Puls, exakt die
- *   Formel seit S41/S43. **Bit-identisch zum bisherigen Verhalten** — an
- *   diesem Signal hängen die Modul-Matrix, die Modul-Sonden und alle
- *   Feld-Sonden; wer es ändert, muss alles neu einmessen.
- * - **Musik**: aus einer echten Aufnahme abgeleitete Hüllkurven (acht
- *   log-verteilte Bänder je Bild plus Beat-Spur, siehe MusikProfil.hpp).
- *   Der Klang wird daraus NEU SYNTHETISIERT — es wird keine Musik abgespielt,
- *   sondern acht Sinus mit musikalisch bewegten Amplituden. Damit bleibt das
- *   Signal eine reine Funktion des Bild-Index und ist auf beiden Seiten
- *   identisch erzeugbar, hat aber die Dynamik echter Musik: Bass-Einsätze,
- *   Aufbauten, Stille zwischen den Schlägen.
+ * - **Classic** (default): 220 Hz sine + 120 BPM beat pulse, exactly the
+ *   formula since S41/S43. **Bit-identical to the previous behaviour** — the
+ *   module matrix, the module probes and all field probes depend on
+ *   this signal; whoever changes it has to remeasure everything.
+ * - **Music**: envelopes derived from a real recording (eight
+ *   log-distributed bands per frame plus a beat track, see MusicProfile.hpp).
+ *   The sound is SYNTHESIZED ANEW from them — no music is played,
+ *   but eight sines with musically moving amplitudes. The
+ *   signal thus remains a pure function of the frame index and can be generated
+ *   identically on both sides, yet has the dynamics of real music: bass entries,
+ *   build-ups, silence between the beats.
  *
- * Nebenbei ist das Musik-Muster **in sich stimmiger** als das klassische: dort
- * hat das Spektrum (1/f-Rampe) nichts mit der Wellenform (ein 220-Hz-Sinus) zu
- * tun. Hier stammen beide aus denselben Hüllkurven — wer wie MilkDrop seine
- * FFT selbst aus dem PCM rechnet, sieht dasselbe Bild wie der, dem wir das
- * Spektrum fertig hinlegen.
+ * Incidentally, the music pattern is **more consistent in itself** than the classic one: there
+ * the spectrum (1/f ramp) has nothing to do with the waveform (a 220 Hz
+ * sine). Here both come from the same envelopes — whoever computes the FFT
+ * from the PCM itself, like MilkDrop, sees the same image as the one we hand the
+ * finished spectrum to.
  *
- * ## Zwei Geschmacksrichtungen im klassischen Muster
+ * ## Two flavours in the classic pattern
  *
- * Das SPEKTRUM war in den beiden Standalones nie gleich (die Wellenform schon):
- * der AVS-Pfad legt über alle Bins denselben Beat-Faktor, der MilkDrop-Pfad
- * gibt Bass/Mitten/Höhen eigene Hüllkurven (S64: ein gemeinsamer Faktor machte
- * die Bänder nach der Loudness-Normalisierung identisch, und Presets, die durch
- * Banddifferenzen teilen, liefen in 0/0-NaN). Beide Fassungen bleiben hier
- * erhalten — `Geschmack` wählt aus. Zusammenlegen wäre ein Eingriff in
- * bestehende Messreihen und gehört eigens entschieden.
+ * The SPECTRUM was never the same in the two standalones (the waveform was):
+ * the AVS path applies the same beat factor to all bins, the MilkDrop path
+ * gives bass/mids/highs their own envelopes (S64: a common factor made
+ * the bands identical after the loudness normalization, and presets that divide by
+ * band differences ran into 0/0 NaN). Both versions are kept
+ * here — `Flavor` selects. Merging them would interfere with
+ * existing measurement series and needs a decision of its own.
  ****************************************************************************************
  */
 
@@ -62,13 +62,13 @@ namespace lumi
 namespace synth
 {
 
-constexpr int kWaveFrames = 576;  ///< Rahmen je Bild in der Wellenform
-constexpr int kBins = 512;        ///< Bänder je Kanal im Spektrum
+constexpr int kWaveFrames = 576;  ///< Frames per image in the waveform
+constexpr int kBins = 512;        ///< Bands per channel in the spectrum
 constexpr double kPi = 3.14159265358979323846;
-constexpr double kBildrate = 60.0;   ///< Bild-Index → Sekunden
-constexpr double kAbtastrate = 44100.0;
+constexpr double kFrameRate = 60.0;   ///< Frame index → seconds
+constexpr double kSampleRate = 44100.0;
 
-/// Ein Bild Klang: beides interleaved L/R, so wie updateAudioStereo es nimmt
+/// One frame of sound: both interleaved L/R, as updateAudioStereo takes it
 struct Frame
 {
     float wave[kWaveFrames * 2];
@@ -76,277 +76,277 @@ struct Frame
 };
 
 /// Welches Signal
-enum class Muster
+enum class Pattern
 {
-    Klassisch,  ///< 220-Hz-Sinus + Beat-Puls (Vorgabe, bit-identisch seit S41)
-    Musik       ///< aus einer Aufnahme abgeleitete Hüllkurven (S74)
+    Classic,  ///< 220 Hz sine + beat pulse (default, bit-identical since S41)
+    Music       ///< envelopes derived from a recording (S74)
 };
 
-/// Spektrum-Geschmack des klassischen Musters (s. Dateikopf)
-enum class Geschmack
+/// Spectrum flavour of the classic pattern (see file header)
+enum class Flavor
 {
-    Avs,      ///< ein Beat-Faktor über alle Bins
-    Milkdrop  ///< eigene Hüllkurven für Bass/Mitten/Höhen (S64)
+    Avs,      ///< one beat factor over all bins
+    Milkdrop  ///< own envelopes for bass/mids/highs (S64)
 };
 
-/// Schalter, die es an den Werkzeugen schon gibt. Die Vorgaben ergeben exakt
-/// das Signal, das bis S73 erzeugt wurde — nichts hier ändert Bestandsmessungen.
-struct Optionen
+/// Switches that the tools already have. The defaults yield exactly
+/// the signal generated up to S73 — nothing here changes existing measurements.
+struct Options
 {
-    Muster muster = Muster::Klassisch;
-    Geschmack geschmack = Geschmack::Avs;
+    Pattern pattern = Pattern::Classic;
+    Flavor flavor = Flavor::Avs;
     double beatHz = 2.0;          ///< MilkdropStandalone --beat-hz
-    bool klangfarbe = false;      ///< MilkdropStandalone --klangfarbe
+    bool timbre = false;      ///< MilkdropStandalone --tone-color
     bool audioBeat = false;       ///< MilkdropStandalone --audio-beat
-    bool stereoSpektrum = false;  ///< AvsStandalone --stereo-spektrum
-    bool stille = false;          ///< --silence
+    bool stereoSpectrum = false;  ///< AvsStandalone --stereo-spectrum
+    bool silence = false;          ///< --silence
 };
 
 // =============================================================================================
-// Musik-Profil — Datenvertrag
+// Music profile — data contract
 // =============================================================================================
 
-/// Aus einer Aufnahme gewonnene Hüllkurven. Erzeugt von
-/// `AvsStandalone --audio-profil-schreiben`, abgelegt als MusikProfil.hpp.
-struct MusikProfil
+/// Envelopes obtained from a recording. Generated by
+/// `AvsStandalone --audio-profile-write`, stored as MusicProfile.hpp.
+struct MusicProfile
 {
-    int baender;              ///< Anzahl Bänder je Bild (Kopf und Daten müssen passen)
-    int bilder;               ///< Länge der Schleife in Bildern (60/s)
-    const float* mitten;      ///< Mittenfrequenzen der Bänder in Hz [baender]
-    const unsigned char* huellen;  ///< [bilder * baender], 0..255
-    const unsigned char* beats;    ///< [bilder], 0/1
-    const char* herkunft;     ///< Klartext-Vermerk, wo es herkommt
+    int bands;              ///< Number of bands per frame (header and data must match)
+    int frames;               ///< Length of the loop in frames (60/s)
+    const float* centers;      ///< Center frequencies of the bands in Hz [bands]
+    const unsigned char* envelopes;  ///< [frames * bands], 0..255
+    const unsigned char* beats;    ///< [frames], 0/1
+    const char* origin;     ///< Plain text note on where it comes from
 };
 
-/// Liefert das eingebaute Profil. Definition in MusikProfil.hpp (erzeugt).
-const MusikProfil& eingebautesProfil();
+/// Returns the built-in profile. Definition in MusicProfile.hpp (generated).
+const MusicProfile& builtInProfile();
 
 // =============================================================================================
-// Klassisches Muster — die Formel seit S41/S43, unverändert
+// Classic pattern — the formula since S41/S43, unchanged
 // =============================================================================================
 
 namespace detail
 {
 
-inline void klassisch(double zeit, const Optionen& opt, Frame& aus)
+inline void classic(double time, const Options& opt, Frame& out)
 {
-    // Beat-Puls. Vorgabe 2 Hz = 120 BPM; --beat-hz ändert die Schlagfolge (S73).
+    // Beat pulse. Default 2 Hz = 120 BPM; --beat-hz changes the beat rate (S73).
     const double beat =
-        0.55 + 0.45 * (std::max)(0.0, std::sin(zeit * 2.0 * kPi * opt.beatHz));
+        0.55 + 0.45 * (std::max)(0.0, std::sin(time * 2.0 * kPi * opt.beatHz));
 
-    // --klangfarbe (S73): die Spektralbalance wandert langsam zwischen Bass und
-    // Höhen. Aus = 0 ⇒ exakt das alte Verhalten.
-    const double kipp = opt.klangfarbe ? std::sin(zeit * 0.37) : 0.0;
+    // --tone-color (S73): the spectral balance moves slowly between bass and
+    // highs. Off = 0 ⇒ exactly the old behaviour.
+    const double tilt = opt.timbre ? std::sin(time * 0.37) : 0.0;
 
-    // Band-eigene Hüllkurven (S64) bzw. korrelierte mit Jitter (--audio-beat, S67)
+    // Envelopes per band (S64) or correlated ones with jitter (--audio-beat, S67)
     const double beatMid =
-        opt.audioBeat ? beat * (0.97 + 0.02 * std::sin(zeit * 1.1))
+        opt.audioBeat ? beat * (0.97 + 0.02 * std::sin(time * 1.1))
                       : 0.55 + 0.45 * (std::max)(
-                                          0.0, std::sin(zeit * 2.0 * kPi * 1.5 + 1.3));
+                                          0.0, std::sin(time * 2.0 * kPi * 1.5 + 1.3));
     const double beatTreb =
-        opt.audioBeat ? beat * (0.94 + 0.03 * std::sin(zeit * 1.7 + 0.5))
+        opt.audioBeat ? beat * (0.94 + 0.03 * std::sin(time * 1.7 + 0.5))
                       : 0.55 + 0.45 * (std::max)(
-                                          0.0, std::sin(zeit * 2.0 * kPi * 2.7 + 2.1));
+                                          0.0, std::sin(time * 2.0 * kPi * 2.7 + 2.1));
 
     for (int i = 0; i < kWaveFrames; ++i)
     {
-        const double ph = zeit * 220.0 * 2.0 * kPi + i * (2.0 * kPi / 64.0);
-        // Mit --klangfarbe zwei Oberwellen mit eigenem, langsamem Gewicht;
-        // normiert, damit die Amplitude gleich bleibt.
-        const double g2 = 0.5 + 0.5 * std::sin(zeit * 0.23);
-        const double g3 = 0.5 + 0.5 * std::sin(zeit * 0.31 + 1.7);
+        const double ph = time * 220.0 * 2.0 * kPi + i * (2.0 * kPi / 64.0);
+        // With --tone-color two harmonics with their own slow weight;
+        // normalized so that the amplitude stays the same.
+        const double g2 = 0.5 + 0.5 * std::sin(time * 0.23);
+        const double g3 = 0.5 + 0.5 * std::sin(time * 0.31 + 1.7);
         const double l =
-            opt.klangfarbe
+            opt.timbre
                 ? (std::sin(ph) + g2 * 0.6 * std::sin(2.0 * ph) +
                    g3 * 0.4 * std::sin(3.0 * ph)) /
                       (1.0 + g2 * 0.6 + g3 * 0.4)
                 : std::sin(ph);
         const double r =
-            opt.klangfarbe
+            opt.timbre
                 ? (std::sin(ph + 0.7) + g2 * 0.6 * std::sin(2.0 * (ph + 0.7)) +
                    g3 * 0.4 * std::sin(3.0 * (ph + 0.7))) /
                       (1.0 + g2 * 0.6 + g3 * 0.4)
                 : std::sin(ph + 0.7);
-        aus.wave[i * 2 + 0] = static_cast<float>(beat * 0.5 * l);
-        aus.wave[i * 2 + 1] = static_cast<float>(beat * 0.5 * r);
+        out.wave[i * 2 + 0] = static_cast<float>(beat * 0.5 * l);
+        out.wave[i * 2 + 1] = static_cast<float>(beat * 0.5 * r);
     }
 
     for (int b = 0; b < kBins; ++b)
     {
-        float links = 0.0f;
-        float rechts = 0.0f;
-        if (opt.geschmack == Geschmack::Avs)
+        float left = 0.0f;
+        float right = 0.0f;
+        if (opt.flavor == Flavor::Avs)
         {
-            links = static_cast<float>(beat * 0.8 / (1.0 + b * 0.03));
-            // --stereo-spektrum (S55): rechts fällt steiler ab, sonst sind
-            // links, rechts und Mitte zwangsläufig identisch und Kanalfelder
-            // nicht prüfbar.
-            rechts = opt.stereoSpektrum
+            left = static_cast<float>(beat * 0.8 / (1.0 + b * 0.03));
+            // --stereo-spectrum (S55): the right falls off more steeply, otherwise
+            // left, right and center are necessarily identical and channel fields
+            // cannot be tested.
+            right = opt.stereoSpectrum
                          ? static_cast<float>(beat * 0.8 / (1.0 + b * 0.12))
-                         : links;
+                         : left;
         }
         else
         {
-            // Bandgrenzen der MilkLoudness-Terzen (761,2/2897,1 Hz auf 512 Bins
-            // linear bis 22050 Hz): Bin ~17,7 bzw. ~67,3
+            // Band limits of the MilkLoudness third-octaves (761.2/2897.1 Hz on 512 bins
+            // linear up to 22050 Hz): bin ~17.7 and ~67.3
             const double env = (b < 18) ? beat : (b < 68) ? beatMid : beatTreb;
-            const double abfall = 0.03 * (1.0 - 0.85 * kipp);
-            const double gewicht = (b < 18)   ? 1.0 - 0.60 * (std::max)(0.0, kipp)
-                                   : (b < 68) ? 1.0 - 0.30 * std::abs(kipp)
-                                              : 1.0 + 0.80 * (std::max)(0.0, kipp);
-            links = static_cast<float>(env * 0.8 * gewicht / (1.0 + b * abfall));
-            rechts = links;
+            const double falloff = 0.03 * (1.0 - 0.85 * tilt);
+            const double weight = (b < 18)   ? 1.0 - 0.60 * (std::max)(0.0, tilt)
+                                   : (b < 68) ? 1.0 - 0.30 * std::abs(tilt)
+                                              : 1.0 + 0.80 * (std::max)(0.0, tilt);
+            left = static_cast<float>(env * 0.8 * weight / (1.0 + b * falloff));
+            right = left;
         }
-        aus.spec[b * 2 + 0] = links;
-        aus.spec[b * 2 + 1] = rechts;
+        out.spec[b * 2 + 0] = left;
+        out.spec[b * 2 + 1] = right;
     }
 }
 
 // =============================================================================================
-// Musik-Muster — aus den Hüllkurven neu synthetisiert
+// Music pattern — synthesized anew from the envelopes
 // =============================================================================================
 
-/// Hüllkurve eines Bandes für ein Bild, linear zwischen den Stützstellen
-/// interpoliert. Läuft die Schleife aus, beginnt sie von vorn.
-inline double huelle(const MusikProfil& p, int bild, int band)
+/// Envelope of a band for one frame, linearly interpolated between the
+/// sample points. When the loop runs out, it starts over.
+inline double envelope(const MusicProfile& p, int frameIndex, int band)
 {
-    if (p.bilder <= 0) return 0.0;
-    int i = bild % p.bilder;
-    if (i < 0) i += p.bilder;
-    return p.huellen[static_cast<size_t>(i) * p.baender + band] / 255.0;
+    if (p.frames <= 0) return 0.0;
+    int i = frameIndex % p.frames;
+    if (i < 0) i += p.frames;
+    return p.envelopes[static_cast<size_t>(i) * p.bands + band] / 255.0;
 }
 
-inline void musik(int bild, const Optionen& opt, Frame& aus)
+inline void music(int frameIndex, const Options& opt, Frame& out)
 {
-    const MusikProfil& p = eingebautesProfil();
-    if (p.bilder <= 0 || p.baender <= 0)
+    const MusicProfile& p = builtInProfile();
+    if (p.frames <= 0 || p.bands <= 0)
     {
-        std::memset(&aus, 0, sizeof(aus));
+        std::memset(&out, 0, sizeof(out));
         return;
     }
 
-    // --- Wellenform: acht Sinus an den Bandmitten, Amplitude = Hüllkurve ---------------
-    // Die 576 Rahmen sind ein Ausschnitt echten 44,1-kHz-PCMs an der Stelle
-    // `bild/60` — genau wie ein Visualizer nur die jüngsten 576 Samples sieht.
-    // Die Phase läuft über die absolute Zeit, damit sie über Bildgrenzen
-    // stetig bleibt und nicht je Bild neu anspringt.
-    const double t0 = bild / kBildrate;
-    double summe = 0.0;
-    for (int k = 0; k < p.baender; ++k) summe += huelle(p, bild, k);
-    // Normierung auf denselben Spitzenwert wie das klassische Muster (0,5),
-    // damit Loudness-Vergleiche zwischen den Mustern nicht verrutschen
-    const double norm = (summe > 1e-6) ? 0.5 / summe : 0.0;
+    // --- Waveform: eight sines at the band centers, amplitude = envelope ----------------
+    // The 576 frames are an excerpt of real 44.1 kHz PCM at position
+    // `frame/60` — just as a visualizer sees only the latest 576 samples.
+    // The phase runs over absolute time so that it stays continuous
+    // across frame boundaries and does not restart for each frame.
+    const double t0 = frameIndex / kFrameRate;
+    double sum = 0.0;
+    for (int k = 0; k < p.bands; ++k) sum += envelope(p, frameIndex, k);
+    // Normalized to the same peak value as the classic pattern (0.5),
+    // so that loudness comparisons between the patterns do not shift
+    const double norm = (sum > 1e-6) ? 0.5 / sum : 0.0;
 
     for (int i = 0; i < kWaveFrames; ++i)
     {
-        const double t = t0 + i / kAbtastrate;
+        const double t = t0 + i / kSampleRate;
         double l = 0.0;
         double r = 0.0;
-        for (int k = 0; k < p.baender; ++k)
+        for (int k = 0; k < p.bands; ++k)
         {
-            const double a = huelle(p, bild, k);
+            const double a = envelope(p, frameIndex, k);
             if (a <= 0.0) continue;
-            const double f = p.mitten[k];
-            // Feste, band-eigene Phasenversätze: ohne die stünden alle acht
-            // Sinus bei t=0 auf demselben Nulldurchgang und die Wellenform
-            // bekäme einen unnatürlichen Impuls je Periode.
+            const double f = p.centers[k];
+            // Fixed phase offsets per band: without them all eight
+            // sines would be at the same zero crossing at t=0 and the waveform
+            // would get an unnatural impulse per period.
             const double phi = k * 0.7853981633974483;  // k * pi/4
             l += a * std::sin(2.0 * kPi * f * t + phi);
-            // Rechts leicht verstimmt statt bloß phasenverschoben — das gibt
-            // eine echte Stereobreite, die sich über die Zeit ändert.
+            // Right slightly detuned instead of merely phase-shifted — this gives
+            // a real stereo width that changes over time.
             r += a * std::sin(2.0 * kPi * f * 1.002 * t + phi + 0.7);
         }
-        aus.wave[i * 2 + 0] = static_cast<float>(norm * l);
-        aus.wave[i * 2 + 1] = static_cast<float>(norm * r);
+        out.wave[i * 2 + 0] = static_cast<float>(norm * l);
+        out.wave[i * 2 + 1] = static_cast<float>(norm * r);
     }
 
-    // --- Spektrum: dieselben Hüllkurven, auf 512 lineare Bins gelegt --------------------
-    // Bin b deckt b * 22050/512 Hz ab. Zwischen den Bandmitten wird im
-    // Log-Frequenzraum interpoliert, damit kein Treppenprofil entsteht.
+    // --- Spectrum: the same envelopes, mapped to 512 linear bins ------------------------
+    // Bin b covers b * 22050/512 Hz. Between the band centers, interpolation is
+    // in log frequency space so that no staircase profile arises.
     for (int b = 0; b < kBins; ++b)
     {
-        const double f = (b + 0.5) * (kAbtastrate * 0.5) / kBins;
-        double wert;
-        if (f <= p.mitten[0])
+        const double f = (b + 0.5) * (kSampleRate * 0.5) / kBins;
+        double value;
+        if (f <= p.centers[0])
         {
-            wert = huelle(p, bild, 0);
+            value = envelope(p, frameIndex, 0);
         }
-        else if (f >= p.mitten[p.baender - 1])
+        else if (f >= p.centers[p.bands - 1])
         {
-            wert = huelle(p, bild, p.baender - 1);
+            value = envelope(p, frameIndex, p.bands - 1);
         }
         else
         {
             int k = 0;
-            while (k + 1 < p.baender && p.mitten[k + 1] < f) ++k;
+            while (k + 1 < p.bands && p.centers[k + 1] < f) ++k;
             const double lf = std::log(f);
-            const double l0 = std::log(static_cast<double>(p.mitten[k]));
-            const double l1 = std::log(static_cast<double>(p.mitten[k + 1]));
+            const double l0 = std::log(static_cast<double>(p.centers[k]));
+            const double l1 = std::log(static_cast<double>(p.centers[k + 1]));
             const double s = (l1 > l0) ? (lf - l0) / (l1 - l0) : 0.0;
-            wert = huelle(p, bild, k) * (1.0 - s) + huelle(p, bild, k + 1) * s;
+            value = envelope(p, frameIndex, k) * (1.0 - s) + envelope(p, frameIndex, k + 1) * s;
         }
-        // 0,8 = Spitzenwert des klassischen Musters, damit Presets mit fester
-        // Schwelle (`above(getspec(...), 0.5)`) in beiden Mustern zünden
-        const float v = static_cast<float>(wert * 0.8);
-        aus.spec[b * 2 + 0] = v;
-        aus.spec[b * 2 + 1] = opt.stereoSpektrum ? v * 0.75f : v;
+        // 0.8 = peak value of the classic pattern, so that presets with a fixed
+        // threshold (`above(getspec(...), 0.5)`) fire in both patterns
+        const float v = static_cast<float>(value * 0.8);
+        out.spec[b * 2 + 0] = v;
+        out.spec[b * 2 + 1] = opt.stereoSpectrum ? v * 0.75f : v;
     }
 }
 
 }  // namespace detail
 
 // =============================================================================================
-// Öffentliche Schnittstelle
+// Public interface
 // =============================================================================================
 
-/// Ein Bild Klang erzeugen. REINE FUNKTION des Bild-Index — zwei Läufe mit
-/// derselben Bildzahl liefern bitgleiche Puffer, auf beiden Seiten des
-/// Vergleichs.
-inline void erzeuge(int bild, const Optionen& opt, Frame& aus)
+/// Generate one frame of sound. PURE FUNCTION of the frame index — two runs with
+/// the same number of frames deliver bit-identical buffers, on both sides of the
+/// comparison.
+inline void create(int frameIndex, const Options& opt, Frame& out)
 {
-    if (opt.stille)
+    if (opt.silence)
     {
-        std::memset(&aus, 0, sizeof(aus));
+        std::memset(&out, 0, sizeof(out));
         return;
     }
-    if (opt.muster == Muster::Musik)
+    if (opt.pattern == Pattern::Music)
     {
-        detail::musik(bild, opt, aus);
+        detail::music(frameIndex, opt, out);
     }
     else
     {
-        detail::klassisch(bild / kBildrate, opt, aus);
+        detail::classic(frameIndex / kFrameRate, opt, out);
     }
 }
 
-/// Beat-Spur des Musik-Musters. Im klassischen Muster gibt es keine — dort
-/// bleibt es beim Detektor bzw. bei `--beat-period`.
-inline bool istBeat(int bild, const Optionen& opt)
+/// Beat track of the music pattern. The classic pattern has none — there
+/// the detector or `--beat-period` stays in charge.
+inline bool isBeat(int frameIndex, const Options& opt)
 {
-    if (opt.muster != Muster::Musik || opt.stille) return false;
-    const MusikProfil& p = eingebautesProfil();
-    if (p.bilder <= 0) return false;
-    int i = bild % p.bilder;
-    if (i < 0) i += p.bilder;
+    if (opt.pattern != Pattern::Music || opt.silence) return false;
+    const MusicProfile& p = builtInProfile();
+    if (p.frames <= 0) return false;
+    int i = frameIndex % p.frames;
+    if (i < 0) i += p.frames;
     return p.beats[i] != 0;
 }
 
-/// Mustername aus einem Schalterwert; liefert false bei Unfug.
-inline bool musterAusText(const char* text, Muster& aus)
+/// Pattern name from a switch value; returns false for nonsense.
+inline bool patternFromText(const char* text, Pattern& out)
 {
     if (text == nullptr) return false;
-    if (std::strcmp(text, "klassisch") == 0) { aus = Muster::Klassisch; return true; }
-    if (std::strcmp(text, "musik") == 0) { aus = Muster::Musik; return true; }
+    if (std::strcmp(text, "classic") == 0) { out = Pattern::Classic; return true; }
+    if (std::strcmp(text, "music") == 0) { out = Pattern::Music; return true; }
     return false;
 }
 
 }  // namespace synth
 }  // namespace lumi
 
-// Die Profil-Daten stehen in einer ERZEUGTEN Datei. Sie hier unten einzubinden
-// haelt SynthAudio.hpp fuer alle vier Werkzeuge selbstgenuegsam — der Typ
-// `MusikProfil` ist an dieser Stelle bereits bekannt, und der Include-Waechter
-// der Profil-Datei bricht die Rueckbindung auf.
-#include "MusikProfil.hpp"
+// The profile data is in a GENERATED file. Including it down here
+// keeps SynthAudio.hpp self-contained for all four tools — the type
+// `MusicProfile` is already known at this point, and the include guard
+// of the profile file breaks the back reference.
+#include "MusicProfile.hpp"
 
 #endif  // LUMI_SYNTH_AUDIO_HPP

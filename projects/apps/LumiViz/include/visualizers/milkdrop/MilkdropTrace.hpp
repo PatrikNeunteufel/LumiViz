@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   MilkdropTrace.hpp
- * @brief  Diagnose-Trace fuer den MilkDrop-Host (Session 41, C1/C2-Befund):
- *         schreibt Lade- und Renderpfad-Entscheide zeitgestempelt in eine
- *         Log-Datei, damit sich der komplette Weg eines Presets (Parse →
- *         Klassifikation → Transpile → GL-Programm → Render-Branch)
- *         nachvollziehen laesst
+ * @brief  Diagnostic trace for the MilkDrop host (Session 41, C1/C2 finding):
+ *         writes decisions of the load and render path with time stamps to a
+ *         log file, so that the complete way of a preset (parse →
+ *         classification → transpile → GL program → render branch)
+ *         can be retraced
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * - Datei: `<TEMP>/lumiviz_milkdrop_trace.log` — wird beim ERSTEN Log-Eintrag
- *   des Prozesses geleert (ein Lauf = ein Log) und beginnt mit einer
- *   Kopfzeile (Exe-Pfad + PID) zur Binary-Verifikation.
- * - Thread-sicher (Mutex) und bewusst OHNE BasicLogger: die Render-Pfad-
- *   Einträge kommen aus dem Render-Thread (BasicLogger ist dort tabu).
- * - Die Aufrufer loggen nur EREIGNISSE und ZUSTANDSWECHSEL (kein
- *   Per-Frame-Spam) — die Datei bleibt klein, das Log bleibt immer an.
- * - `LUMIVIZ_MILKDROP_TRACE=0` (Umgebungsvariable) schaltet das Trace ab;
- *   `setEcho(true)` spiegelt Eintraege zusaetzlich auf stderr (Standalone).
+ * - File: `<TEMP>/lumiviz_milkdrop_trace.log` — cleared at the FIRST log entry
+ *   of the process (one run = one log); it starts with a
+ *   header line (exe path + PID) for verifying the binary.
+ * - Thread-safe (mutex) and deliberately WITHOUT BasicLogger: the render path
+ *   entries come from the render thread (BasicLogger is off limits there).
+ * - The callers log only EVENTS and STATE CHANGES (no
+ *   per-frame spam) — the file stays small, the log always stays on.
+ * - `LUMIVIZ_MILKDROP_TRACE=0` (environment variable) switches the trace off;
+ *   `setEcho(true)` additionally mirrors entries to stderr (standalone).
  ****************************************************************************************
  */
 
@@ -40,7 +40,7 @@
 
 namespace lumi::milkdrop::trace {
 
-/// @brief Pfad der Trace-Datei (fix im Temp-Verzeichnis, ein Log je Lauf)
+/// @brief Path of the trace file (fixed in the temp directory, one log per run)
 [[nodiscard]] inline QString filePath()
 {
     return QDir::tempPath() + QStringLiteral("/lumiviz_milkdrop_trace.log");
@@ -54,13 +54,13 @@ inline std::atomic<bool>& echoFlag()
 }
 } // namespace detail
 
-/// @brief Eintraege zusaetzlich auf stderr spiegeln (Standalone-Konsole)
+/// @brief Additionally mirror entries to stderr (standalone console)
 inline void setEcho(bool on)
 {
     detail::echoFlag().store(on, std::memory_order_relaxed);
 }
 
-/// @brief Trace aktiv? (Umgebungsvariable LUMIVIZ_MILKDROP_TRACE=0 → aus)
+/// @brief Trace active? (environment variable LUMIVIZ_MILKDROP_TRACE=0 → off)
 [[nodiscard]] inline bool enabled()
 {
     static const bool on = qgetenv("LUMIVIZ_MILKDROP_TRACE") != QByteArrayLiteral("0");
@@ -68,10 +68,10 @@ inline void setEcho(bool on)
 }
 
 /**
- * @brief Eine Trace-Zeile schreiben (zeitgestempelt + Thread-Kennung)
+ * @brief Write one trace line (time stamp + thread ID)
  *
- * Oeffnet die Datei je Eintrag im Append-Modus (kein offener Handle, jeder
- * Eintrag ist sofort auf Platte — wichtig, wenn die App danach abstuerzt).
+ * Opens the file in append mode for each entry (no open handle, every
+ * entry is on disk immediately — important if the app crashes afterwards).
  */
 inline void log(const QString& message)
 {

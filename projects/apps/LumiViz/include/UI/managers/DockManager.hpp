@@ -185,15 +185,15 @@ public:
     [[nodiscard]] std::vector<VisualizerWidget*> visualizers() const;
 
     /**
-     * @brief Waechter vor dem Wechsel des Visualizers (S89): der Wechsel
-     *        verwirft den laufenden Visualizer samt seiner Effektkette.
+     * @brief Guard before changing the visualizer (S89): the change
+     *        discards the running visualizer along with its effect chain.
      *
-     * Wird vor `ChangeVisualizerEvent` gefragt, mit der gewuenschten Id.
-     * Liefert er false, bleibt der Visualizer, wie er ist. Das Fenster haengt
-     * hier die Rueckfrage zu ungespeicherten Aenderungen ein. Ohne Waechter
-     * wird immer gewechselt.
+     * Asked before `ChangeVisualizerEvent`, with the requested id.
+     * If it returns false, the visualizer stays as it is. The window
+     * hooks in the confirmation about unsaved changes here. Without a guard
+     * the change always happens.
      */
-    void setVisualizerWechselWaechter(std::function<bool(const QString& vizId)> waechter);
+    void setVisualizerChangeGuard(std::function<bool(const QString& vizId)> guard);
 
     /**
      * @brief Gets a dock widget by title.
@@ -339,16 +339,16 @@ public slots:
     void closeAll();
 
     /**
-     * @brief Baut den Qt-ADS-DockManager mit allen Dock-Widgets und ihren Panels jetzt ab
-     *        (S144, Entscheid Patrik LZ1 a).
+     * @brief Tears down the Qt-ADS DockManager with all dock widgets and their panels now
+     *        (S144, decision Patrik LZ1 a).
      *
-     * Der `ads::CDockManager` haengt als Kind am Hauptfenster — ohne diesen Schritt
-     * stirbt er erst am Ende von `~MainWindow`, NACH den Diensten, und ein Panel, das
-     * im Destruktor noch einen Dienst nutzt (das Loop-Panel gibt seinen Mixer frei),
-     * greift ins Leere. `~MainWindow` ruft ihn vor `m_pServices.reset()`
-     * (Bootstrap_Integration.md §6.8). Danach ist nur noch der Destruktor erlaubt.
+     * The `ads::CDockManager` is a child of the main window — without this step
+     * it only dies at the end of `~MainWindow`, AFTER the services, and a panel that
+     * still uses a service in its destructor (the Loop panel releases its mixer)
+     * accesses a dangling object. `~MainWindow` calls it before `m_pServices.reset()`
+     * (Bootstrap_Integration.md §6.8). After that only the destructor is allowed.
      */
-    void baueAb();
+    void tearDown();
     
     /**
      * @brief Saves current layout as the new default.

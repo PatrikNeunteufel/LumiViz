@@ -1,11 +1,11 @@
 /**
  ****************************************************************************************
  * @file   test_PipelineSchema.cpp
- * @brief  Unit-Tests fuer das Phase-4-Schema: PipelineStage, GradientHandles,
- *         TapPoints und die Legacy-Key-Migration des PresetManagers
+ * @brief  Unit tests for the phase 4 schema: PipelineStage, GradientHandles,
+ *         TapPoints and the legacy key migration of the PresetManager
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -31,7 +31,7 @@ using lumi::modules::ParamValue;
 using lumi::modules::PipelineStage;
 
 // =============================================================================
-// Fake-Visualizer (zeichnet setParam auf; liefert Handle + TapPoint)
+// Fake visualizer (records setParam; returns handle + TapPoint)
 // =============================================================================
 
 namespace
@@ -81,13 +81,13 @@ public:
 // PipelineStage im Parameter-Schema
 // =============================================================================
 
-TEST_CASE("Schema: ModuleParamDesc hat default PipelineStage::None (unmigriert)")
+TEST_CASE("Schema: ModuleParamDesc has PipelineStage::None by default (not migrated)")
 {
     ModuleParamDesc desc;
     CHECK(desc.stage == PipelineStage::None);
 }
 
-TEST_CASE("Schema: ParamBuilder setzt die Pipeline-Stufe")
+TEST_CASE("Schema: ParamBuilder sets the pipeline stage")
 {
     auto desc = ParamBuilder("bands", ParamType::Int)
                     .displayName("Bands")
@@ -98,7 +98,7 @@ TEST_CASE("Schema: ParamBuilder setzt die Pipeline-Stufe")
     CHECK(desc.id == "bands");
 }
 
-TEST_CASE("Schema: PipelineStage-Werte folgen der Datenfluss-Reihenfolge 1..6")
+TEST_CASE("Schema: PipelineStage values follow the data flow order 1..6")
 {
     CHECK(static_cast<int>(PipelineStage::AudioSource) == 1);
     CHECK(static_cast<int>(PipelineStage::Mapping) == 2);
@@ -112,7 +112,7 @@ TEST_CASE("Schema: PipelineStage-Werte folgen der Datenfluss-Reihenfolge 1..6")
 // GradientHandles & TapPoints
 // =============================================================================
 
-TEST_CASE("Schema: IVisualizer liefert default keine Handles/TapPoints")
+TEST_CASE("Schema: IVisualizer returns no handles/TapPoints by default")
 {
     class Minimal : public FakeVisualizer
     {
@@ -132,7 +132,7 @@ TEST_CASE("Schema: IVisualizer liefert default keine Handles/TapPoints")
     CHECK(viz.tapPoints().empty());
 }
 
-TEST_CASE("Schema: GradientHandle liefert benannten Zugriff auf das Gradient-Modul")
+TEST_CASE("Schema: GradientHandle gives named access to the gradient module")
 {
     FakeVisualizer viz;
     auto handles = viz.gradients();
@@ -143,7 +143,7 @@ TEST_CASE("Schema: GradientHandle liefert benannten Zugriff auf das Gradient-Mod
     CHECK(handles[0].gradient == &viz.gradient);
 }
 
-TEST_CASE("Schema: TapPoint sampelt die Stufen-Ausgangsdaten (pull-basiert)")
+TEST_CASE("Schema: TapPoint samples the output data of the stages (pull-based)")
 {
     FakeVisualizer viz;
     auto taps = viz.tapPoints();
@@ -156,7 +156,7 @@ TEST_CASE("Schema: TapPoint sampelt die Stufen-Ausgangsdaten (pull-basiert)")
     REQUIRE(data.size() == 3);
     CHECK(data[1] == doctest::Approx(0.5f));
 
-    // Aenderung der Quelldaten schlaegt beim naechsten sample() durch
+    // A change of the source data shows through at the next sample()
     viz.mapData = {1.0f};
     CHECK(taps[0].sample().size() == 1);
 }
@@ -165,7 +165,7 @@ TEST_CASE("Schema: TapPoint sampelt die Stufen-Ausgangsdaten (pull-basiert)")
 // Shared-Module-Helfer (5.6): AudioUtil + JsonPresetParser
 // =============================================================================
 
-TEST_CASE("AudioUtil: splitStereoData + resampleNearest (eine Implementierung, N3)")
+TEST_CASE("AudioUtil: splitStereoData + resampleNearest (one implementation; N3)")
 {
     using lumi::modules::resampleNearest;
     using lumi::modules::splitStereoData;
@@ -183,13 +183,13 @@ TEST_CASE("AudioUtil: splitStereoData + resampleNearest (eine Implementierung, N
     CHECK(resampled[0] == doctest::Approx(0.2f));   // left[0] * gain
     CHECK(resampled[5] == doctest::Approx(0.6f));   // left[2] * gain
 
-    // Leere Quelle laesst das Ziel unangetastet
+    // An empty source leaves the target untouched
     std::vector<float> empty;
     resampleNearest(empty, resampled, 4, 1.0f);
     CHECK(resampled.size() == 6);
 }
 
-TEST_CASE("JsonPresetParser: Skalar- und Array-Extraktion (Modul-Preset-Format)")
+TEST_CASE("JsonPresetParser: scalar and array extraction (module preset format)")
 {
     using lumi::modules::JsonPresetParser;
 
@@ -206,11 +206,11 @@ TEST_CASE("JsonPresetParser: Skalar- und Array-Extraktion (Modul-Preset-Format)"
     CHECK(parser.getInt("mode") == 1);
     CHECK(parser.getFloat("angle") == doctest::Approx(45.5f));
     CHECK(parser.getBool("clamp01") == true);
-    // Fallbacks bei fehlenden Keys
+    // Fallbacks for missing keys
     CHECK(parser.getString("fehlt", "fallback") == "fallback");
     CHECK(parser.getInt("fehlt", 8) == 8);
     CHECK(parser.getBool("fehlt") == false);
-    // Verschachteltes Array via Klammerzaehlung
+    // Nested array via bracket counting
     CHECK(parser.getArrayContent("stops") == "[0,1,0,0,1], [1,0,0,1,1]");
     CHECK(parser.getArrayContent("midpoints") == "0.5");
     CHECK(parser.getArrayContent("fehlt").empty());
@@ -220,7 +220,7 @@ TEST_CASE("JsonPresetParser: Skalar- und Array-Extraktion (Modul-Preset-Format)"
 // Legacy-Key-Migration (Alias-Map + formatVersion)
 // =============================================================================
 
-TEST_CASE("PresetManager: translateLegacyKey uebersetzt registrierte Keys, Rest passthrough")
+TEST_CASE("PresetManager: translateLegacyKey translates registered keys and passes the rest through")
 {
     using lumi::VisualizerPresetManager;
     VisualizerPresetManager::clearKeyAliases();
@@ -231,14 +231,14 @@ TEST_CASE("PresetManager: translateLegacyKey uebersetzt registrierte Keys, Rest 
     CHECK(VisualizerPresetManager::translateLegacyKey("fake", "eq.bands") == "map.bands");
     CHECK(VisualizerPresetManager::translateLegacyKey("fake", "color.domain")
           == "color.main.domain");
-    // Unbekannter Key und unbekannter Visualizer: unveraendert
+    // Unknown key and unknown visualizer: unchanged
     CHECK(VisualizerPresetManager::translateLegacyKey("fake", "audio.gain") == "audio.gain");
     CHECK(VisualizerPresetManager::translateLegacyKey("other", "eq.bands") == "eq.bands");
 
     VisualizerPresetManager::clearKeyAliases();
 }
 
-TEST_CASE("PresetManager: applyPreset uebersetzt Keys NUR bei altem formatVersion")
+TEST_CASE("PresetManager: applyPreset translates keys ONLY with an old formatVersion")
 {
     using lumi::VisualizerPreset;
     using lumi::VisualizerPresetManager;
@@ -253,13 +253,13 @@ TEST_CASE("PresetManager: applyPreset uebersetzt Keys NUR bei altem formatVersio
     preset.visualizerId = "fake";
     preset.parameters["eq.bands"] = 32;
 
-    // Altes Schema (formatVersion < CURRENT) -> Key wird uebersetzt
+    // Old schema (formatVersion < CURRENT) -> the key is translated
     preset.formatVersion = VisualizerPresetManager::CURRENT_FORMAT_VERSION - 1;
     CHECK(manager.applyPreset(&viz, preset));
     REQUIRE(viz.receivedKeys.size() == 1);
     CHECK(viz.receivedKeys[0] == "map.bands");
 
-    // Aktuelles Schema -> Key unveraendert
+    // Current schema -> key unchanged
     viz.receivedKeys.clear();
     preset.formatVersion = VisualizerPresetManager::CURRENT_FORMAT_VERSION;
     CHECK(manager.applyPreset(&viz, preset));
@@ -270,19 +270,19 @@ TEST_CASE("PresetManager: applyPreset uebersetzt Keys NUR bei altem formatVersio
 }
 
 // =============================================================================
-// Wert-Konverter (E3: alterKey -> (neuerKey, Konverter))
+// Value converters (E3: oldKey -> (newKey, converter))
 // =============================================================================
 
 namespace
 {
 
-/// E3-Referenzformel: EMA-Faktor s -> Glaettungszeit in ms (60-FPS-Annahme)
+/// E3 reference formula: EMA factor s -> smoothing time in ms (60 FPS assumption)
 ParamValue smoothingToTimeMs(const ParamValue& value)
 {
     const float s = std::get<float>(value);
     if (s <= 0.0f)
     {
-        return 0.0f;  // keine Glaettung
+        return 0.0f;  // no smoothing
     }
     const float clamped = std::min(s, 0.999f);  // s >= 1 clampen (ln(1) = 0)
     return -16.67f / std::log(clamped);
@@ -290,7 +290,7 @@ ParamValue smoothingToTimeMs(const ParamValue& value)
 
 } // namespace
 
-TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konverter an")
+TEST_CASE("PresetManager: translateLegacyParam applies the registered value converter")
 {
     using lumi::VisualizerPresetManager;
     VisualizerPresetManager::clearKeyAliases();
@@ -299,13 +299,13 @@ TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konvert
     VisualizerPresetManager::registerKeyConverter(
         "fake", "waveform.smoothing", "audio.smooth.timeMs", smoothingToTimeMs);
 
-    // Konverter-Eintrag: Key UND Wert uebersetzt (s = 0.9 -> ~158 ms)
+    // Converter entry: key AND value translated (s = 0.9 -> ~158 ms)
     auto [key, value] =
         VisualizerPresetManager::translateLegacyParam("fake", "waveform.smoothing", 0.9f);
     CHECK(key == "audio.smooth.timeMs");
     CHECK(std::get<float>(value) == doctest::Approx(158.2f).epsilon(0.01));
 
-    // Randfaelle laut Migrationstabelle: s <= 0 -> 0 ms; s >= 1 -> geclampt (endlich, > 0)
+    // Edge cases according to the migration table: s <= 0 -> 0 ms; s >= 1 -> clamped (finite, > 0)
     auto [k0, v0] =
         VisualizerPresetManager::translateLegacyParam("fake", "waveform.smoothing", 0.0f);
     CHECK(std::get<float>(v0) == 0.0f);
@@ -314,12 +314,12 @@ TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konvert
     CHECK(std::get<float>(v1) > 0.0f);
     CHECK(std::isfinite(std::get<float>(v1)));
 
-    // Reiner Key-Alias: Wert unveraendert
+    // Pure key alias: value unchanged
     auto [k2, v2] = VisualizerPresetManager::translateLegacyParam("fake", "eq.bands", 32.0f);
     CHECK(k2 == "map.bands");
     CHECK(std::get<float>(v2) == 32.0f);
 
-    // Unbekannter Key: beides passthrough
+    // Unknown key: both passthrough
     auto [k3, v3] = VisualizerPresetManager::translateLegacyParam("fake", "audio.gain", 1.5f);
     CHECK(k3 == "audio.gain");
     CHECK(std::get<float>(v3) == 1.5f);
@@ -327,7 +327,7 @@ TEST_CASE("PresetManager: translateLegacyParam wendet registrierten Wert-Konvert
     VisualizerPresetManager::clearKeyAliases();
 }
 
-TEST_CASE("PresetManager: applyPreset konvertiert Werte NUR bei altem formatVersion")
+TEST_CASE("PresetManager: applyPreset converts values ONLY with an old formatVersion")
 {
     using lumi::VisualizerPreset;
     using lumi::VisualizerPresetManager;
@@ -343,14 +343,14 @@ TEST_CASE("PresetManager: applyPreset konvertiert Werte NUR bei altem formatVers
     preset.visualizerId = "fake";
     preset.parameters["waveform.smoothing"] = 0.9f;
 
-    // Altes Schema -> Key uebersetzt + Wert konvertiert
+    // Old schema -> key translated + value converted
     preset.formatVersion = VisualizerPresetManager::CURRENT_FORMAT_VERSION - 1;
     CHECK(manager.applyPreset(&viz, preset));
     REQUIRE(viz.receivedKeys.size() == 1);
     CHECK(viz.receivedKeys[0] == "audio.smooth.timeMs");
     CHECK(std::get<float>(viz.lastValue) == doctest::Approx(158.2f).epsilon(0.01));
 
-    // Aktuelles Schema -> unangetastet
+    // Current schema -> untouched
     viz.receivedKeys.clear();
     preset.formatVersion = VisualizerPresetManager::CURRENT_FORMAT_VERSION;
     CHECK(manager.applyPreset(&viz, preset));

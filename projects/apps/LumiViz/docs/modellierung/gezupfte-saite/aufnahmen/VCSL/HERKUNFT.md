@@ -15,4 +15,4 @@
 
 ## Ablage (A-1 a, Patrik 2026-10-26)
 
-Die Dateien liegen **nicht im Repo**, sondern lokal unter `…\cmake\samples\Klasse 2 - Gezupfte Saite\VCSL\` (auch für LumiViz erreichbar). Im Repo bleiben diese Datei, `SHA256SUMS` und `LADELISTE.tsv` (Prüfsumme, Pfad, Quelle je Datei) — damit lässt sich jede Datei wiederbeschaffen und prüfen, auch in einer Cloud-Sitzung (Domain der Quelle in der Umgebung freischalten).
+Die Dateien liegen **nicht im Repo**, sondern lokal unter `…\cmake\samples\FieldClass 2 - Gezupfte String\VCSL\` (auch für LumiViz erreichbar). Im Repo bleiben diese Datei, `SHA256SUMS` und `LADELISTE.tsv` (Prüfsumme, Pfad, Quelle je Datei) — damit lässt sich jede Datei wiederbeschaffen und prüfen, auch in einer Cloud-Sitzung (Domain der Quelle in der Umgebung freischalten).

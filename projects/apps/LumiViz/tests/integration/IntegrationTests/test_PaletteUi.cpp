@@ -1,23 +1,23 @@
 /**
  ****************************************************************************************
  * @file   test_PaletteUi.cpp
- * @brief  UI-Tests der Effekt-Palette, des Kettenbaum-Drops und des Skript-Editors
- *         (Sichttest-Protokoll S79/S80, Teile A und C) — offscreen, ohne Maus
+ * @brief  UI tests of the effect palette, the drop into the chain tree and the script editor
+ *         (sichttest log S79/S80, parts A and C); offscreen, without a mouse
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Die Widgets werden mit `Qt::WA_DontShowOnScreen` „gezeigt": Layout, Fokus und
- * Ereignisse laufen wie im Programm, es erscheint aber kein Fenster. Drag & Drop
- * wird als Ereignisfolge DragEnter → DragMove → Drop an den Viewport geschickt —
- * so, wie Qt sie beim echten Ziehen auch liefert.
+ * The widgets are "shown" with `Qt::WA_DontShowOnScreen`: layout, focus and
+ * events run as in the program, but no window appears. Drag & drop
+ * is sent to the viewport as the event sequence DragEnter → DragMove → Drop,
+ * the way Qt delivers it on a real drag.
  *
- * QSettings laufen unter eigenem Organisations-/Programmnamen und werden vor und
- * nach jedem Fall geleert: Favoriten und „Zuletzt" des Nutzers bleiben unberuehrt.
+ * QSettings run under their own organization/program name and are cleared before and
+ * after every case: the user's favorites and "Recent" stay untouched.
  *
- * Screenshots: `LUMIVIZ_UI_SCHNAPPSCHUSS=<ordner>` legt dort PNGs der Widgets ab
- * (Palette gefiltert, Detailzeile, Editor mit Shape-Code) — zum Ansehen, nicht
- * zum Vergleichen. Ohne die Variable entsteht nichts.
+ * Screenshots: `LUMIVIZ_UI_SNAPSHOT=<folder>` stores PNGs of the widgets there
+ * (palette filtered, detail row, editor with shape code), for looking at, not
+ * for comparing. Without the variable nothing is created.
  ****************************************************************************************
  */
 
@@ -29,16 +29,16 @@
 #include "UI/panels/EffectPalette.hpp"
 #include "UI/panels/EffectPaletteWindow.hpp"
 #include "UI/panels/ImportBrowserPanel.hpp"
-#include "composer/AppAnbindung.hpp"  // OpenCompositionEvent (.lvcomp im Effect Browser, S100)
-#include "PappTon.hpp"
+#include "composer/AppConnection.hpp"  // OpenCompositionEvent (.lvcomp im Effect Browser, S100)
+#include "FakeTone.hpp"
 #include "audio/IAudioPlayer.hpp"
-#include "composer/ComposerPanel.hpp"  // der Haken Karaoke im Panel Composer (S101)
-#include "composer/MuteKnopf.hpp"      // der Mute-Knopf (S101)
-#include "composer/Sitzung.hpp"
-#include "UI/PresetListen.hpp"
-#include "UI/StartDatei.hpp"
+#include "composer/ComposerPanel.hpp"  // the Karaoke check box in the Composer panel (S101)
+#include "composer/MuteButton.hpp"      // the mute button (S101)
+#include "composer/Session.hpp"
+#include "UI/PresetLists.hpp"
+#include "UI/StartupFile.hpp"
 #include "UI/StartPreset.hpp"
-#include "core/EinzelInstanz.hpp"
+#include "core/SingleInstance.hpp"
 
 #include <QElapsedTimer>
 #include <QLockFile>
@@ -52,16 +52,16 @@
 #include "UI/managers/ShortcutManager.hpp"
 #include "services/ShortcutRegistry.hpp"
 #include "visualizers/multieffect/TrailPresetStore.hpp"
-#include "audio/SongtextQuelle.hpp"
+#include "audio/LyricsSource.hpp"
 #include "UI/panels/MultiEffectPanel.hpp"
 #include "UI/panels/PlayerPanel.hpp"
 #include "UI/panels/PlaylistPanel.hpp"
 #include "UI/panels/TagViewPanel.hpp"
 #include "UI/widgets/PresetTypeIcons.hpp"
-#include "UI/widgets/PresetZeile.hpp"
-#include "audio/Wiederaufnahme.hpp"
-#include "UI/widgets/AudioDateien.hpp"
-#include "UI/widgets/DateiDrag.hpp"
+#include "UI/widgets/PresetRow.hpp"
+#include "audio/Resume.hpp"
+#include "UI/widgets/AudioFiles.hpp"
+#include "UI/widgets/FileDrag.hpp"
 #include "audio/IAudioPlayer.hpp"
 #include "audio/Playlist.hpp"
 #include "services/EventBus.hpp"
@@ -143,12 +143,12 @@ using lumi::ui::effectPalette;
 namespace
 {
 
-/// QApplication fuer diesen Fall (die GL-Tests erzeugen je Fall eine eigene
-/// QGuiApplication; es kann immer nur eine geben) + abgeschottete QSettings.
-class UiUmgebung
+/// QApplication for this case (the GL tests create their own QGuiApplication per
+/// case; there can only ever be one) + isolated QSettings.
+class UiEnvironment
 {
 public:
-    UiUmgebung()
+    UiEnvironment()
     {
         if (QCoreApplication::instance() == nullptr)
             m_app = std::make_unique<QApplication>(m_argc, m_argv);
@@ -158,14 +158,14 @@ public:
         QCoreApplication::setApplicationName(QStringLiteral("PaletteUi"));
         QSettings().clear();
     }
-    ~UiUmgebung()
+    ~UiEnvironment()
     {
         QSettings().clear();
         QCoreApplication::setOrganizationName(m_org);
         QCoreApplication::setApplicationName(m_name);
     }
-    UiUmgebung(const UiUmgebung&) = delete;
-    UiUmgebung& operator=(const UiUmgebung&) = delete;
+    UiEnvironment(const UiEnvironment&) = delete;
+    UiEnvironment& operator=(const UiEnvironment&) = delete;
 
 private:
     int m_argc = 1;
@@ -176,22 +176,22 @@ private:
     QString m_name;
 };
 
-/// Ordner fuer Screenshots, leer = keine.
-QString schnappschussOrdner()
+/// Folder for screenshots, empty = none.
+QString snapshotFolder()
 {
-    const QString d = qEnvironmentVariable("LUMIVIZ_UI_SCHNAPPSCHUSS");
+    const QString d = qEnvironmentVariable("LUMIVIZ_UI_SNAPSHOT");
     if (!d.isEmpty()) QDir().mkpath(d);
     return d;
 }
 
-void schnappschuss(QWidget& w, const char* name)
+void snapshot(QWidget& w, const char* name)
 {
-    const QString d = schnappschussOrdner();
+    const QString d = snapshotFolder();
     if (d.isEmpty()) return;
     w.grab().save(d + QLatin1Char('/') + QString::fromUtf8(name) + QStringLiteral(".png"));
 }
 
-void zeigen(QWidget& w)
+void showWindow(QWidget& w)
 {
     w.setAttribute(Qt::WA_DontShowOnScreen);
     w.show();
@@ -200,8 +200,8 @@ void zeigen(QWidget& w)
 
 // --- Palette -----------------------------------------------------------------
 
-QLineEdit* suche(EffectPaletteWindow& w) { return w.findChild<QLineEdit*>(); }
-QTreeWidget* baum(EffectPaletteWindow& w) { return w.findChild<QTreeWidget*>(); }
+QLineEdit* search(EffectPaletteWindow& w) { return w.findChild<QLineEdit*>(); }
+QTreeWidget* tree(EffectPaletteWindow& w) { return w.findChild<QTreeWidget*>(); }
 
 QToolButton* chip(EffectPaletteWindow& w, const QString& text)
 {
@@ -210,19 +210,19 @@ QToolButton* chip(EffectPaletteWindow& w, const QString& text)
     return nullptr;
 }
 
-QPushButton* knopf(EffectPaletteWindow& w, const QString& text)
+QPushButton* button(EffectPaletteWindow& w, const QString& text)
 {
     for (QPushButton* b : w.findChildren<QPushButton*>())
         if (b->text() == text) return b;
     return nullptr;
 }
 
-/// Sichtbare Paletten-Indizes AUSSERHALB von Favoriten/Zuletzt.
-std::set<int> sichtbareEintraege(EffectPaletteWindow& w)
+/// Visible palette indices OUTSIDE favorites/recent.
+std::set<int> visibleEntries(EffectPaletteWindow& w)
 {
     std::set<int> out;
-    QTreeWidget* t = baum(w);
-    for (int s = 2; s < t->topLevelItemCount(); ++s)  // 0 = ★, 1 = Zuletzt
+    QTreeWidget* t = tree(w);
+    for (int s = 2; s < t->topLevelItemCount(); ++s)  // 0 = ★, 1 = Recent
     {
         QTreeWidgetItem* sec = t->topLevelItem(s);
         if (sec->isHidden()) continue;
@@ -233,21 +233,21 @@ std::set<int> sichtbareEintraege(EffectPaletteWindow& w)
     return out;
 }
 
-int kinderSichtbar(EffectPaletteWindow& w, int section)
+int visibleChildren(EffectPaletteWindow& w, int section)
 {
-    QTreeWidgetItem* sec = baum(w)->topLevelItem(section);
+    QTreeWidgetItem* sec = tree(w)->topLevelItem(section);
     int n = 0;
     for (int c = 0; c < sec->childCount(); ++c) n += sec->child(c)->isHidden() ? 0 : 1;
     return n;
 }
 
-void tippe(QWidget* ziel, int key)
+void pressKey(QWidget* target, int key)
 {
-    QKeyEvent druck(QEvent::KeyPress, key, Qt::NoModifier);
-    QCoreApplication::sendEvent(ziel, &druck);
+    QKeyEvent pressure(QEvent::KeyPress, key, Qt::NoModifier);
+    QCoreApplication::sendEvent(target, &pressure);
 }
 
-int indexVon(const char* name)
+int indexOf(const char* name)
 {
     const auto& p = effectPalette();
     for (size_t i = 0; i < p.size(); ++i)
@@ -256,60 +256,60 @@ int indexVon(const char* name)
     return -1;
 }
 
-void waehle(EffectPaletteWindow& w, int paletteIndex)
+void select(EffectPaletteWindow& w, int paletteIndex)
 {
-    for (QTreeWidgetItemIterator it(baum(w)); *it != nullptr; ++it)
+    for (QTreeWidgetItemIterator it(tree(w)); *it != nullptr; ++it)
         if ((*it)->data(0, Qt::UserRole).toInt() == paletteIndex)
         {
-            baum(w)->setCurrentItem(*it);
+            tree(w)->setCurrentItem(*it);
             return;
         }
-    FAIL("Eintrag nicht im Baum: " << paletteIndex);
+    FAIL("Entry not in the tree: " << paletteIndex);
 }
 
-// --- Kettenbaum ----------------------------------------------------------------
+// --- Chain tree ----------------------------------------------------------------
 
-struct DropErgebnis
+struct DropResult
 {
-    bool angenommen = false;          ///< Drop-Ereignis akzeptiert
-    std::optional<int> paletteIndex;  ///< onPaletteDrop gerufen
-    QTreeWidgetItem* ziel = nullptr;
-    ChainDrop wo = ChainDrop::Viewport;
+    bool accepted = false;          ///< drop event accepted
+    std::optional<int> paletteIndex;  ///< onPaletteDrop called
+    QTreeWidgetItem* target = nullptr;
+    ChainDrop where = ChainDrop::Viewport;
 };
 
-/// Kettenbaum wie im Panel: gleiche Drag-Konfiguration, drei Knoten, der
-/// mittlere eine Liste. Hoch genug, dass unter den Zeilen Leerflaeche bleibt.
-struct Kettenbaum
+/// Chain tree as in the panel: the same drag configuration, three nodes, the
+/// middle one a list. High enough that empty space remains below the rows.
+struct ChainTree
 {
     ChainTreeWidget tree;
     QTreeWidgetItem* a = nullptr;
-    QTreeWidgetItem* liste = nullptr;
+    QTreeWidgetItem* list = nullptr;
     QTreeWidgetItem* c = nullptr;
-    DropErgebnis letzter;
+    DropResult last;
 
-    Kettenbaum()
+    ChainTree()
     {
         tree.setColumnCount(4);
         tree.configureDragDrop();
         const auto flags = Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable |
                            Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled;
         a = new QTreeWidgetItem(&tree, {QStringLiteral("Clear")});
-        liste = new QTreeWidgetItem(&tree, {QStringLiteral("Effect List")});
+        list = new QTreeWidgetItem(&tree, {QStringLiteral("Effect List")});
         c = new QTreeWidgetItem(&tree, {QStringLiteral("Milkdrop")});
-        for (QTreeWidgetItem* i : {a, liste, c}) i->setFlags(flags);
+        for (QTreeWidgetItem* i : {a, list, c}) i->setFlags(flags);
         tree.onPaletteDrop = [this](int idx, QTreeWidgetItem* t, ChainDrop w) {
-            letzter.paletteIndex = idx;
-            letzter.ziel = t;
-            letzter.wo = w;
+            last.paletteIndex = idx;
+            last.target = t;
+            last.where = w;
         };
         tree.resize(420, 400);
-        zeigen(tree);
+        showWindow(tree);
     }
 
-    /// Zieht einen Paletteneintrag an `pos` (Viewport-Koordinaten) und laesst los.
-    DropErgebnis ziehePalette(int paletteIndex, QPoint pos, const QString& mime = {})
+    /// Drags a palette entry to `pos` (viewport coordinates) and releases it.
+    DropResult dragPalette(int paletteIndex, QPoint pos, const QString& mime = {})
     {
-        letzter = {};
+        last = {};
         QMimeData data;
         data.setData(mime.isEmpty() ? QString::fromUtf8(lumi::ui::kPaletteMime) : mime,
                      QByteArray::number(paletteIndex));
@@ -318,70 +318,70 @@ struct Kettenbaum
         QCoreApplication::sendEvent(vp, &enter);
         QDragMoveEvent move(pos, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(vp, &move);
-        if (!move.isAccepted()) return letzter;  // Qt liefert dann auch kein Drop
+        if (!move.isAccepted()) return last;  // then Qt does not deliver a drop either
         QDropEvent drop(QPointF(pos), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(vp, &drop);
-        letzter.angenommen = drop.isAccepted();
-        return letzter;
+        last.accepted = drop.isAccepted();
+        return last;
     }
 };
 
 }  // namespace
 
 // =============================================================================
-// Teil A — Palette
+// Part A — Palette
 // =============================================================================
 
-TEST_CASE("PaletteUi A2: Suchwort + Enter fuegt den ersten Treffer ein")
+TEST_CASE("PaletteUi A2: search word + Enter inserts the first match")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     EffectPaletteWindow w;
     w.setInsertEnabled(true);
-    zeigen(w);
-    QList<int> spy;  // Qt Test ist nicht gelinkt — mitschreiben statt QSignalSpy
+    showWindow(w);
+    QList<int> spy;  // Qt Test is not linked: record instead of QSignalSpy
     QObject::connect(&w, &EffectPaletteWindow::addRequested,
                      [&spy](int i) { spy.append(i); });
 
-    suche(w)->setText(QStringLiteral("fract"));
-    tippe(suche(w), Qt::Key_Return);
+    search(w)->setText(QStringLiteral("fract"));
+    pressKey(search(w), Qt::Key_Return);
 
     REQUIRE(spy.count() == 1);
     const int idx = spy.at(0);
     CHECK(QString::fromUtf8(effectPalette()[static_cast<size_t>(idx)].name)
               .contains(QStringLiteral("Fract"), Qt::CaseInsensitive));
-    schnappschuss(w, "A2_palette_fract");
+    snapshot(w, "A2_palette_fract");
 }
 
-TEST_CASE("PaletteUi A3: Pfeil runter, anderer Treffer, Enter nimmt genau den")
+TEST_CASE("PaletteUi A3: arrow down; another match; Enter takes exactly that one")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     EffectPaletteWindow w;
     w.setInsertEnabled(true);
-    zeigen(w);
-    QList<int> spy;  // Qt Test ist nicht gelinkt — mitschreiben statt QSignalSpy
+    showWindow(w);
+    QList<int> spy;  // Qt Test is not linked: record instead of QSignalSpy
     QObject::connect(&w, &EffectPaletteWindow::addRequested,
                      [&spy](int i) { spy.append(i); });
 
-    suche(w)->setText(QStringLiteral("fract"));
-    const int erster = baum(w)->currentItem()->data(0, Qt::UserRole).toInt();
-    tippe(suche(w), Qt::Key_Down);  // Fokus in den Baum
-    tippe(baum(w), Qt::Key_Down);   // naechste sichtbare Zeile
-    const int zweiter = baum(w)->currentItem()->data(0, Qt::UserRole).toInt();
-    REQUIRE(zweiter >= 0);
-    CHECK(zweiter != erster);
-    tippe(baum(w), Qt::Key_Return);
+    search(w)->setText(QStringLiteral("fract"));
+    const int first = tree(w)->currentItem()->data(0, Qt::UserRole).toInt();
+    pressKey(search(w), Qt::Key_Down);  // focus into the tree
+    pressKey(tree(w), Qt::Key_Down);   // next visible row
+    const int second = tree(w)->currentItem()->data(0, Qt::UserRole).toInt();
+    REQUIRE(second >= 0);
+    CHECK(second != first);
+    pressKey(tree(w), Qt::Key_Return);
 
     REQUIRE(spy.count() == 1);
-    CHECK(spy.at(0) == zweiter);
+    CHECK(spy.at(0) == second);
 }
 
-TEST_CASE("PaletteUi A4-A6: Chips — Herkunft, dann UND Rolle, dann ODER innerhalb der Zeile")
+TEST_CASE("PaletteUi A4-A6: chips — origin; then AND role; then OR within the row")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     EffectPaletteWindow w;
-    zeigen(w);
+    showWindow(w);
     const auto& p = effectPalette();
-    const std::set<int> alle = sichtbareEintraege(w);
+    const std::set<int> all = visibleEntries(w);
 
     QToolButton* milk = chip(w, QStringLiteral("MilkDrop"));
     QToolButton* avs = chip(w, QStringLiteral("AVS"));
@@ -391,41 +391,41 @@ TEST_CASE("PaletteUi A4-A6: Chips — Herkunft, dann UND Rolle, dann ODER innerh
     REQUIRE(draws != nullptr);
 
     milk->click();  // A4
-    const std::set<int> nurMilk = sichtbareEintraege(w);
-    REQUIRE(!nurMilk.empty());
-    CHECK(nurMilk.size() < alle.size());
-    for (int i : nurMilk) CHECK(p[static_cast<size_t>(i)].origin == Origin::MilkDrop);
+    const std::set<int> milkOnly = visibleEntries(w);
+    REQUIRE(!milkOnly.empty());
+    CHECK(milkOnly.size() < all.size());
+    for (int i : milkOnly) CHECK(p[static_cast<size_t>(i)].origin == Origin::MilkDrop);
 
-    draws->click();  // A5: UND zwischen den Zeilen
-    const std::set<int> milkDraws = sichtbareEintraege(w);
-    CHECK(milkDraws.size() <= nurMilk.size());
+    draws->click();  // A5: AND between the rows
+    const std::set<int> milkDraws = visibleEntries(w);
+    CHECK(milkDraws.size() <= milkOnly.size());
     for (int i : milkDraws)
     {
         CHECK(p[static_cast<size_t>(i)].origin == Origin::MilkDrop);
         CHECK(p[static_cast<size_t>(i)].role == Role::Render);
     }
 
-    avs->click();  // A6: ODER innerhalb der Herkunftszeile
-    const std::set<int> beide = sichtbareEintraege(w);
-    CHECK(beide.size() > milkDraws.size());
-    for (int i : beide)
+    avs->click();  // A6: OR within the origin row
+    const std::set<int> both = visibleEntries(w);
+    CHECK(both.size() > milkDraws.size());
+    for (int i : both)
     {
         const Origin o = p[static_cast<size_t>(i)].origin;
         CHECK((o == Origin::MilkDrop || o == Origin::Avs));
         CHECK(p[static_cast<size_t>(i)].role == Role::Render);
     }
-    schnappschuss(w, "A6_palette_chips");
+    snapshot(w, "A6_palette_chips");
 }
 
-TEST_CASE("PaletteUi A7: Detailzeile nennt Name, Herkunft/Rolle und Formelfelder")
+TEST_CASE("PaletteUi A7: detail row names name; origin/role and formula fields")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     EffectPaletteWindow w;
     w.setInsertEnabled(true);
-    zeigen(w);
-    const int idx = indexVon("Clear");
+    showWindow(w);
+    const int idx = indexOf("Clear");
     REQUIRE(idx >= 0);
-    waehle(w, idx);
+    select(w, idx);
 
     QString detail;
     for (QLabel* l : w.findChildren<QLabel*>())
@@ -434,139 +434,139 @@ TEST_CASE("PaletteUi A7: Detailzeile nennt Name, Herkunft/Rolle und Formelfelder
     CHECK(detail.contains(QStringLiteral("AVS")));
     CHECK(detail.contains(QStringLiteral("Formula fields")));
     CHECK(detail.contains(QStringLiteral("module variable")));
-    schnappschuss(w, "A7_palette_detail_clear");
+    snapshot(w, "A7_palette_detail_clear");
 }
 
-TEST_CASE("PaletteUi A8/A9: Favorit und Zuletzt ueberleben einen Neustart des Fensters")
+TEST_CASE("PaletteUi A8/A9: favorite and recent survive a restart of the window")
 {
-    UiUmgebung env;
-    const int clear = indexVon("Clear");
-    const int fractal = indexVon("Fractal 2D");
+    UiEnvironment env;
+    const int clear = indexOf("Clear");
+    const int fractal = indexOf("Fractal 2D");
     REQUIRE(clear >= 0);
     REQUIRE(fractal >= 0);
     {
         EffectPaletteWindow w;
-        zeigen(w);
-        waehle(w, clear);
-        chip(w, QString::fromUtf8("★"))->click();  // der ★-Knopf ist auch checkable
-        CHECK(kinderSichtbar(w, 0) == 1);           // A8
+        showWindow(w);
+        select(w, clear);
+        chip(w, QString::fromUtf8("★"))->click();  // the ★ button is checkable too
+        CHECK(visibleChildren(w, 0) == 1);           // A8
         w.noteUsed(fractal);
-        CHECK(kinderSichtbar(w, 1) == 1);
+        CHECK(visibleChildren(w, 1) == 1);
     }
-    EffectPaletteWindow neu;  // liest QSettings wie nach einem App-Neustart
-    zeigen(neu);
-    REQUIRE(kinderSichtbar(neu, 0) == 1);
-    CHECK(baum(neu)->topLevelItem(0)->child(0)->data(0, Qt::UserRole).toInt() == clear);
-    REQUIRE(kinderSichtbar(neu, 1) == 1);
-    CHECK(baum(neu)->topLevelItem(1)->child(0)->data(0, Qt::UserRole).toInt() == fractal);
+    EffectPaletteWindow fresh;  // reads QSettings as after an app restart
+    showWindow(fresh);
+    REQUIRE(visibleChildren(fresh, 0) == 1);
+    CHECK(tree(fresh)->topLevelItem(0)->child(0)->data(0, Qt::UserRole).toInt() == clear);
+    REQUIRE(visibleChildren(fresh, 1) == 1);
+    CHECK(tree(fresh)->topLevelItem(1)->child(0)->data(0, Qt::UserRole).toInt() == fractal);
 }
 
-TEST_CASE("PaletteUi A1/A17: Add-Knopf meldet, Fenster bleibt offen; ohne Multi Effect gesperrt")
+TEST_CASE("PaletteUi A1/A17: Add button reports and the window stays open; locked without Multi Effect")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     EffectPaletteWindow w;
-    zeigen(w);
-    QList<int> spy;  // Qt Test ist nicht gelinkt — mitschreiben statt QSignalSpy
+    showWindow(w);
+    QList<int> spy;  // Qt Test is not linked: record instead of QSignalSpy
     QObject::connect(&w, &EffectPaletteWindow::addRequested,
                      [&spy](int i) { spy.append(i); });
-    waehle(w, indexVon("Clear"));
+    select(w, indexOf("Clear"));
 
-    QPushButton* add = knopf(w, QStringLiteral("Add"));
+    QPushButton* add = button(w, QStringLiteral("Add"));
     REQUIRE(add != nullptr);
-    CHECK_FALSE(add->isEnabled());  // noch kein Multi-Effect-Visualizer
+    CHECK_FALSE(add->isEnabled());  // no multi-effect visualizer yet
     w.setInsertEnabled(true);
     CHECK(add->isEnabled());
     add->click();
     add->click();
     CHECK(spy.count() == 2);
-    CHECK(w.isVisible());  // A17: bleibt offen
-    knopf(w, QStringLiteral("Close"))->click();
+    CHECK(w.isVisible());  // A17: stays open
+    button(w, QStringLiteral("Close"))->click();
     CHECK_FALSE(w.isVisible());
 }
 
-TEST_CASE("PaletteUi A18: Fenstergroesse wird gemerkt")
+TEST_CASE("PaletteUi A18: window size is remembered")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     {
         EffectPaletteWindow w;
-        zeigen(w);
+        showWindow(w);
         w.resize(510, 470);
         QCoreApplication::processEvents();
-        w.hide();  // hideEvent speichert die Geometrie
+        w.hide();  // hideEvent saves the geometry
     }
-    EffectPaletteWindow neu;
-    CHECK(neu.size() == QSize(510, 470));
+    EffectPaletteWindow fresh;
+    CHECK(fresh.size() == QSize(510, 470));
 }
 
 // =============================================================================
-// Teil A — Drop in den Kettenbaum
+// Part A: drop into the chain tree
 // =============================================================================
 
-TEST_CASE("PaletteUi A12: Drop AUF eine Zeile -> OnItem mit diesem Ziel")
+TEST_CASE("PaletteUi A12: drop ON a row -> OnItem with this target")
 {
-    UiUmgebung env;
-    Kettenbaum k;
-    const QPoint mitte = k.tree.visualItemRect(k.liste).center();
-    const DropErgebnis r = k.ziehePalette(7, mitte);
-    CHECK(r.angenommen);
+    UiEnvironment env;
+    ChainTree k;
+    const QPoint center = k.tree.visualItemRect(k.list).center();
+    const DropResult r = k.dragPalette(7, center);
+    CHECK(r.accepted);
     REQUIRE(r.paletteIndex.has_value());
     CHECK(*r.paletteIndex == 7);
-    CHECK(r.ziel == k.liste);
-    CHECK(r.wo == ChainDrop::OnItem);
+    CHECK(r.target == k.list);
+    CHECK(r.where == ChainDrop::OnItem);
 }
 
-TEST_CASE("PaletteUi A13: Drop an die Kante zwischen zwei Zeilen -> Above/Below")
+TEST_CASE("PaletteUi A13: drop on the edge between two rows -> Above/Below")
 {
-    UiUmgebung env;
-    Kettenbaum k;
+    UiEnvironment env;
+    ChainTree k;
     const QRect rc = k.tree.visualItemRect(k.c);
-    const DropErgebnis r = k.ziehePalette(7, QPoint(rc.center().x(), rc.top() + 1));
-    CHECK(r.angenommen);
+    const DropResult r = k.dragPalette(7, QPoint(rc.center().x(), rc.top() + 1));
+    CHECK(r.accepted);
     REQUIRE(r.paletteIndex.has_value());
-    const bool zwischen = (r.ziel == k.c && r.wo == ChainDrop::Above) ||
-                          (r.ziel == k.liste && r.wo == ChainDrop::Below);
-    CHECK(zwischen);
+    const bool interpolated = (r.target == k.c && r.where == ChainDrop::Above) ||
+                          (r.target == k.list && r.where == ChainDrop::Below);
+    CHECK(interpolated);
 }
 
-TEST_CASE("PaletteUi A14: Drop auf die Leerflaeche weit unter der letzten Zeile -> Ende")
+TEST_CASE("PaletteUi A14: drop on the empty area far below the last row -> end")
 {
-    UiUmgebung env;
-    Kettenbaum k;
-    const QRect letzte = k.tree.visualItemRect(k.c);
-    const QPoint weitUnten(letzte.center().x(), k.tree.viewport()->height() - 10);
-    REQUIRE(weitUnten.y() > letzte.bottom() + 100);  // wirklich freie Flaeche
+    UiEnvironment env;
+    ChainTree k;
+    const QRect last = k.tree.visualItemRect(k.c);
+    const QPoint farBelow(last.center().x(), k.tree.viewport()->height() - 10);
+    REQUIRE(farBelow.y() > last.bottom() + 100);  // really free space
 
-    const DropErgebnis r = k.ziehePalette(7, weitUnten);
-    CHECK(r.angenommen);
+    const DropResult r = k.dragPalette(7, farBelow);
+    CHECK(r.accepted);
     REQUIRE(r.paletteIndex.has_value());
-    CHECK(r.ziel == nullptr);
-    CHECK(r.wo == ChainDrop::Viewport);
+    CHECK(r.target == nullptr);
+    CHECK(r.where == ChainDrop::Viewport);
 }
 
-TEST_CASE("PaletteUi A16: fremde Daten (kein Paletteneintrag) werden abgewiesen")
+TEST_CASE("PaletteUi A16: foreign data (no palette entry) is rejected")
 {
-    UiUmgebung env;
-    Kettenbaum k;
-    const QPoint mitte = k.tree.visualItemRect(k.a).center();
-    const DropErgebnis r = k.ziehePalette(7, mitte, QStringLiteral("text/plain"));
-    CHECK_FALSE(r.angenommen);
+    UiEnvironment env;
+    ChainTree k;
+    const QPoint center = k.tree.visualItemRect(k.a).center();
+    const DropResult r = k.dragPalette(7, center, QStringLiteral("text/plain"));
+    CHECK_FALSE(r.accepted);
     CHECK_FALSE(r.paletteIndex.has_value());
 }
 
 // =============================================================================
-// Teil A — Ende zu Ende am ECHTEN Panel (Kette waechst wirklich)
+// Part A: end to end on the REAL panel (the chain really grows)
 // =============================================================================
 //
-// Der Nachbau oben prueft nur den Baum. Hier laeuft dieselbe Ereignisfolge
-// gegen ein vollstaendiges MultiEffectPanel mit Host — so, wie es in der App
-// haengt (Host kommt ueber das VisualizerChangedEvent). Gezaehlt wird an der
-// KETTE, nicht am Baum.
+// The replica above only checks the tree. Here the same event sequence runs
+// against a complete MultiEffectPanel with a host, the way it is attached in the
+// app (the host comes through the VisualizerChangedEvent). The counting is done on the
+// CHAIN, not on the tree.
 
 namespace
 {
 using lumi::multieffect::ChainNode;
 
-struct PanelUmgebung
+struct PanelEnvironment
 {
     ServiceContainer services;
     MultiEffectVisualizer vis;
@@ -574,33 +574,33 @@ struct PanelUmgebung
     std::unique_ptr<MultiEffectPanel> panel;
     ChainTreeWidget* tree = nullptr;
 
-    PanelUmgebung()
+    PanelEnvironment()
     {
         services.registerInstance<IEventBus>(std::make_unique<EventBus>());
-        // Startkette: Clear · Effect List (mit einem Clear) · Milkdrop
+        // Start chain: Clear · Effect List (with one Clear) · Milkdrop
         ChainNode root;
         root.params = lumi::multieffect::ListParams{};
-        root.children.push_back(knoten("Clear"));
-        ChainNode liste = knoten("Effect List");
-        liste.children.push_back(knoten("Clear"));
-        root.children.push_back(std::move(liste));
-        root.children.push_back(knoten("Milkdrop (Preset-Pipeline)"));
+        root.children.push_back(nodes("Clear"));
+        ChainNode list = nodes("Effect List");
+        list.children.push_back(nodes("Clear"));
+        root.children.push_back(std::move(list));
+        root.children.push_back(nodes("Milkdrop (Preset-Pipeline)"));
         vis.setChain(std::move(root));
 
         panel = std::make_unique<MultiEffectPanel>(services);
         panel->resize(460, 900);
-        zeigen(*panel);
+        showWindow(*panel);
         services.tryResolve<IEventBus>()->publish(VisualizerChangedEvent(
             "multieffect", "Multi Effect", static_cast<IVisualizer*>(&vis), &mutex));
         QCoreApplication::processEvents();
-        // ChainTreeWidget hat kein Q_OBJECT -> findChild geht nicht, also casten
+        // ChainTreeWidget has no Q_OBJECT -> findChild does not work, hence the cast
         for (QTreeWidget* t : panel->findChildren<QTreeWidget*>())
             if (auto* c = dynamic_cast<ChainTreeWidget*>(t)) tree = c;
     }
 
-    static ChainNode knoten(const char* paletteName)
+    static ChainNode nodes(const char* paletteName)
     {
-        const int i = indexVon(paletteName);
+        const int i = indexOf(paletteName);
         REQUIRE(i >= 0);
         ChainNode n;
         n.params = effectPalette()[static_cast<size_t>(i)].make();
@@ -609,15 +609,15 @@ struct PanelUmgebung
 
     [[nodiscard]] const ChainNode& root() const { return vis.chain(); }
 
-    [[nodiscard]] QTreeWidgetItem* oben(int row) const { return tree->topLevelItem(row); }
+    [[nodiscard]] QTreeWidgetItem* top(int row) const { return tree->topLevelItem(row); }
 
-    /// Drop wie oben, danach die Warteschlange leeren (das Panel fuegt
-    /// verzoegert ein, erst nach dem dropEvent des Baums).
-    bool ziehe(const char* paletteName, QPoint pos)
+    /// Drop as above, then empty the queue (the panel inserts
+    /// with a delay, only after the tree's dropEvent).
+    bool drag(const char* paletteName, QPoint pos)
     {
         QMimeData data;
         data.setData(QString::fromUtf8(lumi::ui::kPaletteMime),
-                     QByteArray::number(indexVon(paletteName)));
+                     QByteArray::number(indexOf(paletteName)));
         QWidget* vp = tree->viewport();
         QDragEnterEvent enter(pos, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(vp, &enter);
@@ -633,89 +633,89 @@ struct PanelUmgebung
 };
 
 template <typename T>
-bool ist(const ChainNode& n)
+bool actual(const ChainNode& n)
 {
     return std::holds_alternative<T>(n.params);
 }
 
-size_t wellenIn(const ChainNode& n)
+size_t wavesIn(const ChainNode& n)
 {
     const auto* mp = std::get_if<lumi::multieffect::MilkdropNodeParams>(&n.params);
     return mp == nullptr ? 0 : mp->preset.waves.size();
 }
 }  // namespace
 
-TEST_CASE("PaletteUi Panel: Startzustand — Host haengt, Baum zeigt die drei Knoten")
+TEST_CASE("PaletteUi Panel: start state — host attached and tree shows the three nodes")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     CHECK(p.tree->isEnabled());
     CHECK(p.tree->topLevelItemCount() == 3);
     CHECK(p.root().children.size() == 3);
-    schnappschuss(*p.panel, "A_panel_start");
+    snapshot(*p.panel, "A_panel_start");
 }
 
-// S169: Patrik schloss das Fenster des Visualizers, das Panel behielt den toten Host, und die
-// Live-Anzeige eines Felds las 100 ms spaeter aus ihm (Absturz, LumiViz.log endete mit
-// „VisualizerWidget destructor"). Der Widget meldet jetzt, dass sein Visualizer geht.
-TEST_CASE("PaletteUi Panel S169: stirbt der Visualizer, laesst das Panel ihn los — nur den eigenen")
+// S169: Patrik closed the window of the visualizer, the panel kept the dead host, and the
+// live display of a field read from it 100 ms later (crash, LumiViz.log ended with
+// "VisualizerWidget destructor"). The widget now reports that its visualizer is going.
+TEST_CASE("PaletteUi Panel S169: when the visualizer dies the panel lets go of it — only of its own")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
-    REQUIRE(p.panel->hatHost());
+    UiEnvironment env;
+    PanelEnvironment p;
+    REQUIRE(p.panel->hasHost());
     IEventBus* bus = p.services.tryResolve<IEventBus>();
-    QMutex fremd;
-    bus->publish(VisualizerGoneEvent{&fremd});  // ein anderes Fenster schliesst
-    CHECK(p.panel->hatHost());
+    QMutex foreign;
+    bus->publish(VisualizerGoneEvent{&foreign});  // another window closes
+    CHECK(p.panel->hasHost());
     CHECK(p.panel->host() == &p.vis);
     bus->publish(VisualizerGoneEvent{&p.mutex});
-    CHECK_FALSE(p.panel->hatHost());
+    CHECK_FALSE(p.panel->hasHost());
     CHECK(p.panel->renderMutex() == nullptr);
     CHECK_FALSE(p.tree->isEnabled());
 }
 
-// S89, KE2 Schritt 2 (Entscheid K2 a): dasselbe Panel an den Baum der
-// Karaoke-Ebene gebunden — der Baum zeigt deren Knoten, ein Edit trifft die
-// Ebene und nicht die Kette, und zurueck steht wieder die Kette da.
-TEST_CASE("PaletteUi Panel S89: an den Karaoke-Baum gebunden trifft ein Edit die Ebene, nicht die Kette")
+// S89, KE2 step 2 (decision K2 a): the same panel bound to the tree of the
+// karaoke layer: the tree shows its nodes, an edit hits the
+// layer and not the chain, and on the way back the chain is there again.
+TEST_CASE("PaletteUi Panel S89: bound to the karaoke tree an edit hits the layer and not the chain")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    CHECK(p.panel->baum() == MultiEffectPanel::Baum::Kette);
+    CHECK(p.panel->tree() == MultiEffectPanel::Tree::Chain);
 
-    p.panel->setBaum(MultiEffectPanel::Baum::Karaoke);
+    p.panel->setTree(MultiEffectPanel::Tree::Karaoke);
     QCoreApplication::processEvents();
-    REQUIRE(p.tree->topLevelItemCount() == 2);  // Lyrics + Trail-Liste
-    CHECK(p.oben(1)->childCount() == 3);        // Drift, Fadeout, Lyrics Trail
-    CHECK(ist<lumi::multieffect::LyricsParams>(p.vis.karaokeKette().children[0]));
+    REQUIRE(p.tree->topLevelItemCount() == 2);  // Lyrics + trail list
+    CHECK(p.top(1)->childCount() == 3);        // Drift, Fadeout, Lyrics Trail
+    CHECK(actual<lumi::multieffect::LyricsParams>(p.vis.karaokeChain().children[0]));
 
-    // Lyrics-Knoten im Baum umbenennen: die Ebene aendert sich, die Kette nicht
-    const std::string ketteVorher = p.root().children[0].displayName;
-    p.oben(0)->setText(0, QStringLiteral("Meine Zeile"));
+    // rename the Lyrics node in the tree: the layer changes, the chain does not
+    const std::string chainBefore = p.root().children[0].displayName;
+    p.top(0)->setText(0, QStringLiteral("Meine Zeile"));
     QCoreApplication::processEvents();
-    CHECK(p.vis.karaokeKette().children[0].displayName == "Meine Zeile");
+    CHECK(p.vis.karaokeChain().children[0].displayName == "Meine Zeile");
     CHECK(p.root().children.size() == 3);
-    CHECK(p.root().children[0].displayName == ketteVorher);
-    schnappschuss(*p.panel, "S89_panel_karaoke_baum");
+    CHECK(p.root().children[0].displayName == chainBefore);
+    snapshot(*p.panel, "S89_panel_karaoke_baum");
 
-    p.panel->setBaum(MultiEffectPanel::Baum::Kette);
+    p.panel->setTree(MultiEffectPanel::Tree::Chain);
     QCoreApplication::processEvents();
     CHECK(p.tree->topLevelItemCount() == 3);
 }
 
-// S89, KE2 Schritt 3: das Karaoke-Panel — Hauptschalter, Karaoke-Presets
-// (.lvkar) und Reiter „Lyrics" mit dem Editor des Lyrics-Knotens der Ebene.
-// Jeder Edit landet in der Ablage; ein Preset stellt den Stand wieder her.
-TEST_CASE("Karaoke-Panel S89: Schalter, Editor der Ebene, Ablage und Karaoke-Presets")
+// S89, KE2 step 3: the karaoke panel: main switch, karaoke presets
+// (.lvkar) and the tab "Lyrics" with the editor of the layer's Lyrics node.
+// Every edit ends up in the store; a preset restores the state.
+TEST_CASE("Karaoke panel S89: switch; editor of the layer; store and karaoke presets")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString ablage = tmp.filePath(QStringLiteral("karaoke/current.lvkar"));
-    MultiEffectVisualizer::setKaraokeAblage(ablage);
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    const QString store = tmp.filePath(QStringLiteral("karaoke/current.lvkar"));
+    MultiEffectVisualizer::setKaraokeStore(store);
+    MultiEffectVisualizer::setKaraokeLayer(false);
     using lumi::multieffect::LyricsParams;
     {
         ServiceContainer services;
@@ -724,138 +724,138 @@ TEST_CASE("Karaoke-Panel S89: Schalter, Editor der Ebene, Ablage und Karaoke-Pre
         QMutex mutex;
         KaraokePanel panel(services);
         panel.resize(520, 1400);
-        zeigen(panel);
+        showWindow(panel);
         services.tryResolve<IEventBus>()->publish(VisualizerChangedEvent(
             "multieffect", "Multi Effect", static_cast<IVisualizer*>(&vis), &mutex));
         QCoreApplication::processEvents();
         QCoreApplication::processEvents();
         const auto lyrics = [&]() -> const LyricsParams& {
-            return std::get<LyricsParams>(vis.karaokeKette().children[0].params);
+            return std::get<LyricsParams>(vis.karaokeChain().children[0].params);
         };
 
-        // --- Hauptschalter: schaltet die Ebene und merkt es sich
-        auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
-        REQUIRE(schalter != nullptr);
-        CHECK_FALSE(schalter->isChecked());
-        schalter->setChecked(true);
-        CHECK(MultiEffectVisualizer::karaokeEbene());
+        // --- main switch: switches the layer and remembers it
+        auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
+        REQUIRE(switchControl != nullptr);
+        CHECK_FALSE(switchControl->isChecked());
+        switchControl->setChecked(true);
+        CHECK(MultiEffectVisualizer::karaokeLayer());
         CHECK(QSettings().value(QStringLiteral("karaoke/enabled")).toBool());
 
-        // --- Reiter 1: der Editor steht auf dem Lyrics-Knoten der Ebene, ohne Baum
+        // --- tab 1: the editor is on the layer's Lyrics node, without a tree
         MultiEffectPanel* editor = nullptr;
         for (MultiEffectPanel* e : panel.findChildren<MultiEffectPanel*>())
-            if (e->baum() == MultiEffectPanel::Baum::Karaoke) editor = e;
+            if (e->tree() == MultiEffectPanel::Tree::Karaoke) editor = e;
         REQUIRE(editor != nullptr);
         for (QTreeWidget* t : editor->findChildren<QTreeWidget*>())
             if (dynamic_cast<ChainTreeWidget*>(t) != nullptr) CHECK_FALSE(t->isVisible());
         auto* yShift = editor->findChild<QSpinBox*>(QStringLiteral("yShift"));
-        REQUIRE(yShift != nullptr);  // ein Feld des Lyrics-Knotens
+        REQUIRE(yShift != nullptr);  // a field of the Lyrics node
         CHECK(editor->findChild<QComboBox*>(QStringLiteral("knotenPreset")) != nullptr);
-        schnappschuss(panel, "S89_karaoke_panel");
+        snapshot(panel, "S89_karaoke_panel");
 
-        // --- ein Edit trifft die Ebene und landet in der Ablage
-        const int vorgabe = lyrics().yShift;
-        yShift->setValue(vorgabe - 20);
+        // --- an edit hits the layer and ends up in the store
+        const int defaultValue = lyrics().yShift;
+        yShift->setValue(defaultValue - 20);
         QCoreApplication::processEvents();
-        CHECK(lyrics().yShift == vorgabe - 20);
-        editor->speichereKaraokeJetzt();
-        REQUIRE(QFile::exists(ablage));
+        CHECK(lyrics().yShift == defaultValue - 20);
+        editor->saveKaraokeNow();
+        REQUIRE(QFile::exists(store));
         {
-            MultiEffectVisualizer neu;  // laedt die Ablage im Konstruktor
-            CHECK(std::get<LyricsParams>(neu.karaokeKette().children[0].params).yShift ==
-                  vorgabe - 20);
+            MultiEffectVisualizer fresh;  // loads the store in the constructor
+            CHECK(std::get<LyricsParams>(fresh.karaokeChain().children[0].params).yShift ==
+                  defaultValue - 20);
         }
 
-        // --- Karaoke-Presets (Auftrag Patrik S89): frei waehlbarer Ort, Preset-
-        //     Zeile mit laufendem Preset / zuletzt; hier ohne Dialoge
-        using lumi::ui::PresetArt;
-        using lumi::ui::PresetListen;
-        const KaraokePanel::Ziel ziel{&vis, &mutex, services.tryResolve<IEventBus>(), nullptr};
-        const QString abend = tmp.filePath(QStringLiteral("woanders/Abend.lvkar"));
-        CHECK(vis.karaokeGeaendert());                              // der Edit von eben
-        // S141: einen Takt des Panels (500 ms) abwarten — die Zeile traegt jetzt den Stern. So lief
-        // der Fall unter Last schon bisher; danach stand nach dem Speichern „Abend *" (er wackelte)
-        auto* kopfZeile = panel.findChild<lumi::ui::PresetZeile*>();
-        REQUIRE(kopfZeile != nullptr);
-        auto* kopfCombo = kopfZeile->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
-        REQUIRE(kopfCombo != nullptr);
-        QElapsedTimer takt;
-        takt.start();
-        while (takt.elapsed() < 700 && !kopfCombo->itemText(0).endsWith(QStringLiteral(" *")))
+        // --- karaoke presets (job Patrik S89): freely chosen place, preset
+        //     row with the running preset / recent; here without dialogs
+        using lumi::ui::PresetKind;
+        using lumi::ui::PresetLists;
+        const KaraokePanel::Target target{&vis, &mutex, services.tryResolve<IEventBus>(), nullptr};
+        const QString evening = tmp.filePath(QStringLiteral("woanders/Abend.lvkar"));
+        CHECK(vis.karaokeChanged());                              // the edit from just now
+        // S141: wait for one tick of the panel (500 ms): the row now carries the star. Under load the case
+        // already ran this way before; after that the row said "Abend *" after saving (it was flaky)
+        auto* headerRow = panel.findChild<lumi::ui::PresetRow*>();
+        REQUIRE(headerRow != nullptr);
+        auto* headerCombo = headerRow->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
+        REQUIRE(headerCombo != nullptr);
+        QElapsedTimer bar;
+        bar.start();
+        while (bar.elapsed() < 700 && !headerCombo->itemText(0).endsWith(QStringLiteral(" *")))
         {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
             QThread::msleep(10);
         }
-        REQUIRE(kopfCombo->itemText(0).endsWith(QStringLiteral(" *")));
-        CHECK_FALSE(KaraokePanel::speichereKaraokeNach(ziel, ablage));  // die Ablage ist kein Preset
-        REQUIRE(KaraokePanel::speichereKaraokeNach(ziel, abend));   // der Ordner entsteht
-        CHECK(QFile::exists(abend));
-        CHECK_FALSE(vis.karaokeGeaendert());                        // gespeichert = ungeaendert
-        CHECK(QFileInfo(PresetListen::laufendesKaraokePreset()) == QFileInfo(abend));
-        CHECK(PresetListen::position(PresetListen::zuletzt(PresetArt::Karaoke), abend) == 0);
-        auto* zeile = panel.findChild<lumi::ui::PresetZeile*>();
-        REQUIRE(zeile != nullptr);
+        REQUIRE(headerCombo->itemText(0).endsWith(QStringLiteral(" *")));
+        CHECK_FALSE(KaraokePanel::saveKaraokeTo(target, store));  // the store is not a preset
+        REQUIRE(KaraokePanel::saveKaraokeTo(target, evening));   // the folder is created
+        CHECK(QFile::exists(evening));
+        CHECK_FALSE(vis.karaokeChanged());                        // saved = unchanged
+        CHECK(QFileInfo(PresetLists::runningKaraokePreset()) == QFileInfo(evening));
+        CHECK(PresetLists::position(PresetLists::mostRecent(PresetKind::Karaoke), evening) == 0);
+        auto* row = panel.findChild<lumi::ui::PresetRow*>();
+        REQUIRE(row != nullptr);
         QCoreApplication::processEvents();
-        CHECK(QFileInfo(zeile->laufend()) == QFileInfo(abend));
-        auto* combo = zeile->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
+        CHECK(QFileInfo(row->running()) == QFileInfo(evening));
+        auto* combo = row->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
         REQUIRE(combo != nullptr);
         CHECK(combo->itemText(0) == QStringLiteral("Abend"));
 
-        // Default (nichts ungespeichert → keine Rueckfrage): Vorgabe, kein laufendes Preset
-        panel.setzeVorgabe();
+        // Default (nothing unsaved → no confirmation): the default, no running preset
+        panel.applyDefaults();
         QCoreApplication::processEvents();
-        CHECK(lyrics().yShift == vorgabe);
-        CHECK(PresetListen::laufendesKaraokePreset().isEmpty());
-        CHECK(zeile->laufend().isEmpty());
+        CHECK(lyrics().yShift == defaultValue);
+        CHECK(PresetLists::runningKaraokePreset().isEmpty());
+        CHECK(row->running().isEmpty());
 
-        // Laden stellt den Stand her; beide Reiter und die Zeile ziehen nach
-        REQUIRE(panel.ladeDatei(abend));
+        // loading restores the state; both tabs and the row follow
+        REQUIRE(panel.loadFile(evening));
         QCoreApplication::processEvents();
-        CHECK(lyrics().yShift == vorgabe - 20);
-        CHECK_FALSE(vis.karaokeGeaendert());
+        CHECK(lyrics().yShift == defaultValue - 20);
+        CHECK_FALSE(vis.karaokeChanged());
         yShift = editor->findChild<QSpinBox*>(QStringLiteral("yShift"));
         REQUIRE(yShift != nullptr);
-        CHECK(yShift->value() == vorgabe - 20);
-        CHECK(QFileInfo(zeile->laufend()) == QFileInfo(abend));
+        CHECK(yShift->value() == defaultValue - 20);
+        CHECK(QFileInfo(row->running()) == QFileInfo(evening));
 
-        // unlesbar / fremd: abgewiesen, die Ebene bleibt
-        CHECK_FALSE(KaraokePanel::ladeKaraokeDatei(ziel, tmp.filePath(QStringLiteral("gibtsnicht.lvkar"))));
-        CHECK(lyrics().yShift == vorgabe - 20);
-        CHECK(QFile::exists(ablage));  // die laufende Ebene bleibt
+        // unreadable / foreign: rejected, the layer stays
+        CHECK_FALSE(KaraokePanel::loadKaraokeFile(target, tmp.filePath(QStringLiteral("gibtsnicht.lvkar"))));
+        CHECK(lyrics().yShift == defaultValue - 20);
+        CHECK(QFile::exists(store));  // the running layer stays
     }
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setKaraokeStore(QString());
 }
 
-// S89, KE3: Reiter „Lyrics Trail" — die Trail-Liste der Ebene als kurze Kette.
-// Die Palette zeigt nur Erlaubtes (Rollen Transform und Color, Entscheid K1 a),
-// der Lyrics Trail am Ende ist fest, „Trail on" ist das Auge der Liste.
-TEST_CASE("Karaoke-Panel S89: Reiter Lyrics Trail — Liste, Paletten-Filter, fester Trail, Trail on/off")
+// S89, KE3: tab "Lyrics Trail": the layer's trail list as a short chain.
+// The palette shows only what is allowed (roles Transform and Color, decision K1 a),
+// the Lyrics Trail at the end is fixed, "Trail on" is the eye of the list.
+TEST_CASE("Karaoke panel S89: tab Lyrics Trail — list; palette filter; fixed trail; Trail on/off")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
     using lumi::multieffect::LyricsTrailParams;
 
-    // --- der uebergeordnete Filter der Palette
+    // --- the superordinate filter of the palette
     {
         EffectPaletteWindow w;
-        const std::set<int> alle = sichtbareEintraege(w);
-        w.setUebergeordneterFilter(&lumi::ui::karaokeTrailErlaubt, QStringLiteral("Trail"));
-        const std::set<int> erlaubt = sichtbareEintraege(w);
-        CHECK(erlaubt.size() > 10);
-        CHECK(erlaubt.size() < alle.size());
-        for (int i : erlaubt)
+        const std::set<int> all = visibleEntries(w);
+        w.setParentFilter(&lumi::ui::karaokeTrailAllowed, QStringLiteral("Trail"));
+        const std::set<int> allowed = visibleEntries(w);
+        CHECK(allowed.size() > 10);
+        CHECK(allowed.size() < all.size());
+        for (int i : allowed)
         {
             const auto& t = effectPalette()[static_cast<size_t>(i)];
             CAPTURE(t.name);
             CHECK((t.role == lumi::ui::Role::Transform || t.role == lumi::ui::Role::Color));
         }
-        CHECK(erlaubt.count(indexVon("Blitter Feedback")) == 1);
-        CHECK(erlaubt.count(indexVon("Fadeout")) == 1);
-        CHECK(erlaubt.count(indexVon("Lyrics")) == 0);
-        CHECK(erlaubt.count(indexVon("Lyrics Trail")) == 0);
-        CHECK(erlaubt.count(indexVon("Effect List")) == 0);
-        // die Chips der Rollen ohne erlaubten Eintrag sind weg
+        CHECK(allowed.count(indexOf("Blitter Feedback")) == 1);
+        CHECK(allowed.count(indexOf("Fadeout")) == 1);
+        CHECK(allowed.count(indexOf("Lyrics")) == 0);
+        CHECK(allowed.count(indexOf("Lyrics Trail")) == 0);
+        CHECK(allowed.count(indexOf("Effect List")) == 0);
+        // the chips of the roles without an allowed entry are gone
         w.show();
         CHECK_FALSE(chip(w, lumi::ui::roleText(lumi::ui::Role::Render))->isVisible());
         CHECK(chip(w, lumi::ui::roleText(lumi::ui::Role::Color))->isVisible());
@@ -867,40 +867,40 @@ TEST_CASE("Karaoke-Panel S89: Reiter Lyrics Trail — Liste, Paletten-Filter, fe
     QMutex mutex;
     KaraokePanel panel(services);
     panel.resize(520, 1000);
-    zeigen(panel);
+    showWindow(panel);
     services.tryResolve<IEventBus>()->publish(VisualizerChangedEvent(
         "multieffect", "Multi Effect", static_cast<IVisualizer*>(&vis), &mutex));
     QCoreApplication::processEvents();
-    auto* reiter = panel.findChild<QTabWidget*>();
-    REQUIRE(reiter != nullptr);
-    REQUIRE(reiter->count() == 2);
-    reiter->setCurrentIndex(1);
+    auto* tabs = panel.findChild<QTabWidget*>();
+    REQUIRE(tabs != nullptr);
+    REQUIRE(tabs->count() == 2);
+    tabs->setCurrentIndex(1);
     QCoreApplication::processEvents();
 
     MultiEffectPanel* trail = nullptr;
     for (MultiEffectPanel* e : panel.findChildren<MultiEffectPanel*>())
-        if (e->baum() == MultiEffectPanel::Baum::KaraokeTrail) trail = e;
+        if (e->tree() == MultiEffectPanel::Tree::KaraokeTrail) trail = e;
     REQUIRE(trail != nullptr);
     ChainTreeWidget* tree = nullptr;
     for (QTreeWidget* t : trail->findChildren<QTreeWidget*>())
         if (auto* c = dynamic_cast<ChainTreeWidget*>(t)) tree = c;
     REQUIRE(tree != nullptr);
     CHECK(tree->isVisible());
-    const auto kinder = [&]() -> const std::vector<ChainNode>& {
-        return vis.karaokeKette().children[1].children;
+    const auto children = [&]() -> const std::vector<ChainNode>& {
+        return vis.karaokeChain().children[1].children;
     };
-    const auto istTrail = [](const ChainNode& n) {
+    const auto isTrail = [](const ChainNode& n) {
         return std::holds_alternative<LyricsTrailParams>(n.params);
     };
-    // Vorgabe: Drift, Fadeout, Lyrics Trail — der Baum zeigt genau diese drei
-    REQUIRE(kinder().size() == 3);
+    // default: Drift, Fadeout, Lyrics Trail; the tree shows exactly these three
+    REQUIRE(children().size() == 3);
     CHECK(tree->topLevelItemCount() == 3);
-    schnappschuss(panel, "S89_karaoke_trail");
+    snapshot(panel, "S89_karaoke_trail");
 
-    const auto ziehe = [&](const char* name) {
+    const auto drag = [&](const char* name) {
         QMimeData data;
-        data.setData(QString::fromUtf8(lumi::ui::kPaletteMime), QByteArray::number(indexVon(name)));
-        const QPoint pos(60, tree->viewport()->height() - 10);  // Leerflaeche = anhaengen
+        data.setData(QString::fromUtf8(lumi::ui::kPaletteMime), QByteArray::number(indexOf(name)));
+        const QPoint pos(60, tree->viewport()->height() - 10);  // empty space = append
         QWidget* vp = tree->viewport();
         QDragEnterEvent enter(pos, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
         QCoreApplication::sendEvent(vp, &enter);
@@ -912,49 +912,49 @@ TEST_CASE("Karaoke-Panel S89: Reiter Lyrics Trail — Liste, Paletten-Filter, fe
         QCoreApplication::processEvents();
     };
 
-    // --- Erlaubtes ans Ende gezogen landet VOR dem festen Lyrics Trail
-    ziehe("Invert");
-    REQUIRE(kinder().size() == 4);
-    CHECK(ist<lumi::multieffect::InvertParams>(kinder()[2]));
-    CHECK(istTrail(kinder()[3]));
+    // --- something allowed dragged to the end lands BEFORE the fixed Lyrics Trail
+    drag("Invert");
+    REQUIRE(children().size() == 4);
+    CHECK(actual<lumi::multieffect::InvertParams>(children()[2]));
+    CHECK(isTrail(children()[3]));
     CHECK(tree->topLevelItemCount() == 4);
 
-    // --- nicht Erlaubtes wird abgewiesen (auch aus dem Fenster der Kette gezogen)
-    ziehe("Lyrics");
-    ziehe("Effect List");
-    ziehe("Lyrics Trail");
-    CHECK(kinder().size() == 4);
+    // --- something not allowed is rejected (also when dragged from the window of the chain)
+    drag("Lyrics");
+    drag("Effect List");
+    drag("Lyrics Trail");
+    CHECK(children().size() == 4);
 
-    // --- der Lyrics Trail ist nicht entfernbar, ein anderer Knoten schon
+    // --- the Lyrics Trail cannot be removed, another node can
     tree->setCurrentItem(tree->topLevelItem(3));
     tree->onDeleteKey();
     QCoreApplication::processEvents();
-    CHECK(kinder().size() == 4);
+    CHECK(children().size() == 4);
     tree->setCurrentItem(tree->topLevelItem(2));
     tree->onDeleteKey();
     QCoreApplication::processEvents();
-    REQUIRE(kinder().size() == 3);
-    CHECK(istTrail(kinder()[2]));
+    REQUIRE(children().size() == 3);
+    CHECK(isTrail(children()[2]));
 
-    // --- Trail on/off = das Auge der Trail-Liste
-    auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("karaokeTrailSchalter"));
-    REQUIRE(schalter != nullptr);
-    CHECK(schalter->isChecked());
-    schalter->setChecked(false);
-    CHECK_FALSE(vis.karaokeKette().children[1].enabled);
-    schalter->setChecked(true);
-    CHECK(vis.karaokeKette().children[1].enabled);
-    // die Zeile (Kind 0) bleibt davon unberuehrt
-    CHECK(vis.karaokeKette().children[0].enabled);
+    // --- Trail on/off = the eye of the trail list
+    auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("karaokeTrailSchalter"));
+    REQUIRE(switchControl != nullptr);
+    CHECK(switchControl->isChecked());
+    switchControl->setChecked(false);
+    CHECK_FALSE(vis.karaokeChain().children[1].enabled);
+    switchControl->setChecked(true);
+    CHECK(vis.karaokeChain().children[1].enabled);
+    // the row (child 0) stays untouched by it
+    CHECK(vis.karaokeChain().children[0].enabled);
 }
 
-// S92 (Wunsch Patrik): Trail-Presets — die Trail-Liste der Ebene fuer sich
-// waehlen, speichern, loeschen. Die Verzeichnisse sind umgebogen (kein Zugriff
-// auf den Benutzerordner); zwei „mitgelieferte" Presets entstehen im Test.
-TEST_CASE("Karaoke-Panel S92: Trail-Presets — Dropdown, laden, (unsaved), Save As, Delete")
+// S92 (request Patrik): trail presets: select, save and delete the layer's trail list
+// on its own. The directories are redirected (no access
+// to the user folder); two "bundled" presets are created in the test.
+TEST_CASE("Karaoke panel S92: trail presets — dropdown; load; (unsaved); Save As; Delete")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
     namespace tp = lumi::multieffect::trailpresets;
     using lumi::multieffect::BlitterFeedbackParams;
     QTemporaryDir tmp;
@@ -964,13 +964,13 @@ TEST_CASE("Karaoke-Panel S92: Trail-Presets — Dropdown, laden, (unsaved), Save
 
     MultiEffectVisualizer vis;
     QMutex mutex;
-    // „Drift Up" = das mitgelieferte Aussehen; „Fall Back" = dasselbe mit Blitter 44
+    // "Drift Up" = the bundled look; "Fall Back" = the same with blitter 44
     {
-        const ChainNode drift = tp::fuerEbene(vis.karaokeKette().children[1]);
+        const ChainNode drift = tp::forLayer(vis.karaokeChain().children[1]);
         REQUIRE(lumi::multieffect::saveChainToFile(drift, tp::assetDir() + "/Drift Up.lvtrail"));
-        ChainNode fall = drift;
-        std::get<BlitterFeedbackParams>(fall.children[0].params).scale = 44;
-        REQUIRE(lumi::multieffect::saveChainToFile(fall, tp::assetDir() + "/Fall Back.lvtrail"));
+        ChainNode testCase = drift;
+        std::get<BlitterFeedbackParams>(testCase.children[0].params).scale = 44;
+        REQUIRE(lumi::multieffect::saveChainToFile(testCase, tp::assetDir() + "/Fall Back.lvtrail"));
     }
     REQUIRE(tp::list().size() == 2);
 
@@ -978,645 +978,645 @@ TEST_CASE("Karaoke-Panel S92: Trail-Presets — Dropdown, laden, (unsaved), Save
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     KaraokePanel panel(services);
     panel.resize(520, 1000);
-    zeigen(panel);
+    showWindow(panel);
     services.tryResolve<IEventBus>()->publish(VisualizerChangedEvent(
         "multieffect", "Multi Effect", static_cast<IVisualizer*>(&vis), &mutex));
     QCoreApplication::processEvents();
-    auto* reiter = panel.findChild<QTabWidget*>();
+    auto* tabs = panel.findChild<QTabWidget*>();
     auto* combo = panel.findChild<QComboBox*>(QStringLiteral("karaokeTrailPreset"));
-    auto* loeschen = panel.findChild<QPushButton*>(QStringLiteral("karaokeTrailDelete"));
-    auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("karaokeTrailSchalter"));
-    REQUIRE(reiter != nullptr);
+    auto* deleteEntry = panel.findChild<QPushButton*>(QStringLiteral("karaokeTrailDelete"));
+    auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("karaokeTrailSchalter"));
+    REQUIRE(tabs != nullptr);
     REQUIRE(combo != nullptr);
-    REQUIRE(loeschen != nullptr);
-    REQUIRE(schalter != nullptr);
+    REQUIRE(deleteEntry != nullptr);
+    REQUIRE(switchControl != nullptr);
     REQUIRE(panel.findChild<QPushButton*>(QStringLiteral("karaokeTrailSaveAs")) != nullptr);
-    const auto neuLesen = [&] {  // der Reiterwechsel liest die Zeile neu (wie der Takt des Panels)
-        reiter->setCurrentIndex(0);
-        reiter->setCurrentIndex(1);
+    const auto readAgain = [&] {  // the tab change reads the row anew (like the tick of the panel)
+        tabs->setCurrentIndex(0);
+        tabs->setCurrentIndex(1);
         QCoreApplication::processEvents();
     };
     const auto blitter = [&] {
-        return std::get<BlitterFeedbackParams>(vis.karaokeKette().children[1].children[0].params)
+        return std::get<BlitterFeedbackParams>(vis.karaokeChain().children[1].children[0].params)
             .scale;
     };
-    neuLesen();
+    readAgain();
 
-    // --- die Ebene traegt ihr mitgeliefertes Aussehen: das IST „Drift Up"
+    // --- the layer carries its bundled look: that IS "Drift Up"
     CHECK(combo->isEnabled());
     REQUIRE(combo->count() == 2);
     CHECK(combo->currentText() == QStringLiteral("Drift Up"));
     CHECK(KaraokePanel::trailPresetName() == QStringLiteral("Drift Up"));
-    CHECK(panel.trailPasstZumPreset());
-    CHECK_FALSE(loeschen->isEnabled());  // mitgeliefert
+    CHECK(panel.trailFitsPreset());
+    CHECK_FALSE(deleteEntry->isEnabled());  // bundled
 
-    // --- laden ersetzt NUR den Trail: die Zeile bleibt, „Trail on" auch
-    std::get<lumi::multieffect::LyricsParams>(vis.karaokeKette().children[0].params).fontHeight = -77;
-    const QJsonObject zeileVorher = lumi::multieffect::nodeToJson(vis.karaokeKette().children[0]);
-    schalter->setChecked(false);
-    REQUIRE(panel.ladeTrailPreset(QStringLiteral("Fall Back")));
+    // --- loading replaces ONLY the trail: the row stays, so does "Trail on"
+    std::get<lumi::multieffect::LyricsParams>(vis.karaokeChain().children[0].params).fontHeight = -77;
+    const QJsonObject rowBefore = lumi::multieffect::nodeToJson(vis.karaokeChain().children[0]);
+    switchControl->setChecked(false);
+    REQUIRE(panel.loadTrailPreset(QStringLiteral("Fall Back")));
     CHECK(blitter() == 44);
-    CHECK(lumi::multieffect::nodeToJson(vis.karaokeKette().children[0]) == zeileVorher);
-    CHECK_FALSE(vis.karaokeKette().children[1].enabled);
-    CHECK_FALSE(schalter->isChecked());
-    schalter->setChecked(true);
+    CHECK(lumi::multieffect::nodeToJson(vis.karaokeChain().children[0]) == rowBefore);
+    CHECK_FALSE(vis.karaokeChain().children[1].enabled);
+    CHECK_FALSE(switchControl->isChecked());
+    switchControl->setChecked(true);
     CHECK(combo->currentText() == QStringLiteral("Fall Back"));
     CHECK(combo->count() == 2);
-    CHECK_FALSE(panel.ladeTrailPreset(QStringLiteral("Gibt es nicht")));
+    CHECK_FALSE(panel.loadTrailPreset(QStringLiteral("Gibt es nicht")));
     CHECK(blitter() == 44);
 
-    // --- die Liste weicht ab: „(unsaved) – Name" steht oben und ist gewaehlt
+    // --- the list deviates: "(unsaved) – Name" is at the top and selected
     {
         QMutexLocker lock(&mutex);
-        std::get<BlitterFeedbackParams>(vis.karaokeKette().children[1].children[0].params).scale = 40;
+        std::get<BlitterFeedbackParams>(vis.karaokeChain().children[1].children[0].params).scale = 40;
         (void)vis.recompileKaraoke();
     }
-    neuLesen();
-    CHECK_FALSE(panel.trailPasstZumPreset());
+    readAgain();
+    CHECK_FALSE(panel.trailFitsPreset());
     REQUIRE(combo->count() == 3);
     CHECK(combo->itemText(0) == QString::fromUtf8("(unsaved) – Fall Back"));
     CHECK(combo->currentIndex() == 0);
     CHECK(combo->itemData(0).toString().isEmpty());
 
-    // --- Save As: eigenes Preset im Benutzerordner, unter dem Strich, loeschbar
-    CHECK_FALSE(panel.speichereTrailPreset(QStringLiteral("///")));  // kein Name
-    REQUIRE(panel.speichereTrailPreset(QStringLiteral("Mine")));
+    // --- Save As: an own preset in the user folder, below the line, deletable
+    CHECK_FALSE(panel.saveTrailPreset(QStringLiteral("///")));  // no name
+    REQUIRE(panel.saveTrailPreset(QStringLiteral("Mine")));
     CHECK(QFile::exists(tp::userDir() + "/Mine.lvtrail"));
     CHECK(combo->currentText() == QStringLiteral("Mine"));
-    CHECK(combo->count() == 4);  // zwei mitgelieferte, Strich, das eigene
-    CHECK(loeschen->isEnabled());
-    CHECK(panel.trailPasstZumPreset());
-    // das gespeicherte ist die Liste der Ebene: neu geladen wieder Blitter 40
-    REQUIRE(panel.ladeTrailPreset(QStringLiteral("Drift Up")));
+    CHECK(combo->count() == 4);  // two bundled ones, a line, the own one
+    CHECK(deleteEntry->isEnabled());
+    CHECK(panel.trailFitsPreset());
+    // the saved one is the layer's list: loaded anew, blitter 40 again
+    REQUIRE(panel.loadTrailPreset(QStringLiteral("Drift Up")));
     CHECK(blitter() == 35);
-    CHECK_FALSE(loeschen->isEnabled());
-    REQUIRE(panel.ladeTrailPreset(QStringLiteral("Mine")));
+    CHECK_FALSE(deleteEntry->isEnabled());
+    REQUIRE(panel.loadTrailPreset(QStringLiteral("Mine")));
     CHECK(blitter() == 40);
-    schnappschuss(panel, "S92_karaoke_trail_presets");
+    snapshot(panel, "S92_karaoke_trail_presets");
 
-    // --- Delete: nur eigene; die Liste der Ebene bleibt und heisst dann „(custom)"
-    CHECK_FALSE(panel.loescheTrailPreset(QStringLiteral("Drift Up")));
+    // --- Delete: only own ones; the layer's list stays and is then called "(custom)"
+    CHECK_FALSE(panel.deleteTrailPreset(QStringLiteral("Drift Up")));
     CHECK(QFile::exists(tp::assetDir() + "/Drift Up.lvtrail"));
-    REQUIRE(panel.loescheTrailPreset(QStringLiteral("Mine")));
+    REQUIRE(panel.deleteTrailPreset(QStringLiteral("Mine")));
     CHECK_FALSE(QFile::exists(tp::userDir() + "/Mine.lvtrail"));
     CHECK(blitter() == 40);
     REQUIRE(combo->count() == 3);
     CHECK(combo->itemText(0) == QStringLiteral("(custom)"));
     CHECK(KaraokePanel::trailPresetName().isEmpty());
 
-    // --- Default bringt das mitgelieferte Aussehen zurueck — und seinen Namen
-    vis.merkeKaraokeStand();  // sonst fragt Default nach den ungespeicherten Aenderungen
-    panel.setzeVorgabe();
+    // --- Default brings back the bundled look, and its name
+    vis.rememberKaraokeRevision();  // otherwise Default asks about the unsaved changes
+    panel.applyDefaults();
     CHECK(blitter() == 35);
     CHECK(combo->currentText() == QStringLiteral("Drift Up"));
     CHECK(combo->count() == 2);
 
-    // --- ein eigenes mit dem Namen eines mitgelieferten verdraengt es (und laesst sich loeschen)
-    REQUIRE(panel.speichereTrailPreset(QStringLiteral("Fall Back")));
+    // --- an own one with the name of a bundled one displaces it (and can be deleted)
+    REQUIRE(panel.saveTrailPreset(QStringLiteral("Fall Back")));
     REQUIRE(tp::list().size() == 2);
-    CHECK_FALSE(tp::finde(QStringLiteral("Fall Back")).builtin);
-    REQUIRE(panel.loescheTrailPreset(QStringLiteral("Fall Back")));
-    CHECK(tp::finde(QStringLiteral("Fall Back")).builtin);
+    CHECK_FALSE(tp::find(QStringLiteral("Fall Back")).builtin);
+    REQUIRE(panel.deleteTrailPreset(QStringLiteral("Fall Back")));
+    CHECK(tp::find(QStringLiteral("Fall Back")).builtin);
 
-    // --- fuer die Kette: mischt additiv, traegt den Namen
+    // --- for the chain: blends additively, carries the name
     {
-        ChainNode liste;
-        REQUIRE(tp::load(tp::finde(QStringLiteral("Fall Back")).path, liste, nullptr));
-        const ChainNode k = tp::fuerKette(liste, QStringLiteral("Fall Back"));
+        ChainNode list;
+        REQUIRE(tp::load(tp::find(QStringLiteral("Fall Back")).path, list, nullptr));
+        const ChainNode k = tp::forChain(list, QStringLiteral("Fall Back"));
         CHECK(std::get<lumi::multieffect::ListParams>(k.params).blendOut ==
               lumi::multieffect::BlendMode::Additive);
         CHECK(k.displayName == "Fall Back");
-        CHECK(tp::gleich(k, liste));  // dieselbe Liste — Name und Mischung zaehlen nicht
+        CHECK(tp::same(k, list));  // the same list: name and blending do not count
     }
 
     tp::setRootForTesting(QString());
 }
 
-// S89 (Auftrag Patrik): Favoriten und „zuletzt benutzt" fuer Preset-Dateien —
-// je eine Liste fuer die Kette und fuer Karaoke, in den QSettings.
-TEST_CASE("PresetListen S89: Favoriten und die zehn zuletzt benutzten, je Art getrennt")
+// S89 (job Patrik): favorites and "recently used" for preset files,
+// one list each for the chain and for karaoke, in the QSettings.
+TEST_CASE("PresetLists S89: favorites and the ten most recently used; separate per kind")
 {
-    UiUmgebung env;  // eigene, leere QSettings
-    using lumi::ui::PresetArt;
-    using L = lumi::ui::PresetListen;
+    UiEnvironment env;  // own, empty QSettings
+    using lumi::ui::PresetKind;
+    using L = lumi::ui::PresetLists;
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const auto pfad = [&](int i) { return dir.filePath(QStringLiteral("p%1.lvfx").arg(i)); };
+    const auto filePath = [&](int i) { return dir.filePath(QStringLiteral("p%1.lvfx").arg(i)); };
 
-    CHECK(L::favoriten(PresetArt::Kette).isEmpty());
-    CHECK(L::zuletzt(PresetArt::Kette).isEmpty());
+    CHECK(L::favorites(PresetKind::Chain).isEmpty());
+    CHECK(L::mostRecent(PresetKind::Chain).isEmpty());
 
-    // zuletzt: juengstes zuerst, hoechstens zehn, kein Eintrag doppelt
-    for (int i = 0; i < 12; ++i) L::merkeBenutzt(PresetArt::Kette, pfad(i));
-    QStringList z = L::zuletzt(PresetArt::Kette);
-    REQUIRE(z.size() == L::kZuletztMax);
-    CHECK(QFileInfo(z.first()) == QFileInfo(pfad(11)));
-    CHECK(QFileInfo(z.last()) == QFileInfo(pfad(2)));
-    L::merkeBenutzt(PresetArt::Kette, pfad(5));            // schon drin: wandert nach vorn
-    L::merkeBenutzt(PresetArt::Kette, pfad(5).toUpper());  // andere Schreibweise = dieselbe Datei
-    z = L::zuletzt(PresetArt::Kette);
-    CHECK(z.size() == L::kZuletztMax);
-    CHECK(L::position(z, pfad(5)) == 0);
-    L::merkeBenutzt(PresetArt::Kette, QString());           // leer zaehlt nicht
-    CHECK(L::zuletzt(PresetArt::Kette).size() == L::kZuletztMax);
+    // recent: most recent first, at most ten, no entry twice
+    for (int i = 0; i < 12; ++i) L::rememberUsed(PresetKind::Chain, filePath(i));
+    QStringList z = L::mostRecent(PresetKind::Chain);
+    REQUIRE(z.size() == L::kMostRecentMax);
+    CHECK(QFileInfo(z.first()) == QFileInfo(filePath(11)));
+    CHECK(QFileInfo(z.last()) == QFileInfo(filePath(2)));
+    L::rememberUsed(PresetKind::Chain, filePath(5));            // already in it: moves to the front
+    L::rememberUsed(PresetKind::Chain, filePath(5).toUpper());  // another spelling = the same file
+    z = L::mostRecent(PresetKind::Chain);
+    CHECK(z.size() == L::kMostRecentMax);
+    CHECK(L::position(z, filePath(5)) == 0);
+    L::rememberUsed(PresetKind::Chain, QString());           // empty does not count
+    CHECK(L::mostRecent(PresetKind::Chain).size() == L::kMostRecentMax);
 
-    // Favoriten: setzen, nehmen, kein Doppel, Reihenfolge des Setzens
-    L::setzeFavorit(PresetArt::Kette, pfad(3), true);
-    L::setzeFavorit(PresetArt::Kette, pfad(1), true);
-    L::setzeFavorit(PresetArt::Kette, pfad(3).toUpper(), true);
-    CHECK(L::favoriten(PresetArt::Kette).size() == 2);
-    CHECK(L::istFavorit(PresetArt::Kette, pfad(3)));
-    CHECK(L::position(L::favoriten(PresetArt::Kette), pfad(3)) == 0);
-    L::setzeFavorit(PresetArt::Kette, pfad(3), false);
-    CHECK_FALSE(L::istFavorit(PresetArt::Kette, pfad(3)));
-    CHECK(L::istFavorit(PresetArt::Kette, pfad(1)));
+    // favorites: set, take away, no duplicate, order of setting
+    L::setFavorite(PresetKind::Chain, filePath(3), true);
+    L::setFavorite(PresetKind::Chain, filePath(1), true);
+    L::setFavorite(PresetKind::Chain, filePath(3).toUpper(), true);
+    CHECK(L::favorites(PresetKind::Chain).size() == 2);
+    CHECK(L::isFavorite(PresetKind::Chain, filePath(3)));
+    CHECK(L::position(L::favorites(PresetKind::Chain), filePath(3)) == 0);
+    L::setFavorite(PresetKind::Chain, filePath(3), false);
+    CHECK_FALSE(L::isFavorite(PresetKind::Chain, filePath(3)));
+    CHECK(L::isFavorite(PresetKind::Chain, filePath(1)));
 
-    // die Arten teilen nichts
-    CHECK(L::zuletzt(PresetArt::Karaoke).isEmpty());
-    L::merkeBenutzt(PresetArt::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")));
-    L::setzeFavorit(PresetArt::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")), true);
-    CHECK(L::zuletzt(PresetArt::Karaoke).size() == 1);
-    CHECK(L::favoriten(PresetArt::Kette).size() == 1);
+    // the kinds share nothing
+    CHECK(L::mostRecent(PresetKind::Karaoke).isEmpty());
+    L::rememberUsed(PresetKind::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")));
+    L::setFavorite(PresetKind::Karaoke, dir.filePath(QStringLiteral("abend.lvkar")), true);
+    CHECK(L::mostRecent(PresetKind::Karaoke).size() == 1);
+    CHECK(L::favorites(PresetKind::Chain).size() == 1);
 
-    // vergiss: aus beiden Listen der Art
-    L::vergiss(PresetArt::Kette, pfad(1));
-    CHECK_FALSE(L::istFavorit(PresetArt::Kette, pfad(1)));
-    CHECK(L::position(L::zuletzt(PresetArt::Kette), pfad(1)) < 0);
-    CHECK(L::zuletzt(PresetArt::Karaoke).size() == 1);
+    // forget: from both lists of the kind
+    L::forget(PresetKind::Chain, filePath(1));
+    CHECK_FALSE(L::isFavorite(PresetKind::Chain, filePath(1)));
+    CHECK(L::position(L::mostRecent(PresetKind::Chain), filePath(1)) < 0);
+    CHECK(L::mostRecent(PresetKind::Karaoke).size() == 1);
 
-    // die Listen ueberleben ein „neues Programm" (QSettings)
+    // the lists survive a "new program" (QSettings)
     CHECK(QSettings().value(QStringLiteral("presets/chain/recent")).toStringList().size() ==
-          L::zuletzt(PresetArt::Kette).size());
+          L::mostRecent(PresetKind::Chain).size());
 }
 
-// S89 (Auftrag Patrik): die Preset-Zeile — laufendes Preset, Favoriten, zuletzt;
-// eine Auswahl laedt sofort (1a), das Mausrad laedt nichts, kein Loeschen (2a).
-TEST_CASE("PresetZeile S89: laufendes Preset, Favoriten, zuletzt — Auswahl meldet Laden, Rad nicht")
+// S89 (job Patrik): the preset row: running preset, favorites, recent;
+// a selection loads at once (1a), the mouse wheel loads nothing, no deleting (2a).
+TEST_CASE("PresetRow S89: current preset; favorites; recent — selection reports loading but the wheel does not")
 {
-    UiUmgebung env;
-    using lumi::ui::PresetArt;
-    using lumi::ui::PresetListen;
-    using lumi::ui::PresetZeile;
+    UiEnvironment env;
+    using lumi::ui::PresetKind;
+    using lumi::ui::PresetLists;
+    using lumi::ui::PresetRow;
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const auto lege = [&](const QString& name) {
-        const QString pfad = dir.filePath(name);
-        QFile f(pfad);
+    const auto place = [&](const QString& name) {
+        const QString filePath = dir.filePath(name);
+        QFile f(filePath);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("{}");
-        return pfad;
+        return filePath;
     };
-    const QString eins = lege(QStringLiteral("Eins.lvfx"));
-    const QString zwei = lege(QStringLiteral("Zwei.lvfx"));
-    const QString weg = dir.filePath(QStringLiteral("Weg.lvfx"));  // gibt es nicht
-    PresetListen::merkeBenutzt(PresetArt::Kette, weg);
-    PresetListen::merkeBenutzt(PresetArt::Kette, zwei);
-    PresetListen::merkeBenutzt(PresetArt::Kette, eins);
-    PresetListen::setzeFavorit(PresetArt::Kette, zwei, true);
+    const QString one = place(QStringLiteral("Eins.lvfx"));
+    const QString two = place(QStringLiteral("Zwei.lvfx"));
+    const QString path = dir.filePath(QStringLiteral("Weg.lvfx"));  // does not exist
+    PresetLists::rememberUsed(PresetKind::Chain, path);
+    PresetLists::rememberUsed(PresetKind::Chain, two);
+    PresetLists::rememberUsed(PresetKind::Chain, one);
+    PresetLists::setFavorite(PresetKind::Chain, two, true);
 
-    PresetZeile zeile(PresetArt::Kette);
-    zeigen(zeile);
-    auto* combo = zeile.findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
-    auto* stern = zeile.findChild<QToolButton*>(QStringLiteral("presetZeileStern"));
+    PresetRow row(PresetKind::Chain);
+    showWindow(row);
+    auto* combo = row.findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
+    auto* star = row.findChild<QToolButton*>(QStringLiteral("presetZeileStern"));
     REQUIRE(combo != nullptr);
-    REQUIRE(stern != nullptr);
-    QStringList geladen;
-    int listen = 0;
-    QObject::connect(&zeile, &PresetZeile::ladeDatei, [&](const QString& p) { geladen.append(p); });
-    QObject::connect(&zeile, &PresetZeile::listenGeaendert, [&] { ++listen; });
+    REQUIRE(star != nullptr);
+    QStringList loaded;
+    int lists = 0;
+    QObject::connect(&row, &PresetRow::loadFile, [&](const QString& p) { loaded.append(p); });
+    QObject::connect(&row, &PresetRow::listsChanged, [&] { ++lists; });
 
-    // Aufbau: laufend · Kopf Favoriten · Zwei · Kopf Zuletzt · Eins · Zwei · Weg
+    // Layout: running · header Favorites · Zwei · header Recent · Eins · Zwei · Weg
     REQUIRE(combo->count() == 7);
     CHECK(combo->itemText(0) == QStringLiteral("(new effect chain)"));
     CHECK(combo->itemText(2) == QStringLiteral("Zwei"));
     CHECK(combo->itemText(4) == QStringLiteral("Eins"));
     CHECK(combo->itemText(6) == QStringLiteral("Weg"));
-    CHECK_FALSE(stern->isEnabled());  // ohne laufendes Preset kein Favorit
-    // die Kopfzeilen sind nicht waehlbar
-    const auto* modell = qobject_cast<QStandardItemModel*>(combo->model());
-    REQUIRE(modell != nullptr);
-    CHECK(modell->item(1)->flags() == Qt::NoItemFlags);
-    CHECK(modell->item(3)->flags() == Qt::NoItemFlags);
+    CHECK_FALSE(star->isEnabled());  // no favorite without a running preset
+    // the header rows cannot be selected
+    const auto* model = qobject_cast<QStandardItemModel*>(combo->model());
+    REQUIRE(model != nullptr);
+    CHECK(model->item(1)->flags() == Qt::NoItemFlags);
+    CHECK(model->item(3)->flags() == Qt::NoItemFlags);
 
-    // laufendes Preset + Stern fuer „geaendert"
-    zeile.setLaufend(eins);
+    // running preset + star for "changed"
+    row.setRunning(one);
     CHECK(combo->itemText(0) == QStringLiteral("Eins"));
-    CHECK(stern->isEnabled());
-    CHECK_FALSE(stern->isChecked());
-    zeile.setGeaendert(true);
+    CHECK(star->isEnabled());
+    CHECK_FALSE(star->isChecked());
+    row.setChanged(true);
     CHECK(combo->itemText(0) == QStringLiteral("Eins *"));
-    zeile.setGeaendert(false);
+    row.setChanged(false);
 
-    // Auswahl laedt sofort — und die Zeile zeigt danach wieder das laufende Preset
+    // a selection loads at once, and afterwards the row shows the running preset again
     emit combo->activated(2);
-    REQUIRE(geladen.size() == 1);
-    CHECK(QFileInfo(geladen[0]) == QFileInfo(zwei));
+    REQUIRE(loaded.size() == 1);
+    CHECK(QFileInfo(loaded[0]) == QFileInfo(two));
     CHECK(combo->currentIndex() == 0);
-    // Zeile 0 und Kopfzeilen laden nichts
+    // row 0 and header rows load nothing
     emit combo->activated(0);
     emit combo->activated(1);
-    CHECK(geladen.size() == 1);
+    CHECK(loaded.size() == 1);
 
-    // das Mausrad laedt nichts und wechselt nichts
+    // the mouse wheel loads nothing and changes nothing
     QWheelEvent rad(QPointF(5, 5), combo->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, -120),
                     Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
     QCoreApplication::sendEvent(combo, &rad);
     CHECK(combo->currentIndex() == 0);
-    CHECK(geladen.size() == 1);
+    CHECK(loaded.size() == 1);
 
-    // ein fehlender Eintrag faellt beim Anklicken aus den Listen (kein Laden)
+    // a missing entry drops out of the lists when clicked (no loading)
     emit combo->activated(6);
-    CHECK(geladen.size() == 1);
-    CHECK(PresetListen::position(PresetListen::zuletzt(PresetArt::Kette), weg) < 0);
+    CHECK(loaded.size() == 1);
+    CHECK(PresetLists::position(PresetLists::mostRecent(PresetKind::Chain), path) < 0);
     CHECK(combo->count() == 6);
-    CHECK(listen == 1);
+    CHECK(lists == 1);
 
-    // ★ macht das laufende Preset zum Favoriten und nimmt es wieder
-    stern->setChecked(true);
-    CHECK(PresetListen::istFavorit(PresetArt::Kette, eins));
+    // ★ makes the running preset a favorite and takes it away again
+    star->setChecked(true);
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, one));
     CHECK(combo->count() == 7);
-    stern->setChecked(false);
-    CHECK_FALSE(PresetListen::istFavorit(PresetArt::Kette, eins));
-    CHECK(listen == 3);
+    star->setChecked(false);
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, one));
+    CHECK(lists == 3);
 
-    // Knoepfe melden Load… / Save / Save As…
-    int dialoge = 0;
-    std::vector<bool> sichern;
-    QObject::connect(&zeile, &PresetZeile::ladenDialog, [&] { ++dialoge; });
-    QObject::connect(&zeile, &PresetZeile::speichern, [&](bool a) { sichern.push_back(a); });
-    zeile.findChild<QPushButton*>(QStringLiteral("presetZeileLaden"))->click();
-    zeile.findChild<QPushButton*>(QStringLiteral("presetZeileSpeichern"))->click();
-    zeile.findChild<QPushButton*>(QStringLiteral("presetZeileSpeichernAls"))->click();
-    CHECK(dialoge == 1);
-    CHECK(sichern == std::vector<bool>{false, true});
-    schnappschuss(zeile, "S89_preset_zeile");
+    // buttons report Load… / Save / Save As…
+    int dialogs = 0;
+    std::vector<bool> save;
+    QObject::connect(&row, &PresetRow::loadDialog, [&] { ++dialogs; });
+    QObject::connect(&row, &PresetRow::savePreset, [&](bool a) { save.push_back(a); });
+    row.findChild<QPushButton*>(QStringLiteral("presetZeileLaden"))->click();
+    row.findChild<QPushButton*>(QStringLiteral("presetZeileSpeichern"))->click();
+    row.findChild<QPushButton*>(QStringLiteral("presetZeileSpeichernAls"))->click();
+    CHECK(dialogs == 1);
+    CHECK(save == std::vector<bool>{false, true});
+    snapshot(row, "S89_preset_zeile");
 }
 
-// S93 (Wunsch Patrik): im Dropdown der Kette steht immer ein Eintrag fuer eine
-// neue, leere Kette — direkt unter dem laufenden Preset, vor Favoriten und Zuletzt.
-TEST_CASE("PaletteUi Panel S93: das Dropdown der Kette fuehrt immer den Eintrag fuer eine neue leere Kette")
+// S93 (request Patrik): the chain's dropdown always has an entry for a
+// new, empty chain, directly below the running preset, before favorites and recent.
+TEST_CASE("PaletteUi Panel S93: the dropdown of the chain always carries the entry for a new empty chain")
 {
-    UiUmgebung env;
-    using lumi::ui::PresetArt;
-    using L = lumi::ui::PresetListen;
-    for (const QString& alt : L::favoriten(PresetArt::Kette)) L::setzeFavorit(PresetArt::Kette, alt, false);
-    for (const QString& alt : L::zuletzt(PresetArt::Kette)) L::vergiss(PresetArt::Kette, alt);
+    UiEnvironment env;
+    using lumi::ui::PresetKind;
+    using L = lumi::ui::PresetLists;
+    for (const QString& old : L::favorites(PresetKind::Chain)) L::setFavorite(PresetKind::Chain, old, false);
+    for (const QString& old : L::mostRecent(PresetKind::Chain)) L::forget(PresetKind::Chain, old);
 
-    PanelUmgebung p;
-    auto* zeile = p.panel->findChild<lumi::ui::PresetZeile*>();
-    REQUIRE(zeile != nullptr);
-    auto* combo = zeile->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
+    PanelEnvironment p;
+    auto* row = p.panel->findChild<lumi::ui::PresetRow*>();
+    REQUIRE(row != nullptr);
+    auto* combo = row->findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
     REQUIRE(combo != nullptr);
     IEventBus* bus = p.services.tryResolve<IEventBus>();
-    int neu = 0;
-    int geladen = 0;
-    const auto a1 = bus->subscribeScoped<NewEffectChainEvent>([&](const NewEffectChainEvent&) { ++neu; });
-    const auto a2 = bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++geladen; });
-    const QString kNeu = QStringLiteral("+ New empty effect chain");
+    int fresh = 0;
+    int loaded = 0;
+    const auto a1 = bus->subscribeScoped<NewEffectChainEvent>([&](const NewEffectChainEvent&) { ++fresh; });
+    const auto a2 = bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++loaded; });
+    const QString kNew = QStringLiteral("+ New empty effect chain");
 
-    // --- ohne laufendes Preset, ohne Listen: zwei Zeilen
-    zeile->setLaufend(QString());
+    // --- without a running preset, without lists: two rows
+    row->setRunning(QString());
     REQUIRE(combo->count() == 2);
-    CHECK(combo->itemText(1) == kNeu);
+    CHECK(combo->itemText(1) == kNew);
     CHECK(combo->currentIndex() == 0);
 
-    // --- waehlen meldet „neu" — einmal, kein Laden — und das Dropdown zeigt
-    //     wieder das Laufende (die Rueckfrage des Fensters kann verneint werden)
+    // --- selecting reports "new", once, no loading, and the dropdown shows
+    //     the running one again (the window's confirmation can be answered with no)
     combo->setCurrentIndex(1);
     emit combo->activated(1);
-    CHECK(neu == 1);
-    CHECK(geladen == 0);
+    CHECK(fresh == 1);
+    CHECK(loaded == 0);
     CHECK(combo->currentIndex() == 0);
 
-    // --- mit laufendem Preset, Favorit und Zuletzt: weiter Zeile 1, davor nichts
-    zeile->setLaufend(QStringLiteral("C:/x/Mein Preset.lvfx"));
-    L::setzeFavorit(PresetArt::Kette, QStringLiteral("C:/x/Liebling.lvfx"), true);
-    L::merkeBenutzt(PresetArt::Kette, QStringLiteral("C:/x/Neulich.lvfx"));
-    zeile->aktualisiere();
-    REQUIRE(combo->count() == 6);  // laufend, neu, Kopf, Favorit, Kopf, Zuletzt
+    // --- with a running preset, favorite and recent: still row 1, nothing before it
+    row->setRunning(QStringLiteral("C:/x/Mein Preset.lvfx"));
+    L::setFavorite(PresetKind::Chain, QStringLiteral("C:/x/Liebling.lvfx"), true);
+    L::rememberUsed(PresetKind::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
+    row->refresh();
+    REQUIRE(combo->count() == 6);  // running, new, header, favorite, header, recent
     CHECK(combo->itemText(0) == QStringLiteral("Mein Preset"));
-    CHECK(combo->itemText(1) == kNeu);
+    CHECK(combo->itemText(1) == kNew);
     CHECK(combo->itemText(3) == QStringLiteral("Liebling"));
     emit combo->activated(1);
-    CHECK(neu == 2);
+    CHECK(fresh == 2);
 
-    // --- der Stern fuer ungespeicherte Aenderungen trifft weiter nur Zeile 0
-    zeile->setGeaendert(true);
+    // --- the star for unsaved changes still affects only row 0
+    row->setChanged(true);
     CHECK(combo->itemText(0) == QStringLiteral("Mein Preset *"));
-    CHECK(combo->itemText(1) == kNeu);
+    CHECK(combo->itemText(1) == kNew);
 
-    // --- das Karaoke-Panel hat keinen solchen Eintrag
-    lumi::ui::PresetZeile karaoke(PresetArt::Karaoke);
+    // --- the karaoke panel has no such entry
+    lumi::ui::PresetRow karaoke(PresetKind::Karaoke);
     auto* kCombo = karaoke.findChild<QComboBox*>(QStringLiteral("presetZeileCombo"));
     REQUIRE(kCombo != nullptr);
-    CHECK(kCombo->findText(kNeu) < 0);
+    CHECK(kCombo->findText(kNew) < 0);
 
-    L::setzeFavorit(PresetArt::Kette, QStringLiteral("C:/x/Liebling.lvfx"), false);
-    L::vergiss(PresetArt::Kette, QStringLiteral("C:/x/Neulich.lvfx"));
+    L::setFavorite(PresetKind::Chain, QStringLiteral("C:/x/Liebling.lvfx"), false);
+    L::forget(PresetKind::Chain, QStringLiteral("C:/x/Neulich.lvfx"));
 }
 
-// S89: die Preset-Zeile im Effect-Chain-Panel haengt an denselben Wegen wie
-// Menue File und Effect Browser — sie meldet nur, das Fenster laedt/speichert.
-TEST_CASE("PaletteUi Panel S89: Preset-Zeile der Kette meldet Laden je Typ, Speichern, zeigt das laufende Preset")
+// S89: the preset row in the Effect Chain panel is attached to the same paths as the
+// File menu and the Effect Browser; it only reports, the window loads/saves.
+TEST_CASE("PaletteUi Panel S89: preset row of the chain reports loading per type and saving; it shows the current preset")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
-    auto* zeile = p.panel->findChild<lumi::ui::PresetZeile*>();
-    REQUIRE(zeile != nullptr);
+    UiEnvironment env;
+    PanelEnvironment p;
+    auto* row = p.panel->findChild<lumi::ui::PresetRow*>();
+    REQUIRE(row != nullptr);
     IEventBus* bus = p.services.tryResolve<IEventBus>();
-    QStringList gemeldet;
+    QStringList reported;
     const auto a1 = bus->subscribeScoped<ImportAvsPresetEvent>([&](const ImportAvsPresetEvent& e) {
-        gemeldet.append(QStringLiteral("avs:") + QString::fromStdString(e.path));
+        reported.append(QStringLiteral("avs:") + QString::fromStdString(e.path));
     });
     const auto a2 = bus->subscribeScoped<ImportMilkPresetEvent>([&](const ImportMilkPresetEvent& e) {
-        gemeldet.append(QStringLiteral("milk:") + QString::fromStdString(e.path));
+        reported.append(QStringLiteral("milk:") + QString::fromStdString(e.path));
     });
     const auto a3 = bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent& e) {
-        gemeldet.append(QStringLiteral("lvfx:") + QString::fromStdString(e.path));
-        // S91: „Load…" (leerer Pfad) bietet im Dialog jedes Preset an, auch
-        // .avs und .milk — ein Favorit mit Pfad geht direkt als Kette
+        reported.append(QStringLiteral("lvfx:") + QString::fromStdString(e.path));
+        // S91: "Load…" (empty path) offers every preset in the dialog, including
+        // .avs and .milk; a favorite with a path goes directly as a chain
         CHECK(e.anyPreset == e.path.empty());
     });
-    // S91: welcher Ladeweg zu welcher Datei gehoert — Panel und Fenster fragen dasselbe
-    using lumi::ui::PresetDateiArt;
-    CHECK(lumi::ui::presetDateiArt(QStringLiteral("C:/x/a.avs")) == PresetDateiArt::Avs);
-    CHECK(lumi::ui::presetDateiArt(QStringLiteral("C:/x/b.MILK")) == PresetDateiArt::Milk);
-    CHECK(lumi::ui::presetDateiArt(QStringLiteral("C:/x/c.lvfx2")) == PresetDateiArt::Kette);
-    CHECK(lumi::ui::presetDateiArt(QStringLiteral("C:/x/ohne")) == PresetDateiArt::Kette);
-    CHECK(lumi::ui::presetDateiArt(QStringLiteral("C:/x.avs/d.lvfx")) == PresetDateiArt::Kette);
+    // S91: which load path belongs to which file; panel and window ask the same
+    using lumi::ui::PresetFileKind;
+    CHECK(lumi::ui::presetFileKind(QStringLiteral("C:/x/a.avs")) == PresetFileKind::Avs);
+    CHECK(lumi::ui::presetFileKind(QStringLiteral("C:/x/b.MILK")) == PresetFileKind::Milk);
+    CHECK(lumi::ui::presetFileKind(QStringLiteral("C:/x/c.lvfx2")) == PresetFileKind::Chain);
+    CHECK(lumi::ui::presetFileKind(QStringLiteral("C:/x/ohne")) == PresetFileKind::Chain);
+    CHECK(lumi::ui::presetFileKind(QStringLiteral("C:/x.avs/d.lvfx")) == PresetFileKind::Chain);
     const auto a4 = bus->subscribeScoped<SaveEffectChainEvent>([&](const SaveEffectChainEvent& e) {
-        gemeldet.append(e.saveAs ? QStringLiteral("saveas") : QStringLiteral("save"));
+        reported.append(e.saveAs ? QStringLiteral("saveas") : QStringLiteral("save"));
     });
 
-    emit zeile->ladeDatei(QStringLiteral("C:/x/a.avs"));
-    emit zeile->ladeDatei(QStringLiteral("C:/x/b.MILK"));
-    emit zeile->ladeDatei(QStringLiteral("C:/x/c.lvfx2"));
-    emit zeile->ladenDialog();
-    emit zeile->speichern(false);
-    emit zeile->speichern(true);
-    CHECK(gemeldet == QStringList{QStringLiteral("avs:C:/x/a.avs"), QStringLiteral("milk:C:/x/b.MILK"),
+    emit row->loadFile(QStringLiteral("C:/x/a.avs"));
+    emit row->loadFile(QStringLiteral("C:/x/b.MILK"));
+    emit row->loadFile(QStringLiteral("C:/x/c.lvfx2"));
+    emit row->loadDialog();
+    emit row->savePreset(false);
+    emit row->savePreset(true);
+    CHECK(reported == QStringList{QStringLiteral("avs:C:/x/a.avs"), QStringLiteral("milk:C:/x/b.MILK"),
                                   QStringLiteral("lvfx:C:/x/c.lvfx2"), QStringLiteral("lvfx:"),
                                   QStringLiteral("save"), QStringLiteral("saveas")});
 
-    // das Fenster meldet das laufende Preset: die Zeile zeigt es
+    // the window reports the running preset: the row shows it
     bus->publish(CurrentPresetChangedEvent{"C:/x/Mein Preset.lvfx"});
-    CHECK(QFileInfo(zeile->laufend()).completeBaseName() == QStringLiteral("Mein Preset"));
+    CHECK(QFileInfo(row->running()).completeBaseName() == QStringLiteral("Mein Preset"));
     bus->publish(CurrentPresetChangedEvent{std::string()});
-    CHECK(zeile->laufend().isEmpty());
+    CHECK(row->running().isEmpty());
 
-    // die Reiter des Karaoke-Panels haben KEINE Ketten-Zeile (es hat seine eigene)
+    // the tabs of the karaoke panel have NO chain row (it has its own)
     MultiEffectPanel lyrics(p.services, MultiEffectPanel::KaraokeLyrics{});
-    CHECK(lyrics.findChild<lumi::ui::PresetZeile*>() == nullptr);
+    CHECK(lyrics.findChild<lumi::ui::PresetRow*>() == nullptr);
 }
 
-// S89, KE4: ein Schalter fuer Panel, Menue und Tastenkuerzel — und die
-// Zustandszeile „Preset shows its own lyrics", wenn die Kette gewinnt.
-TEST_CASE("Karaoke-Panel S89: gemeinsamer Schalter (Panel/Menue/Kuerzel) und Zustandszeile")
+// S89, KE4: one switch for panel, menu and keyboard shortcut, and the
+// status line "Preset shows its own lyrics" when the chain wins.
+TEST_CASE("Karaoke panel S89: shared switch (panel/menu/shortcut) and state row")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
+    MultiEffectVisualizer::setKaraokeLayer(false);
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    std::vector<bool> gemeldet;
-    const auto abo = bus->subscribeScoped<KaraokeEnabledChangedEvent>(
-        [&](const KaraokeEnabledChangedEvent& e) { gemeldet.push_back(e.enabled); });
+    std::vector<bool> reported;
+    const auto subscription = bus->subscribeScoped<KaraokeEnabledChangedEvent>(
+        [&](const KaraokeEnabledChangedEvent& e) { reported.push_back(e.enabled); });
 
-    // die Aktion steht in der Tastenkuerzel-Tabelle
-    const lumi::services::ShortcutAction* aktion = lumi::services::shortcutAction("view.karaoke");
-    REQUIRE(aktion != nullptr);
-    CHECK(aktion->wired);
-    CHECK_FALSE(aktion->defaultSequence.empty());
+    // the action is in the keyboard shortcut table
+    const lumi::services::ShortcutAction* action = lumi::services::shortcutAction("view.karaoke");
+    REQUIRE(action != nullptr);
+    CHECK(action->wired);
+    CHECK_FALSE(action->defaultSequence.empty());
 
     MultiEffectVisualizer vis;
     QMutex mutex;
     KaraokePanel panel(services);
     panel.resize(520, 700);
-    zeigen(panel);
+    showWindow(panel);
     bus->publish(VisualizerChangedEvent("multieffect", "Multi Effect",
                                         static_cast<IVisualizer*>(&vis), &mutex));
     QCoreApplication::processEvents();
-    auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
-    auto* zustand = panel.findChild<QLabel*>(QStringLiteral("karaokeZustand"));
-    REQUIRE(schalter != nullptr);
-    REQUIRE(zustand != nullptr);
+    auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
+    auto* state = panel.findChild<QLabel*>(QStringLiteral("karaokeZustand"));
+    REQUIRE(switchControl != nullptr);
+    REQUIRE(state != nullptr);
 
-    // --- von aussen geschaltet (Menue, Kuerzel): Renderer, Einstellung, Haken — einmal gemeldet
-    KaraokePanel::setzeKaraokeAn(bus, true);
-    CHECK(MultiEffectVisualizer::karaokeEbene());
+    // --- switched from outside (menu, shortcut): renderer, setting, check box, reported once
+    KaraokePanel::setKaraokeOn(bus, true);
+    CHECK(MultiEffectVisualizer::karaokeLayer());
     CHECK(QSettings().value(QStringLiteral("karaoke/enabled")).toBool());
-    CHECK(schalter->isChecked());
-    CHECK(gemeldet == std::vector<bool>{true});  // der nachgezogene Haken meldet nicht noch einmal
+    CHECK(switchControl->isChecked());
+    CHECK(reported == std::vector<bool>{true});  // the check box that follows does not report a second time
 
-    // --- im Panel geschaltet: derselbe Weg
-    schalter->setChecked(false);
-    CHECK_FALSE(MultiEffectVisualizer::karaokeEbene());
-    CHECK(gemeldet == std::vector<bool>{true, false});
+    // --- switched in the panel: the same path
+    switchControl->setChecked(false);
+    CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
+    CHECK(reported == std::vector<bool>{true, false});
 
-    // --- Zustandszeile: die Kette zeigt selbst Lyrics und die Ebene ist an
-    const auto warteAuf = [&](const QString& text) {
+    // --- status line: the chain itself shows lyrics and the layer is on
+    const auto waitFor = [&](const QString& text) {
         QElapsedTimer t;
         t.start();
-        while (zustand->text() != text && t.elapsed() < 3000)
+        while (state->text() != text && t.elapsed() < 3000)
         {
             QCoreApplication::processEvents();
             QThread::msleep(20);
         }
-        return zustand->text() == text;
+        return state->text() == text;
     };
-    const auto setzeKette = [&](bool lyricsAn) {
+    const auto setChain = [&](bool lyricsOn) {
         ChainNode root;
         root.params = lumi::multieffect::ListParams{};
         ChainNode lyr;
         lyr.params = lumi::multieffect::LyricsParams{};
-        lyr.enabled = lyricsAn;
+        lyr.enabled = lyricsOn;
         root.children = {lyr};
         QMutexLocker lock(&mutex);
         vis.setChain(std::move(root));
     };
-    const QString hinweis = QStringLiteral("Preset shows its own lyrics");
-    setzeKette(true);
-    CHECK(zustand->text().isEmpty());            // Ebene aus: kein Hinweis
-    schalter->setChecked(true);
-    CHECK(warteAuf(hinweis));
-    setzeKette(false);                           // Lyrics-Knoten aus: die Ebene uebernimmt
-    CHECK(warteAuf(QString()));
-    setzeKette(true);
-    CHECK(warteAuf(hinweis));
-    schalter->setChecked(false);                 // Ebene aus: der Hinweis geht sofort
-    CHECK(zustand->text().isEmpty());
+    const QString hint = QStringLiteral("Preset shows its own lyrics");
+    setChain(true);
+    CHECK(state->text().isEmpty());            // layer off: no hint
+    switchControl->setChecked(true);
+    CHECK(waitFor(hint));
+    setChain(false);                           // Lyrics node off: the layer takes over
+    CHECK(waitFor(QString()));
+    setChain(true);
+    CHECK(waitFor(hint));
+    switchControl->setChecked(false);                 // layer off: the hint goes at once
+    CHECK(state->text().isEmpty());
 
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    MultiEffectVisualizer::setKaraokeLayer(false);
 }
 
-// S89, KE2 Schritt 4: Mischart und Staerke der Ebene standen bis S88 in den
-// QSettings — sie wandern einmal in die Ablage, die Schluessel verschwinden.
-TEST_CASE("Karaoke S89: alte Mischart-Einstellungen wandern einmal in die Ablage")
+// S89, KE2 step 4: blend mode and strength of the layer were in the
+// QSettings until S88; they move into the store once, the keys disappear.
+TEST_CASE("Karaoke S89: old blend mode settings move into the store once")
 {
-    UiUmgebung env;  // eigene QSettings
+    UiEnvironment env;  // own QSettings
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString ablage = tmp.filePath(QStringLiteral("karaoke/current.lvkar"));
+    const QString store = tmp.filePath(QStringLiteral("karaoke/current.lvkar"));
     using lumi::multieffect::LyricsParams;
     using lumi::multieffect::LyricsTrailParams;
-    using Teil = MultiEffectVisualizer::KaraokeTeil;
-    const auto setzeAlt = [] {
+    using Part = MultiEffectVisualizer::KaraokePart;
+    const auto setOld = [] {
         QSettings s;
         s.setValue(QStringLiteral("karaoke/LineBlend"), 4);
         s.setValue(QStringLiteral("karaoke/LineStrength"), 50);
         s.setValue(QStringLiteral("karaoke/TrailBlend"), 3);
     };
 
-    // nichts Altes da: nichts zu tun
-    MultiEffectVisualizer::setKaraokeAblage(ablage);
-    CHECK_FALSE(MultiEffectVisualizer::uebernehmeAlteKaraokeMischung());
-    CHECK_FALSE(QFile::exists(ablage));
+    // nothing old there: nothing to do
+    MultiEffectVisualizer::setKaraokeStore(store);
+    CHECK_FALSE(MultiEffectVisualizer::applyOldKaraokeMix());
+    CHECK_FALSE(QFile::exists(store));
 
-    // alte Werte, noch keine Ablage: sie wird mit ihnen geschrieben
-    setzeAlt();
-    CHECK(MultiEffectVisualizer::uebernehmeAlteKaraokeMischung());
-    REQUIRE(QFile::exists(ablage));
+    // old values, no store yet: it is written with them
+    setOld();
+    CHECK(MultiEffectVisualizer::applyOldKaraokeMix());
+    REQUIRE(QFile::exists(store));
     CHECK_FALSE(QSettings().contains(QStringLiteral("karaoke/LineBlend")));
     CHECK_FALSE(QSettings().contains(QStringLiteral("karaoke/TrailBlend")));
     {
-        MultiEffectVisualizer vis;  // laedt die Ablage
-        const auto& lp = std::get<LyricsParams>(vis.karaokeKette().children[0].params);
+        MultiEffectVisualizer vis;  // loads the store
+        const auto& lp = std::get<LyricsParams>(vis.karaokeChain().children[0].params);
         CHECK(lp.blend == 4);
         CHECK(lp.blendStrength == 50);
         const auto& tp =
-            std::get<LyricsTrailParams>(vis.karaokeKette().children[1].children[2].params);
+            std::get<LyricsTrailParams>(vis.karaokeChain().children[1].children[2].params);
         CHECK(tp.blend == 3);
         CHECK(tp.blendStrength == 100);
     }
-    // die prozessweite Vorgabe steht danach wieder auf dem Mitgelieferten
-    CHECK(MultiEffectVisualizer::karaokeMischart(Teil::Zeile) == 0);
-    CHECK(MultiEffectVisualizer::karaokeMischart(Teil::Trail) == 1);
+    // the process-wide default is back on the bundled one afterwards
+    CHECK(MultiEffectVisualizer::karaokeMixMode(Part::Line) == 0);
+    CHECK(MultiEffectVisualizer::karaokeMixMode(Part::Trail) == 1);
 
-    // alte Werte, aber die Ablage gibt es schon: sie gilt, die Schluessel gehen trotzdem
-    const QByteArray vorher = [&] {
-        QFile f(ablage);
+    // old values, but the store already exists: it counts, the keys go all the same
+    const QByteArray previous = [&] {
+        QFile f(store);
         REQUIRE(f.open(QIODevice::ReadOnly));
         return f.readAll();
     }();
     QSettings().setValue(QStringLiteral("karaoke/LineBlend"), 7);
-    CHECK_FALSE(MultiEffectVisualizer::uebernehmeAlteKaraokeMischung());
+    CHECK_FALSE(MultiEffectVisualizer::applyOldKaraokeMix());
     CHECK_FALSE(QSettings().contains(QStringLiteral("karaoke/LineBlend")));
-    QFile f(ablage);
+    QFile f(store);
     REQUIRE(f.open(QIODevice::ReadOnly));
-    CHECK(f.readAll() == vorher);
+    CHECK(f.readAll() == previous);
 
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    MultiEffectVisualizer::setKaraokeStore(QString());
 }
 
-TEST_CASE("PaletteUi Panel A14: Drop auf die Leerflaeche haengt ans Ende der Kette")
+TEST_CASE("PaletteUi Panel A14: drop on the empty area appends to the end of the chain")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    // unterste sichtbare Zeile (der Milkdrop-Knoten hat aufgeklappte Sektionen)
-    int unten = 0;
+    // lowest visible row (the Milkdrop node has expanded sections)
+    int bottom = 0;
     for (QTreeWidgetItemIterator it(p.tree); *it != nullptr; ++it)
-        unten = std::max(unten, p.tree->visualItemRect(*it).bottom());
-    const QPoint weitUnten(60, p.tree->viewport()->height() - 10);
-    INFO("Viewport-Hoehe " << p.tree->viewport()->height() << ", letzte Zeile unten bei "
-                           << unten);
-    REQUIRE(weitUnten.y() > unten + 40);
+        bottom = std::max(bottom, p.tree->visualItemRect(*it).bottom());
+    const QPoint farBelow(60, p.tree->viewport()->height() - 10);
+    INFO("Viewport height " << p.tree->viewport()->height() << ", bottom of the last row at "
+                           << bottom);
+    REQUIRE(farBelow.y() > bottom + 40);
 
-    CHECK(p.ziehe("Clear", weitUnten));
+    CHECK(p.drag("Clear", farBelow));
     REQUIRE(p.root().children.size() == 4);
-    CHECK(ist<lumi::multieffect::ClearParams>(p.root().children.back()));
+    CHECK(actual<lumi::multieffect::ClearParams>(p.root().children.back()));
 }
 
-// S121 (Stufe 19b): der Knoten Shape im Panel — die Zeile Shape mit den
-// mitgelieferten Formen, die Zeile Contour mit den Konturen der Datei, die
-// Regler und die vier Skriptfelder. `LUMIVIZ_SHAPE_PANEL_BILD=<datei.png>` legt
-// ein Bild des Panels ab.
-TEST_CASE("PaletteUi Panel S121: der Knoten Shape — Formen, Konturen, Regler, Skriptfelder")
+// S121 (stage 19b): the Shape node in the panel: the Shape row with the
+// bundled shapes, the Contour row with the contours of the file, the
+// controls and the four script fields. `LUMIVIZ_SHAPE_PANEL_IMAGE=<datei.png>` stores
+// an image of the panel.
+TEST_CASE("PaletteUi Panel S121: the node Shape — shapes; contours; controls; script fields")
 {
     using lumi::multieffect::ShapeParams;
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const QPoint weitUnten(60, p.tree->viewport()->height() - 10);
-    REQUIRE(p.ziehe("Shape", weitUnten));
+    const QPoint farBelow(60, p.tree->viewport()->height() - 10);
+    REQUIRE(p.drag("Shape", farBelow));
     REQUIRE(p.root().children.size() == 4);
-    REQUIRE(ist<ShapeParams>(p.root().children.back()));
+    REQUIRE(actual<ShapeParams>(p.root().children.back()));
     const auto shape = [&]() -> const ShapeParams& {
         return std::get<ShapeParams>(p.root().children.back().params);
     };
-    CHECK(shape().shape == "heart");  // ein neuer Knoten zeigt gleich etwas
+    CHECK(shape().shape == "heart");  // a new node shows something right away
 
-    p.tree->setCurrentItem(p.oben(3));
+    p.tree->setCurrentItem(p.top(3));
     QCoreApplication::processEvents();
-    auto* formen = p.panel->findChild<QComboBox*>(QStringLiteral("shapeChoice"));
-    REQUIRE(formen != nullptr);
-    // die sechs mitgelieferten Formen, die gewaehlte ist die des Knotens
+    auto* shapes = p.panel->findChild<QComboBox*>(QStringLiteral("shapeChoice"));
+    REQUIRE(shapes != nullptr);
+    // the six bundled shapes, the selected one is that of the node
     for (const char* name : {"circle", "square", "triangle", "star", "heart", "heart_and_star"})
-        CHECK(formen->findData(QString::fromLatin1(name)) >= 0);
-    CHECK(formen->currentData().toString() == QStringLiteral("heart"));
+        CHECK(shapes->findData(QString::fromLatin1(name)) >= 0);
+    CHECK(shapes->currentData().toString() == QStringLiteral("heart"));
     CHECK(p.panel->findChild<QPushButton*>(QStringLiteral("shapeBrowse")) != nullptr);
     CHECK(p.panel->findChild<QLabel*>(QStringLiteral("shapeMissing")) == nullptr);
-    auto* konturen = p.panel->findChild<QComboBox*>(QStringLiteral("contour"));
-    REQUIRE(konturen != nullptr);
-    CHECK(konturen->count() == 2);  // All ticked und die eine Kontur des Herzens
-    CHECK(konturen->currentData().toInt() == 0);
-    for (const char* feld : {"harmonics", "lineWidth", "xShift", "yShift", "size", "rotation", "speed"})
+    auto* contours = p.panel->findChild<QComboBox*>(QStringLiteral("contour"));
+    REQUIRE(contours != nullptr);
+    CHECK(contours->count() == 2);  // All ticked and the one contour of the heart
+    CHECK(contours->currentData().toInt() == 0);
+    for (const char* field : {"harmonics", "lineWidth", "xShift", "yShift", "size", "rotation", "speed"})
     {
-        CAPTURE(feld);
-        CHECK(p.panel->findChild<QDoubleSpinBox*>(QString::fromLatin1(feld)) != nullptr);
+        CAPTURE(field);
+        CHECK(p.panel->findChild<QDoubleSpinBox*>(QString::fromLatin1(field)) != nullptr);
     }
     CHECK(p.panel->findChild<QSpinBox*>(QStringLiteral("points")) != nullptr);
     CHECK(p.panel->findChild<QCheckBox*>(QStringLiteral("showCircles")) != nullptr);
     CHECK(p.panel->findChild<QCheckBox*>(QStringLiteral("useOwnColor")) != nullptr);
     CHECK(p.panel->findChild<QComboBox*>(QStringLiteral("lineBlend")) != nullptr);
-    // jedes Feld traegt seinen Hinweis aus EffectChain.hpp
+    // every field carries its hint from EffectChain.hpp
     CHECK_FALSE(p.panel->findChild<QDoubleSpinBox*>(QStringLiteral("harmonics"))->toolTip().isEmpty());
-    CHECK_FALSE(konturen->toolTip().isEmpty());
+    CHECK_FALSE(contours->toolTip().isEmpty());
     {
-        const QString ziel = qEnvironmentVariable("LUMIVIZ_SHAPE_PANEL_BILD");
-        if (!ziel.isEmpty())
+        const QString target = qEnvironmentVariable("LUMIVIZ_SHAPE_PANEL_IMAGE");
+        if (!target.isEmpty())
         {
-            // die Seite der Felder ganz, nicht nur den Ausschnitt, den das Panel zeigt
-            QWidget* seite = formen;
-            QScrollArea* rollen = nullptr;
-            for (QWidget* w = formen; w != nullptr && rollen == nullptr; w = w->parentWidget())
-                rollen = qobject_cast<QScrollArea*>(w);
-            if (rollen != nullptr && rollen->widget() != nullptr) seite = rollen->widget();
-            CHECK(seite->grab().save(ziel));
+            // the page of the fields in full, not only the excerpt the panel shows
+            QWidget* side = shapes;
+            QScrollArea* roles = nullptr;
+            for (QWidget* w = shapes; w != nullptr && roles == nullptr; w = w->parentWidget())
+                roles = qobject_cast<QScrollArea*>(w);
+            if (roles != nullptr && roles->widget() != nullptr) side = roles->widget();
+            CHECK(side->grab().save(target));
         }
     }
 
-    // --- eine Kontur waehlen: der Knoten nennt ihre Kennung
-    const int zwei = formen->findData(QStringLiteral("heart_and_star"));
-    REQUIRE(zwei >= 0);
-    formen->setCurrentIndex(zwei);
-    emit formen->activated(zwei);
+    // --- select a contour: the node names its id
+    const int two = shapes->findData(QStringLiteral("heart_and_star"));
+    REQUIRE(two >= 0);
+    shapes->setCurrentIndex(two);
+    emit shapes->activated(two);
     QCoreApplication::processEvents();
     QCoreApplication::processEvents();
     CHECK(shape().shape == "heart_and_star");
-    konturen = p.panel->findChild<QComboBox*>(QStringLiteral("contour"));
-    REQUIRE(konturen != nullptr);
-    REQUIRE(konturen->count() == 3);  // All ticked, Heart, Star
-    CHECK(konturen->itemText(1) == QStringLiteral("Heart"));
-    CHECK(konturen->itemText(2) == QStringLiteral("Star"));
-    konturen->setCurrentIndex(2);
-    emit konturen->activated(2);
+    contours = p.panel->findChild<QComboBox*>(QStringLiteral("contour"));
+    REQUIRE(contours != nullptr);
+    REQUIRE(contours->count() == 3);  // All ticked, Heart, Star
+    CHECK(contours->itemText(1) == QStringLiteral("Heart"));
+    CHECK(contours->itemText(2) == QStringLiteral("Star"));
+    contours->setCurrentIndex(2);
+    emit contours->activated(2);
     QCoreApplication::processEvents();
     CHECK(shape().contour == 2);
 
-    // --- eine andere Form: die Wahl der Kontur faellt auf „alle"
-    formen = p.panel->findChild<QComboBox*>(QStringLiteral("shapeChoice"));
-    REQUIRE(formen != nullptr);
-    const int stern = formen->findData(QStringLiteral("star"));
-    formen->setCurrentIndex(stern);
-    emit formen->activated(stern);
+    // --- another shape: the contour selection falls back to "all"
+    shapes = p.panel->findChild<QComboBox*>(QStringLiteral("shapeChoice"));
+    REQUIRE(shapes != nullptr);
+    const int star = shapes->findData(QStringLiteral("star"));
+    shapes->setCurrentIndex(star);
+    emit shapes->activated(star);
     QCoreApplication::processEvents();
     QCoreApplication::processEvents();
     CHECK(shape().shape == "star");
     CHECK(shape().contour == 0);
 
-    // --- ein Regler schreibt in den Knoten
+    // --- a control writes into the node
     auto* harmonics = p.panel->findChild<QDoubleSpinBox*>(QStringLiteral("harmonics"));
     REQUIRE(harmonics != nullptr);
     harmonics->setValue(12.5);
@@ -1624,104 +1624,104 @@ TEST_CASE("PaletteUi Panel S121: der Knoten Shape — Formen, Konturen, Regler, 
     CHECK(shape().harmonics == doctest::Approx(12.5f));
 }
 
-TEST_CASE("PaletteUi Panel A14b: Custom Shape auf die Leerflaeche landet im Milkdrop-Knoten")
+TEST_CASE("PaletteUi Panel A14b: Custom Shape on the empty area lands in the Milkdrop node")
 {
-    // Befund Patrik S80: nach „Milkdrop einfuegen" eine Shape gezogen — nur
-    // direkt unter der letzten Zeile (= Milkdrop-Sektion „Sprites") nahm der
-    // Baum sie an, weiter unten auf der Leerflaeche passierte nichts.
-    UiUmgebung env;
-    PanelUmgebung p;
+    // Finding Patrik S80: after "insert Milkdrop" a shape was dragged; the tree
+    // accepted it only directly below the last row (= Milkdrop section "Sprites"),
+    // further down on the empty space nothing happened.
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     const auto* mp =
         std::get_if<lumi::multieffect::MilkdropNodeParams>(&p.root().children[2].params);
     REQUIRE(mp != nullptr);
-    const size_t vorher = mp->preset.shapes.size();
-    const QPoint weitUnten(60, p.tree->viewport()->height() - 10);
+    const size_t previous = mp->preset.shapes.size();
+    const QPoint farBelow(60, p.tree->viewport()->height() - 10);
 
-    CHECK(p.ziehe("Custom Shape", weitUnten));
+    CHECK(p.drag("Custom Shape", farBelow));
     CHECK(p.root().children.size() == 3);
     mp = std::get_if<lumi::multieffect::MilkdropNodeParams>(&p.root().children[2].params);
-    CHECK(mp->preset.shapes.size() == vorher + 1);
+    CHECK(mp->preset.shapes.size() == previous + 1);
 }
 
-TEST_CASE("PaletteUi Panel B1: Eingeklapptes bleibt nach einer Strukturaenderung zu (S82)")
+TEST_CASE("PaletteUi Panel B1: what is collapsed stays closed after a structure change (S82)")
 {
-    // Befund Patrik S82: „Zu dieser Gruppe wechseln" (= Strukturaenderung)
-    // klappte die ganze Kette wieder auf.
-    UiUmgebung env;
-    PanelUmgebung p;
+    // Finding Patrik S82: "Switch to this group" (= a structural change)
+    // expanded the whole chain again.
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    REQUIRE(p.oben(1)->childCount() > 0);
-    REQUIRE(p.oben(2)->childCount() > 0);  // Milkdrop: Sektionen
-    // eine Milkdrop-Sektion MIT Kindern (Waves traegt immer die Basis-Wave)
+    REQUIRE(p.top(1)->childCount() > 0);
+    REQUIRE(p.top(2)->childCount() > 0);  // Milkdrop: sections
+    // a Milkdrop section WITH children (Waves always carries the base wave)
     int s = 0;
-    while (s < p.oben(2)->childCount() && p.oben(2)->child(s)->childCount() == 0) ++s;
-    REQUIRE(s < p.oben(2)->childCount());
-    p.oben(1)->setExpanded(false);             // Effect List zu
-    p.oben(2)->child(s)->setExpanded(false);   // Milkdrop-Sektion zu
-    const QString sektion = p.oben(2)->child(s)->text(0);
+    while (s < p.top(2)->childCount() && p.top(2)->child(s)->childCount() == 0) ++s;
+    REQUIRE(s < p.top(2)->childCount());
+    p.top(1)->setExpanded(false);             // Effect List zu
+    p.top(2)->child(s)->setExpanded(false);   // Milkdrop section collapsed
+    const QString section = p.top(2)->child(s)->text(0);
 
-    const QPoint weitUnten(60, p.tree->viewport()->height() - 10);
-    REQUIRE(p.ziehe("Clear", weitUnten));  // Neuaufbau des Baums
+    const QPoint farBelow(60, p.tree->viewport()->height() - 10);
+    REQUIRE(p.drag("Clear", farBelow));  // rebuild of the tree
     REQUIRE(p.tree->topLevelItemCount() == 4);
 
-    CHECK_FALSE(p.oben(1)->isExpanded());
-    CHECK(p.oben(2)->isExpanded());  // war offen, bleibt offen
-    CHECK(p.oben(2)->child(s)->text(0) == sektion);
-    CHECK_FALSE(p.oben(2)->child(s)->isExpanded());
+    CHECK_FALSE(p.top(1)->isExpanded());
+    CHECK(p.top(2)->isExpanded());  // was open, stays open
+    CHECK(p.top(2)->child(s)->text(0) == section);
+    CHECK_FALSE(p.top(2)->child(s)->isExpanded());
 }
 
-TEST_CASE("PaletteUi Panel A12: Drop auf die Liste legt IN die Liste")
+TEST_CASE("PaletteUi Panel A12: drop on the list places INTO the list")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    CHECK(p.ziehe("Clear", p.tree->visualItemRect(p.oben(1)).center()));
+    CHECK(p.drag("Clear", p.tree->visualItemRect(p.top(1)).center()));
     CHECK(p.root().children.size() == 3);
     CHECK(p.root().children[1].children.size() == 2);
 }
 
-TEST_CASE("PaletteUi Panel A13: Drop an die Kante zwischen zwei Knoten legt dazwischen")
+TEST_CASE("PaletteUi Panel A13: drop on the edge between two nodes places in between")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const QRect zweite = p.tree->visualItemRect(p.oben(1));
-    CHECK(p.ziehe("Effect List", QPoint(zweite.center().x(), zweite.top() + 1)));
+    const QRect second = p.tree->visualItemRect(p.top(1));
+    CHECK(p.drag("Effect List", QPoint(second.center().x(), second.top() + 1)));
     REQUIRE(p.root().children.size() == 4);
-    // Zwischen Clear (0) und der alten Liste: neue Liste an Position 1, leer
-    CHECK(ist<lumi::multieffect::ListParams>(p.root().children[1]));
+    // Between Clear (0) and the old list: a new list at position 1, empty
+    CHECK(actual<lumi::multieffect::ListParams>(p.root().children[1]));
     CHECK(p.root().children[1].children.empty());
     CHECK(p.root().children[2].children.size() == 1);
 }
 
-TEST_CASE("PaletteUi Panel A15: Custom Wave auf den Milkdrop-Knoten wird eine Wave darin")
+TEST_CASE("PaletteUi Panel A15: Custom Wave on the Milkdrop node becomes a wave in it")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const size_t vorher = wellenIn(p.root().children[2]);
-    CHECK(p.ziehe("Custom Wave", p.tree->visualItemRect(p.oben(2)).center()));
-    CHECK(p.root().children.size() == 3);  // kein eigener Kettenknoten
-    CHECK(wellenIn(p.root().children[2]) == vorher + 1);
+    const size_t previous = wavesIn(p.root().children[2]);
+    CHECK(p.drag("Custom Wave", p.tree->visualItemRect(p.top(2)).center()));
+    CHECK(p.root().children.size() == 3);  // no chain node of its own
+    CHECK(wavesIn(p.root().children[2]) == previous + 1);
 }
 
-TEST_CASE("PaletteUi Panel A16: Custom Wave auf einen Nicht-Milkdrop-Knoten aendert nichts")
+TEST_CASE("PaletteUi Panel A16: Custom Wave on a non-Milkdrop node changes nothing")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const size_t vorher = wellenIn(p.root().children[2]);
-    p.ziehe("Custom Wave", p.tree->visualItemRect(p.oben(0)).center());
+    const size_t previous = wavesIn(p.root().children[2]);
+    p.drag("Custom Wave", p.tree->visualItemRect(p.top(0)).center());
     CHECK(p.root().children.size() == 3);
-    CHECK(wellenIn(p.root().children[2]) == vorher);
-    CHECK(ist<lumi::multieffect::ClearParams>(p.root().children[0]));
+    CHECK(wavesIn(p.root().children[2]) == previous);
+    CHECK(actual<lumi::multieffect::ClearParams>(p.root().children[0]));
 }
 
-TEST_CASE("PaletteUi Panel A10/A11: Add aus dem Palettenfenster — Liste gewaehlt: hinein; Knoten: darunter")
+TEST_CASE("PaletteUi Panel A10/A11: Add from the palette window — list selected: into it; node: below it")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     QAbstractButton* plus = nullptr;
     for (QAbstractButton* b : p.panel->findChildren<QAbstractButton*>())
@@ -1734,46 +1734,46 @@ TEST_CASE("PaletteUi Panel A10/A11: Add aus dem Palettenfenster — Liste gewaeh
     pal->setAttribute(Qt::WA_DontShowOnScreen);
     CHECK(pal->isVisible());
 
-    // A10: Liste markiert -> hinein
-    p.tree->setCurrentItem(p.oben(1));
-    waehle(*pal, indexVon("Clear"));
-    knopf(*pal, QStringLiteral("Add"))->click();
+    // A10: list marked -> into it
+    p.tree->setCurrentItem(p.top(1));
+    select(*pal, indexOf("Clear"));
+    button(*pal, QStringLiteral("Add"))->click();
     QCoreApplication::processEvents();
     CHECK(p.root().children[1].children.size() == 2);
 
-    // A11: gewoehnlicher Knoten markiert -> darunter
-    p.tree->setCurrentItem(p.oben(0));
-    waehle(*pal, indexVon("Effect List"));
-    knopf(*pal, QStringLiteral("Add"))->click();
+    // A11: ordinary node marked -> below it
+    p.tree->setCurrentItem(p.top(0));
+    select(*pal, indexOf("Effect List"));
+    button(*pal, QStringLiteral("Add"))->click();
     QCoreApplication::processEvents();
     REQUIRE(p.root().children.size() == 4);
-    CHECK(ist<lumi::multieffect::ListParams>(p.root().children[1]));
-    CHECK(pal->isVisible());  // A17 am echten Panel
-    schnappschuss(*p.panel, "A11_panel_nach_add");
+    CHECK(actual<lumi::multieffect::ListParams>(p.root().children[1]));
+    CHECK(pal->isVisible());  // A17 on the real panel
+    snapshot(*p.panel, "A11_panel_nach_add");
 }
 
 // =============================================================================
-// Teil C — Skript-Editor
+// Part C: script editor
 // =============================================================================
 
 namespace
 {
-/// Vordergrundfarbe, die der Highlighter dem Zeichen an `spalte` in `zeile` gab.
-QColor farbeBei(QTextDocument& doc, int zeile, int spalte)
+/// Foreground color the highlighter gave the character at `column` in `row`.
+QColor colorAt(QTextDocument& doc, int row, int column)
 {
-    const QTextBlock block = doc.findBlockByNumber(zeile);
+    const QTextBlock block = doc.findBlockByNumber(row);
     for (const QTextLayout::FormatRange& r : block.layout()->formats())
-        if (spalte >= r.start && spalte < r.start + r.length)
+        if (column >= r.start && column < r.start + r.length)
             return r.format.foreground().color();
     return {};
 }
 }  // namespace
 
-// S92 (Wunsch Patrik): Trail-Presets in die Kette und aus ihr heraus — das
-// Kontextmenue des Kettenbaums. Verzeichnisse umgebogen wie im Test darueber.
-TEST_CASE("PaletteUi Panel S92: Trail-Preset in die Kette einfuegen, Effect List als Trail-Preset speichern")
+// S92 (request Patrik): trail presets into the chain and out of it: the
+// context menu of the chain tree. Directories redirected as in the test above.
+TEST_CASE("PaletteUi Panel S92: insert a trail preset into the chain; save Effect List as a trail preset")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     namespace tp = lumi::multieffect::trailpresets;
     using lumi::multieffect::BlendMode;
     using lumi::multieffect::BlitterFeedbackParams;
@@ -1784,408 +1784,408 @@ TEST_CASE("PaletteUi Panel S92: Trail-Preset in die Kette einfuegen, Effect List
     tp::setRootForTesting(tmp.path());
     REQUIRE(QDir().mkpath(tp::assetDir()));
     {
-        MultiEffectVisualizer ebene;
-        REQUIRE(lumi::multieffect::saveChainToFile(tp::fuerEbene(ebene.karaokeKette().children[1]),
+        MultiEffectVisualizer layer;
+        REQUIRE(lumi::multieffect::saveChainToFile(tp::forLayer(layer.karaokeChain().children[1]),
                                                    tp::assetDir() + "/Drift Up.lvtrail"));
     }
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    REQUIRE(p.root().children.size() == 3);  // Knoten, Liste, Knoten
+    REQUIRE(p.root().children.size() == 3);  // node, list, node
     REQUIRE(std::holds_alternative<ListParams>(p.root().children[1].params));
-    const auto hat = [](const QMenu& m, const char* name) {
+    const auto has = [](const QMenu& m, const char* name) {
         return m.findChild<QAction*>(QLatin1String(name)) != nullptr;
     };
 
-    // --- Menue: an einem gewoehnlichen Knoten nur „Add trail preset"
+    // --- menu: on an ordinary node only "Add trail preset"
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {0});
-        CHECK_FALSE(hat(menu, "chainMenuSaveTrail"));
-        const QList<QAction*> namen =
+        p.panel->fillChainMenu(menu, {0});
+        CHECK_FALSE(has(menu, "chainMenuSaveTrail"));
+        const QList<QAction*> names =
             menu.findChildren<QAction*>(QStringLiteral("chainMenuAddTrailEntry"));
-        REQUIRE(namen.size() == 1);
-        CHECK(namen.first()->text() == QStringLiteral("Drift Up"));
-        // einfuegen: direkt UNTER dem Knoten, als Effect List, additiv, mit Namen
-        namen.first()->trigger();
+        REQUIRE(names.size() == 1);
+        CHECK(names.first()->text() == QStringLiteral("Drift Up"));
+        // insert: directly BELOW the node, as an Effect List, additive, with a name
+        names.first()->trigger();
         QCoreApplication::processEvents();
     }
     REQUIRE(p.root().children.size() == 4);
     {
-        const ChainNode& neu = p.root().children[1];
-        REQUIRE(std::holds_alternative<ListParams>(neu.params));
-        CHECK(std::get<ListParams>(neu.params).blendOut == BlendMode::Additive);
-        CHECK(neu.displayName == "Drift Up");
-        REQUIRE(neu.children.size() == 3);
-        CHECK(std::holds_alternative<BlitterFeedbackParams>(neu.children[0].params));
-        CHECK(std::holds_alternative<LyricsTrailParams>(neu.children[2].params));
+        const ChainNode& fresh = p.root().children[1];
+        REQUIRE(std::holds_alternative<ListParams>(fresh.params));
+        CHECK(std::get<ListParams>(fresh.params).blendOut == BlendMode::Additive);
+        CHECK(fresh.displayName == "Drift Up");
+        REQUIRE(fresh.children.size() == 3);
+        CHECK(std::holds_alternative<BlitterFeedbackParams>(fresh.children[0].params));
+        CHECK(std::holds_alternative<LyricsTrailParams>(fresh.children[2].params));
         CHECK(p.tree->topLevelItemCount() == 4);
     }
 
-    // --- der Baum erkennt die Trail-Liste (Effect List mit Lyrics Trail) und
-    //     gibt ihr das Icon der Trail-Presets; eine gewoehnliche Liste nicht.
-    //     (Geprueft an Zuordnung und Datei — ein QIcon aus .ico ist im
-    //     Testprozess leer, S88.)
-    CHECK(tp::istTrailListe(p.root().children[1]));
-    CHECK_FALSE(tp::istTrailListe(p.root().children[2]));
-    CHECK_FALSE(tp::istTrailListe(p.root().children[0]));
-    CHECK(p.oben(1)->toolTip(2).startsWith(QStringLiteral("Trail list")));
-    CHECK_FALSE(p.oben(2)->toolTip(2).startsWith(QStringLiteral("Trail list")));
+    // --- the tree recognizes the trail list (Effect List with Lyrics Trail) and
+    //     gives it the icon of the trail presets; an ordinary list not.
+    //     (Checked by assignment and file: a QIcon from .ico is empty in the
+    //     test process, S88.)
+    CHECK(tp::isTrailList(p.root().children[1]));
+    CHECK_FALSE(tp::isTrailList(p.root().children[2]));
+    CHECK_FALSE(tp::isTrailList(p.root().children[0]));
+    CHECK(p.top(1)->toolTip(2).startsWith(QStringLiteral("Trail list")));
+    CHECK_FALSE(p.top(2)->toolTip(2).startsWith(QStringLiteral("Trail list")));
     CHECK(QFileInfo::exists(lumi::ui::presetIconDir() + QStringLiteral("/lumiviz_trail.ico")));
     CHECK(&lumi::ui::presetTypeIconForSuffix(QStringLiteral("lvtrail")) ==
           &lumi::ui::presetTypeIcon(lumi::ui::PresetIconKind::Trail));
 
-    // --- an einer Liste: hinein, ans Ende; an der freien Flaeche: ans Ende der Kette
-    const std::size_t inListe = p.root().children[2].children.size();
-    REQUIRE(p.panel->fuegeTrailPresetEin(QStringLiteral("Drift Up"), {2}));
-    REQUIRE(p.root().children[2].children.size() == inListe + 1);
+    // --- on a list: into it, at the end; on the free space: at the end of the chain
+    const std::size_t inList = p.root().children[2].children.size();
+    REQUIRE(p.panel->insertTrailPreset(QStringLiteral("Drift Up"), {2}));
+    REQUIRE(p.root().children[2].children.size() == inList + 1);
     CHECK(p.root().children[2].children.back().displayName == "Drift Up");
-    REQUIRE(p.panel->fuegeTrailPresetEin(QStringLiteral("Drift Up"), {}));
+    REQUIRE(p.panel->insertTrailPreset(QStringLiteral("Drift Up"), {}));
     REQUIRE(p.root().children.size() == 5);
     CHECK(p.root().children.back().displayName == "Drift Up");
-    CHECK_FALSE(p.panel->fuegeTrailPresetEin(QStringLiteral("Gibt es nicht"), {}));
+    CHECK_FALSE(p.panel->insertTrailPreset(QStringLiteral("Gibt es nicht"), {}));
     CHECK(p.root().children.size() == 5);
 
-    // --- Menue an einer Effect List: „Save as trail preset…" ist da
+    // --- menu on an Effect List: "Save as trail preset…" is there
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {1});
-        CHECK(hat(menu, "chainMenuSaveTrail"));
+        p.panel->fillChainMenu(menu, {1});
+        CHECK(has(menu, "chainMenuSaveTrail"));
         CHECK(menu.findChild<QMenu*>(QStringLiteral("chainMenuAddTrail")) != nullptr);
     }
     {
-        QMenu menu;  // freie Flaeche: nur einfuegen
-        p.panel->fuelleKettenMenue(menu, {});
-        CHECK_FALSE(hat(menu, "chainMenuSaveTrail"));
+        QMenu menu;  // free space: only insert
+        p.panel->fillChainMenu(menu, {});
+        CHECK_FALSE(has(menu, "chainMenuSaveTrail"));
         CHECK(menu.findChild<QMenu*>(QStringLiteral("chainMenuAddTrail")) != nullptr);
     }
 
-    // --- speichern: die eingefuegte Liste, veraendert, als eigenes Trail-Preset
+    // --- save: the inserted list, changed, as an own trail preset
     std::get<BlitterFeedbackParams>(p.vis.chain().children[1].children[0].params).scale = 41;
-    CHECK_FALSE(p.panel->speichereAlsTrailPreset({0}, QStringLiteral("Kein Knoten")));  // keine Liste
-    CHECK_FALSE(p.panel->speichereAlsTrailPreset({}, QStringLiteral("Wurzel")));
-    REQUIRE(p.panel->speichereAlsTrailPreset({1}, QStringLiteral("From Chain")));
-    const tp::Entry eigen = tp::finde(QStringLiteral("From Chain"));
-    REQUIRE_FALSE(eigen.path.isEmpty());
-    CHECK_FALSE(eigen.builtin);
-    ChainNode zurueck;
-    REQUIRE(tp::load(eigen.path, zurueck, nullptr));
-    // so, wie die Ebene sie braucht: mischt nicht selbst, heisst Karaoke Trail, Inhalt gleich
-    CHECK(std::get<ListParams>(zurueck.params).blendOut == BlendMode::Ignore);
-    CHECK(zurueck.displayName == "Karaoke Trail");
-    REQUIRE(zurueck.children.size() == 3);
-    CHECK(std::get<BlitterFeedbackParams>(zurueck.children[0].params).scale == 41);
-    CHECK(tp::gleich(zurueck, p.root().children[1]));
-    // eine Liste OHNE Lyrics Trail bekommt beim Speichern einen ans Ende
-    REQUIRE(p.panel->speichereAlsTrailPreset({2}, QStringLiteral("Plain List")));
-    ChainNode schlicht;
-    REQUIRE(tp::load(tp::finde(QStringLiteral("Plain List")).path, schlicht, nullptr));
-    REQUIRE_FALSE(schlicht.children.empty());
+    CHECK_FALSE(p.panel->saveAsTrailPreset({0}, QStringLiteral("Kein Knoten")));  // not a list
+    CHECK_FALSE(p.panel->saveAsTrailPreset({}, QStringLiteral("Wurzel")));
+    REQUIRE(p.panel->saveAsTrailPreset({1}, QStringLiteral("From Chain")));
+    const tp::Entry own = tp::find(QStringLiteral("From Chain"));
+    REQUIRE_FALSE(own.path.isEmpty());
+    CHECK_FALSE(own.builtin);
+    ChainNode back;
+    REQUIRE(tp::load(own.path, back, nullptr));
+    // the way the layer needs it: does not blend itself, is called Karaoke Trail, same content
+    CHECK(std::get<ListParams>(back.params).blendOut == BlendMode::Ignore);
+    CHECK(back.displayName == "Karaoke Trail");
+    REQUIRE(back.children.size() == 3);
+    CHECK(std::get<BlitterFeedbackParams>(back.children[0].params).scale == 41);
+    CHECK(tp::same(back, p.root().children[1]));
+    // a list WITHOUT a Lyrics Trail gets one at the end when saved
+    REQUIRE(p.panel->saveAsTrailPreset({2}, QStringLiteral("Plain List")));
+    ChainNode simple;
+    REQUIRE(tp::load(tp::find(QStringLiteral("Plain List")).path, simple, nullptr));
+    REQUIRE_FALSE(simple.children.empty());
     int trails = 0;
-    for (const ChainNode& k : schlicht.children)
+    for (const ChainNode& k : simple.children)
         if (std::holds_alternative<LyricsTrailParams>(k.params)) ++trails;
     CHECK(trails == 1);
-    CHECK(std::holds_alternative<LyricsTrailParams>(schlicht.children.back().params));
+    CHECK(std::holds_alternative<LyricsTrailParams>(simple.children.back().params));
 
     tp::setRootForTesting(QString());
 }
 
-// S93 (Wunsch Patrik): Wave, Shape und Sprite per Rechtsklick in den
-// Milkdrop-Knoten; das Sprite-Bild als voller Pfad; das Frame-Feld der Shape
-// sagt, dass es je Instanz laeuft (Entscheid 1a).
-TEST_CASE("PaletteUi Panel S93: Kontextmenue am Milkdrop-Knoten fuegt Wave, Shape und Sprite ein")
+// S93 (request Patrik): wave, shape and sprite by right click into the
+// Milkdrop node; the sprite image as a full path; the frame field of the shape
+// says that it runs per instance (decision 1a).
+TEST_CASE("PaletteUi Panel S93: context menu on the Milkdrop node inserts Wave; Shape and Sprite")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     using lumi::multieffect::MilkdropNodeParams;
     using lumi::ui::MilkElement;
     const auto milk = [&p]() -> const lumi::milkdrop::PresetState& {
         return std::get<MilkdropNodeParams>(p.root().children[2].params).preset;
     };
-    const auto hat = [](const QMenu& m, const char* name) {
+    const auto has = [](const QMenu& m, const char* name) {
         return m.findChild<QAction*>(QLatin1String(name)) != nullptr;
     };
-    const int kSektion = 1000000;  // kMilkSectionBase des Panels
+    const int kSection = 1000000;  // kMilkSectionBase of the panel
 
-    // --- an einem gewoehnlichen Knoten und auf der freien Flaeche: nichts davon
-    for (const QList<int>& ort : {QList<int>{0}, QList<int>{1}, QList<int>{}})
+    // --- on an ordinary node and on the free space: none of it
+    for (const QList<int>& place : {QList<int>{0}, QList<int>{1}, QList<int>{}})
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, ort);
-        CHECK_FALSE(hat(menu, "chainMenuMilkWave"));
-        CHECK_FALSE(hat(menu, "chainMenuMilkShape"));
-        CHECK_FALSE(hat(menu, "chainMenuMilkSprite"));
+        p.panel->fillChainMenu(menu, place);
+        CHECK_FALSE(has(menu, "chainMenuMilkWave"));
+        CHECK_FALSE(has(menu, "chainMenuMilkShape"));
+        CHECK_FALSE(has(menu, "chainMenuMilkSprite"));
     }
 
-    // --- am Milkdrop-Knoten, an einer Sektion und an einem Element: alle drei
-    const std::size_t wellen = milk().waves.size();
-    const std::size_t formen = milk().shapes.size();
+    // --- on the Milkdrop node, on a section and on an element: all three
+    const std::size_t waveCount = milk().waves.size();
+    const std::size_t shapes = milk().shapes.size();
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {2});
-        REQUIRE(hat(menu, "chainMenuMilkWave"));
-        REQUIRE(hat(menu, "chainMenuMilkShape"));
-        REQUIRE(hat(menu, "chainMenuMilkSprite"));
+        p.panel->fillChainMenu(menu, {2});
+        REQUIRE(has(menu, "chainMenuMilkWave"));
+        REQUIRE(has(menu, "chainMenuMilkShape"));
+        REQUIRE(has(menu, "chainMenuMilkSprite"));
         menu.findChild<QAction*>(QStringLiteral("chainMenuMilkWave"))->trigger();
         QCoreApplication::processEvents();
     }
-    CHECK(milk().waves.size() == wellen + 1);
+    CHECK(milk().waves.size() == waveCount + 1);
     CHECK(milk().waves.back().enabled);
     {
-        QMenu menu;  // Sektion Shapes
-        p.panel->fuelleKettenMenue(menu, {2, kSektion + 2});
-        REQUIRE(hat(menu, "chainMenuMilkShape"));
+        QMenu menu;  // section Shapes
+        p.panel->fillChainMenu(menu, {2, kSection + 2});
+        REQUIRE(has(menu, "chainMenuMilkShape"));
         menu.findChild<QAction*>(QStringLiteral("chainMenuMilkShape"))->trigger();
         QCoreApplication::processEvents();
     }
-    REQUIRE(milk().shapes.size() == formen + 1);
+    REQUIRE(milk().shapes.size() == shapes + 1);
     CHECK(milk().shapes.back().enabled);
-    CHECK(p.root().children.size() == 3);  // nichts davon wurde ein Kettenknoten
+    CHECK(p.root().children.size() == 3);  // none of it became a chain node
     {
-        QMenu menu;  // die eben angelegte Wave
-        p.panel->fuelleKettenMenue(menu, {2, kSektion + 1, static_cast<int>(wellen)});
-        CHECK(hat(menu, "chainMenuMilkSprite"));
+        QMenu menu;  // the wave just created
+        p.panel->fillChainMenu(menu, {2, kSection + 1, static_cast<int>(waveCount)});
+        CHECK(has(menu, "chainMenuMilkSprite"));
     }
 
-    // --- 1a: die neue Shape ist markiert, ihr Frame-Feld heisst „per instance"
+    // --- 1a: the new shape is marked, its frame field is called "per instance"
     {
-        bool gefunden = false;
+        bool found = false;
         for (const QLabel* l : p.panel->findChildren<QLabel*>())
             if (l->text().endsWith(QStringLiteral("Frame (per instance)")))
             {
-                gefunden = true;
+                found = true;
                 CHECK(l->toolTip().contains(QStringLiteral("once per instance")));
             }
-        CHECK(gefunden);
+        CHECK(found);
     }
 
-    // --- Sprite mit Bild: der volle Pfad steht im Feld Image
+    // --- sprite with an image: the full path is in the Image field
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString bild = tmp.path() + QStringLiteral("/stern.png");
+    const QString image = tmp.path() + QStringLiteral("/stern.png");
     {
         QImage img(8, 8, QImage::Format_ARGB32);
         img.fill(Qt::yellow);
-        REQUIRE(img.save(bild));
+        REQUIRE(img.save(image));
     }
     const std::size_t sprites = milk().sprites.size();
-    REQUIRE(p.panel->fuegeMilkElementEin(MilkElement::Sprite, {2}, bild));
+    REQUIRE(p.panel->insertMilkElementAt(MilkElement::Sprite, {2}, image));
     QCoreApplication::processEvents();
     REQUIRE(milk().sprites.size() == sprites + 1);
-    CHECK(QString::fromStdString(milk().sprites.back().imageName) == bild);
-    auto* feld = p.panel->findChild<QLineEdit*>(QStringLiteral("milkSpriteImage"));
-    REQUIRE(feld != nullptr);
-    CHECK(feld->text() == bild);
+    CHECK(QString::fromStdString(milk().sprites.back().imageName) == image);
+    auto* field = p.panel->findChild<QLineEdit*>(QStringLiteral("milkSpriteImage"));
+    REQUIRE(field != nullptr);
+    CHECK(field->text() == image);
     CHECK(p.panel->findChild<QToolButton*>(QStringLiteral("milkSpriteImageBrowse")) != nullptr);
 
-    // --- der volle Pfad wird gefunden, auch ohne Preset-Ordner; ein Name ohne
-    //     Ordner dort weiter nicht
-    CHECK(lumi::milkdrop::resolveSpriteFile(QString(), bild) == bild);
-    CHECK(lumi::milkdrop::resolveSpriteFile(QStringLiteral("C:/gibt/es/nicht"), bild) == bild);
+    // --- the full path is found, even without a preset folder; a name without a
+    //     folder still is not
+    CHECK(lumi::milkdrop::resolveSpriteFile(QString(), image) == image);
+    CHECK(lumi::milkdrop::resolveSpriteFile(QStringLiteral("C:/gibt/es/nicht"), image) == image);
     CHECK(lumi::milkdrop::resolveSpriteFile(QString(), QStringLiteral("stern.png")).isEmpty());
     CHECK(lumi::milkdrop::resolveSpriteFile(QString(), tmp.path() + "/fehlt.png").isEmpty());
-    CHECK(lumi::milkdrop::resolveSpriteFile(tmp.path(), QStringLiteral("stern.png")) == bild);
+    CHECK(lumi::milkdrop::resolveSpriteFile(tmp.path(), QStringLiteral("stern.png")) == image);
 
-    // --- kein Milkdrop-Knoten: nichts passiert
-    CHECK_FALSE(p.panel->fuegeMilkElementEin(MilkElement::Shape, {0}));
-    CHECK_FALSE(p.panel->fuegeMilkElementEin(MilkElement::Wave, {}));
-    CHECK(milk().shapes.size() == formen + 1);
+    // --- not a Milkdrop node: nothing happens
+    CHECK_FALSE(p.panel->insertMilkElementAt(MilkElement::Shape, {0}));
+    CHECK_FALSE(p.panel->insertMilkElementAt(MilkElement::Wave, {}));
+    CHECK(milk().shapes.size() == shapes + 1);
 }
 
-// S93 (Entscheid Patrik 2a): Favoriten und zuletzt benutzte Presets stehen im
-// Kontextmenue des Kettenbaums und kommen als Presetverweis IN die Kette.
-TEST_CASE("PaletteUi Panel S93: Add preset im Kontextmenue fuegt Favoriten und Zuletzt als Presetverweis ein")
+// S93 (decision Patrik 2a): favorites and recently used presets are in the
+// context menu of the chain tree and come INTO the chain as a preset link.
+TEST_CASE("PaletteUi Panel S93: Add preset in the context menu inserts favorites and recent as a preset link")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     using lumi::multieffect::HostGroupParams;
-    using lumi::ui::PresetArt;
-    using L = lumi::ui::PresetListen;
-    for (const QString& alt : L::favoriten(PresetArt::Kette)) L::setzeFavorit(PresetArt::Kette, alt, false);
-    for (const QString& alt : L::zuletzt(PresetArt::Kette)) L::vergiss(PresetArt::Kette, alt);
+    using lumi::ui::PresetKind;
+    using L = lumi::ui::PresetLists;
+    for (const QString& old : L::favorites(PresetKind::Chain)) L::setFavorite(PresetKind::Chain, old, false);
+    for (const QString& old : L::mostRecent(PresetKind::Chain)) L::forget(PresetKind::Chain, old);
 
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString liebling = tmp.path() + QStringLiteral("/Liebling.lvfx2");
-    const QString neulich = tmp.path() + QStringLiteral("/Neulich.lvfx2");
-    const QString weg = tmp.path() + QStringLiteral("/Weg.lvfx2");
+    const QString favorite = tmp.path() + QStringLiteral("/Liebling.lvfx2");
+    const QString recent = tmp.path() + QStringLiteral("/Neulich.lvfx2");
+    const QString path = tmp.path() + QStringLiteral("/Weg.lvfx2");
     {
-        ChainNode kette;
-        kette.params = lumi::multieffect::ListParams{};
-        kette.children.push_back(PanelUmgebung::knoten("Clear"));
-        REQUIRE(lumi::multieffect::saveChainToFile(kette, liebling));
-        REQUIRE(lumi::multieffect::saveChainToFile(kette, neulich));
+        ChainNode chain;
+        chain.params = lumi::multieffect::ListParams{};
+        chain.children.push_back(PanelEnvironment::nodes("Clear"));
+        REQUIRE(lumi::multieffect::saveChainToFile(chain, favorite));
+        REQUIRE(lumi::multieffect::saveChainToFile(chain, recent));
     }
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     REQUIRE(p.root().children.size() == 3);
 
-    // --- ohne Favoriten und Zuletzt: das Untermenue ist da, aber nichts zum Waehlen
+    // --- without favorites and recent: the submenu is there, but nothing to select
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {0});
+        p.panel->fillChainMenu(menu, {0});
         auto* presets = menu.findChild<QMenu*>(QStringLiteral("chainMenuAddPreset"));
         REQUIRE(presets != nullptr);
         CHECK(presets->findChildren<QAction*>(QStringLiteral("chainMenuAddPresetEntry")).isEmpty());
     }
 
-    L::setzeFavorit(PresetArt::Kette, liebling, true);
-    L::merkeBenutzt(PresetArt::Kette, weg);  // gibt es nicht (mehr)
-    L::merkeBenutzt(PresetArt::Kette, neulich);
+    L::setFavorite(PresetKind::Chain, favorite, true);
+    L::rememberUsed(PresetKind::Chain, path);  // does not exist (any more)
+    L::rememberUsed(PresetKind::Chain, recent);
 
-    // --- Favorit zuerst, dann Zuletzt (juengstes zuerst); die fehlende Datei ist grau
+    // --- favorite first, then recent (most recent first); the missing file is gray
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {0});
+        p.panel->fillChainMenu(menu, {0});
         auto* presets = menu.findChild<QMenu*>(QStringLiteral("chainMenuAddPreset"));
         REQUIRE(presets != nullptr);
-        const QList<QAction*> namen =
+        const QList<QAction*> names =
             presets->findChildren<QAction*>(QStringLiteral("chainMenuAddPresetEntry"));
-        REQUIRE(namen.size() == 3);
-        CHECK(namen[0]->text() == QStringLiteral("Liebling"));
-        CHECK(namen[1]->text() == QStringLiteral("Neulich"));
-        CHECK(namen[2]->text() == QStringLiteral("Weg"));
-        CHECK(namen[0]->isEnabled());
-        CHECK_FALSE(namen[2]->isEnabled());
-        // an einem Knoten: direkt darunter
-        namen[0]->trigger();
+        REQUIRE(names.size() == 3);
+        CHECK(names[0]->text() == QStringLiteral("Liebling"));
+        CHECK(names[1]->text() == QStringLiteral("Neulich"));
+        CHECK(names[2]->text() == QStringLiteral("Weg"));
+        CHECK(names[0]->isEnabled());
+        CHECK_FALSE(names[2]->isEnabled());
+        // on a node: directly below it
+        names[0]->trigger();
         QCoreApplication::processEvents();
     }
     REQUIRE(p.root().children.size() == 4);
     {
-        const ChainNode& neu = p.root().children[1];
-        REQUIRE(std::holds_alternative<HostGroupParams>(neu.params));
-        const auto& hg = std::get<HostGroupParams>(neu.params);
+        const ChainNode& fresh = p.root().children[1];
+        REQUIRE(std::holds_alternative<HostGroupParams>(fresh.params));
+        const auto& hg = std::get<HostGroupParams>(fresh.params);
         CHECK(hg.verweis);
-        CHECK(QFileInfo(QString::fromStdString(hg.sourceFile)) == QFileInfo(liebling));
-        CHECK(neu.displayName == "Liebling");
-        CHECK(neu.children.size() == 1);
+        CHECK(QFileInfo(QString::fromStdString(hg.sourceFile)) == QFileInfo(favorite));
+        CHECK(fresh.displayName == "Liebling");
+        CHECK(fresh.children.size() == 1);
     }
 
-    // --- freie Flaeche: ans Ende; an einer Effect List: hinein
-    REQUIRE(p.panel->fuegePresetVerweisEin(neulich, {}));
+    // --- free space: at the end; on an Effect List: into it
+    REQUIRE(p.panel->insertPresetLink(recent, {}));
     REQUIRE(p.root().children.size() == 5);
     CHECK(p.root().children.back().displayName == "Neulich");
     REQUIRE(std::holds_alternative<lumi::multieffect::ListParams>(p.root().children[2].params));
-    const std::size_t inListe = p.root().children[2].children.size();
-    REQUIRE(p.panel->fuegePresetVerweisEin(neulich, {2}));
-    CHECK(p.root().children[2].children.size() == inListe + 1);
+    const std::size_t inList = p.root().children[2].children.size();
+    REQUIRE(p.panel->insertPresetLink(recent, {2}));
+    CHECK(p.root().children[2].children.size() == inList + 1);
     CHECK(p.root().children.size() == 5);
 
-    // --- Einfuegen ist kein Laden: die Listen bleiben, wie sie waren
-    CHECK(L::zuletzt(PresetArt::Kette).size() == 2);
-    CHECK(L::position(L::zuletzt(PresetArt::Kette), neulich) == 0);
-    CHECK_FALSE(p.panel->fuegePresetVerweisEin(QString(), {}));
+    // --- inserting is not loading: the lists stay as they were
+    CHECK(L::mostRecent(PresetKind::Chain).size() == 2);
+    CHECK(L::position(L::mostRecent(PresetKind::Chain), recent) == 0);
+    CHECK_FALSE(p.panel->insertPresetLink(QString(), {}));
 
-    L::setzeFavorit(PresetArt::Kette, liebling, false);
-    L::vergiss(PresetArt::Kette, neulich);
-    L::vergiss(PresetArt::Kette, weg);
+    L::setFavorite(PresetKind::Chain, favorite, false);
+    L::forget(PresetKind::Chain, recent);
+    L::forget(PresetKind::Chain, path);
 }
 
-// S93 (Wunsch Patrik): die Favoriten und die zuletzt benutzten Module der
-// Palette im Kontextmenue des Kettenbaums — ohne das Palettenfenster.
-TEST_CASE("PaletteUi Panel S93: Add module im Kontextmenue zeigt Favoriten und Zuletzt der Palette")
+// S93 (request Patrik): the favorites and the recently used modules of the
+// palette in the context menu of the chain tree, without the palette window.
+TEST_CASE("PaletteUi Panel S93: Add module in the context menu shows favorites and recent of the palette")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     using lumi::multieffect::MilkdropNodeParams;
     const QString kFav = QStringLiteral("effectPalette/favorites");
-    const QString kZuletzt = QStringLiteral("effectPalette/recent");
+    const QString kMostRecent = QStringLiteral("effectPalette/recent");
     QSettings().remove(kFav);
-    QSettings().remove(kZuletzt);
+    QSettings().remove(kMostRecent);
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     REQUIRE(p.root().children.size() == 3);
-    const auto eintraege = [](const QMenu& menu) {
+    const auto entries = [](const QMenu& menu) {
         auto* module = menu.findChild<QMenu*>(QStringLiteral("chainMenuAddModule"));
         REQUIRE(module != nullptr);
         return module->findChildren<QAction*>(QStringLiteral("chainMenuAddModuleEntry"));
     };
 
-    // --- nichts gemerkt: nur der Weg zur Palette
+    // --- nothing remembered: only the way to the palette
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {0});
-        CHECK(eintraege(menu).isEmpty());
+        p.panel->fillChainMenu(menu, {0});
+        CHECK(entries(menu).isEmpty());
         CHECK(menu.findChild<QAction*>(QStringLiteral("chainMenuAddModuleAll")) != nullptr);
     }
-    CHECK(EffectPaletteWindow::gespeicherteFavoriten().isEmpty());
-    CHECK(EffectPaletteWindow::gespeicherteZuletzt().isEmpty());
+    CHECK(EffectPaletteWindow::savedFavorites().isEmpty());
+    CHECK(EffectPaletteWindow::savedRecent().isEmpty());
 
-    // --- zwei Favoriten, einer davon ein Milkdrop-Element; ein Name, den es nicht gibt
+    // --- two favorites, one of them a Milkdrop element; a name that does not exist
     QSettings().setValue(kFav, QStringList{QStringLiteral("Clear"), QStringLiteral("Custom Wave"),
                                            QStringLiteral("Gibt es nicht")});
-    REQUIRE(EffectPaletteWindow::gespeicherteFavoriten().size() == 2);
+    REQUIRE(EffectPaletteWindow::savedFavorites().size() == 2);
     {
-        QMenu menu;  // an einem gewoehnlichen Knoten
-        p.panel->fuelleKettenMenue(menu, {0});
-        const QList<QAction*> e = eintraege(menu);
+        QMenu menu;  // on an ordinary node
+        p.panel->fillChainMenu(menu, {0});
+        const QList<QAction*> e = entries(menu);
         REQUIRE(e.size() == 2);
         CHECK(e[0]->text() == QStringLiteral("Clear"));
         CHECK(e[0]->isEnabled());
         CHECK(e[1]->text() == QStringLiteral("Custom Wave"));
-        CHECK_FALSE(e[1]->isEnabled());  // braucht einen Milkdrop-Knoten
-        e[0]->trigger();                 // direkt unter den Knoten
+        CHECK_FALSE(e[1]->isEnabled());  // needs a Milkdrop node
+        e[0]->trigger();                 // directly below the node
         QCoreApplication::processEvents();
     }
     REQUIRE(p.root().children.size() == 4);
     CHECK(p.root().children[1].params.index() == p.root().children[0].params.index());
 
-    // --- das Eingefuegte steht jetzt unter „Recently used", auch ohne Palettenfenster
-    REQUIRE(EffectPaletteWindow::gespeicherteZuletzt().size() == 1);
-    CHECK(EffectPaletteWindow::gespeicherteZuletzt().first() == indexVon("Clear"));
+    // --- what was inserted is now under "Recently used", even without the palette window
+    REQUIRE(EffectPaletteWindow::savedRecent().size() == 1);
+    CHECK(EffectPaletteWindow::savedRecent().first() == indexOf("Clear"));
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {0});
-        CHECK(eintraege(menu).size() == 3);  // zwei Favoriten + einmal Zuletzt
+        p.panel->fillChainMenu(menu, {0});
+        CHECK(entries(menu).size() == 3);  // two favorites + one recent
     }
 
-    // --- am Milkdrop-Knoten geht das Milkdrop-Element, und es landet IM Knoten
-    const auto wellen = [&p] {
+    // --- on the Milkdrop node the Milkdrop element works, and it lands IN the node
+    const auto waveCount = [&p] {
         return std::get<MilkdropNodeParams>(p.root().children[3].params).preset.waves.size();
     };
-    const std::size_t vorher = wellen();
+    const std::size_t previous = waveCount();
     {
         QMenu menu;
-        p.panel->fuelleKettenMenue(menu, {3});
-        const QList<QAction*> e = eintraege(menu);
+        p.panel->fillChainMenu(menu, {3});
+        const QList<QAction*> e = entries(menu);
         REQUIRE(e.size() == 3);
         REQUIRE(e[1]->isEnabled());
         e[1]->trigger();
         QCoreApplication::processEvents();
     }
-    CHECK(wellen() == vorher + 1);
+    CHECK(waveCount() == previous + 1);
     CHECK(p.root().children.size() == 4);
 
-    // --- an einer Effect List: hinein; freie Flaeche: ans Ende
-    const std::size_t inListe = p.root().children[2].children.size();
-    REQUIRE(p.panel->fuegeModulEin(indexVon("Clear"), {2}));
-    CHECK(p.root().children[2].children.size() == inListe + 1);
-    REQUIRE(p.panel->fuegeModulEin(indexVon("Clear"), {}));
+    // --- on an Effect List: into it; free space: at the end
+    const std::size_t inList = p.root().children[2].children.size();
+    REQUIRE(p.panel->insertModule(indexOf("Clear"), {2}));
+    CHECK(p.root().children[2].children.size() == inList + 1);
+    REQUIRE(p.panel->insertModule(indexOf("Clear"), {}));
     CHECK(p.root().children.size() == 5);
-    CHECK_FALSE(p.panel->fuegeModulEin(-1, {}));
+    CHECK_FALSE(p.panel->insertModule(-1, {}));
 
     QSettings().remove(kFav);
-    QSettings().remove(kZuletzt);
+    QSettings().remove(kMostRecent);
 }
 
-TEST_CASE("PaletteUi C1: im Shape-Code ist b gefaerbt wie r, g, r2, g2, b2")
+TEST_CASE("PaletteUi C1: in the shape code b is colored like r and g and r2 and g2 and b2")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTextDocument doc;
     doc.setPlainText(QStringLiteral("r = red;\ng = green;\nb = blue;\nr2 = red;\nb2 = blue;"));
     lumi::scriptedit::EelHighlighter hl(&doc);
     hl.rehighlight();
 
-    const QColor r = farbeBei(doc, 0, 0);
+    const QColor r = colorAt(doc, 0, 0);
     REQUIRE(r.isValid());
-    CHECK(farbeBei(doc, 1, 0) == r);  // g
-    CHECK(farbeBei(doc, 2, 0) == r);  // b  <- der Befund S80
-    CHECK(farbeBei(doc, 3, 0) == r);  // r2
-    CHECK(farbeBei(doc, 4, 0) == r);  // b2
+    CHECK(colorAt(doc, 1, 0) == r);  // g
+    CHECK(colorAt(doc, 2, 0) == r);  // b  <- the finding S80
+    CHECK(colorAt(doc, 3, 0) == r);  // r2
+    CHECK(colorAt(doc, 4, 0) == r);  // b2
 
-    if (!schnappschussOrdner().isEmpty())
+    if (!snapshotFolder().isEmpty())
     {
         QPlainTextEdit ed;
         ed.setPlainText(QStringLiteral(
@@ -2194,189 +2194,189 @@ TEST_CASE("PaletteUi C1: im Shape-Code ist b gefaerbt wie r, g, r2, g2, b2")
         QFont mono(QStringLiteral("Consolas"));
         mono.setStyleHint(QFont::Monospace);
         ed.setFont(mono);
-        QPalette pal = ed.palette();  // dunkel wie die App, sonst sind die Farben blass
+        QPalette pal = ed.palette();  // dark like the app, otherwise the colors are pale
         pal.setColor(QPalette::Base, QColor(0x1E, 0x1E, 0x1E));
         pal.setColor(QPalette::Text, QColor(0xD4, 0xD4, 0xD4));
         ed.setPalette(pal);
         lumi::scriptedit::EelHighlighter hl2(ed.document());
         ed.resize(420, 170);
-        zeigen(ed);
-        schnappschuss(ed, "C1_editor_shape_code");
+        showWindow(ed);
+        snapshot(ed, "C1_editor_shape_code");
     }
 }
 
-TEST_CASE("PaletteUi C3: die Skript-Referenz erklaert die Mehrfachzuweisung")
+TEST_CASE("PaletteUi C3: the script reference explains multiple assignment")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     const QString html = lumi::scriptedit::builtinsHtml();
     CHECK(html.contains(QStringLiteral("Chained assignment")));
     CHECK(html.contains(QStringLiteral("r = r2 = red;")));
 }
 
 // =============================================================================
-// Teil D — Knoten-Voreinstellungen im Editor (S83)
+// Part D: node presets in the editor (S83)
 // =============================================================================
 
-TEST_CASE("PaletteUi Panel D1: Preset-Combo behaelt die Wahl, Bearbeiten -> (unsaved) – Name")
+TEST_CASE("PaletteUi Panel D1: preset combo keeps the selection; editing -> (unsaved) – name")
 {
-    // Befund Patrik S83: nach der Auswahl sprang die Combo auf „(unchanged)"
-    // zurueck (der Editor wird nach dem Laden neu gebaut) — „Delete selected"
-    // konnte so nie greifen. Soll: Name bleibt stehen, erste Aenderung zeigt
-    // „(unsaved) – Name" (Entscheid a), Loeschen zielt weiter auf die Quelle.
+    // Finding Patrik S83: after the selection the combo jumped back to
+    // "(unchanged)" (the editor is rebuilt after loading), so "Delete selected"
+    // could never take effect. Expected: the name stays, the first change shows
+    // "(unsaved) – Name" (decision a), deleting still targets the source.
     namespace np = lumi::multieffect::nodepresets;
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir root;
     REQUIRE(root.isValid());
     np::setRootForTesting(root.path());
-    struct Zurueck
+    struct Restore
     {
-        ~Zurueck() { np::setRootForTesting(QString()); }
-    } zurueck;
+        ~Restore() { np::setRootForTesting(QString()); }
+    } back;
 
-    const QString werkDir = QDir(root.path()).filePath(QStringLiteral("asset/clear"));
-    REQUIRE(QDir().mkpath(werkDir));
+    const QString factoryDir = QDir(root.path()).filePath(QStringLiteral("asset/clear"));
+    REQUIRE(QDir().mkpath(factoryDir));
     {
-        QFile f(QDir(werkDir).filePath(QStringLiteral("Werk.json")));
+        QFile f(QDir(factoryDir).filePath(QStringLiteral("Werk.json")));
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write(R"({"format":"lumiviz-nodepreset","formatVersion":1,)"
                 R"("node":{"type":"clear","blend":2,"color":1057856,"onlyFirst":false}})");
     }
-    lumi::multieffect::ClearParams eigen;
-    eigen.color = 0x123456;
-    eigen.onlyFirst = false;
-    QString geschrieben;
-    REQUIRE(np::save(QStringLiteral("Eigen"), lumi::multieffect::EffectParams{eigen}, {},
-                     &geschrieben));
+    lumi::multieffect::ClearParams own;
+    own.color = 0x123456;
+    own.onlyFirst = false;
+    QString written;
+    REQUIRE(np::save(QStringLiteral("Eigen"), lumi::multieffect::EffectParams{own}, {},
+                     &written));
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
     const auto combo = [&p] { return p.panel->findChild<QComboBox*>(QStringLiteral("knotenPreset")); };
-    const auto loeschen = [&p] {
+    const auto deleteEntry = [&p] {
         return p.panel->findChild<QToolButton*>(QStringLiteral("knotenPresetLoeschen"));
     };
     const auto onlyFirst = [&p] { return p.panel->findChild<QCheckBox*>(QStringLiteral("onlyFirst")); };
-    const auto clearFarbe = [&p] {
+    const auto clearColor = [&p] {
         return std::get<lumi::multieffect::ClearParams>(p.root().children[0].params).color;
     };
 
-    p.tree->setCurrentItem(p.oben(0));  // Clear
-    warte();
+    p.tree->setCurrentItem(p.top(0));  // Clear
+    wait();
     REQUIRE(combo() != nullptr);
     CHECK(combo()->currentIndex() == 0);
     CHECK(combo()->currentText() == QStringLiteral("(none)"));
-    CHECK_FALSE(loeschen()->isEnabled());
+    CHECK_FALSE(deleteEntry()->isEnabled());
 
-    // Werks-Voreinstellung laden: Name bleibt nach dem Neuaufbau stehen
+    // load a factory preset: the name stays after the rebuild
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Werk")));
-    warte();
-    CHECK(clearFarbe() == 1057856u);
+    wait();
+    CHECK(clearColor() == 1057856u);
     CHECK(combo()->currentText() == QStringLiteral("Werk"));
-    CHECK_FALSE(loeschen()->isEnabled());  // mitgeliefert: nicht loeschbar
+    CHECK_FALSE(deleteEntry()->isEnabled());  // bundled: not deletable
 
-    // erste Aenderung -> „(unsaved) – Werk"
+    // first change -> "(unsaved) – Werk"
     REQUIRE(onlyFirst() != nullptr);
     onlyFirst()->setChecked(true);
-    warte();
+    wait();
     CHECK(combo()->currentIndex() == 0);
     CHECK(combo()->currentText() == QString::fromUtf8("(unsaved) – Werk"));
 
-    // eigene Voreinstellung: Loeschen aktiv, auch nach einer Aenderung
+    // own preset: deleting enabled, even after a change
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Eigen *")));
-    warte();
-    CHECK(clearFarbe() == 0x123456u);
+    wait();
+    CHECK(clearColor() == 0x123456u);
     CHECK(combo()->currentText() == QStringLiteral("Eigen *"));
-    CHECK(loeschen()->isEnabled());
+    CHECK(deleteEntry()->isEnabled());
     onlyFirst()->setChecked(true);
-    warte();
+    wait();
     CHECK(combo()->currentText() == QString::fromUtf8("(unsaved) – Eigen"));
-    CHECK(loeschen()->isEnabled());
+    CHECK(deleteEntry()->isEnabled());
 
-    // Knotenwechsel und zurueck: die Marke ueberlebt den Neuaufbau
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
+    // changing the node and back: the marker survives the rebuild
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
     CHECK(combo()->currentText() == QString::fromUtf8("(unsaved) – Eigen"));
-    CHECK(loeschen()->isEnabled());
+    CHECK(deleteEntry()->isEnabled());
 
-    // Name/Beschreibung gehoeren nicht zur Voreinstellung: kein „(unsaved)"
+    // name/description do not belong to the preset: no "(unsaved)"
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Eigen *")));
-    warte();
+    wait();
     REQUIRE(combo()->currentText() == QStringLiteral("Eigen *"));
-    p.oben(0)->setText(3, QStringLiteral("nur eine Notiz"));  // Spalte Beschreibung
-    warte();
+    p.top(0)->setText(3, QStringLiteral("nur eine Notiz"));  // column Description
+    wait();
     CHECK(combo()->currentText() == QStringLiteral("Eigen *"));
 }
 
-TEST_CASE("PaletteUi Panel D1b: eine Voreinstellung bringt ihr Song-Skript mit (S87)")
+TEST_CASE("PaletteUi Panel D1b: a preset brings its song script along (S87)")
 {
-    // Der Song-Slot liegt am Knoten (ChainNode::songCode), nicht in den params.
-    // Gespeichert wurde er schon immer, geladen nie — aufgefallen an der
-    // Host-Switcher-Vorlage „Random Runtime", die im Song-Skript wuerfelt.
+    // The song slot is on the node (ChainNode::songCode), not in the params.
+    // It was always saved but never loaded, noticed with the
+    // host switcher preset "Random Runtime", which rolls its random values in the song script.
     namespace np = lumi::multieffect::nodepresets;
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir root;
     REQUIRE(root.isValid());
     np::setRootForTesting(root.path());
-    struct Zurueck
+    struct Restore
     {
-        ~Zurueck() { np::setRootForTesting(QString()); }
-    } zurueck;
+        ~Restore() { np::setRootForTesting(QString()); }
+    } back;
 
-    const QString werkDir = QDir(root.path()).filePath(QStringLiteral("asset/clear"));
-    REQUIRE(QDir().mkpath(werkDir));
+    const QString factoryDir = QDir(root.path()).filePath(QStringLiteral("asset/clear"));
+    REQUIRE(QDir().mkpath(factoryDir));
     {
-        QFile f(QDir(werkDir).filePath(QStringLiteral("Mit Song.json")));
+        QFile f(QDir(factoryDir).filePath(QStringLiteral("Mit Song.json")));
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write(R"({"format":"lumiviz-nodepreset","formatVersion":1,)"
                 R"("node":{"type":"clear","blend":2,"songCode":"x = 1;"}})");
     }
     {
-        QFile f(QDir(werkDir).filePath(QStringLiteral("Ohne Song.json")));
+        QFile f(QDir(factoryDir).filePath(QStringLiteral("Ohne Song.json")));
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write(R"({"format":"lumiviz-nodepreset","formatVersion":1,)"
                 R"("node":{"type":"clear","blend":1}})");
     }
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
     const auto combo = [&p] { return p.panel->findChild<QComboBox*>(QStringLiteral("knotenPreset")); };
 
-    p.tree->setCurrentItem(p.oben(0));  // Clear
-    warte();
+    p.tree->setCurrentItem(p.top(0));  // Clear
+    wait();
     REQUIRE(combo() != nullptr);
     CHECK(p.root().children[0].songCode.empty());
 
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Mit Song")));
-    warte();
+    wait();
     CHECK(p.root().children[0].songCode == "x = 1;");
 
-    // Teil-Preset ohne Song-Skript: das vorhandene bleibt stehen (Merge)
+    // partial preset without a song script: the existing one stays (merge)
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Ohne Song")));
-    warte();
+    wait();
     CHECK(p.root().children[0].songCode == "x = 1;");
 }
 
-TEST_CASE("PaletteUi Panel D2: Custom Wave traegt eine eigene Preset-Zeile (S83)")
+TEST_CASE("PaletteUi Panel D2: Custom Wave carries its own preset row (S83)")
 {
-    // Entscheid Patrik E3a: Waves/Shapes/Sprites bekommen Voreinstellungen.
-    // Die Zeile sitzt in der Einzel-Ansicht des Elements; nach dem Laden
-    // bleibt der Editor dort (Neuaufbau ueber den vollen Baum-Pfad).
+    // Decision Patrik E3a: waves/shapes/sprites get presets.
+    // The row is in the single view of the element; after loading
+    // the editor stays there (rebuild through the full tree path).
     namespace np = lumi::multieffect::nodepresets;
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir root;
     REQUIRE(root.isValid());
     np::setRootForTesting(root.path());
-    struct Zurueck
+    struct Restore
     {
-        ~Zurueck() { np::setRootForTesting(QString()); }
-    } zurueck;
+        ~Restore() { np::setRootForTesting(QString()); }
+    } back;
     const QString dir = QDir(root.path()).filePath(QStringLiteral("asset/milkWave"));
     REQUIRE(QDir().mkpath(dir));
     {
@@ -2386,17 +2386,17 @@ TEST_CASE("PaletteUi Panel D2: Custom Wave traegt eine eigene Preset-Zeile (S83)
                 R"("node":{"type":"milkWave","samples":300,"pointCode":"x = sample;"}})");
     }
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    REQUIRE(p.ziehe("Custom Wave", p.tree->visualItemRect(p.oben(2)).center()));
-    const auto welle = [&p]() -> const lumi::milkdrop::WaveState& {
+    REQUIRE(p.drag("Custom Wave", p.tree->visualItemRect(p.top(2)).center()));
+    const auto waveform = [&p]() -> const lumi::milkdrop::WaveState& {
         return std::get<lumi::multieffect::MilkdropNodeParams>(p.root().children[2].params)
             .preset.waves.front();
     };
-    REQUIRE(wellenIn(p.root().children[2]) >= 1);
-    const int index = welle().index;
+    REQUIRE(wavesIn(p.root().children[2]) >= 1);
+    const int index = waveform().index;
 
-    // Element-Item der ersten Custom Wave: Pfad {2, Sektion 1, Element 0}.
+    // Element item of the first custom wave: path {2, section 1, element 0}.
     QTreeWidgetItem* item = nullptr;
     for (QTreeWidgetItemIterator it(p.tree); *it != nullptr; ++it)
     {
@@ -2406,46 +2406,46 @@ TEST_CASE("PaletteUi Panel D2: Custom Wave traegt eine eigene Preset-Zeile (S83)
             item = *it;
     }
     REQUIRE(item != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
     const auto combo = [&p] { return p.panel->findChild<QComboBox*>(QStringLiteral("knotenPreset")); };
     p.tree->setCurrentItem(item);
-    warte();
+    wait();
     REQUIRE(combo() != nullptr);
     CHECK(combo()->currentText() == QStringLiteral("(none)"));
 
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Linie")));
-    warte();
-    CHECK(welle().samples == 300);
-    CHECK(welle().pointCode == "x = sample;");
-    CHECK(welle().index == index);  // Rahmen bleibt
-    REQUIRE(combo() != nullptr);    // Editor steht noch in der Element-Ansicht
+    wait();
+    CHECK(waveform().samples == 300);
+    CHECK(waveform().pointCode == "x = sample;");
+    CHECK(waveform().index == index);  // frame stays
+    REQUIRE(combo() != nullptr);    // the editor is still in the element view
     CHECK(combo()->currentText() == QStringLiteral("Linie"));
 
     auto* samples = p.panel->findChild<QSpinBox*>(QStringLiteral("samples"));
     REQUIRE(samples != nullptr);
     samples->setValue(128);
-    warte();
-    CHECK(welle().samples == 128);
+    wait();
+    CHECK(waveform().samples == 128);
     CHECK(combo()->currentText() == QString::fromUtf8("(unsaved) – Linie"));
 }
 
-TEST_CASE("PaletteUi Panel D3: Milkdrop-Parameter tragen Presets (Stellung + bisher-Schalter)")
+TEST_CASE("PaletteUi Panel D3: Milkdrop parameters carry presets (setting + so-far switch)")
 {
-    // Wunsch Patrik S83: auch Code und Parameter des Milkdrop-Nodes bekommen
-    // Presets — etwa den alten LumiViz-Look (Drift + Weichzeichnen + die
-    // „bisher"-Schalter) in einem Zug. Laden setzt die Felder, Waves & Co.
-    // bleiben unberuehrt.
+    // Request Patrik S83: code and parameters of the Milkdrop node get
+    // presets too, for example the old LumiViz look (drift + blur + the
+    // "previous" switches) in one go. Loading sets the fields, waves & co.
+    // stay untouched.
     namespace np = lumi::multieffect::nodepresets;
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir root;
     REQUIRE(root.isValid());
     np::setRootForTesting(root.path());
-    struct Zurueck
+    struct Restore
     {
-        ~Zurueck() { np::setRootForTesting(QString()); }
-    } zurueck;
+        ~Restore() { np::setRootForTesting(QString()); }
+    } back;
     const QString dir = QDir(root.path()).filePath(QStringLiteral("asset/milkParams"));
     REQUIRE(QDir().mkpath(dir));
     {
@@ -2456,75 +2456,75 @@ TEST_CASE("PaletteUi Panel D3: Milkdrop-Parameter tragen Presets (Stellung + bis
                 R"("gestaltWeichAn":true,"gestaltWeich":1.0,"audioOriginal":false}})");
     }
 
-    PanelUmgebung p;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     const auto preset = [&p]() -> const lumi::milkdrop::PresetState& {
         return std::get<lumi::multieffect::MilkdropNodeParams>(p.root().children[2].params)
             .preset;
     };
-    const std::size_t wellen = preset().waves.size();
+    const std::size_t waveCount = preset().waves.size();
 
-    QTreeWidgetItem* item = nullptr;  // Sektion Parameter: Pfad {2, Basis + 5}
+    QTreeWidgetItem* item = nullptr;  // section Parameters: path {2, base + 5}
     for (QTreeWidgetItemIterator it(p.tree); *it != nullptr; ++it)
     {
         const QVariantList v = (*it)->data(0, Qt::UserRole).toList();
         if (v.size() == 2 && v[0].toInt() == 2 && v[1].toInt() == 1000000 + 5) item = *it;
     }
     REQUIRE(item != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
     const auto combo = [&p] { return p.panel->findChild<QComboBox*>(QStringLiteral("knotenPreset")); };
     p.tree->setCurrentItem(item);
-    warte();
+    wait();
     REQUIRE(combo() != nullptr);
     combo()->setCurrentIndex(combo()->findText(QStringLiteral("Old Look")));
-    warte();
-    CHECK(preset().gestaltLinAn);
-    CHECK(preset().gestaltLinRichtung == doctest::Approx(135.0));
-    CHECK(preset().gestaltWeichAn);
+    wait();
+    CHECK(preset().layoutLinOn);
+    CHECK(preset().layoutLinDirection == doctest::Approx(135.0));
+    CHECK(preset().layoutSmoothOn);
     CHECK_FALSE(preset().audioOriginal);
-    CHECK(preset().waves.size() == wellen);  // der Rest des Presets bleibt
-    REQUIRE(combo() != nullptr);             // Editor steht noch in der Sektion
+    CHECK(preset().waves.size() == waveCount);  // the rest of the preset stays
+    REQUIRE(combo() != nullptr);             // the editor is still in the section
     CHECK(combo()->currentText() == QStringLiteral("Old Look"));
 
     auto* decay = p.panel->findChild<QDoubleSpinBox*>(QStringLiteral("decay"));
     REQUIRE(decay != nullptr);
     decay->setValue(decay->value() > 0.5 ? 0.5 : 0.9);
-    warte();
+    wait();
     CHECK(combo()->currentText() == QString::fromUtf8("(unsaved) – Old Look"));
 }
 
-// --- Shader-Vorlagen-Zeile im Gross-Editor (S84) ----------------------------
+// --- Shader template row in the large editor (S84) --------------------------
 //
-// Befund Patrik S84: die Combo sprang nach der Wahl auf „— choose a template —"
-// zurueck, wie vorher die Preset-Zeile. Jetzt zeigt sie den Zustand.
+// Finding Patrik S84: after the selection the combo jumped back to "— choose a template —",
+// like the preset row before it. Now it shows the state.
 
 namespace
 {
 
-struct VorlagenWurzel
+struct TemplateRoot
 {
     QTemporaryDir dir;
-    VorlagenWurzel()
+    TemplateRoot()
     {
-        namespace sv = lumi::multieffect::shadervorlagen;
-        const auto schreibe = [this](const QString& rel, const QByteArray& text) {
-            const QString pfad = dir.filePath(rel);
-            QDir().mkpath(QFileInfo(pfad).absolutePath());
-            QFile f(pfad);
+        namespace sv = lumi::multieffect::shadertemplates;
+        const auto write = [this](const QString& rel, const QByteArray& text) {
+            const QString filePath = dir.filePath(rel);
+            QDir().mkpath(QFileInfo(filePath).absolutePath());
+            QFile f(filePath);
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write(text);
         };
-        schreibe(QStringLiteral("asset/pixelfilter/Alpha.glsl"), "vec4 farbe(vec2 uv, vec4 src) { return src; }");
-        schreibe(QStringLiteral("asset/pixelfilter/Beta.glsl"), "vec4 farbe(vec2 uv, vec4 src) { return 1.0 - src; }");
+        write(QStringLiteral("asset/pixelfilter/Alpha.glsl"), "vec4 farbe(vec2 uv, vec4 src) { return src; }");
+        write(QStringLiteral("asset/pixelfilter/Beta.glsl"), "vec4 farbe(vec2 uv, vec4 src) { return 1.0 - src; }");
         sv::setRootForTesting(dir.path());
     }
-    ~VorlagenWurzel() { lumi::multieffect::shadervorlagen::setRootForTesting(QString()); }
+    ~TemplateRoot() { lumi::multieffect::shadertemplates::setRootForTesting(QString()); }
 };
 
-/// Text wie beim Tippen/Einfuegen ersetzen (ueber den Cursor, loest textChanged aus).
-void ersetzeText(QPlainTextEdit& e, const QString& text)
+/// Replace the text as when typing/pasting (through the cursor, triggers textChanged).
+void replaceText(QPlainTextEdit& e, const QString& text)
 {
     QTextCursor c(e.document());
     c.select(QTextCursor::Document);
@@ -2533,17 +2533,17 @@ void ersetzeText(QPlainTextEdit& e, const QString& text)
 
 }  // namespace
 
-TEST_CASE("PaletteUi S84: Vorlagen-Zeile behaelt die Wahl und zeigt (unsaved) nach Aenderung")
+TEST_CASE("PaletteUi S84: template row keeps the selection and shows (unsaved) after a change")
 {
-    UiUmgebung umgebung;
-    VorlagenWurzel wurzel;
+    UiEnvironment environment;
+    TemplateRoot root;
     QWidget dlg;
     auto* editor = new QPlainTextEdit(&dlg);
     editor->setPlainText(QStringLiteral("// eigener Code"));
     auto* lay = new QVBoxLayout(&dlg);
-    lay->addLayout(lumi::scriptedit::vorlagenZeile(&dlg, editor, QStringLiteral("pixelfilter")));
+    lay->addLayout(lumi::scriptedit::templateRow(&dlg, editor, QStringLiteral("pixelfilter")));
     lay->addWidget(editor);
-    zeigen(dlg);
+    showWindow(dlg);
     auto* combo = dlg.findChild<QComboBox*>(QStringLiteral("shaderVorlage"));
     REQUIRE(combo != nullptr);
     CHECK(combo->currentText() == QStringLiteral("(none)"));
@@ -2553,63 +2553,63 @@ TEST_CASE("PaletteUi S84: Vorlagen-Zeile behaelt die Wahl und zeigt (unsaved) na
     combo->setCurrentIndex(alpha);
     emit combo->activated(alpha);
     CHECK(editor->toPlainText().startsWith(QStringLiteral("vec4 farbe")));
-    CHECK(combo->currentText() == QStringLiteral("Alpha"));  // vorher: Rueckfall auf Index 0
+    CHECK(combo->currentText() == QStringLiteral("Alpha"));  // before: fell back to index 0
 
-    ersetzeText(*editor, editor->toPlainText() + QStringLiteral(" // x"));
+    replaceText(*editor, editor->toPlainText() + QStringLiteral(" // x"));
     CHECK(combo->currentText() == QString::fromUtf8("(unsaved) – Alpha"));
 
-    // Zurueck auf den Vorlagen-Text => wieder sauber.
-    ersetzeText(*editor, combo->itemData(alpha).toString());
+    // Back to the template text => clean again.
+    replaceText(*editor, combo->itemData(alpha).toString());
     CHECK(combo->currentText() == QStringLiteral("Alpha"));
 
-    // Strg+Z bis zum Ausgangstext => Zustand beim Oeffnen, nicht „(unsaved) – Alpha".
+    // Ctrl+Z to the initial text => the state on opening, not "(unsaved) – Alpha".
     while (editor->document()->isUndoAvailable()) editor->undo();
     CHECK(editor->toPlainText() == QStringLiteral("// eigener Code"));
     CHECK(combo->currentText() == QStringLiteral("(none)"));
 
-    // Die Zustandszeile ist keine Wahl: sie aendert den Text nicht.
+    // The status row is not a choice: it does not change the text.
     emit combo->activated(0);
     CHECK(editor->toPlainText() == QStringLiteral("// eigener Code"));
 }
 
-TEST_CASE("PaletteUi S84: Vorlagen-Zeile erkennt beim Oeffnen den Text einer Vorlage")
+TEST_CASE("PaletteUi S84: template row recognizes the text of a template when opened")
 {
-    UiUmgebung umgebung;
-    VorlagenWurzel wurzel;
+    UiEnvironment environment;
+    TemplateRoot root;
     QWidget dlg;
     auto* editor = new QPlainTextEdit(&dlg);
     editor->setPlainText(QStringLiteral("vec4 farbe(vec2 uv, vec4 src) { return 1.0 - src; }"));
     auto* lay = new QVBoxLayout(&dlg);
-    lay->addLayout(lumi::scriptedit::vorlagenZeile(&dlg, editor, QStringLiteral("pixelfilter")));
+    lay->addLayout(lumi::scriptedit::templateRow(&dlg, editor, QStringLiteral("pixelfilter")));
     auto* combo = dlg.findChild<QComboBox*>(QStringLiteral("shaderVorlage"));
     REQUIRE(combo != nullptr);
     CHECK(combo->currentText() == QStringLiteral("Beta"));
-    ersetzeText(*editor, QStringLiteral("x"));
+    replaceText(*editor, QStringLiteral("x"));
     CHECK(combo->currentText() == QString::fromUtf8("(unsaved) – Beta"));
 }
 
-// --- Preset-Dateien ziehen: Effect Browser -> Effect Chain (S84) ---------------
+// --- Dragging preset files: Effect Browser -> Effect Chain (S84) ---------------
 //
-// Plan S84 Punkt 1: ein Preset aus dem Effect Browser in die Kette ziehen legt
-// einen Presetverweis an. Die Datei reist als Datei-URL — dieselbe Form wie aus
-// dem Explorer.
+// Plan S84 item 1: dragging a preset from the Effect Browser into the chain creates
+// a preset link. The file travels as a file URL, the same form as from
+// the Explorer.
 
 namespace
 {
 
-/// Legt eine kleine, ladbare Kette als .lvfx ab (ein Clear-Knoten).
-QString schreibeLvfx(const QTemporaryDir& dir, const QString& name)
+/// Stores a small loadable chain as .lvfx (one Clear node).
+QString writeLvfx(const QTemporaryDir& dir, const QString& name)
 {
     ChainNode root;
     root.params = lumi::multieffect::ListParams{};
-    root.children.push_back(PanelUmgebung::knoten("Clear"));
-    const QString pfad = dir.filePath(name);
-    REQUIRE(lumi::multieffect::saveChainToFile(root, pfad));
-    return pfad;
+    root.children.push_back(PanelEnvironment::nodes("Clear"));
+    const QString filePath = dir.filePath(name);
+    REQUIRE(lumi::multieffect::saveChainToFile(root, filePath));
+    return filePath;
 }
 
-/// Drag-Folge an den Viewport; false = der Baum hat den Zug abgewiesen.
-bool sendeDrop(QWidget* vp, QMimeData& data, QPoint pos)
+/// Drag sequence to the viewport; false = the tree rejected the drag.
+bool sendDrop(QWidget* vp, QMimeData& data, QPoint pos)
 {
     QDragEnterEvent enter(pos, Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(vp, &enter);
@@ -2623,257 +2623,257 @@ bool sendeDrop(QWidget* vp, QMimeData& data, QPoint pos)
     return drop.isAccepted();
 }
 
-const lumi::multieffect::HostGroupParams* gruppe(const ChainNode& n)
+const lumi::multieffect::HostGroupParams* group(const ChainNode& n)
 {
     return std::get_if<lumi::multieffect::HostGroupParams>(&n.params);
 }
 
 }  // namespace
 
-TEST_CASE("PaletteUi S84: presetDateien nimmt nur lokale Preset-Dateien, in Reihenfolge")
+TEST_CASE("PaletteUi S84: presetFiles takes only local preset files in order")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("b.lvfx"));
+    const QString lvfx = writeLvfx(dir, QStringLiteral("b.lvfx"));
     const QString txt = dir.filePath(QStringLiteral("notiz.txt"));
     REQUIRE(QFile::copy(lvfx, txt));
-    const QString avs = dir.filePath(QStringLiteral("a.AVS"));  // Grossschreibung zaehlt nicht
+    const QString avs = dir.filePath(QStringLiteral("a.AVS"));  // upper case does not count
     REQUIRE(QFile::copy(lvfx, avs));
-    REQUIRE(QDir(dir.path()).mkdir(QStringLiteral("ordner.milk")));  // Ordner mit Preset-Endung
+    REQUIRE(QDir(dir.path()).mkdir(QStringLiteral("ordner.milk")));  // folder with a preset extension
 
     QMimeData data;
     data.setUrls({QUrl::fromLocalFile(lvfx), QUrl::fromLocalFile(txt),
                   QUrl(QStringLiteral("https://example.org/x.milk")),
                   QUrl::fromLocalFile(dir.filePath(QStringLiteral("ordner.milk"))),
                   QUrl::fromLocalFile(avs)});
-    const QStringList treffer = lumi::ui::presetDateien(&data);
-    REQUIRE(treffer.size() == 2);
-    CHECK(QFileInfo(treffer[0]) == QFileInfo(lvfx));
-    CHECK(QFileInfo(treffer[1]) == QFileInfo(avs));
+    const QStringList matches = lumi::ui::presetFiles(&data);
+    REQUIRE(matches.size() == 2);
+    CHECK(QFileInfo(matches[0]) == QFileInfo(lvfx));
+    CHECK(QFileInfo(matches[1]) == QFileInfo(avs));
 
-    QMimeData nurText;
-    nurText.setUrls({QUrl::fromLocalFile(txt)});
-    CHECK(lumi::ui::presetDateien(&nurText).isEmpty());
-    CHECK(lumi::ui::dateiMime({}) == nullptr);
+    QMimeData textOnly;
+    textOnly.setUrls({QUrl::fromLocalFile(txt)});
+    CHECK(lumi::ui::presetFiles(&textOnly).isEmpty());
+    CHECK(lumi::ui::fileMime({}) == nullptr);
 }
 
-TEST_CASE("PaletteUi S84: Kettenbaum meldet abgelegte Preset-Dateien, weist andere ab")
+TEST_CASE("PaletteUi S84: chain tree reports dropped preset files and rejects others")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("show.lvfx"));
-    Kettenbaum k;
-    QStringList gemeldet;
-    QTreeWidgetItem* ziel = nullptr;
+    const QString lvfx = writeLvfx(dir, QStringLiteral("show.lvfx"));
+    ChainTree k;
+    QStringList reported;
+    QTreeWidgetItem* target = nullptr;
     k.tree.onFileDrop = [&](const QStringList& files, QTreeWidgetItem* t, ChainDrop) {
-        gemeldet = files;
-        ziel = t;
+        reported = files;
+        target = t;
     };
-    std::unique_ptr<QMimeData> data(lumi::ui::dateiMime({lvfx}));
-    CHECK(sendeDrop(k.tree.viewport(), *data, k.tree.visualItemRect(k.a).center()));
-    REQUIRE(gemeldet.size() == 1);
-    CHECK(QFileInfo(gemeldet[0]) == QFileInfo(lvfx));
-    CHECK(ziel == k.a);
-    CHECK_FALSE(k.letzter.paletteIndex.has_value());  // kein Paletten-Drop
+    std::unique_ptr<QMimeData> data(lumi::ui::fileMime({lvfx}));
+    CHECK(sendDrop(k.tree.viewport(), *data, k.tree.visualItemRect(k.a).center()));
+    REQUIRE(reported.size() == 1);
+    CHECK(QFileInfo(reported[0]) == QFileInfo(lvfx));
+    CHECK(target == k.a);
+    CHECK_FALSE(k.last.paletteIndex.has_value());  // not a palette drop
 
-    // Gegenprobe: eine Datei ohne Preset-Endung nimmt der Baum nicht an.
+    // Counter-check: the tree does not accept a file without a preset extension.
     const QString txt = dir.filePath(QStringLiteral("notiz.txt"));
     REQUIRE(QFile::copy(lvfx, txt));
-    gemeldet.clear();
-    std::unique_ptr<QMimeData> fremd(lumi::ui::dateiMime({txt}));
-    CHECK_FALSE(sendeDrop(k.tree.viewport(), *fremd, k.tree.visualItemRect(k.a).center()));
-    CHECK(gemeldet.isEmpty());
+    reported.clear();
+    std::unique_ptr<QMimeData> foreign(lumi::ui::fileMime({txt}));
+    CHECK_FALSE(sendDrop(k.tree.viewport(), *foreign, k.tree.visualItemRect(k.a).center()));
+    CHECK(reported.isEmpty());
 }
 
-TEST_CASE("PaletteUi S84 Panel: Preset-Datei in die Kette gezogen wird ein Presetverweis")
+TEST_CASE("PaletteUi S84 Panel: a preset file dragged into the chain becomes a preset link")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("Intro.lvfx"));
-    PanelUmgebung p;
+    const QString lvfx = writeLvfx(dir, QStringLiteral("Intro.lvfx"));
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
 
-    // Auf die Kante zwischen Clear und Liste: an Position 1
-    const QRect zweite = p.tree->visualItemRect(p.oben(1));
-    std::unique_ptr<QMimeData> data(lumi::ui::dateiMime({lvfx}));
-    CHECK(sendeDrop(p.tree->viewport(), *data, QPoint(zweite.center().x(), zweite.top() + 1)));
+    // Onto the edge between Clear and list: at position 1
+    const QRect second = p.tree->visualItemRect(p.top(1));
+    std::unique_ptr<QMimeData> data(lumi::ui::fileMime({lvfx}));
+    CHECK(sendDrop(p.tree->viewport(), *data, QPoint(second.center().x(), second.top() + 1)));
     REQUIRE(p.root().children.size() == 4);
-    const ChainNode& neu = p.root().children[1];
-    const auto* hg = gruppe(neu);
+    const ChainNode& fresh = p.root().children[1];
+    const auto* hg = group(fresh);
     REQUIRE(hg != nullptr);
-    CHECK(hg->verweis);  // Verweis, keine Kopie
+    CHECK(hg->verweis);  // a link, not a copy
     CHECK(QFileInfo(QString::fromStdString(hg->sourceFile)) == QFileInfo(lvfx));
-    CHECK(neu.displayName == "Intro");
-    CHECK(ist<lumi::multieffect::ListParams>(p.root().children[2]));  // alte Liste rutscht
+    CHECK(fresh.displayName == "Intro");
+    CHECK(actual<lumi::multieffect::ListParams>(p.root().children[2]));  // the old list moves down
 }
 
-TEST_CASE("PaletteUi S84 Panel: mehrere Dateien auf die Leerflaeche -> Verweise am Ende, in Reihenfolge")
+TEST_CASE("PaletteUi S84 Panel: several files on the empty area -> links at the end in order")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString eins = schreibeLvfx(dir, QStringLiteral("Eins.lvfx"));
-    const QString zwei = schreibeLvfx(dir, QStringLiteral("Zwei.lvfx"));
-    PanelUmgebung p;
+    const QString one = writeLvfx(dir, QStringLiteral("Eins.lvfx"));
+    const QString two = writeLvfx(dir, QStringLiteral("Zwei.lvfx"));
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    std::unique_ptr<QMimeData> data(lumi::ui::dateiMime({eins, zwei}));
-    CHECK(sendeDrop(p.tree->viewport(), *data, QPoint(60, p.tree->viewport()->height() - 10)));
+    std::unique_ptr<QMimeData> data(lumi::ui::fileMime({one, two}));
+    CHECK(sendDrop(p.tree->viewport(), *data, QPoint(60, p.tree->viewport()->height() - 10)));
     REQUIRE(p.root().children.size() == 5);
     CHECK(p.root().children[3].displayName == "Eins");
     CHECK(p.root().children[4].displayName == "Zwei");
-    CHECK(gruppe(p.root().children[4]) != nullptr);
+    CHECK(group(p.root().children[4]) != nullptr);
 }
 
-// Befund Patrik S93: nach dem Start lief nicht das zuletzt aktive Preset. Der
-// Effect Browser lud beim Start, was ER sich gemerkt hatte — und merkte nur,
-// was ueber ihn selbst geoeffnet wurde. Seit S93 (Entscheid 1a) sichert und
-// laedt das Hauptfenster (UI/StartPreset.hpp); der Browser markiert nur noch.
-TEST_CASE("PaletteUi S93: das laufende Preset ueber den Neustart — sichern, waehlen, laden")
+// Finding Patrik S93: after the start the last active preset was not running. The
+// Effect Browser loaded at the start what IT had remembered, and remembered only
+// what was opened through itself. Since S93 (decision 1a) the main window saves and
+// loads (UI/StartPreset.hpp); the browser only marks.
+TEST_CASE("PaletteUi S93: the current preset across the restart — save; select; load")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     namespace sp = lumi::ui::startpreset;
-    QSettings().remove(sp::schluessel());
-    QSettings().remove(sp::alterSchluessel());
+    QSettings().remove(sp::key());
+    QSettings().remove(sp::oldKey());
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const QString kette = schreibeLvfx(dir, QStringLiteral("Kette.lvfx"));
-    const QString alt = schreibeLvfx(dir, QStringLiteral("AusDemBrowser.lvfx"));
-    const QString vorgabe = schreibeLvfx(dir, QStringLiteral("Mitgeliefert.lvfx"));
-    const QString fehlt = dir.filePath(QStringLiteral("Fehlt.lvfx"));
+    const QString chain = writeLvfx(dir, QStringLiteral("Kette.lvfx"));
+    const QString old = writeLvfx(dir, QStringLiteral("AusDemBrowser.lvfx"));
+    const QString defaultValue = writeLvfx(dir, QStringLiteral("Mitgeliefert.lvfx"));
+    const QString missing = dir.filePath(QStringLiteral("Fehlt.lvfx"));
 
-    // --- nichts gesichert: die Vorgabe; gibt es auch die nicht: nichts
-    CHECK(QFileInfo(sp::waehle(vorgabe)) == QFileInfo(vorgabe));
-    CHECK(sp::waehle(fehlt).isEmpty());
-    CHECK(sp::waehle(QString()).isEmpty());
+    // --- nothing saved: the default; if that does not exist either: nothing
+    CHECK(QFileInfo(sp::select(defaultValue)) == QFileInfo(defaultValue));
+    CHECK(sp::select(missing).isEmpty());
+    CHECK(sp::select(QString()).isEmpty());
 
-    // --- was der Effect Browser vor S93 gemerkt hatte, gilt weiter
-    QSettings().setValue(sp::alterSchluessel(), alt);
-    CHECK(QFileInfo(sp::waehle(vorgabe)) == QFileInfo(alt));
+    // --- what the Effect Browser had remembered before S93 still counts
+    QSettings().setValue(sp::oldKey(), old);
+    CHECK(QFileInfo(sp::select(defaultValue)) == QFileInfo(old));
 
-    // --- gesichert gewinnt; leer (neue Kette ohne Namen) aendert nichts
-    sp::sichere(kette);
-    CHECK(QFileInfo(sp::waehle(vorgabe)) == QFileInfo(kette));
-    sp::sichere(QString());
-    CHECK(QFileInfo(sp::gesichert()) == QFileInfo(kette));
+    // --- the saved one wins; empty (a new chain without a name) changes nothing
+    sp::savePath(chain);
+    CHECK(QFileInfo(sp::select(defaultValue)) == QFileInfo(chain));
+    sp::savePath(QString());
+    CHECK(QFileInfo(sp::savedPath()) == QFileInfo(chain));
 
-    // --- die gesicherte Datei ist weg: der alte Eintrag, dann die Vorgabe
-    sp::sichere(fehlt);
-    CHECK(QFileInfo(sp::waehle(vorgabe)) == QFileInfo(alt));
-    QSettings().remove(sp::alterSchluessel());
-    CHECK(QFileInfo(sp::waehle(vorgabe)) == QFileInfo(vorgabe));
+    // --- the saved file is gone: the old entry, then the default
+    sp::savePath(missing);
+    CHECK(QFileInfo(sp::select(defaultValue)) == QFileInfo(old));
+    QSettings().remove(sp::oldKey());
+    CHECK(QFileInfo(sp::select(defaultValue)) == QFileInfo(defaultValue));
 
-    // --- laden: je Endung der richtige Weg, AVS und MilkDrop ohne Rueckfrage
+    // --- loading: the right path per extension, AVS and MilkDrop without a confirmation
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    QStringList wege;
-    auto a1 = bus->subscribeScoped<LoadEffectChainEvent>([&wege](const LoadEffectChainEvent& e) {
-        wege << QStringLiteral("kette:") + QString::fromStdString(e.path);
+    QStringList paths;
+    auto a1 = bus->subscribeScoped<LoadEffectChainEvent>([&paths](const LoadEffectChainEvent& e) {
+        paths << QStringLiteral("kette:") + QString::fromStdString(e.path);
     });
-    auto a2 = bus->subscribeScoped<ImportAvsPresetEvent>([&wege](const ImportAvsPresetEvent& e) {
-        wege << QString::fromLatin1(e.confirmed ? "avs+:" : "avs?:") + QString::fromStdString(e.path);
+    auto a2 = bus->subscribeScoped<ImportAvsPresetEvent>([&paths](const ImportAvsPresetEvent& e) {
+        paths << QString::fromLatin1(e.confirmed ? "avs+:" : "avs?:") + QString::fromStdString(e.path);
     });
-    auto a3 = bus->subscribeScoped<ImportMilkPresetEvent>([&wege](const ImportMilkPresetEvent& e) {
-        wege << QString::fromLatin1(e.confirmed ? "milk+:" : "milk?:") + QString::fromStdString(e.path);
+    auto a3 = bus->subscribeScoped<ImportMilkPresetEvent>([&paths](const ImportMilkPresetEvent& e) {
+        paths << QString::fromLatin1(e.confirmed ? "milk+:" : "milk?:") + QString::fromStdString(e.path);
     });
-    sp::lade(*bus, QStringLiteral("C:/x/a.lvfx2"));
-    sp::lade(*bus, QStringLiteral("C:/x/b.AVS"));
-    sp::lade(*bus, QStringLiteral("C:/x/c.milk"));
-    REQUIRE(wege.size() == 3);
-    CHECK(wege[0] == QStringLiteral("kette:C:/x/a.lvfx2"));
-    CHECK(wege[1] == QStringLiteral("avs+:C:/x/b.AVS"));
-    CHECK(wege[2] == QStringLiteral("milk+:C:/x/c.milk"));
+    sp::load(*bus, QStringLiteral("C:/x/a.lvfx2"));
+    sp::load(*bus, QStringLiteral("C:/x/b.AVS"));
+    sp::load(*bus, QStringLiteral("C:/x/c.milk"));
+    REQUIRE(paths.size() == 3);
+    CHECK(paths[0] == QStringLiteral("kette:C:/x/a.lvfx2"));
+    CHECK(paths[1] == QStringLiteral("avs+:C:/x/b.AVS"));
+    CHECK(paths[2] == QStringLiteral("milk+:C:/x/c.milk"));
 
-    QSettings().remove(sp::schluessel());
+    QSettings().remove(sp::key());
 }
 
-// S101 (Entscheid Patrik X1): `LumiViz.exe <datei>` — welche Angabe als Datei
-// gilt und ueber welchen Ladeweg sie geht (UI/StartDatei.hpp). Das Hauptfenster
-// ruft das beim Start; es selbst laeuft in keinem Unit-Test.
-TEST_CASE("PaletteUi S101: eine Datei als Argument — Auswahl, Art und Ladeweg")
+// S101 (decision Patrik X1): `LumiViz.exe <file>`: which argument counts as a file
+// and which load path it takes (UI/StartupFile.hpp). The main window
+// calls this at the start; the window itself runs in no unit test.
+TEST_CASE("PaletteUi S101: a file as argument — selection; kind and load path")
 {
-    UiUmgebung env;
-    namespace sd = lumi::ui::startdatei;
+    UiEnvironment env;
+    namespace sd = lumi::ui::startupfile;
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const QString kette = schreibeLvfx(dir, QStringLiteral("Mit Leerzeichen.lvfx"));
+    const QString chain = writeLvfx(dir, QStringLiteral("Mit Leerzeichen.lvfx"));
     const QString karaoke = dir.filePath(QStringLiteral("Abend.lvkar"));
-    const QString komposition = dir.filePath(QStringLiteral("Set.LVCOMP"));
-    const QString fremd = dir.filePath(QStringLiteral("Notiz.txt"));
-    for (const QString& pfad : {karaoke, komposition, fremd})
+    const QString composition = dir.filePath(QStringLiteral("Set.LVCOMP"));
+    const QString foreign = dir.filePath(QStringLiteral("Notiz.txt"));
+    for (const QString& filePath : {karaoke, composition, foreign})
     {
-        QFile f(pfad);
+        QFile f(filePath);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("x");
     }
     const QString exe = QStringLiteral("C:/x/LumiViz.exe");
 
-    // --- die Art haengt an der Endung, ohne Ruecksicht auf Gross und Klein
-    CHECK(sd::art(QStringLiteral("a.avs")) == sd::Art::Preset);
-    CHECK(sd::art(QStringLiteral("a.MILK")) == sd::Art::Preset);
-    CHECK(sd::art(QStringLiteral("a.lvfx2")) == sd::Art::Preset);
-    CHECK(sd::art(karaoke) == sd::Art::Karaoke);
-    CHECK(sd::art(komposition) == sd::Art::Komposition);
-    CHECK(sd::art(fremd) == sd::Art::Keine);
-    CHECK(sd::art(QString()) == sd::Art::Keine);
+    // --- the kind depends on the extension, regardless of upper and lower case
+    CHECK(sd::kind(QStringLiteral("a.avs")) == sd::Kind::Preset);
+    CHECK(sd::kind(QStringLiteral("a.MILK")) == sd::Kind::Preset);
+    CHECK(sd::kind(QStringLiteral("a.lvfx2")) == sd::Kind::Preset);
+    CHECK(sd::kind(karaoke) == sd::Kind::Karaoke);
+    CHECK(sd::kind(composition) == sd::Kind::Composition);
+    CHECK(sd::kind(foreign) == sd::Kind::None);
+    CHECK(sd::kind(QString()) == sd::Kind::None);
 
-    // --- ohne Angabe, nur Schalter, eine fehlende oder fremde Datei: keine
-    CHECK(sd::ausArgumenten({}).isEmpty());
-    CHECK(sd::ausArgumenten({exe}).isEmpty());
-    CHECK(sd::ausArgumenten({exe, QStringLiteral("-platform"), QStringLiteral("--x")}).isEmpty());
-    CHECK(sd::ausArgumenten({exe, dir.filePath(QStringLiteral("Fehlt.lvfx"))}).isEmpty());
-    CHECK(sd::ausArgumenten({exe, fremd}).isEmpty());
-    CHECK(sd::ausArgumenten({exe, dir.path()}).isEmpty());  // ein Ordner ist keine Datei
-    // der Programmname selbst zaehlt nie
-    CHECK(sd::ausArgumenten({kette}).isEmpty());
+    // --- without an argument, only switches, a missing or foreign file: none
+    CHECK(sd::fromArguments({}).isEmpty());
+    CHECK(sd::fromArguments({exe}).isEmpty());
+    CHECK(sd::fromArguments({exe, QStringLiteral("-platform"), QStringLiteral("--x")}).isEmpty());
+    CHECK(sd::fromArguments({exe, dir.filePath(QStringLiteral("Fehlt.lvfx"))}).isEmpty());
+    CHECK(sd::fromArguments({exe, foreign}).isEmpty());
+    CHECK(sd::fromArguments({exe, dir.path()}).isEmpty());  // a folder is not a file
+    // the program name itself never counts
+    CHECK(sd::fromArguments({chain}).isEmpty());
 
-    // --- die erste passende Angabe gilt, Schalter und Fremdes davor werden uebergangen
-    CHECK(QFileInfo(sd::ausArgumenten({exe, kette})) == QFileInfo(kette));
-    CHECK(QFileInfo(sd::ausArgumenten({exe, QStringLiteral("-style"), fremd, komposition, kette})) ==
-          QFileInfo(komposition));
-    CHECK(QFileInfo(sd::ausArgumenten({exe, kette})).isAbsolute());
+    // --- the first matching argument counts, switches and foreign ones before it are skipped
+    CHECK(QFileInfo(sd::fromArguments({exe, chain})) == QFileInfo(chain));
+    CHECK(QFileInfo(sd::fromArguments({exe, QStringLiteral("-style"), foreign, composition, chain})) ==
+          QFileInfo(composition));
+    CHECK(QFileInfo(sd::fromArguments({exe, chain})).isAbsolute());
 
-    // --- der Ladeweg: beim Start ohne Rueckfrage, sonst fragt der Empfaenger
+    // --- the load path: at the start without a confirmation, otherwise the receiver asks
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    QStringList wege;
-    auto a1 = bus->subscribeScoped<LoadEffectChainEvent>([&wege](const LoadEffectChainEvent& e) {
-        wege << QStringLiteral("kette:") + QString::fromStdString(e.path);
+    QStringList paths;
+    auto a1 = bus->subscribeScoped<LoadEffectChainEvent>([&paths](const LoadEffectChainEvent& e) {
+        paths << QStringLiteral("kette:") + QString::fromStdString(e.path);
     });
-    auto a2 = bus->subscribeScoped<ImportAvsPresetEvent>([&wege](const ImportAvsPresetEvent& e) {
-        wege << QString::fromLatin1(e.confirmed ? "avs+:" : "avs?:") + QString::fromStdString(e.path);
+    auto a2 = bus->subscribeScoped<ImportAvsPresetEvent>([&paths](const ImportAvsPresetEvent& e) {
+        paths << QString::fromLatin1(e.confirmed ? "avs+:" : "avs?:") + QString::fromStdString(e.path);
     });
-    auto a3 = bus->subscribeScoped<ImportMilkPresetEvent>([&wege](const ImportMilkPresetEvent& e) {
-        wege << QString::fromLatin1(e.confirmed ? "milk+:" : "milk?:") + QString::fromStdString(e.path);
+    auto a3 = bus->subscribeScoped<ImportMilkPresetEvent>([&paths](const ImportMilkPresetEvent& e) {
+        paths << QString::fromLatin1(e.confirmed ? "milk+:" : "milk?:") + QString::fromStdString(e.path);
     });
-    auto a4 = bus->subscribeScoped<LoadKaraokePresetEvent>([&wege](const LoadKaraokePresetEvent& e) {
-        wege << QStringLiteral("karaoke:") + QString::fromStdString(e.path);
+    auto a4 = bus->subscribeScoped<LoadKaraokePresetEvent>([&paths](const LoadKaraokePresetEvent& e) {
+        paths << QStringLiteral("karaoke:") + QString::fromStdString(e.path);
     });
-    CHECK(sd::oeffne(*bus, QStringLiteral("C:/x/a.lvfx"), true));
-    CHECK(sd::oeffne(*bus, QStringLiteral("C:/x/b.avs"), true));
-    CHECK(sd::oeffne(*bus, QStringLiteral("C:/x/b.avs"), false));
-    CHECK(sd::oeffne(*bus, QStringLiteral("C:/x/c.milk"), false));
-    CHECK(sd::oeffne(*bus, QStringLiteral("C:/x/d.lvkar"), true));
-    // eine Komposition oeffnet der Aufrufer (Composer-Naht N8), Fremdes niemand
-    CHECK_FALSE(sd::oeffne(*bus, QStringLiteral("C:/x/e.lvcomp"), true));
-    CHECK_FALSE(sd::oeffne(*bus, QStringLiteral("C:/x/f.txt"), true));
-    REQUIRE(wege.size() == 5);
-    CHECK(wege[0] == QStringLiteral("kette:C:/x/a.lvfx"));
-    CHECK(wege[1] == QStringLiteral("avs+:C:/x/b.avs"));
-    CHECK(wege[2] == QStringLiteral("avs?:C:/x/b.avs"));
-    CHECK(wege[3] == QStringLiteral("milk?:C:/x/c.milk"));
-    CHECK(wege[4] == QStringLiteral("karaoke:C:/x/d.lvkar"));
+    CHECK(sd::openFile(*bus, QStringLiteral("C:/x/a.lvfx"), true));
+    CHECK(sd::openFile(*bus, QStringLiteral("C:/x/b.avs"), true));
+    CHECK(sd::openFile(*bus, QStringLiteral("C:/x/b.avs"), false));
+    CHECK(sd::openFile(*bus, QStringLiteral("C:/x/c.milk"), false));
+    CHECK(sd::openFile(*bus, QStringLiteral("C:/x/d.lvkar"), true));
+    // the caller opens a composition (composer seam N8), nobody opens a foreign one
+    CHECK_FALSE(sd::openFile(*bus, QStringLiteral("C:/x/e.lvcomp"), true));
+    CHECK_FALSE(sd::openFile(*bus, QStringLiteral("C:/x/f.txt"), true));
+    REQUIRE(paths.size() == 5);
+    CHECK(paths[0] == QStringLiteral("kette:C:/x/a.lvfx"));
+    CHECK(paths[1] == QStringLiteral("avs+:C:/x/b.avs"));
+    CHECK(paths[2] == QStringLiteral("avs?:C:/x/b.avs"));
+    CHECK(paths[3] == QStringLiteral("milk?:C:/x/c.milk"));
+    CHECK(paths[4] == QStringLiteral("karaoke:C:/x/d.lvkar"));
 }
 
-// S101 (Entscheid Patrik KS1: a): der Haken „Karaoke" im Panel Composer ist
-// derselbe Schalter wie „Karaoke on" im Panel Karaoke — gekoppelt ueber das
-// Ereignis, das jeder Weg des Schaltens meldet.
-TEST_CASE("PaletteUi S101: Karaoke im Composer — der Haken folgt dem Panel Karaoke und umgekehrt")
+// S101 (decision Patrik KS1: a): the check box "Karaoke" in the Composer panel is
+// the same switch as "Karaoke on" in the Karaoke panel, coupled through the
+// event that every way of switching reports.
+TEST_CASE("PaletteUi S101: karaoke in the Composer — the check mark follows the Karaoke panel and vice versa")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
-    const bool vorher = QSettings().value(QStringLiteral("karaoke/enabled"), false).toBool();
-    MultiEffectVisualizer::setKaraokeEbene(false);
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
+    const bool previous = QSettings().value(QStringLiteral("karaoke/enabled"), false).toBool();
+    MultiEffectVisualizer::setKaraokeLayer(false);
     QSettings().setValue(QStringLiteral("karaoke/enabled"), false);
     {
         ServiceContainer services;
@@ -2881,460 +2881,460 @@ TEST_CASE("PaletteUi S101: Karaoke im Composer — der Haken folgt dem Panel Kar
         IEventBus* bus = services.tryResolve<IEventBus>();
         KaraokePanel karaokePanel(services);
         lumi::composer::ComposerPanel composer(services);
-        auto* imKaraoke = karaokePanel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
-        auto* imComposer = composer.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
-        REQUIRE(imKaraoke != nullptr);
-        REQUIRE(imComposer != nullptr);
-        CHECK_FALSE(imKaraoke->isChecked());
-        CHECK_FALSE(imComposer->isChecked());
+        auto* inKaraoke = karaokePanel.findChild<QCheckBox*>(QStringLiteral("karaokeSchalter"));
+        auto* inComposer = composer.findChild<QCheckBox*>(QStringLiteral("composerKaraoke"));
+        REQUIRE(inKaraoke != nullptr);
+        REQUIRE(inComposer != nullptr);
+        CHECK_FALSE(inKaraoke->isChecked());
+        CHECK_FALSE(inComposer->isChecked());
 
-        // im Composer angehakt: die Ebene ist an, das Panel Karaoke zeigt es
-        imComposer->click();
-        CHECK(MultiEffectVisualizer::karaokeEbene());
-        CHECK(imKaraoke->isChecked());
+        // checked in the composer: the layer is on, the Karaoke panel shows it
+        inComposer->click();
+        CHECK(MultiEffectVisualizer::karaokeLayer());
+        CHECK(inKaraoke->isChecked());
         CHECK(QSettings().value(QStringLiteral("karaoke/enabled")).toBool());
 
-        // im Panel Karaoke ausgeschaltet: der Haken im Composer geht mit
-        imKaraoke->click();
-        CHECK_FALSE(MultiEffectVisualizer::karaokeEbene());
-        CHECK_FALSE(imComposer->isChecked());
+        // switched off in the Karaoke panel: the check box in the composer follows
+        inKaraoke->click();
+        CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
+        CHECK_FALSE(inComposer->isChecked());
 
-        // Menue und Tastenkuerzel gehen denselben Weg
-        KaraokePanel::setzeKaraokeAn(bus, true);
-        CHECK(imComposer->isChecked());
-        CHECK(imKaraoke->isChecked());
-        KaraokePanel::setzeKaraokeAn(bus, false);
-        lumi::composer::Sitzung::setzeBus(nullptr);  // das Composer-Panel hatte ihn gesetzt
+        // menu and keyboard shortcut take the same path
+        KaraokePanel::setKaraokeOn(bus, true);
+        CHECK(inComposer->isChecked());
+        CHECK(inKaraoke->isChecked());
+        KaraokePanel::setKaraokeOn(bus, false);
+        lumi::composer::Session::setBus(nullptr);  // the composer panel had set it
     }
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    QSettings().setValue(QStringLiteral("karaoke/enabled"), vorher);
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    QSettings().setValue(QStringLiteral("karaoke/enabled"), previous);
 }
 
-// S101 (Vorgabe Patrik, Entscheid AM2: c): der Mute-Knopf fuer Durchsagen — im
-// Panel Player und im Panel Composer derselbe Knopf, ein Zustand; das Profil
-// kommt aus dem Dialog der Mute-Profile.
-TEST_CASE("PaletteUi S101: der Mute-Knopf — zwei Knoepfe, ein Zustand, das Profil aus dem Dialog")
+// S101 (instruction Patrik, decision AM2: c): the mute button for announcements: the same button
+// in the Player panel and in the Composer panel, one state; the profile
+// comes from the dialog of the mute profiles.
+TEST_CASE("PaletteUi S101: the Mute button — two buttons; one state; the profile from the dialog")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     using namespace lumi::composer;
-    struct PegelPlayer : papp::PappPlayer
+    struct LevelPlayer : fake::FakePlayer
     {
         float p = 1.0f;
-        [[nodiscard]] float pegel() const override { return p; }
-        void setPegel(float neu) override { p = neu; }
+        [[nodiscard]] float level() const override { return p; }
+        void setLevel(float fresh) override { p = fresh; }
     };
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    muteprofile::setzeWurzelFuerTests(dir.path());
-    const QString vorher = muteprofile::gewaehlt();
-    muteprofile::setGewaehlt(QString());
-    MuteSchalter& schalter = MuteSchalter::instanz();
-    std::int64_t zeit = 0;
-    schalter.setUhrFuerTests([&zeit] { return zeit; });
-    schalter.ladeProfil();
+    muteprofile::setRootForTests(dir.path());
+    const QString previous = muteprofile::selected();
+    muteprofile::setSelected(QString());
+    MuteSwitch& switchControl = MuteSwitch::instance();
+    std::int64_t time = 0;
+    switchControl.setClockForTests([&time] { return time; });
+    switchControl.loadProfile();
     {
         ServiceContainer services;
-        services.registerInstance<IAudioPlayer>(std::make_unique<PegelPlayer>());
-        auto* player = dynamic_cast<PegelPlayer*>(services.tryResolve<IAudioPlayer>());
+        services.registerInstance<IAudioPlayer>(std::make_unique<LevelPlayer>());
+        auto* player = dynamic_cast<LevelPlayer*>(services.tryResolve<IAudioPlayer>());
         REQUIRE(player != nullptr);
 
-        // derselbe Knopf, wie ihn das Panel Player bekommt (Naht N18), und ein zweiter
-        QWidget* vomPanel = erzeugeMuteKnopf(services, nullptr);
-        auto* a = qobject_cast<MuteKnopf*>(vomPanel);
+        // the same button as the Player panel gets it (seam N18), and a second one
+        QWidget* fromPanel = createMuteButton(services, nullptr);
+        auto* a = qobject_cast<MuteButton*>(fromPanel);
         REQUIRE(a != nullptr);
-        MuteKnopf b(services);
+        MuteButton b(services);
         CHECK(a->isCheckable());
         CHECK_FALSE(a->isChecked());
         CHECK_FALSE(b.isChecked());
         CHECK(a->toolTip().contains(QStringLiteral("(default)")));
 
-        // einer gedrueckt: beide zeigen es, der Pegel des Players geht nach der Vorgabe
-        // (0,4 s auf 0 %) hinunter
+        // one pressed: both show it, the level of the player goes down according to the default
+        // (0.4 s to 0 %)
         a->click();
         CHECK(a->isChecked());
         CHECK(b.isChecked());
-        CHECK(schalter.stumm());
-        zeit = 200;
-        schalter.takt();
+        CHECK(switchControl.muted());
+        time = 200;
+        switchControl.bar();
         CHECK(player->p == doctest::Approx(0.5f));
-        zeit = 400;
-        schalter.takt();
+        time = 400;
+        switchControl.bar();
         CHECK(player->p == doctest::Approx(0.0f));
-        // am anderen geloest: beide gehen hoch, der Ton kommt in 0,8 s zurueck
+        // released on the other one: both go up, the sound comes back in 0.8 s
         b.click();
         CHECK_FALSE(a->isChecked());
         CHECK_FALSE(b.isChecked());
-        zeit = 1200;
-        schalter.takt();
+        time = 1200;
+        switchControl.bar();
         CHECK(player->p == doctest::Approx(1.0f));
 
-        // der Dialog: ein Profil einstellen, speichern — es ist danach gewaehlt
-        MuteProfilDialog dialog;
-        auto* pegel = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("mutePegel"));
-        auto* aus = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("muteAus"));
-        auto* ein = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("muteEin"));
-        auto* ausForm = dialog.findChild<QComboBox*>(QStringLiteral("muteAusForm"));
+        // the dialog: set up a profile, save; it is selected afterwards
+        MuteProfileDialog dialog;
+        auto* level = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("mutePegel"));
+        auto* out = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("muteAus"));
+        auto* in = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("muteEin"));
+        auto* fadeOutShape = dialog.findChild<QComboBox*>(QStringLiteral("muteAusForm"));
         auto* visuals = dialog.findChild<QCheckBox*>(QStringLiteral("muteVisuals"));
-        auto* loeschen = dialog.findChild<QPushButton*>(QStringLiteral("muteDelete"));
-        REQUIRE(pegel != nullptr);
-        REQUIRE(aus != nullptr);
-        REQUIRE(ein != nullptr);
-        REQUIRE(ausForm != nullptr);
+        auto* deleteEntry = dialog.findChild<QPushButton*>(QStringLiteral("muteDelete"));
+        REQUIRE(level != nullptr);
+        REQUIRE(out != nullptr);
+        REQUIRE(in != nullptr);
+        REQUIRE(fadeOutShape != nullptr);
         REQUIRE(visuals != nullptr);
-        REQUIRE(loeschen != nullptr);
-        // die Vorgabe steht in den Feldern; die Formen sind die Blenden-Presets
-        CHECK(pegel->value() == doctest::Approx(0.0));
-        CHECK(aus->value() == doctest::Approx(0.4));
-        CHECK(ein->value() == doctest::Approx(0.8));
-        CHECK(ausForm->findData(QStringLiteral("S-curve")) >= 0);
-        CHECK(ausForm->currentData().toString() == QStringLiteral("Linear"));
-        CHECK_FALSE(loeschen->isEnabled());
-        pegel->setValue(30.0);
-        aus->setValue(0.2);
-        ein->setValue(0.5);
-        ausForm->setCurrentIndex(ausForm->findData(QStringLiteral("S-curve")));
+        REQUIRE(deleteEntry != nullptr);
+        // the default is in the fields; the shapes are the fade presets
+        CHECK(level->value() == doctest::Approx(0.0));
+        CHECK(out->value() == doctest::Approx(0.4));
+        CHECK(in->value() == doctest::Approx(0.8));
+        CHECK(fadeOutShape->findData(QStringLiteral("S-curve")) >= 0);
+        CHECK(fadeOutShape->currentData().toString() == QStringLiteral("Linear"));
+        CHECK_FALSE(deleteEntry->isEnabled());
+        level->setValue(30.0);
+        out->setValue(0.2);
+        in->setValue(0.5);
+        fadeOutShape->setCurrentIndex(fadeOutShape->findData(QStringLiteral("S-curve")));
         visuals->setChecked(true);
-        REQUIRE(dialog.speichereAls(QStringLiteral("Probe")));
-        CHECK(muteprofile::gewaehlt() == QStringLiteral("Probe"));
-        CHECK(loeschen->isEnabled());  // ein eigenes
-        MuteProfil gelesen;
-        REQUIRE(muteprofile::lade(muteprofile::finde(QStringLiteral("Probe")).pfad, gelesen));
-        CHECK(gelesen.zielPegel == doctest::Approx(0.3));
-        CHECK(gelesen.ausblendeMs == 200);
-        CHECK(gelesen.einblendeMs == 500);
-        CHECK(gelesen.visualsFolgen);
-        CHECK(gelesen.ausblendeForm.punkte.front().form == Kurvenform::SKurve);
-        CHECK(gleich(dialog.profil(), gelesen));
+        REQUIRE(dialog.saveAs(QStringLiteral("Probe")));
+        CHECK(muteprofile::selected() == QStringLiteral("Probe"));
+        CHECK(deleteEntry->isEnabled());  // an own one
+        MuteProfile loaded;
+        REQUIRE(muteprofile::load(muteprofile::find(QStringLiteral("Probe")).filePath, loaded));
+        CHECK(loaded.targetLevel == doctest::Approx(0.3));
+        CHECK(loaded.fadeOutMs == 200);
+        CHECK(loaded.fadeInMs == 500);
+        CHECK(loaded.visualsFollow);
+        CHECK(loaded.fadeOutShape.points.front().shape == CurveShape::SCurve);
+        CHECK(same(dialog.profile(), loaded));
 
-        // der Knopf schaltet jetzt nach diesem Profil — und die Visuals gehen mit
-        MuteKnopf::waehleProfil(QStringLiteral("Probe"));
-        zeit = 5000;
+        // the button now switches according to this profile, and the visuals follow
+        MuteButton::selectProfile(QStringLiteral("Probe"));
+        time = 5000;
         b.click();
         CHECK(a->toolTip().contains(QStringLiteral("Probe")));
-        zeit = 5200;
-        schalter.takt();
+        time = 5200;
+        switchControl.bar();
         CHECK(player->p == doctest::Approx(0.3f));
-        CHECK(muteFaktorFuerVisuals() == doctest::Approx(0.3f));
+        CHECK(muteFactorForVisuals() == doctest::Approx(0.3f));
         a->click();
-        zeit = 5700;
-        schalter.takt();
+        time = 5700;
+        switchControl.bar();
         CHECK(player->p == doctest::Approx(1.0f));
-        CHECK(muteFaktorFuerVisuals() == doctest::Approx(1.0f));
+        CHECK(muteFactorForVisuals() == doctest::Approx(1.0f));
 
-        schalter.setPlayer(nullptr);
-        delete vomPanel;
+        switchControl.setPlayer(nullptr);
+        delete fromPanel;
     }
-    schalter.setUhrFuerTests(nullptr);
-    muteprofile::setGewaehlt(vorher);
-    muteprofile::setzeWurzelFuerTests({});
-    schalter.ladeProfil();
+    switchControl.setClockForTests(nullptr);
+    muteprofile::setSelected(previous);
+    muteprofile::setRootForTests({});
+    switchControl.loadProfile();
 }
 
-// S101 (Entscheide Patrik X1: a, X1b: a): eine laufende App je Exe — der erste
-// Start nimmt die Sperre und lauscht, jeder weitere gibt seine Datei ab
-// (core/EinzelInstanz). Der zweite Start laeuft hier in einem eigenen Thread:
-// derselbe Kanal und dieselbe Sperrdatei wie zwischen zwei Prozessen, nur dass
-// es ein Prozess ist.
-TEST_CASE("PaletteUi S101: eine laufende App je Exe — der zweite Start gibt seine Datei ab")
+// S101 (decisions Patrik X1: a, X1b: a): one running app per exe: the first
+// start takes the lock and listens, every further one hands over its file
+// (core/SingleInstance). The second start runs here in a thread of its own:
+// the same channel and the same lock file as between two processes, except that
+// it is one process.
+TEST_CASE("PaletteUi S101: one running app per exe — the second start hands over its file")
 {
-    UiUmgebung env;
-    using lumi::core::EinzelInstanz;
+    UiEnvironment env;
+    using lumi::core::SingleInstance;
 
-    // --- der Name haengt an Exe und Benutzer, nicht an der Schreibweise des Pfads
-    const QString a = EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Release/LumiViz.exe"));
-    CHECK(a == EinzelInstanz::nameFuer(QStringLiteral("c:\\build\\RELEASE\\lumiviz.exe")));
-    CHECK(a == EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Debug/../Release/LumiViz.exe")));
-    CHECK(a != EinzelInstanz::nameFuer(QStringLiteral("C:/Build/Debug/LumiViz.exe")));
+    // --- the name depends on exe and user, not on the spelling of the path
+    const QString a = SingleInstance::nameFor(QStringLiteral("C:/Build/Release/LumiViz.exe"));
+    CHECK(a == SingleInstance::nameFor(QStringLiteral("c:\\build\\RELEASE\\lumiviz.exe")));
+    CHECK(a == SingleInstance::nameFor(QStringLiteral("C:/Build/Debug/../Release/LumiViz.exe")));
+    CHECK(a != SingleInstance::nameFor(QStringLiteral("C:/Build/Debug/LumiViz.exe")));
     CHECK(a.startsWith(QStringLiteral("LumiViz-")));
 
-    // --- der Schalter: nur hinter dem Programmnamen
-    CHECK(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("x.exe"), QStringLiteral("a.lvfx"),
+    // --- the switch: only after the program name
+    CHECK(SingleInstance::newInstanceRequested({QStringLiteral("x.exe"), QStringLiteral("a.lvfx"),
                                               QStringLiteral("--new-instance")}));
-    CHECK_FALSE(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("x.exe"), QStringLiteral("a.lvfx")}));
-    CHECK_FALSE(EinzelInstanz::neueInstanzVerlangt({QStringLiteral("--new-instance")}));
+    CHECK_FALSE(SingleInstance::newInstanceRequested({QStringLiteral("x.exe"), QStringLiteral("a.lvfx")}));
+    CHECK_FALSE(SingleInstance::newInstanceRequested({QStringLiteral("--new-instance")}));
 
     const QString name =
         QStringLiteral("LumiVizTest-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
-    QStringList empfangen;
-    const auto zweiterStart = [&](const QString& datei, int geduldMs) {
-        std::atomic<bool> fertig{false};
-        EinzelInstanz::Rolle rolle = EinzelInstanz::Rolle::Erste;
-        const qsizetype vorher = empfangen.size();
+    QStringList received;
+    const auto secondStart = [&](const QString& file, int patienceMs) {
+        std::atomic<bool> done{false};
+        SingleInstance::Role role = SingleInstance::Role::First;
+        const qsizetype previous = received.size();
         std::thread start([&] {
-            EinzelInstanz zweite;
-            rolle = zweite.starte(name, datei, geduldMs);
-            fertig = true;
+            SingleInstance second;
+            role = second.start(name, file, patienceMs);
+            done = true;
         });
-        QElapsedTimer uhr;
-        uhr.start();
-        // die laufende App antwortet aus ihrer Ereignisschleife
-        while ((!fertig || (rolle == EinzelInstanz::Rolle::Uebergeben && empfangen.size() == vorher)) &&
-               uhr.elapsed() < 10000)
+        QElapsedTimer clock;
+        clock.start();
+        // the running app answers from its event loop
+        while ((!done || (role == SingleInstance::Role::HandedOver && received.size() == previous)) &&
+               clock.elapsed() < 10000)
             QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         start.join();
-        return rolle;
+        return role;
     };
 
     {
-        // --- der erste Start: die laufende App
-        EinzelInstanz erste;
-        QObject::connect(&erste, &EinzelInstanz::dateiUebergeben,
-                         [&empfangen](const QString& datei) { empfangen << datei; });
-        REQUIRE(erste.starte(name, QString(), 200) == EinzelInstanz::Rolle::Erste);
-        CHECK(QFile::exists(EinzelInstanz::sperrDatei(name)));
-        CHECK(empfangen.isEmpty());
+        // --- the first start: the running app
+        SingleInstance first;
+        QObject::connect(&first, &SingleInstance::fileHandedOver,
+                         [&received](const QString& file) { received << file; });
+        REQUIRE(first.start(name, QString(), 200) == SingleInstance::Role::First);
+        CHECK(QFile::exists(SingleInstance::lockFile(name)));
+        CHECK(received.isEmpty());
 
-        // --- ein zweiter Start mit Datei (Leerzeichen, Umlaut): sie kommt an, er endet
-        const QString datei = QStringLiteral("C:/Presets/Mein Ordner/Größe 2.lvfx");
-        CHECK(zweiterStart(datei, 3000) == EinzelInstanz::Rolle::Uebergeben);
-        REQUIRE(empfangen.size() == 1);
-        CHECK(empfangen[0] == datei);
+        // --- a second start with a file (space, umlaut): it arrives, the second start ends
+        const QString file = QStringLiteral("C:/Presets/Mein Ordner/Größe 2.lvfx");
+        CHECK(secondStart(file, 3000) == SingleInstance::Role::HandedOver);
+        REQUIRE(received.size() == 1);
+        CHECK(received[0] == file);
 
-        // --- ohne Datei: nur die Nachricht „nach vorn" (leer)
-        CHECK(zweiterStart(QString(), 3000) == EinzelInstanz::Rolle::Uebergeben);
-        REQUIRE(empfangen.size() == 2);
-        CHECK(empfangen[1].isEmpty());
+        // --- without a file: only the message "to the front" (empty)
+        CHECK(secondStart(QString(), 3000) == SingleInstance::Role::HandedOver);
+        REQUIRE(received.size() == 2);
+        CHECK(received[1].isEmpty());
     }
 
-    // --- die erste App ist beendet: der naechste Start ist wieder die laufende
+    // --- the first app has quit: the next start is the running one again
     {
-        EinzelInstanz naechste;
-        CHECK(naechste.starte(name, QStringLiteral("C:/x/a.lvfx"), 200) == EinzelInstanz::Rolle::Erste);
+        SingleInstance next;
+        CHECK(next.start(name, QStringLiteral("C:/x/a.lvfx"), 200) == SingleInstance::Role::First);
     }
-    CHECK(empfangen.size() == 2);
+    CHECK(received.size() == 2);
 
-    // --- jemand haelt die Sperre, lauscht aber nicht (haengt, oder faehrt erst hoch):
-    //     nach der Geduld laeuft der neue Start fuer sich
+    // --- someone holds the lock but does not listen (hangs, or is only starting up):
+    //     once the patience is over the new start runs on its own
     {
-        QLockFile sperre(EinzelInstanz::sperrDatei(name));
-        sperre.setStaleLockTime(0);
-        REQUIRE(sperre.tryLock(0));
-        CHECK(zweiterStart(QStringLiteral("C:/x/a.lvfx"), 400) == EinzelInstanz::Rolle::Allein);
+        QLockFile lock(SingleInstance::lockFile(name));
+        lock.setStaleLockTime(0);
+        REQUIRE(lock.tryLock(0));
+        CHECK(secondStart(QStringLiteral("C:/x/a.lvfx"), 400) == SingleInstance::Role::Alone);
     }
-    CHECK(empfangen.size() == 2);
-    QFile::remove(EinzelInstanz::sperrDatei(name));
+    CHECK(received.size() == 2);
+    QFile::remove(SingleInstance::lockFile(name));
 }
 
-// S93 (Entscheid Patrik): der Effect Browser laedt beim Start nichts mehr und
-// wechselt nicht von selbst dorthin, woher das laufende Preset kommt. Zeigt er
-// dessen Ordner, markiert er es; der Knopf ◎ springt hin.
-TEST_CASE("PaletteUi S93: Effect Browser markiert das laufende Preset, folgt ihm aber nur auf Knopfdruck")
+// S93 (decision Patrik): the Effect Browser no longer loads anything at the start and
+// does not change by itself to where the running preset comes from. If it shows
+// that folder, it marks the preset; the button ◎ jumps there.
+TEST_CASE("PaletteUi S93: Effect Browser marks the current preset but follows it only at the press of a button")
 {
-    UiUmgebung env;
-    lumi::ui::PresetListen::setzeLaufendesKettenPreset(QString());
-    QTemporaryDir hier, dort;
-    REQUIRE(hier.isValid());
-    REQUIRE(dort.isValid());
-    const QString a = schreibeLvfx(hier, QStringLiteral("A.lvfx"));
-    const QString b = schreibeLvfx(hier, QStringLiteral("B.lvfx"));
-    const QString fern = schreibeLvfx(dort, QStringLiteral("Fern.lvfx"));
+    UiEnvironment env;
+    lumi::ui::PresetLists::setRunningChainPreset(QString());
+    QTemporaryDir here, there;
+    REQUIRE(here.isValid());
+    REQUIRE(there.isValid());
+    const QString a = writeLvfx(here, QStringLiteral("A.lvfx"));
+    const QString b = writeLvfx(here, QStringLiteral("B.lvfx"));
+    const QString farthest = writeLvfx(there, QStringLiteral("Fern.lvfx"));
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    int geladen = 0;
-    auto abo = bus->subscribeScoped<LoadEffectChainEvent>(
-        [&geladen](const LoadEffectChainEvent&) { ++geladen; });
+    int loaded = 0;
+    auto subscription = bus->subscribeScoped<LoadEffectChainEvent>(
+        [&loaded](const LoadEffectChainEvent&) { ++loaded; });
 
     ImportBrowserPanel browser(services);
-    zeigen(browser);
+    showWindow(browser);
     QCoreApplication::processEvents();
-    CHECK(geladen == 0);  // der Browser wirft beim Start nichts mehr an
-    CHECK(browser.aktivesPreset().isEmpty());
+    CHECK(loaded == 0);  // the browser no longer launches anything at the start
+    CHECK(browser.activePreset().isEmpty());
 
-    QLineEdit* pfad = nullptr;
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
-    REQUIRE(liste != nullptr);
-    auto* sprung = browser.findChild<QPushButton*>(QStringLiteral("effectBrowserJump"));
-    REQUIRE(sprung != nullptr);
-    CHECK_FALSE(sprung->isEnabled());  // nichts laeuft
-    const auto markiert = [liste] {
-        const QListWidgetItem* it = liste->currentItem();
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+    REQUIRE(list != nullptr);
+    auto* jump = browser.findChild<QPushButton*>(QStringLiteral("effectBrowserJump"));
+    REQUIRE(jump != nullptr);
+    CHECK_FALSE(jump->isEnabled());  // nothing is running
+    const auto marked = [list] {
+        const QListWidgetItem* it = list->currentItem();
         return it != nullptr ? QFileInfo(it->data(Qt::UserRole).toString()).fileName() : QString();
     };
-    pfad->setText(hier.path());
-    emit pfad->returnPressed();
-    REQUIRE(QDir(browser.ordner()) == QDir(hier.path()));
+    filePath->setText(here.path());
+    emit filePath->returnPressed();
+    REQUIRE(QDir(browser.folder()) == QDir(here.path()));
 
-    // --- das laufende Preset liegt im gezeigten Ordner: markiert, egal woher es kam
+    // --- the running preset lies in the folder shown: marked, wherever it came from
     bus->publish(CurrentPresetChangedEvent{b.toStdString()});
-    CHECK(QFileInfo(browser.aktivesPreset()) == QFileInfo(b));
-    CHECK(markiert() == QStringLiteral("B.lvfx"));
-    CHECK(sprung->isEnabled());
+    CHECK(QFileInfo(browser.activePreset()) == QFileInfo(b));
+    CHECK(marked() == QStringLiteral("B.lvfx"));
+    CHECK(jump->isEnabled());
     bus->publish(CurrentPresetChangedEvent{a.toStdString()});
-    CHECK(markiert() == QStringLiteral("A.lvfx"));
+    CHECK(marked() == QStringLiteral("A.lvfx"));
 
-    // --- es kommt aus einem ANDEREN Ordner: der Browser bleibt, wo er ist
-    bus->publish(CurrentPresetChangedEvent{fern.toStdString()});
-    CHECK(QFileInfo(browser.aktivesPreset()) == QFileInfo(fern));
-    CHECK(QDir(browser.ordner()) == QDir(hier.path()));
+    // --- it comes from ANOTHER folder: the browser stays where it is
+    bus->publish(CurrentPresetChangedEvent{farthest.toStdString()});
+    CHECK(QFileInfo(browser.activePreset()) == QFileInfo(farthest));
+    CHECK(QDir(browser.folder()) == QDir(here.path()));
 
-    // --- der Knopf springt hin und markiert
-    sprung->click();
-    CHECK(QDir(browser.ordner()) == QDir(dort.path()));
-    CHECK(markiert() == QStringLiteral("Fern.lvfx"));
+    // --- the button jumps there and marks
+    jump->click();
+    CHECK(QDir(browser.folder()) == QDir(there.path()));
+    CHECK(marked() == QStringLiteral("Fern.lvfx"));
 
-    // --- zurueck im alten Ordner wird nichts Falsches markiert; ein Filter,
-    //     der das aktive Preset verdeckt, wird beim Sprung geloest
-    pfad->setText(hier.path());
-    emit pfad->returnPressed();
-    CHECK(markiert() != QStringLiteral("Fern.lvfx"));
+    // --- back in the old folder nothing wrong is marked; a filter
+    //     that hides the active preset is cleared on the jump
+    filePath->setText(here.path());
+    emit filePath->returnPressed();
+    CHECK(marked() != QStringLiteral("Fern.lvfx"));
     auto* filter = browser.findChild<QComboBox*>(QStringLiteral("effectBrowserFilter"));
     REQUIRE(filter != nullptr);
-    filter->setCurrentIndex(0);  // nur AVS
-    REQUIRE(browser.springeZumAktivenPreset());
-    CHECK(QDir(browser.ordner()) == QDir(dort.path()));
-    CHECK(markiert() == QStringLiteral("Fern.lvfx"));
+    filter->setCurrentIndex(0);  // only AVS
+    REQUIRE(browser.jumpToActivePreset());
+    CHECK(QDir(browser.folder()) == QDir(there.path()));
+    CHECK(marked() == QStringLiteral("Fern.lvfx"));
 
-    // --- aus der Ansicht ★ Favorites heraus (das aktive ist kein Favorit)
+    // --- out of the view ★ Favorites (the active one is not a favorite)
     filter->setCurrentIndex(4);
-    pfad->setText(hier.path());
-    REQUIRE(browser.springeZumAktivenPreset());
+    filePath->setText(here.path());
+    REQUIRE(browser.jumpToActivePreset());
     CHECK(filter->currentIndex() != 4);
-    CHECK(markiert() == QStringLiteral("Fern.lvfx"));
+    CHECK(marked() == QStringLiteral("Fern.lvfx"));
 
-    // --- neue Kette ohne Namen: nichts ist markiert, der Knopf ruht
+    // --- a new chain without a name: nothing is marked, the button is inactive
     bus->publish(CurrentPresetChangedEvent{std::string()});
-    CHECK(browser.aktivesPreset().isEmpty());
-    CHECK(liste->currentItem() == nullptr);
-    CHECK_FALSE(sprung->isEnabled());
-    CHECK_FALSE(browser.springeZumAktivenPreset());
+    CHECK(browser.activePreset().isEmpty());
+    CHECK(list->currentItem() == nullptr);
+    CHECK_FALSE(jump->isEnabled());
+    CHECK_FALSE(browser.jumpToActivePreset());
 
-    // --- der Ordner des Browsers ist sofort gesichert: ein zweiter beginnt dort,
-    //     nicht im Ordner eines laufenden Presets
-    lumi::ui::PresetListen::setzeLaufendesKettenPreset(a);
-    ImportBrowserPanel zweiter(services);
-    CHECK(QDir(zweiter.ordner()) == QDir(dort.path()));
-    CHECK(QFileInfo(zweiter.aktivesPreset()) == QFileInfo(a));
+    // --- the browser's folder is saved at once: a second one starts there,
+    //     not in the folder of a running preset
+    lumi::ui::PresetLists::setRunningChainPreset(a);
+    ImportBrowserPanel second(services);
+    CHECK(QDir(second.folder()) == QDir(there.path()));
+    CHECK(QFileInfo(second.activePreset()) == QFileInfo(a));
     QCoreApplication::processEvents();
-    CHECK(geladen == 0);
-    lumi::ui::PresetListen::setzeLaufendesKettenPreset(QString());
+    CHECK(loaded == 0);
+    lumi::ui::PresetLists::setRunningChainPreset(QString());
 }
 
-TEST_CASE("PaletteUi S84: Effect Browser gibt Presets als Datei-URL mit, Ordner nicht")
+TEST_CASE("PaletteUi S84: Effect Browser hands presets over as a file URL but not folders")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("Intro.lvfx"));
+    const QString lvfx = writeLvfx(dir, QStringLiteral("Intro.lvfx"));
     REQUIRE(QDir(dir.path()).mkdir(QStringLiteral("Unterordner")));
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     ImportBrowserPanel browser(services);
-    zeigen(browser);
+    showWindow(browser);
 
-    QLineEdit* pfad = nullptr;
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
-    REQUIRE(liste != nullptr);
-    CHECK(liste->dragEnabled());
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+    REQUIRE(list != nullptr);
+    CHECK(list->dragEnabled());
 
-    QListWidgetItem* datei = nullptr;
-    QListWidgetItem* ordner = nullptr;
-    for (int i = 0; i < liste->count(); ++i)
+    QListWidgetItem* file = nullptr;
+    QListWidgetItem* folder = nullptr;
+    for (int i = 0; i < list->count(); ++i)
     {
-        if (liste->item(i)->text() == QStringLiteral("Intro.lvfx")) datei = liste->item(i);
-        if (liste->item(i)->text() == QStringLiteral("Unterordner")) ordner = liste->item(i);
+        if (list->item(i)->text() == QStringLiteral("Intro.lvfx")) file = list->item(i);
+        if (list->item(i)->text() == QStringLiteral("Unterordner")) folder = list->item(i);
     }
-    REQUIRE(datei != nullptr);
-    REQUIRE(ordner != nullptr);
-    CHECK(datei->flags().testFlag(Qt::ItemIsDragEnabled));
-    CHECK_FALSE(ordner->flags().testFlag(Qt::ItemIsDragEnabled));
-    CHECK(liste->model()->supportedDragActions() == Qt::CopyAction);  // nie verschieben
+    REQUIRE(file != nullptr);
+    REQUIRE(folder != nullptr);
+    CHECK(file->flags().testFlag(Qt::ItemIsDragEnabled));
+    CHECK_FALSE(folder->flags().testFlag(Qt::ItemIsDragEnabled));
+    CHECK(list->model()->supportedDragActions() == Qt::CopyAction);  // never move
 
-    std::unique_ptr<QMimeData> data(liste->model()->mimeData({liste->indexFromItem(datei)}));
+    std::unique_ptr<QMimeData> data(list->model()->mimeData({list->indexFromItem(file)}));
     REQUIRE(data != nullptr);
-    const QStringList treffer = lumi::ui::presetDateien(data.get());
-    REQUIRE(treffer.size() == 1);
-    CHECK(QFileInfo(treffer[0]) == QFileInfo(lvfx));
-    // Ordner allein ergibt keine Drag-Daten.
-    std::unique_ptr<QMimeData> leer(liste->model()->mimeData({liste->indexFromItem(ordner)}));
-    CHECK(leer == nullptr);
+    const QStringList matches = lumi::ui::presetFiles(data.get());
+    REQUIRE(matches.size() == 1);
+    CHECK(QFileInfo(matches[0]) == QFileInfo(lvfx));
+    // A folder alone gives no drag data.
+    std::unique_ptr<QMimeData> empty(list->model()->mimeData({list->indexFromItem(folder)}));
+    CHECK(empty == nullptr);
 }
 
-// S89: Karaoke-Presets (.lvkar) im Effect Browser — eigener Typ: ein
-// Doppelklick fordert das Laden in die Karaoke-Ebene an (nicht in die Kette),
-// die Datei ist nicht in die Kette ziehbar, und das Karaoke-Panel liest die
-// Ebene neu, wenn sie von aussen ersetzt wurde.
-TEST_CASE("Karaoke S89: .lvkar im Effect Browser — Doppelklick laedt in die Ebene, Panel liest neu")
+// S89: karaoke presets (.lvkar) in the Effect Browser: a type of their own: a
+// double click requests loading into the karaoke layer (not into the chain),
+// the file cannot be dragged into the chain, and the karaoke panel reads the
+// layer anew when it was replaced from outside.
+TEST_CASE("Karaoke S89: .lvkar in the Effect Browser — double-click loads into the layer and the panel reads anew")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
     using lumi::multieffect::LyricsParams;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("Intro.lvfx"));
+    const QString lvfx = writeLvfx(dir, QStringLiteral("Intro.lvfx"));
     const QString lvkar = dir.filePath(QStringLiteral("Abend.lvkar"));
     {
-        MultiEffectVisualizer quelle;
-        std::get<LyricsParams>(quelle.karaokeKette().children[0].params).yShift = -33;
-        REQUIRE(quelle.speichereKaraokeDatei(lvkar));
+        MultiEffectVisualizer source;
+        std::get<LyricsParams>(source.karaokeChain().children[0].params).yShift = -33;
+        REQUIRE(source.saveKaraokeFile(lvkar));
     }
 
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
     std::vector<std::string> karaoke;
-    int ketten = 0;
-    const auto abo1 = bus->subscribeScoped<LoadKaraokePresetEvent>(
+    int chains = 0;
+    const auto subscription1 = bus->subscribeScoped<LoadKaraokePresetEvent>(
         [&](const LoadKaraokePresetEvent& e) { karaoke.push_back(e.path); });
-    const auto abo2 =
-        bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++ketten; });
+    const auto subscription2 =
+        bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++chains; });
 
-    // --- Zuordnung: Typ und Icon
+    // --- assignment: type and icon
     CHECK(QFileInfo::exists(lumi::ui::presetIconDir() + QStringLiteral("/lumiviz_karaoke.ico")));
-    // beim Blaettern (preset.next) zaehlt ein Karaoke-Preset nicht als Preset
+    // when browsing (preset.next) a karaoke preset does not count as a preset
     CHECK(ImportBrowserPanel::nextPresetRow(
               {ImportBrowserPanel::Type_Karaoke, ImportBrowserPanel::Type_Lvfx}, -1, 1) == 1);
 
     ImportBrowserPanel browser(services);
-    zeigen(browser);
-    QLineEdit* pfad = nullptr;
+    showWindow(browser);
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
-    REQUIRE(liste != nullptr);
-    QListWidgetItem* eintrag = nullptr;
-    for (int i = 0; i < liste->count(); ++i)
-        if (liste->item(i)->text() == QStringLiteral("Abend.lvkar")) eintrag = liste->item(i);
-    REQUIRE(eintrag != nullptr);  // der Filter „All" zeigt die Datei
-    CHECK(eintrag->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Karaoke);
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+    REQUIRE(list != nullptr);
+    QListWidgetItem* entry = nullptr;
+    for (int i = 0; i < list->count(); ++i)
+        if (list->item(i)->text() == QStringLiteral("Abend.lvkar")) entry = list->item(i);
+    REQUIRE(entry != nullptr);  // the filter "All" shows the file
+    CHECK(entry->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Karaoke);
 
-    // nicht in die Kette ziehbar
-    std::unique_ptr<QMimeData> leer(liste->model()->mimeData({liste->indexFromItem(eintrag)}));
-    CHECK(leer == nullptr);
+    // cannot be dragged into the chain
+    std::unique_ptr<QMimeData> empty(list->model()->mimeData({list->indexFromItem(entry)}));
+    CHECK(empty == nullptr);
 
-    // Doppelklick: Karaoke-Ereignis mit dem Pfad, KEIN Ketten-Laden
-    emit liste->itemDoubleClicked(eintrag);
+    // double click: karaoke event with the path, NO chain loading
+    emit list->itemDoubleClicked(entry);
     REQUIRE(karaoke.size() == 1);
     CHECK(QFileInfo(QString::fromStdString(karaoke[0])) == QFileInfo(lvkar));
-    CHECK(ketten == 0);
+    CHECK(chains == 0);
 
-    // --- das Karaoke-Panel liest die von aussen ersetzte Ebene neu
+    // --- the karaoke panel reads the layer replaced from outside anew
     MultiEffectVisualizer vis;
     QMutex mutex;
     KaraokePanel panel(services);
     panel.resize(520, 900);
-    zeigen(panel);
+    showWindow(panel);
     bus->publish(VisualizerChangedEvent("multieffect", "Multi Effect",
                                         static_cast<IVisualizer*>(&vis), &mutex));
     QCoreApplication::processEvents();
     MultiEffectPanel* editor = nullptr;
     for (MultiEffectPanel* e : panel.findChildren<MultiEffectPanel*>())
-        if (e->baum() == MultiEffectPanel::Baum::Karaoke) editor = e;
+        if (e->tree() == MultiEffectPanel::Tree::Karaoke) editor = e;
     REQUIRE(editor != nullptr);
     auto* yShift = editor->findChild<QSpinBox*>(QStringLiteral("yShift"));
     REQUIRE(yShift != nullptr);
     CHECK(yShift->value() != -33);
-    // so, wie es das Fenster tut: laden, dann melden
-    REQUIRE(vis.ladeKaraokeDatei(lvkar));
+    // the way the window does it: load, then report
+    REQUIRE(vis.loadKaraokeFile(lvkar));
     bus->publish(KaraokeLayerChangedEvent{});
     QCoreApplication::processEvents();
     yShift = editor->findChild<QSpinBox*>(QStringLiteral("yShift"));
@@ -3342,140 +3342,140 @@ TEST_CASE("Karaoke S89: .lvkar im Effect Browser — Doppelklick laedt in die Eb
     CHECK(yShift->value() == -33);
 }
 
-// S100, Composer-Naht N8 (Entscheide Patrik I1 a, I2, I2b a): Kompositionen
-// (.lvcomp) im Effect Browser — eigene Art mit eigenem Icon (der Faecher mit
-// Zeitstrahl); ein Doppelklick meldet „Komposition oeffnen" mit dem Pfad. Eine
-// Komposition ist kein Preset: nicht im Blaettern, kein Favorit, nicht ziehbar.
-TEST_CASE("Composer S100: .lvcomp im Effect Browser — eigenes Icon, Doppelklick oeffnet, kein Preset")
+// S100, composer seam N8 (decisions Patrik I1 a, I2, I2b a): compositions
+// (.lvcomp) in the Effect Browser: a kind of their own with their own icon (the fan with
+// a timeline); a double click reports "open composition" with the path. A
+// composition is not a preset: not in browsing, not a favorite, not draggable.
+TEST_CASE("Composer S100: .lvcomp in the Effect Browser — own icon; double-click opens; no preset")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     QTemporaryDir dir;
-    const QString lvfx = schreibeLvfx(dir, QStringLiteral("Intro.lvfx"));
+    const QString lvfx = writeLvfx(dir, QStringLiteral("Intro.lvfx"));
     const QString lvcomp = dir.filePath(QStringLiteral("Abend.lvcomp"));
     {
-        QFile datei(lvcomp);
-        REQUIRE(datei.open(QIODevice::WriteOnly));
-        datei.write("{}");  // der Browser liest die Datei nicht, er listet sie nur
+        QFile file(lvcomp);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        file.write("{}");  // the browser does not read the file, it only lists it
     }
 
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    std::vector<std::string> geoeffnet;
-    int ketten = 0;
-    const auto abo1 = bus->subscribeScoped<lumi::composer::OpenCompositionEvent>(
-        [&](const lumi::composer::OpenCompositionEvent& e) { geoeffnet.push_back(e.path); });
-    const auto abo2 =
-        bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++ketten; });
+    std::vector<std::string> opened;
+    int chains = 0;
+    const auto subscription1 = bus->subscribeScoped<lumi::composer::OpenCompositionEvent>(
+        [&](const lumi::composer::OpenCompositionEvent& e) { opened.push_back(e.path); });
+    const auto subscription2 =
+        bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent&) { ++chains; });
 
-    // --- Zuordnung: Icon-Datei, Endung, Blaettern
+    // --- assignment: icon file, extension, browsing
     CHECK(QFileInfo::exists(lumi::ui::presetIconDir() + QStringLiteral("/lumiviz_lvcomp.ico")));
     CHECK(&lumi::ui::presetTypeIconForSuffix(QStringLiteral("lvcomp")) ==
-          &lumi::ui::presetTypeIcon(lumi::ui::PresetIconKind::Komposition));
+          &lumi::ui::presetTypeIcon(lumi::ui::PresetIconKind::Composition));
     CHECK(&lumi::ui::presetTypeIconForSuffix(QStringLiteral("LVCOMP")) !=
           &lumi::ui::presetTypeIcon(lumi::ui::PresetIconKind::Native));
     CHECK(ImportBrowserPanel::nextPresetRow(
-              {ImportBrowserPanel::Type_Komposition, ImportBrowserPanel::Type_Lvfx}, -1, 1) == 1);
+              {ImportBrowserPanel::Type_Composition, ImportBrowserPanel::Type_Lvfx}, -1, 1) == 1);
 
     ImportBrowserPanel browser(services);
-    zeigen(browser);
-    QLineEdit* pfad = nullptr;
+    showWindow(browser);
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
-    REQUIRE(liste != nullptr);
-    QListWidgetItem* eintrag = nullptr;
-    for (int i = 0; i < liste->count(); ++i)
-        if (liste->item(i)->text() == QStringLiteral("Abend.lvcomp")) eintrag = liste->item(i);
-    REQUIRE(eintrag != nullptr);  // der Filter „All" zeigt die Datei
-    CHECK(eintrag->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Komposition);
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+    REQUIRE(list != nullptr);
+    QListWidgetItem* entry = nullptr;
+    for (int i = 0; i < list->count(); ++i)
+        if (list->item(i)->text() == QStringLiteral("Abend.lvcomp")) entry = list->item(i);
+    REQUIRE(entry != nullptr);  // the filter "All" shows the file
+    CHECK(entry->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Composition);
 
-    // nicht in die Kette ziehbar, kein Favorit
-    std::unique_ptr<QMimeData> leer(liste->model()->mimeData({liste->indexFromItem(eintrag)}));
-    CHECK(leer == nullptr);
-    CHECK_FALSE(browser.schalteFavorit(liste->row(eintrag)));
+    // cannot be dragged into the chain, not a favorite
+    std::unique_ptr<QMimeData> empty(list->model()->mimeData({list->indexFromItem(entry)}));
+    CHECK(empty == nullptr);
+    CHECK_FALSE(browser.toggleFavorite(list->row(entry)));
 
-    // Doppelklick: „Komposition oeffnen" mit dem Pfad, KEIN Ketten-Laden
-    emit liste->itemDoubleClicked(eintrag);
-    REQUIRE(geoeffnet.size() == 1);
-    CHECK(QFileInfo(QString::fromStdString(geoeffnet[0])) == QFileInfo(lvcomp));
-    CHECK(ketten == 0);
+    // double click: "open composition" with the path, NO chain loading
+    emit list->itemDoubleClicked(entry);
+    REQUIRE(opened.size() == 1);
+    CHECK(QFileInfo(QString::fromStdString(opened[0])) == QFileInfo(lvcomp));
+    CHECK(chains == 0);
 }
 
-// S92: die drei Entscheide zu den offenen Fragen aus S89 (1a, 2a, 4a).
-TEST_CASE("Karaoke S92: Doppelklick schaltet die Ebene ein, die Ablage steht nicht im Browser, Ctrl+K ruht im Textfeld")
+// S92: the three decisions on the open questions from S89 (1a, 2a, 4a).
+TEST_CASE("Karaoke S92: double-click switches the layer on; the store is not in the browser; Ctrl+K rests in the text field")
 {
-    UiUmgebung env;
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    UiEnvironment env;
+    MultiEffectVisualizer::setKaraokeStore(QString());
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString lvkar = dir.filePath(QStringLiteral("Abend.lvkar"));
-    const QString ablage = dir.filePath(QStringLiteral("current.lvkar"));
+    const QString store = dir.filePath(QStringLiteral("current.lvkar"));
     {
-        MultiEffectVisualizer quelle;
-        REQUIRE(quelle.speichereKaraokeDatei(lvkar));
-        REQUIRE(quelle.speichereKaraokeDatei(ablage));
+        MultiEffectVisualizer source;
+        REQUIRE(source.saveKaraokeFile(lvkar));
+        REQUIRE(source.saveKaraokeFile(store));
     }
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
 
-    // --- 2a: die Ablage der laufenden Ebene ist kein Preset — der Browser zeigt sie nicht
+    // --- 2a: the store of the running layer is not a preset; the browser does not show it
     {
         ImportBrowserPanel browser(services);
-        zeigen(browser);
-        QLineEdit* pfad = nullptr;
+        showWindow(browser);
+        QLineEdit* filePath = nullptr;
         for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-            if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-        REQUIRE(pfad != nullptr);
-        auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
-        REQUIRE(liste != nullptr);
-        const auto namen = [&] {
-            pfad->setText(dir.path());
-            emit pfad->returnPressed();
+            if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+        REQUIRE(filePath != nullptr);
+        auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+        REQUIRE(list != nullptr);
+        const auto names = [&] {
+            filePath->setText(dir.path());
+            emit filePath->returnPressed();
             QStringList n;
-            for (int i = 0; i < liste->count(); ++i) n << liste->item(i)->text();
+            for (int i = 0; i < list->count(); ++i) n << list->item(i)->text();
             return n;
         };
-        // Gegenprobe: ohne gesetzte Ablage ist `current.lvkar` eine Datei wie jede andere
-        CHECK(namen().contains(QStringLiteral("current.lvkar")));
-        MultiEffectVisualizer::setKaraokeAblage(ablage);
-        const QStringList mit = namen();
-        CHECK_FALSE(mit.contains(QStringLiteral("current.lvkar")));
-        CHECK(mit.contains(QStringLiteral("Abend.lvkar")));
-        MultiEffectVisualizer::setKaraokeAblage(QString());
+        // Counter-check: without a store set, `current.lvkar` is a file like any other
+        CHECK(names().contains(QStringLiteral("current.lvkar")));
+        MultiEffectVisualizer::setKaraokeStore(store);
+        const QStringList with = names();
+        CHECK_FALSE(with.contains(QStringLiteral("current.lvkar")));
+        CHECK(with.contains(QStringLiteral("Abend.lvkar")));
+        MultiEffectVisualizer::setKaraokeStore(QString());
     }
 
-    // --- 1a: der Weg des Doppelklicks laedt UND schaltet die Ebene ein
+    // --- 1a: the double click path loads AND switches the layer on
     {
         MultiEffectVisualizer vis;
         QMutex mutex;
-        std::vector<bool> gemeldet;
-        const auto abo = bus->subscribeScoped<KaraokeEnabledChangedEvent>(
-            [&](const KaraokeEnabledChangedEvent& e) { gemeldet.push_back(e.enabled); });
-        const KaraokePanel::Ziel ziel{&vis, &mutex, bus, nullptr};
-        MultiEffectVisualizer::setKaraokeEbene(false);
-        // ein Ladefehler laesst den Schalter, wie er ist
-        CHECK_FALSE(KaraokePanel::ladeUndZeigeKaraokeDatei(ziel, dir.filePath("fehlt.lvkar")));
-        CHECK_FALSE(MultiEffectVisualizer::karaokeEbene());
-        CHECK(gemeldet.empty());
-        REQUIRE(KaraokePanel::ladeUndZeigeKaraokeDatei(ziel, lvkar));
-        CHECK(MultiEffectVisualizer::karaokeEbene());
-        REQUIRE(gemeldet.size() == 1);
-        CHECK(gemeldet[0]);
-        // schon an: laden, ohne noch einmal zu melden
-        REQUIRE(KaraokePanel::ladeUndZeigeKaraokeDatei(ziel, lvkar));
-        CHECK(gemeldet.size() == 1);
-        // der Weg des Panels (Dropdown, Load…) schaltet NICHT
-        MultiEffectVisualizer::setKaraokeEbene(false);
-        REQUIRE(KaraokePanel::ladeKaraokeDatei(ziel, lvkar));
-        CHECK_FALSE(MultiEffectVisualizer::karaokeEbene());
+        std::vector<bool> reported;
+        const auto subscription = bus->subscribeScoped<KaraokeEnabledChangedEvent>(
+            [&](const KaraokeEnabledChangedEvent& e) { reported.push_back(e.enabled); });
+        const KaraokePanel::Target target{&vis, &mutex, bus, nullptr};
+        MultiEffectVisualizer::setKaraokeLayer(false);
+        // a load error leaves the switch as it is
+        CHECK_FALSE(KaraokePanel::loadAndShowKaraokeFile(target, dir.filePath("fehlt.lvkar")));
+        CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
+        CHECK(reported.empty());
+        REQUIRE(KaraokePanel::loadAndShowKaraokeFile(target, lvkar));
+        CHECK(MultiEffectVisualizer::karaokeLayer());
+        REQUIRE(reported.size() == 1);
+        CHECK(reported[0]);
+        // already on: load without reporting again
+        REQUIRE(KaraokePanel::loadAndShowKaraokeFile(target, lvkar));
+        CHECK(reported.size() == 1);
+        // the path of the panel (dropdown, Load…) does NOT switch
+        MultiEffectVisualizer::setKaraokeLayer(false);
+        REQUIRE(KaraokePanel::loadKaraokeFile(target, lvkar));
+        CHECK_FALSE(MultiEffectVisualizer::karaokeLayer());
     }
 
-    // --- 4a: Ctrl+K ruht im Textfeld, andere Ctrl-Kombinationen wirken dort weiter
+    // --- 4a: Ctrl+K is inactive in the text field, other Ctrl combinations still work there
     {
         using lumi::services::shortcutAction;
         const auto* karaoke = shortcutAction("view.karaoke");
@@ -3489,160 +3489,160 @@ TEST_CASE("Karaoke S92: Doppelklick schaltet die Ebene ein, die Ablage steht nic
             CHECK(a.notWhileTyping == (a.id == "view.karaoke"));
         }
         const QKeySequence ctrlK(QStringLiteral("Ctrl+K"));
-        CHECK(ShortcutManager::gehoertDemTextfeld(ctrlK, karaoke->notWhileTyping, false));
-        // die Regel fuer alle anderen bleibt: modifiziert wirkt, unmodifiziert gehoert dem Text
-        CHECK_FALSE(ShortcutManager::gehoertDemTextfeld(ctrlK, false, false));
-        CHECK_FALSE(ShortcutManager::gehoertDemTextfeld(QKeySequence(QStringLiteral("Ctrl+Right")),
+        CHECK(ShortcutManager::belongsToTextField(ctrlK, karaoke->notWhileTyping, false));
+        // the rule for all others stays: modified takes effect, unmodified belongs to the text
+        CHECK_FALSE(ShortcutManager::belongsToTextField(ctrlK, false, false));
+        CHECK_FALSE(ShortcutManager::belongsToTextField(QKeySequence(QStringLiteral("Ctrl+Right")),
                                                         false, false));
-        CHECK(ShortcutManager::gehoertDemTextfeld(QKeySequence(QStringLiteral("Space")), false, false));
-        CHECK(ShortcutManager::gehoertDemTextfeld(QKeySequence(QStringLiteral("Shift+K")), false, false));
-        CHECK(ShortcutManager::gehoertDemTextfeld(QKeySequence(), false, false));
-        // das Tastenaufnahme-Feld schluckt alles
-        CHECK(ShortcutManager::gehoertDemTextfeld(QKeySequence(QStringLiteral("Ctrl+Right")), false, true));
+        CHECK(ShortcutManager::belongsToTextField(QKeySequence(QStringLiteral("Space")), false, false));
+        CHECK(ShortcutManager::belongsToTextField(QKeySequence(QStringLiteral("Shift+K")), false, false));
+        CHECK(ShortcutManager::belongsToTextField(QKeySequence(), false, false));
+        // the key capture field swallows everything
+        CHECK(ShortcutManager::belongsToTextField(QKeySequence(QStringLiteral("Ctrl+Right")), false, true));
     }
 
-    MultiEffectVisualizer::setKaraokeEbene(false);
-    MultiEffectVisualizer::setKaraokeAblage(QString());
+    MultiEffectVisualizer::setKaraokeLayer(false);
+    MultiEffectVisualizer::setKaraokeStore(QString());
 }
 
-// S91 (Entscheid F1 a): Favoriten im Effect Browser — Stern vor dem Namen,
-// setzen / nehmen ohne zu laden, und die Ansicht „★ Favorites" mit allen
-// Favoriten aus allen Ordnern, durch die die Hotkeys blaettern.
-TEST_CASE("PaletteUi S91: Effect Browser — Favoriten markieren, umschalten, Ansicht Favorites")
+// S91 (decision F1 a): favorites in the Effect Browser: a star before the name,
+// setting / taking away without loading, and the view "★ Favorites" with all
+// favorites from all folders, which the hotkeys browse through.
+TEST_CASE("PaletteUi S91: Effect Browser — mark favorites; toggle; view Favorites")
 {
-    UiUmgebung env;
-    using lumi::ui::PresetArt;
-    using lumi::ui::PresetListen;
+    UiEnvironment env;
+    using lumi::ui::PresetKind;
+    using lumi::ui::PresetLists;
     QTemporaryDir dir1;
     QTemporaryDir dir2;
-    const QString a = schreibeLvfx(dir1, QStringLiteral("Anfang.lvfx"));
-    const QString b = schreibeLvfx(dir1, QStringLiteral("Bogen.lvfx"));
-    const QString c = schreibeLvfx(dir2, QStringLiteral("Chor.lvfx"));
+    const QString a = writeLvfx(dir1, QStringLiteral("Anfang.lvfx"));
+    const QString b = writeLvfx(dir1, QStringLiteral("Bogen.lvfx"));
+    const QString c = writeLvfx(dir2, QStringLiteral("Chor.lvfx"));
     const QString k = dir2.filePath(QStringLiteral("Karaoke.lvkar"));
     {
         QFile f(k);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("x");
     }
-    const QString weg = dir2.filePath(QStringLiteral("weg.avs"));  // gibt es nicht
+    const QString path = dir2.filePath(QStringLiteral("weg.avs"));  // does not exist
 
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     IEventBus* bus = services.tryResolve<IEventBus>();
-    QStringList geladen;
-    int listen = 0;
-    int importe = 0;
-    const auto abo1 = bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent& e) {
-        geladen.append(QFileInfo(QString::fromStdString(e.path)).fileName());
+    QStringList loaded;
+    int lists = 0;
+    int imports = 0;
+    const auto subscription1 = bus->subscribeScoped<LoadEffectChainEvent>([&](const LoadEffectChainEvent& e) {
+        loaded.append(QFileInfo(QString::fromStdString(e.path)).fileName());
     });
-    const auto abo2 =
-        bus->subscribeScoped<PresetListsChangedEvent>([&](const PresetListsChangedEvent&) { ++listen; });
-    const auto abo3 =
-        bus->subscribeScoped<ImportAvsPresetEvent>([&](const ImportAvsPresetEvent&) { ++importe; });
+    const auto subscription2 =
+        bus->subscribeScoped<PresetListsChangedEvent>([&](const PresetListsChangedEvent&) { ++lists; });
+    const auto subscription3 =
+        bus->subscribeScoped<ImportAvsPresetEvent>([&](const ImportAvsPresetEvent&) { ++imports; });
 
     ImportBrowserPanel browser(services);
-    zeigen(browser);
-    QLineEdit* pfad = nullptr;
+    showWindow(browser);
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(dir1.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(dir1.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("effectBrowserListe"));
     auto* filter = browser.findChild<QComboBox*>(QStringLiteral("effectBrowserFilter"));
-    REQUIRE(liste != nullptr);
+    REQUIRE(list != nullptr);
     REQUIRE(filter != nullptr);
-    const auto texte = [&] {
+    const auto texts = [&] {
         QStringList t;
-        for (int i = 0; i < liste->count(); ++i) t.append(liste->item(i)->text());
+        for (int i = 0; i < list->count(); ++i) t.append(list->item(i)->text());
         return t;
     };
-    const auto reihe = [&](const QString& text) {
-        for (int i = 0; i < liste->count(); ++i)
-            if (liste->item(i)->text() == text) return i;
+    const auto series = [&](const QString& text) {
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->text() == text) return i;
         return -1;
     };
 
-    // --- Ordneransicht: noch kein Stern
-    REQUIRE(reihe(QStringLiteral("Anfang.lvfx")) >= 0);
-    REQUIRE(reihe(QStringLiteral("Bogen.lvfx")) >= 0);
-    CHECK_FALSE(browser.favoritenAnsicht());
+    // --- folder view: no star yet
+    REQUIRE(series(QStringLiteral("Anfang.lvfx")) >= 0);
+    REQUIRE(series(QStringLiteral("Bogen.lvfx")) >= 0);
+    CHECK_FALSE(browser.favoritesView());
 
-    // --- umschalten ohne zu laden: Stern vor dem Namen, Liste der Preset-Zeile, Meldung
-    REQUIRE(browser.schalteFavorit(reihe(QStringLiteral("Anfang.lvfx"))));
-    CHECK(PresetListen::istFavorit(PresetArt::Kette, a));
-    CHECK(reihe(QString::fromUtf8("★ Anfang.lvfx")) >= 0);
-    CHECK(reihe(QStringLiteral("Bogen.lvfx")) >= 0);  // der Nachbar bleibt ohne
-    CHECK(listen == 1);
-    CHECK(geladen.isEmpty());
-    // ".." und Ordner sind keine Presets
-    CHECK_FALSE(browser.schalteFavorit(reihe(QStringLiteral(".."))));
-    CHECK_FALSE(browser.schalteFavorit(-1));
-    // ein Stern von aussen (Preset-Zeile) kommt an
-    PresetListen::setzeFavorit(PresetArt::Kette, b, true);
+    // --- toggling without loading: star before the name, list of the preset row, message
+    REQUIRE(browser.toggleFavorite(series(QStringLiteral("Anfang.lvfx"))));
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, a));
+    CHECK(series(QString::fromUtf8("★ Anfang.lvfx")) >= 0);
+    CHECK(series(QStringLiteral("Bogen.lvfx")) >= 0);  // the neighbor stays without
+    CHECK(lists == 1);
+    CHECK(loaded.isEmpty());
+    // ".." and folders are not presets
+    CHECK_FALSE(browser.toggleFavorite(series(QStringLiteral(".."))));
+    CHECK_FALSE(browser.toggleFavorite(-1));
+    // a star from outside (preset row) arrives
+    PresetLists::setFavorite(PresetKind::Chain, b, true);
     bus->publish(PresetListsChangedEvent{});
-    CHECK(reihe(QString::fromUtf8("★ Bogen.lvfx")) >= 0);
-    PresetListen::setzeFavorit(PresetArt::Kette, b, false);
+    CHECK(series(QString::fromUtf8("★ Bogen.lvfx")) >= 0);
+    PresetLists::setFavorite(PresetKind::Chain, b, false);
 
-    // --- Ansicht „★ Favorites": alle Favoriten aus allen Ordnern, nach Name,
-    //     Karaoke-Favoriten dabei, eine fehlende Datei steht noch da
-    PresetListen::setzeFavorit(PresetArt::Kette, c, true);
-    PresetListen::setzeFavorit(PresetArt::Karaoke, k, true);
-    PresetListen::setzeFavorit(PresetArt::Kette, weg, true);
-    browser.setFavoritenAnsicht(true);
-    CHECK(browser.favoritenAnsicht());
+    // --- view "★ Favorites": all favorites from all folders, by name,
+    //     karaoke favorites included, a missing file is still listed
+    PresetLists::setFavorite(PresetKind::Chain, c, true);
+    PresetLists::setFavorite(PresetKind::Karaoke, k, true);
+    PresetLists::setFavorite(PresetKind::Chain, path, true);
+    browser.setFavoritesView(true);
+    CHECK(browser.favoritesView());
     CHECK(filter->currentText().contains(QStringLiteral("Favorites")));
-    CHECK(texte() == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx"),
+    CHECK(texts() == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx"),
                                  QStringLiteral("Karaoke.lvkar"), QStringLiteral("weg.avs")});
-    CHECK(liste->item(2)->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Karaoke);
-    CHECK_FALSE(pfad->isEnabled());  // kein Ordner in dieser Ansicht
+    CHECK(list->item(2)->data(Qt::UserRole + 1).toInt() == ImportBrowserPanel::Type_Karaoke);
+    CHECK_FALSE(filePath->isEnabled());  // no folder in this view
 
-    // --- die Hotkeys blaettern durch die Favoriten (Karaoke zaehlt nicht als Preset)
+    // --- the hotkeys browse through the favorites (karaoke does not count as a preset)
     bus->publish(PresetStepEvent{1});
     bus->publish(PresetStepEvent{1});
-    CHECK(geladen == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx")});
-    // der naechste waere die fehlende Datei: sie faellt aus Liste und Favoriten, nichts wird geladen
-    const int listenVorher = listen;
+    CHECK(loaded == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx")});
+    // the next one would be the missing file: it drops out of list and favorites, nothing is loaded
+    const int listsBefore = lists;
     bus->publish(PresetStepEvent{1});
-    CHECK(importe == 0);
-    CHECK_FALSE(PresetListen::istFavorit(PresetArt::Kette, weg));
-    CHECK(listen == listenVorher + 1);
-    CHECK(texte() == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx"),
+    CHECK(imports == 0);
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, path));
+    CHECK(lists == listsBefore + 1);
+    CHECK(texts() == QStringList{QStringLiteral("Anfang.lvfx"), QStringLiteral("Chor.lvfx"),
                                  QStringLiteral("Karaoke.lvkar")});
 
-    // --- in der Ansicht einen Favoriten nehmen: er verschwindet
-    REQUIRE(browser.schalteFavorit(reihe(QStringLiteral("Anfang.lvfx"))));
-    CHECK_FALSE(PresetListen::istFavorit(PresetArt::Kette, a));
-    CHECK(texte() == QStringList{QStringLiteral("Chor.lvfx"), QStringLiteral("Karaoke.lvkar")});
-    // der Karaoke-Favorit geht in SEINE Liste
-    REQUIRE(browser.schalteFavorit(reihe(QStringLiteral("Karaoke.lvkar"))));
-    CHECK_FALSE(PresetListen::istFavorit(PresetArt::Karaoke, k));
-    CHECK(PresetListen::istFavorit(PresetArt::Kette, c));
+    // --- taking away a favorite in the view: it disappears
+    REQUIRE(browser.toggleFavorite(series(QStringLiteral("Anfang.lvfx"))));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Chain, a));
+    CHECK(texts() == QStringList{QStringLiteral("Chor.lvfx"), QStringLiteral("Karaoke.lvkar")});
+    // the karaoke favorite goes into ITS list
+    REQUIRE(browser.toggleFavorite(series(QStringLiteral("Karaoke.lvkar"))));
+    CHECK_FALSE(PresetLists::isFavorite(PresetKind::Karaoke, k));
+    CHECK(PresetLists::isFavorite(PresetKind::Chain, c));
 
-    schnappschuss(browser, "S91_effect_browser_favoriten");
+    snapshot(browser, "S91_effect_browser_favoriten");
 
-    // --- zurueck: wieder der Ordner von vorher, ohne Stern an Anfang
-    browser.setFavoritenAnsicht(false);
-    CHECK(pfad->isEnabled());
-    CHECK(QFileInfo(pfad->text()) == QFileInfo(dir1.path()));
-    CHECK(reihe(QStringLiteral("Anfang.lvfx")) >= 0);
-    CHECK(reihe(QStringLiteral("Bogen.lvfx")) >= 0);
+    // --- back: the folder from before again, without the star on Anfang
+    browser.setFavoritesView(false);
+    CHECK(filePath->isEnabled());
+    CHECK(QFileInfo(filePath->text()) == QFileInfo(dir1.path()));
+    CHECK(series(QStringLiteral("Anfang.lvfx")) >= 0);
+    CHECK(series(QStringLiteral("Bogen.lvfx")) >= 0);
 }
 
-// --- Audio ziehen: Audio Browser, Playlist, Player, Visualisierung (S84) -------
+// --- Dragging audio: Audio Browser, Playlist, Player, visualization (S84) ------
 //
-// Entscheide Patrik S84: 1a Playlist nimmt an und gibt ab; Drop auf Player/
-// Visualisierung springt zum Eintrag (fehlt er, wird er angehaengt);
-// 2a Doppelklick im Audio Browser = anhaengen + abspielen; 3a Icons je Familie.
+// Decisions Patrik S84: 1a the playlist accepts and gives away; a drop on Player/
+// visualization jumps to the entry (if it is missing, it is appended);
+// 2a double click in the Audio Browser = append + play; 3a icons per family.
 
 namespace
 {
 
-/// Player-Attrappe: schreibt nur mit, welcher Eintrag gespielt werden soll.
-class PlayerAttrappe : public IAudioPlayer
+/// Dummy player: only records which entry is to be played.
+class DummyPlayer : public IAudioPlayer
 {
 public:
-    QList<int> gespielt;
+    QList<int> played;
 
     bool load(const QString&) override { return true; }
     void play() override {}
@@ -3653,16 +3653,16 @@ public:
     bool previous() override { return false; }
     bool playIndex(int index) override
     {
-        gespielt.append(index);
+        played.append(index);
         return true;
     }
-    int letzterSprung = -1;  ///< S87: wohin zuletzt gesprungen wurde
-    void seek(int ms) override { letzterSprung = ms; }
+    int lastJump = -1;  ///< S87: where the last jump went
+    void seek(int ms) override { lastJump = ms; }
     void seekFraction(float) override {}
     void seekRelative(int) override {}
-    float tempoWert = 1.0F;  ///< S91: zuletzt gesetztes Tempo
-    [[nodiscard]] float tempo() const override { return tempoWert; }
-    void setTempo(float t) override { tempoWert = t; }
+    float tempoValue = 1.0F;  ///< S91: tempo set last
+    [[nodiscard]] float tempo() const override { return tempoValue; }
+    void setTempo(float t) override { tempoValue = t; }
     [[nodiscard]] float volume() const override { return 1.0F; }
     void setVolume(float) override {}
     [[nodiscard]] bool isMuted() const override { return false; }
@@ -3687,517 +3687,517 @@ public:
     void update() override {}
 };
 
-/// Dienste mit echter Playlist und Player-Attrappe, dazu Dateien in einem
-/// Temp-Ordner (Inhalt egal: die Playlist prueft nur, ob die Datei existiert).
-struct AudioUmgebung
+/// Services with a real playlist and a dummy player, plus files in a
+/// temp folder (content does not matter: the playlist only checks whether the file exists).
+struct AudioEnvironment
 {
     ServiceContainer services;
     QTemporaryDir dir;
     IPlaylist* playlist = nullptr;
-    PlayerAttrappe* player = nullptr;
+    DummyPlayer* player = nullptr;
 
-    AudioUmgebung()
+    AudioEnvironment()
     {
         services.registerInstance<IEventBus>(std::make_unique<EventBus>());
         auto pl = std::make_unique<Playlist>(*services.tryResolve<IEventBus>());
         playlist = pl.get();
         services.registerInstance<IPlaylist>(std::move(pl));
-        auto p = std::make_unique<PlayerAttrappe>();
+        auto p = std::make_unique<DummyPlayer>();
         player = p.get();
         services.registerInstance<IAudioPlayer>(std::move(p));
     }
 
-    QString datei(const QString& name)
+    QString file(const QString& name)
     {
-        const QString pfad = QFileInfo(dir.filePath(name)).absoluteFilePath();
-        QFile f(pfad);
+        const QString filePath = QFileInfo(dir.filePath(name)).absoluteFilePath();
+        QFile f(filePath);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("x");
-        return pfad;
+        return filePath;
     }
 };
 
-QStringList playlistPfade(const IPlaylist& pl)
+QStringList playlistPaths(const IPlaylist& pl)
 {
     return pl.filePaths();
 }
 
 }  // namespace
 
-TEST_CASE("PaletteUi S84: neueReihenfolge — Zeilen vor das Ziel, gezogene in Reihenfolge")
+TEST_CASE("PaletteUi S84: newOrder — rows before the target; dragged ones in order")
 {
     using V = std::vector<int>;
-    CHECK(PlaylistPanel::neueReihenfolge(5, {1}, 4) == V{0, 2, 3, 1, 4});
-    CHECK(PlaylistPanel::neueReihenfolge(5, {1}, 5) == V{0, 2, 3, 4, 1});   // ans Ende
-    CHECK(PlaylistPanel::neueReihenfolge(5, {3, 4}, 0) == V{3, 4, 0, 1, 2});
-    CHECK(PlaylistPanel::neueReihenfolge(5, {0, 2}, 5) == V{1, 3, 4, 0, 2});
-    CHECK(PlaylistPanel::neueReihenfolge(5, {1, 2}, 2) == V{0, 1, 2, 3, 4});  // auf sich selbst
-    CHECK(PlaylistPanel::neueReihenfolge(3, {}, 1) == V{0, 1, 2});
+    CHECK(PlaylistPanel::newOrder(5, {1}, 4) == V{0, 2, 3, 1, 4});
+    CHECK(PlaylistPanel::newOrder(5, {1}, 5) == V{0, 2, 3, 4, 1});   // ans Ende
+    CHECK(PlaylistPanel::newOrder(5, {3, 4}, 0) == V{3, 4, 0, 1, 2});
+    CHECK(PlaylistPanel::newOrder(5, {0, 2}, 5) == V{1, 3, 4, 0, 2});
+    CHECK(PlaylistPanel::newOrder(5, {1, 2}, 2) == V{0, 1, 2, 3, 4});  // onto itself
+    CHECK(PlaylistPanel::newOrder(3, {}, 1) == V{0, 1, 2});
 }
 
-TEST_CASE("PaletteUi S84: Audio-Icons — jede Familie hat ein eigenes, sichtbares Icon")
+TEST_CASE("PaletteUi S84: audio icons — every family has its own visible icon")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     REQUIRE_FALSE(lumi::ui::presetIconDir().isEmpty());
-    CHECK(lumi::ui::audioFamilie(QStringLiteral("MP3")) == QStringLiteral("mp3"));
-    CHECK(lumi::ui::audioFamilie(QStringLiteral("opus")) == QStringLiteral("ogg"));
-    CHECK(lumi::ui::audioFamilie(QStringLiteral("xyz")).isEmpty());
-    QSet<qint64> gesehen;
+    CHECK(lumi::ui::audioFamily(QStringLiteral("MP3")) == QStringLiteral("mp3"));
+    CHECK(lumi::ui::audioFamily(QStringLiteral("opus")) == QStringLiteral("ogg"));
+    CHECK(lumi::ui::audioFamily(QStringLiteral("xyz")).isEmpty());
+    QSet<qint64> seen;
     for (const char* e : {"mp3", "wav", "flac", "ogg", "m4a", "mid"})
     {
-        INFO("Endung " << e);
-        const QIcon icon = lumi::ui::audioTypIcon(QString::fromUtf8(e));
+        INFO("Extension " << e);
+        const QIcon icon = lumi::ui::audioTypeIcon(QString::fromUtf8(e));
         REQUIRE_FALSE(icon.isNull());
-        const QImage bild = icon.pixmap(64, 64).toImage();
-        REQUIRE_FALSE(bild.isNull());
-        CHECK(qAlpha(bild.pixel(32, 32)) > 0);  // gezeichnet, nicht leer
-        gesehen.insert(icon.pixmap(64, 64).cacheKey());
-        const QString d = schnappschussOrdner();
-        if (!d.isEmpty()) bild.save(d + QStringLiteral("/audio_icon_%1.png").arg(e));
+        const QImage image = icon.pixmap(64, 64).toImage();
+        REQUIRE_FALSE(image.isNull());
+        CHECK(qAlpha(image.pixel(32, 32)) > 0);  // drawn, not empty
+        seen.insert(icon.pixmap(64, 64).cacheKey());
+        const QString d = snapshotFolder();
+        if (!d.isEmpty()) image.save(d + QStringLiteral("/audio_icon_%1.png").arg(e));
     }
-    CHECK(gesehen.size() == 6);  // keine zwei Familien teilen ein Bild
+    CHECK(seen.size() == 6);  // no two families share an image
 }
 
-TEST_CASE("PaletteUi S84: spieleDateien springt zu Vorhandenem, haengt Fehlendes an")
+TEST_CASE("PaletteUi S84: playFiles jumps to what is present and appends what is missing")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString eins = a.datei(QStringLiteral("eins.mp3"));
-    const QString zwei = a.datei(QStringLiteral("zwei.wav"));
-    REQUIRE(a.playlist->addTrack(eins) == 0);
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString one = a.file(QStringLiteral("eins.mp3"));
+    const QString two = a.file(QStringLiteral("zwei.wav"));
+    REQUIRE(a.playlist->addTrack(one) == 0);
 
-    CHECK(lumi::ui::spieleDateien(a.services, {zwei}));
-    CHECK(playlistPfade(*a.playlist) == QStringList{eins, zwei});
-    CHECK(a.player->gespielt == QList<int>{1});
+    CHECK(lumi::ui::playFiles(a.services, {two}));
+    CHECK(playlistPaths(*a.playlist) == QStringList{one, two});
+    CHECK(a.player->played == QList<int>{1});
 
-    CHECK(lumi::ui::spieleDateien(a.services, {eins}));
-    CHECK(a.playlist->count() == 2);  // nicht doppelt angehaengt
-    CHECK(a.player->gespielt == QList<int>{1, 0});
+    CHECK(lumi::ui::playFiles(a.services, {one}));
+    CHECK(a.playlist->count() == 2);  // not appended twice
+    CHECK(a.player->played == QList<int>{1, 0});
 }
 
-TEST_CASE("PaletteUi S84: spieleDrop — Playlist-Zeile gilt genau, fremde Dateien nichts")
+TEST_CASE("PaletteUi S84: playDrop — playlist row applies exactly and foreign files do nothing")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString lied = a.datei(QStringLiteral("lied.mp3"));
-    a.playlist->addTrack(lied);
-    a.playlist->addTrack(a.datei(QStringLiteral("anderes.mp3")));
-    a.playlist->addTrack(lied);  // Doppel an Zeile 2
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString songFile = a.file(QStringLiteral("lied.mp3"));
+    a.playlist->addTrack(songFile);
+    a.playlist->addTrack(a.file(QStringLiteral("anderes.mp3")));
+    a.playlist->addTrack(songFile);  // duplicate at row 2
 
-    std::unique_ptr<QMimeData> zeile(lumi::ui::dateiMime({lied}));
-    zeile->setData(QString::fromUtf8(lumi::ui::kPlaylistZeilenMime), "2");
-    CHECK(lumi::ui::spieleDrop(zeile.get(), a.services));
-    CHECK(a.player->gespielt == QList<int>{2});  // nicht der erste Treffer (0)
+    std::unique_ptr<QMimeData> row(lumi::ui::fileMime({songFile}));
+    row->setData(QString::fromUtf8(lumi::ui::kPlaylistRowsMime), "2");
+    CHECK(lumi::ui::playDrop(row.get(), a.services));
+    CHECK(a.player->played == QList<int>{2});  // not the first match (0)
 
-    // Gegenprobe: keine Audiodatei -> nichts abgespielt, nichts angehaengt.
-    std::unique_ptr<QMimeData> fremd(lumi::ui::dateiMime({a.datei(QStringLiteral("notiz.txt"))}));
-    CHECK_FALSE(lumi::ui::hatAbspielbares(fremd.get(), a.services));
-    CHECK_FALSE(lumi::ui::spieleDrop(fremd.get(), a.services));
+    // Counter-check: not an audio file -> nothing played, nothing appended.
+    std::unique_ptr<QMimeData> foreign(lumi::ui::fileMime({a.file(QStringLiteral("notiz.txt"))}));
+    CHECK_FALSE(lumi::ui::hasPlayable(foreign.get(), a.services));
+    CHECK_FALSE(lumi::ui::playDrop(foreign.get(), a.services));
     CHECK(a.playlist->count() == 3);
-    CHECK(a.player->gespielt == QList<int>{2});
+    CHECK(a.player->played == QList<int>{2});
 }
 
-TEST_CASE("PaletteUi S84: Drop auf das Player-Panel spielt die Datei")
+TEST_CASE("PaletteUi S84: drop on the player panel plays the file")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString lied = a.datei(QStringLiteral("lied.flac"));
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString songFile = a.file(QStringLiteral("lied.flac"));
     PlayerPanel panel(a.services);
     panel.resize(400, 200);
-    zeigen(panel);
+    showWindow(panel);
     CHECK(panel.acceptDrops());
 
-    std::unique_ptr<QMimeData> data(lumi::ui::dateiMime({lied}));
-    CHECK(sendeDrop(&panel, *data, QPoint(20, 20)));
-    CHECK(playlistPfade(*a.playlist) == QStringList{lied});
-    CHECK(a.player->gespielt == QList<int>{0});
+    std::unique_ptr<QMimeData> data(lumi::ui::fileMime({songFile}));
+    CHECK(sendDrop(&panel, *data, QPoint(20, 20)));
+    CHECK(playlistPaths(*a.playlist) == QStringList{songFile});
+    CHECK(a.player->played == QList<int>{0});
 
-    std::unique_ptr<QMimeData> fremd(lumi::ui::dateiMime({a.datei(QStringLiteral("x.txt"))}));
-    CHECK_FALSE(sendeDrop(&panel, *fremd, QPoint(20, 20)));
+    std::unique_ptr<QMimeData> foreign(lumi::ui::fileMime({a.file(QStringLiteral("x.txt"))}));
+    CHECK_FALSE(sendDrop(&panel, *foreign, QPoint(20, 20)));
 }
 
-TEST_CASE("PaletteUi S84: Playlist — Umsortieren per Drag landet im Dienst, Dateien an der Stelle")
+TEST_CASE("PaletteUi S84: playlist — reordering by drag reaches the service and files land at the position")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString s0 = a.datei(QStringLiteral("a.mp3"));
-    const QString s1 = a.datei(QStringLiteral("b.mp3"));
-    const QString s2 = a.datei(QStringLiteral("c.mp3"));
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString s0 = a.file(QStringLiteral("a.mp3"));
+    const QString s1 = a.file(QStringLiteral("b.mp3"));
+    const QString s2 = a.file(QStringLiteral("c.mp3"));
     for (const QString& s : {s0, s1, s2}) a.playlist->addTrack(s);
     PlaylistPanel panel(a.services);
     panel.resize(400, 400);
-    zeigen(panel);
-    auto* liste = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
-    REQUIRE(liste != nullptr);
-    REQUIRE(liste->count() == 3);
+    showWindow(panel);
+    auto* list = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
+    REQUIRE(list != nullptr);
+    REQUIRE(list->count() == 3);
 
-    // Hinausziehen: Datei-URLs + Zeilennummern (fuer Doppel)
-    std::unique_ptr<QMimeData> data(liste->model()->mimeData(
-        {liste->model()->index(2, 0), liste->model()->index(0, 0)}));
+    // Dragging out: file URLs + row numbers (for duplicates)
+    std::unique_ptr<QMimeData> data(list->model()->mimeData(
+        {list->model()->index(2, 0), list->model()->index(0, 0)}));
     REQUIRE(data != nullptr);
-    CHECK(lumi::ui::playlistZeilen(data.get()) == QList<int>{0, 2});
-    CHECK(lumi::ui::audioDateien(data.get(), a.services) == QStringList{s0, s2});
+    CHECK(lumi::ui::playlistRows(data.get()) == QList<int>{0, 2});
+    CHECK(lumi::ui::audioFiles(data.get(), a.services) == QStringList{s0, s2});
 
-    // Dateien von aussen: vor Zeile 1 einfuegen
-    const QString neu = a.datei(QStringLiteral("neu.wav"));
-    std::unique_ptr<QMimeData> aussen(lumi::ui::dateiMime({neu}));
-    const QRect zweite = liste->visualItemRect(liste->item(1));
-    CHECK(sendeDrop(liste->viewport(), *aussen, QPoint(zweite.center().x(), zweite.top() + 1)));
-    CHECK(playlistPfade(*a.playlist) == QStringList{s0, neu, s1, s2});
-    CHECK(liste->count() == 4);  // Liste aus dem Dienst neu aufgebaut
-    CHECK(a.player->gespielt.isEmpty());  // in die Playlist ziehen spielt nicht
+    // Files from outside: insert before row 1
+    const QString fresh = a.file(QStringLiteral("neu.wav"));
+    std::unique_ptr<QMimeData> outer(lumi::ui::fileMime({fresh}));
+    const QRect second = list->visualItemRect(list->item(1));
+    CHECK(sendDrop(list->viewport(), *outer, QPoint(second.center().x(), second.top() + 1)));
+    CHECK(playlistPaths(*a.playlist) == QStringList{s0, fresh, s1, s2});
+    CHECK(list->count() == 4);  // list rebuilt from the service
+    CHECK(a.player->played.isEmpty());  // dragging into the playlist does not play
 
-    // Umsortieren (Befund S84: vorher nur in der Anzeige): Zeile 0 ans Ende —
-    // im DIENST, die Liste folgt.
-    PlaylistPanel::verschiebeZeilen(*a.playlist, {0}, 4);
-    CHECK(playlistPfade(*a.playlist) == QStringList{neu, s1, s2, s0});
-    REQUIRE(liste->count() == 4);
-    CHECK(liste->item(3)->data(Qt::UserRole).toString() == s0);
-    PlaylistPanel::verschiebeZeilen(*a.playlist, {2, 3}, 0);
-    CHECK(playlistPfade(*a.playlist) == QStringList{s2, s0, neu, s1});
+    // Reordering (finding S84: before that only in the display): row 0 to the end,
+    // in the SERVICE, the list follows.
+    PlaylistPanel::moveRows(*a.playlist, {0}, 4);
+    CHECK(playlistPaths(*a.playlist) == QStringList{fresh, s1, s2, s0});
+    REQUIRE(list->count() == 4);
+    CHECK(list->item(3)->data(Qt::UserRole).toString() == s0);
+    PlaylistPanel::moveRows(*a.playlist, {2, 3}, 0);
+    CHECK(playlistPaths(*a.playlist) == QStringList{s2, s0, fresh, s1});
 }
 
-// S93 (Wunsch Patrik): wie der Effect Browser das laufende Preset — der Audio
-// Browser markiert den laufenden Titel, wenn sein Ordner ihn zeigt, wechselt
-// nie von selbst den Ordner, und der Knopf ◎ springt hin.
-TEST_CASE("PaletteUi S93: Audio Browser markiert den laufenden Titel, folgt ihm aber nur auf Knopfdruck")
+// S93 (request Patrik): as the Effect Browser does with the running preset, the Audio
+// Browser marks the running title if its folder shows it, never changes
+// the folder by itself, and the button ◎ jumps there.
+TEST_CASE("PaletteUi S93: Audio Browser marks the running title but follows it only at the press of a button")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString eins = a.datei(QStringLiteral("eins.mp3"));
-    const QString zwei = a.datei(QStringLiteral("zwei.mp3"));
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString one = a.file(QStringLiteral("eins.mp3"));
+    const QString two = a.file(QStringLiteral("zwei.mp3"));
     REQUIRE(QDir(a.dir.path()).mkdir(QStringLiteral("Album")));
-    const QString fern = a.datei(QStringLiteral("Album/fern.mp3"));
+    const QString farthest = a.file(QStringLiteral("Album/fern.mp3"));
     IEventBus* bus = a.services.tryResolve<IEventBus>();
-    const auto melde = [bus](const QString& pfad) {
+    const auto notify = [bus](const QString& filePath) {
         TrackChangedEvent e;
-        e.track.filePath = pfad;
+        e.track.filePath = filePath;
         bus->publish(e);
     };
 
     AudioBrowserPanel browser(a.services);
-    zeigen(browser);
-    CHECK(browser.aktuellerTitel().isEmpty());
-    QLineEdit* pfad = nullptr;
-    QLineEdit* suche = nullptr;
+    showWindow(browser);
+    CHECK(browser.currentTitle().isEmpty());
+    QLineEdit* filePath = nullptr;
+    QLineEdit* search = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
     {
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-        if (e->placeholderText().startsWith(QStringLiteral("Filter"))) suche = e;
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+        if (e->placeholderText().startsWith(QStringLiteral("Filter"))) search = e;
     }
-    REQUIRE(pfad != nullptr);
-    REQUIRE(suche != nullptr);
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
-    REQUIRE(liste != nullptr);
-    auto* sprung = browser.findChild<QPushButton*>(QStringLiteral("audioBrowserJump"));
-    REQUIRE(sprung != nullptr);
-    CHECK_FALSE(sprung->isEnabled());  // kein Titel geladen
-    CHECK_FALSE(browser.springeZumAktuellenTitel());
-    const auto markiert = [liste] {
-        const QListWidgetItem* it = liste->currentItem();
+    REQUIRE(filePath != nullptr);
+    REQUIRE(search != nullptr);
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
+    REQUIRE(list != nullptr);
+    auto* jump = browser.findChild<QPushButton*>(QStringLiteral("audioBrowserJump"));
+    REQUIRE(jump != nullptr);
+    CHECK_FALSE(jump->isEnabled());  // no title loaded
+    CHECK_FALSE(browser.jumpToCurrentTitle());
+    const auto marked = [list] {
+        const QListWidgetItem* it = list->currentItem();
         return it != nullptr ? it->text() : QString();
     };
-    pfad->setText(a.dir.path());
-    emit pfad->returnPressed();
-    REQUIRE(QDir(browser.ordner()) == QDir(a.dir.path()));
+    filePath->setText(a.dir.path());
+    emit filePath->returnPressed();
+    REQUIRE(QDir(browser.folder()) == QDir(a.dir.path()));
 
-    // --- der laufende Titel liegt im gezeigten Ordner: markiert
-    melde(zwei);
-    CHECK(QFileInfo(browser.aktuellerTitel()) == QFileInfo(zwei));
-    CHECK(markiert() == QStringLiteral("zwei.mp3"));
-    CHECK(sprung->isEnabled());
-    melde(eins);
-    CHECK(markiert() == QStringLiteral("eins.mp3"));
+    // --- the running title lies in the folder shown: marked
+    notify(two);
+    CHECK(QFileInfo(browser.currentTitle()) == QFileInfo(two));
+    CHECK(marked() == QStringLiteral("zwei.mp3"));
+    CHECK(jump->isEnabled());
+    notify(one);
+    CHECK(marked() == QStringLiteral("eins.mp3"));
 
-    // --- er kommt aus einem anderen Ordner: der Browser bleibt, wo er ist
-    melde(fern);
-    CHECK(QFileInfo(browser.aktuellerTitel()) == QFileInfo(fern));
-    CHECK(QDir(browser.ordner()) == QDir(a.dir.path()));
+    // --- it comes from another folder: the browser stays where it is
+    notify(farthest);
+    CHECK(QFileInfo(browser.currentTitle()) == QFileInfo(farthest));
+    CHECK(QDir(browser.folder()) == QDir(a.dir.path()));
 
-    // --- der Knopf springt hin und markiert
-    sprung->click();
-    CHECK(QDir(browser.ordner()) == QDir(a.dir.path() + QStringLiteral("/Album")));
-    CHECK(markiert() == QStringLiteral("fern.mp3"));
+    // --- the button jumps there and marks
+    jump->click();
+    CHECK(QDir(browser.folder()) == QDir(a.dir.path() + QStringLiteral("/Album")));
+    CHECK(marked() == QStringLiteral("fern.mp3"));
 
-    // --- ein Suchtext, der ihn verdeckt, wird beim Sprung geloest
-    pfad->setText(a.dir.path());
-    emit pfad->returnPressed();
-    suche->setText(QStringLiteral("gibt es nicht"));
-    REQUIRE(browser.springeZumAktuellenTitel());
-    CHECK(suche->text().isEmpty());
-    CHECK(markiert() == QStringLiteral("fern.mp3"));
+    // --- a search text that hides it is cleared on the jump
+    filePath->setText(a.dir.path());
+    emit filePath->returnPressed();
+    search->setText(QStringLiteral("gibt es nicht"));
+    REQUIRE(browser.jumpToCurrentTitle());
+    CHECK(search->text().isEmpty());
+    CHECK(marked() == QStringLiteral("fern.mp3"));
 
-    // --- nichts spielt, es wird nichts abgespielt durch das Markieren
-    CHECK(a.player->gespielt.isEmpty());
-    melde(QString());
-    CHECK(browser.aktuellerTitel().isEmpty());
-    CHECK_FALSE(sprung->isEnabled());
+    // --- nothing plays, marking does not start playback of anything
+    CHECK(a.player->played.isEmpty());
+    notify(QString());
+    CHECK(browser.currentTitle().isEmpty());
+    CHECK_FALSE(jump->isEnabled());
 }
 
-TEST_CASE("PaletteUi S84: Audio Browser — Icons, Drag als Datei-URL, Doppelklick spielt")
+TEST_CASE("PaletteUi S84: Audio Browser — icons; drag as a file URL; double-click plays")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString lied = a.datei(QStringLiteral("lied.mp3"));
-    a.datei(QStringLiteral("notiz.txt"));
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString songFile = a.file(QStringLiteral("lied.mp3"));
+    a.file(QStringLiteral("notiz.txt"));
     REQUIRE(QDir(a.dir.path()).mkdir(QStringLiteral("Alben")));
     AudioBrowserPanel browser(a.services);
-    zeigen(browser);
+    showWindow(browser);
 
-    QLineEdit* pfad = nullptr;
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(a.dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
-    REQUIRE(liste != nullptr);
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(a.dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
+    REQUIRE(list != nullptr);
 
-    QListWidgetItem* datei = nullptr;
-    QListWidgetItem* ordner = nullptr;
-    for (int i = 0; i < liste->count(); ++i)
+    QListWidgetItem* file = nullptr;
+    QListWidgetItem* folder = nullptr;
+    for (int i = 0; i < list->count(); ++i)
     {
-        const QString t = liste->item(i)->text();
-        CHECK(t != QStringLiteral("notiz.txt"));  // nur Abspielbares
-        if (t == QStringLiteral("lied.mp3")) datei = liste->item(i);
-        if (t == QStringLiteral("Alben")) ordner = liste->item(i);
+        const QString t = list->item(i)->text();
+        CHECK(t != QStringLiteral("notiz.txt"));  // only playable files
+        if (t == QStringLiteral("lied.mp3")) file = list->item(i);
+        if (t == QStringLiteral("Alben")) folder = list->item(i);
     }
-    REQUIRE(datei != nullptr);
-    REQUIRE(ordner != nullptr);
-    CHECK_FALSE(datei->icon().isNull());
-    CHECK_FALSE(ordner->flags().testFlag(Qt::ItemIsDragEnabled));
-    CHECK(liste->model()->supportedDragActions() == Qt::CopyAction);
+    REQUIRE(file != nullptr);
+    REQUIRE(folder != nullptr);
+    CHECK_FALSE(file->icon().isNull());
+    CHECK_FALSE(folder->flags().testFlag(Qt::ItemIsDragEnabled));
+    CHECK(list->model()->supportedDragActions() == Qt::CopyAction);
 
-    std::unique_ptr<QMimeData> data(liste->model()->mimeData({liste->indexFromItem(datei)}));
+    std::unique_ptr<QMimeData> data(list->model()->mimeData({list->indexFromItem(file)}));
     REQUIRE(data != nullptr);
-    CHECK(lumi::ui::audioDateien(data.get(), a.services) == QStringList{lied});
+    CHECK(lumi::ui::audioFiles(data.get(), a.services) == QStringList{songFile});
 
-    emit liste->itemDoubleClicked(datei);
-    CHECK(playlistPfade(*a.playlist) == QStringList{lied});
-    CHECK(a.player->gespielt == QList<int>{0});
-    schnappschuss(browser, "S84_audio_browser");
+    emit list->itemDoubleClicked(file);
+    CHECK(playlistPaths(*a.playlist) == QStringList{songFile});
+    CHECK(a.player->played == QList<int>{0});
+    snapshot(browser, "S84_audio_browser");
 }
 
-TEST_CASE("PaletteUi S109: Audio Browser zeigt die Loops des Ordners, der Doppelklick schickt sie ans Loop-Panel")
+TEST_CASE("PaletteUi S109: Audio Browser shows the loops of the folder and the double-click sends them to the Loop panel")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    const QString lied = a.datei(QStringLiteral("lied.mp3"));
-    const QString loop = a.datei(QStringLiteral("beat.lvloop"));
+    UiEnvironment env;
+    AudioEnvironment a;
+    const QString songFile = a.file(QStringLiteral("lied.mp3"));
+    const QString loop = a.file(QStringLiteral("beat.lvloop"));
     IEventBus* bus = a.services.tryResolve<IEventBus>();
     REQUIRE(bus != nullptr);
-    QStringList verlangt;
-    const IEventBus::SubscriberHandle abo = bus->subscribeScoped<LoadLoopEvent>(
-        [&verlangt](const LoadLoopEvent& e) { verlangt << QString::fromStdString(e.path); });
+    QStringList requested;
+    const IEventBus::SubscriberHandle subscription = bus->subscribeScoped<LoadLoopEvent>(
+        [&requested](const LoadLoopEvent& e) { requested << QString::fromStdString(e.path); });
 
     AudioBrowserPanel browser(a.services);
-    zeigen(browser);
-    QLineEdit* pfad = nullptr;
+    showWindow(browser);
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(a.dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
-    REQUIRE(liste != nullptr);
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(a.dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
+    REQUIRE(list != nullptr);
 
     QListWidgetItem* song = nullptr;
-    QListWidgetItem* eintrag = nullptr;
-    for (int i = 0; i < liste->count(); ++i)
+    QListWidgetItem* entry = nullptr;
+    for (int i = 0; i < list->count(); ++i)
     {
-        if (liste->item(i)->text() == QStringLiteral("lied.mp3")) song = liste->item(i);
-        if (liste->item(i)->text() == QStringLiteral("beat.lvloop")) eintrag = liste->item(i);
+        if (list->item(i)->text() == QStringLiteral("lied.mp3")) song = list->item(i);
+        if (list->item(i)->text() == QStringLiteral("beat.lvloop")) entry = list->item(i);
     }
     REQUIRE(song != nullptr);
-    REQUIRE(eintrag != nullptr);
-    CHECK(liste->row(eintrag) > liste->row(song));  // die Loops stehen hinter den Songs
-    CHECK(eintrag->data(Qt::UserRole + 1).toInt() == AudioBrowserPanel::Type_Loop);
-    CHECK(QFileInfo(eintrag->data(Qt::UserRole).toString()) == QFileInfo(loop));
-    CHECK_FALSE(eintrag->icon().isNull());
-    // S120: das Datei-Icon der Loops (die Marke mit Schritt-Raster), nicht
-    // mehr der Kreispfeil des Systems
-    const QIcon marke = lumi::ui::dateiArtIcon(QStringLiteral("lvloop"));
-    REQUIRE_FALSE(marke.isNull());
-    CHECK(eintrag->icon().pixmap(32, 32).toImage() == marke.pixmap(32, 32).toImage());
-    CHECK(eintrag->icon().pixmap(32, 32).toImage()
+    REQUIRE(entry != nullptr);
+    CHECK(list->row(entry) > list->row(song));  // the loops come after the songs
+    CHECK(entry->data(Qt::UserRole + 1).toInt() == AudioBrowserPanel::Type_Loop);
+    CHECK(QFileInfo(entry->data(Qt::UserRole).toString()) == QFileInfo(loop));
+    CHECK_FALSE(entry->icon().isNull());
+    // S120: the file icon of the loops (the mark with a step grid), no
+    // longer the circular arrow of the system
+    const QIcon marker = lumi::ui::fileKindIcon(QStringLiteral("lvloop"));
+    REQUIRE_FALSE(marker.isNull());
+    CHECK(entry->icon().pixmap(32, 32).toImage() == marker.pixmap(32, 32).toImage());
+    CHECK(entry->icon().pixmap(32, 32).toImage()
           != browser.style()->standardIcon(QStyle::SP_BrowserReload).pixmap(32, 32).toImage());
-    // die acht Datei-Icons aus S120 liegen bei den uebrigen; was es nicht gibt, ist ein Null-Icon
-    for (const char* endung : {"lvloop", "lvinst", "lvcontour", "lvfade", "lvshape", "lvmute", "lvdata", "grad"})
+    // the eight file icons from S120 are with the others; what does not exist is a null icon
+    for (const char* extension : {"lvloop", "lvinst", "lvcontour", "lvfade", "lvshape", "lvmute", "lvdata", "grad"})
     {
-        CAPTURE(endung);
-        CHECK_FALSE(lumi::ui::dateiArtIcon(QString::fromLatin1(endung)).isNull());
+        CAPTURE(extension);
+        CHECK_FALSE(lumi::ui::fileKindIcon(QString::fromLatin1(extension)).isNull());
     }
-    CHECK_FALSE(lumi::ui::dateiArtIcon(QStringLiteral("LVLOOP")).isNull());
-    CHECK(lumi::ui::dateiArtIcon(QStringLiteral("gibtesnicht")).isNull());
-    CHECK(lumi::ui::dateiArtIcon(QString()).isNull());
-    CHECK(eintrag->toolTip().contains(QStringLiteral("Loop panel")));
-    bool statusNenntLoop = false;
+    CHECK_FALSE(lumi::ui::fileKindIcon(QStringLiteral("LVLOOP")).isNull());
+    CHECK(lumi::ui::fileKindIcon(QStringLiteral("gibtesnicht")).isNull());
+    CHECK(lumi::ui::fileKindIcon(QString()).isNull());
+    CHECK(entry->toolTip().contains(QStringLiteral("Loop panel")));
+    bool statusNamesLoop = false;
     for (const QLabel* label : browser.findChildren<QLabel*>())
-        statusNenntLoop = statusNenntLoop || label->text().contains(QStringLiteral("1 loop(s)"));
-    CHECK(statusNenntLoop);
+        statusNamesLoop = statusNamesLoop || label->text().contains(QStringLiteral("1 loop(s)"));
+    CHECK(statusNamesLoop);
 
-    // er reist als Datei-URL — ein Song ist er nicht
-    CHECK(eintrag->flags().testFlag(Qt::ItemIsDragEnabled));
-    std::unique_ptr<QMimeData> data(liste->model()->mimeData({liste->indexFromItem(eintrag)}));
+    // it travels as a file URL; it is not a song
+    CHECK(entry->flags().testFlag(Qt::ItemIsDragEnabled));
+    std::unique_ptr<QMimeData> data(list->model()->mimeData({list->indexFromItem(entry)}));
     REQUIRE(data != nullptr);
     REQUIRE(data->urls().size() == 1);
     CHECK(QFileInfo(data->urls().first().toLocalFile()) == QFileInfo(loop));
-    CHECK(lumi::ui::audioDateien(data.get(), a.services).isEmpty());
+    CHECK(lumi::ui::audioFiles(data.get(), a.services).isEmpty());
 
-    // der Doppelklick: ans Loop-Panel, nicht in die Playlist
-    emit liste->itemDoubleClicked(eintrag);
-    REQUIRE(verlangt.size() == 1);
-    CHECK(QFileInfo(verlangt.first()) == QFileInfo(loop));
-    CHECK(playlistPfade(*a.playlist).isEmpty());
-    CHECK(a.player->gespielt.isEmpty());
+    // the double click: to the Loop panel, not into the playlist
+    emit list->itemDoubleClicked(entry);
+    REQUIRE(requested.size() == 1);
+    CHECK(QFileInfo(requested.first()) == QFileInfo(loop));
+    CHECK(playlistPaths(*a.playlist).isEmpty());
+    CHECK(a.player->played.isEmpty());
 }
 
-TEST_CASE("PaletteUi S84: Audio Browser zeigt das eingebettete Cover, sonst das Typ-Icon")
+TEST_CASE("PaletteUi S84: Audio Browser shows the embedded cover or else the type icon")
 {
-    UiUmgebung env;
-    AudioUmgebung a;
-    // Rotes PNG als Frontcover in einem ID3v2.3-Tag
+    UiEnvironment env;
+    AudioEnvironment a;
+    // Red PNG as the front cover in an ID3v2.3 tag
     QImage rot(16, 16, QImage::Format_RGB32);
     rot.fill(Qt::red);
     QByteArray png;
     {
-        QBuffer puffer(&png);
-        REQUIRE(puffer.open(QIODevice::WriteOnly));
-        REQUIRE(rot.save(&puffer, "PNG"));
+        QBuffer buffer(&png);
+        REQUIRE(buffer.open(QIODevice::WriteOnly));
+        REQUIRE(rot.save(&buffer, "PNG"));
     }
-    QByteArray rahmen;
-    rahmen.append('\0');
-    rahmen.append("image/png");
-    rahmen.append('\0');
-    rahmen.append(static_cast<char>(3));
-    rahmen.append('\0');
-    rahmen.append(png);
+    QByteArray frame;
+    frame.append('\0');
+    frame.append("image/png");
+    frame.append('\0');
+    frame.append(static_cast<char>(3));
+    frame.append('\0');
+    frame.append(png);
     const auto be32 = [](qsizetype v) {
         QByteArray b(4, '\0');
         for (int i = 0; i < 4; ++i) b[i] = static_cast<char>((v >> (24 - 8 * i)) & 0xFF);
         return b;
     };
-    QByteArray koerper = QByteArray("APIC") + be32(rahmen.size()) + QByteArray(2, '\0') + rahmen;
-    const qsizetype n = koerper.size();
+    QByteArray body = QByteArray("APIC") + be32(frame.size()) + QByteArray(2, '\0') + frame;
+    const qsizetype n = body.size();
     QByteArray tag("ID3\x03\x00\x00", 6);
     for (int s : {21, 14, 7, 0}) tag.append(static_cast<char>((n >> s) & 0x7F));
-    const QString mitCover = QFileInfo(a.dir.filePath(QStringLiteral("mit.mp3"))).absoluteFilePath();
+    const QString withCover = QFileInfo(a.dir.filePath(QStringLiteral("mit.mp3"))).absoluteFilePath();
     {
-        QFile f(mitCover);
+        QFile f(withCover);
         REQUIRE(f.open(QIODevice::WriteOnly));
-        f.write(tag + koerper + QByteArray("MPEG"));
+        f.write(tag + body + QByteArray("MPEG"));
     }
-    a.datei(QStringLiteral("ohne.mp3"));
+    a.file(QStringLiteral("ohne.mp3"));
 
     AudioBrowserPanel browser(a.services);
-    zeigen(browser);
-    QLineEdit* pfad = nullptr;
+    showWindow(browser);
+    QLineEdit* filePath = nullptr;
     for (QLineEdit* e : browser.findChildren<QLineEdit*>())
-        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) pfad = e;
-    REQUIRE(pfad != nullptr);
-    pfad->setText(a.dir.path());
-    emit pfad->returnPressed();
-    auto* liste = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
-    REQUIRE(liste != nullptr);
-    CHECK(liste->iconSize() == QSize(AudioBrowserPanel::kIconKante, AudioBrowserPanel::kIconKante));
+        if (e->placeholderText().startsWith(QStringLiteral("Folder path"))) filePath = e;
+    REQUIRE(filePath != nullptr);
+    filePath->setText(a.dir.path());
+    emit filePath->returnPressed();
+    auto* list = browser.findChild<QListWidget*>(QStringLiteral("audioBrowserListe"));
+    REQUIRE(list != nullptr);
+    CHECK(list->iconSize() == QSize(AudioBrowserPanel::kIconEdge, AudioBrowserPanel::kIconEdge));
 
-    const auto eintrag = [liste](const char* name) -> QListWidgetItem* {
-        for (int i = 0; i < liste->count(); ++i)
-            if (liste->item(i)->text() == QString::fromUtf8(name)) return liste->item(i);
+    const auto entry = [list](const char* name) -> QListWidgetItem* {
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->text() == QString::fromUtf8(name)) return list->item(i);
         return nullptr;
     };
-    const auto mitte = [](const QListWidgetItem* item) {
+    const auto center = [](const QListWidgetItem* item) {
         const QImage b = item->icon().pixmap(32, 32).toImage();
         return b.pixelColor(b.width() / 2, b.height() / 2);
     };
-    // Der Lader laeuft im Hintergrund: bis zu 5 s auf das Cover warten.
-    QElapsedTimer uhr;
-    uhr.start();
-    while (uhr.elapsed() < 5000 && mitte(eintrag("mit.mp3")) != QColor(Qt::red))
+    // The loader runs in the background: wait up to 5 s for the cover.
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 5000 && center(entry("mit.mp3")) != QColor(Qt::red))
     {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         QThread::msleep(10);
     }
-    REQUIRE(eintrag("mit.mp3") != nullptr);
-    CHECK(mitte(eintrag("mit.mp3")) == QColor(Qt::red));
-    // Gegenprobe: ohne Cover bleibt das Typ-Icon (nicht rot, nicht leer)
-    REQUIRE(eintrag("ohne.mp3") != nullptr);
-    CHECK_FALSE(eintrag("ohne.mp3")->icon().isNull());
-    CHECK(mitte(eintrag("ohne.mp3")) != QColor(Qt::red));
-    schnappschuss(browser, "S84_audio_browser_cover");
+    REQUIRE(entry("mit.mp3") != nullptr);
+    CHECK(center(entry("mit.mp3")) == QColor(Qt::red));
+    // Counter-check: without a cover the type icon stays (not red, not empty)
+    REQUIRE(entry("ohne.mp3") != nullptr);
+    CHECK_FALSE(entry("ohne.mp3")->icon().isNull());
+    CHECK(center(entry("ohne.mp3")) != QColor(Qt::red));
+    snapshot(browser, "S84_audio_browser_cover");
 }
 
-TEST_CASE("PaletteUi S84 F5: Highlighter faerbt Modulfelder nach der Modul-Referenz")
+TEST_CASE("PaletteUi S84 F5: highlighter colors module fields after the module reference")
 {
-    // Block F (F5): seit F2 ist jedes Feld skriptbar — der Highlighter kennt
-    // die Namen aus der Referenz des Moduls. Gegenprobe: ohne Modul-Kategorien
-    // bleibt `onbeatrandom` ungefaerbt (unbekannter Bezeichner).
-    UiUmgebung env;
+    // Block F (F5): since F2 every field is scriptable; the highlighter knows
+    // the names from the reference of the module. Counter-check: without module categories
+    // `onbeatrandom` stays uncolored (unknown identifier).
+    UiEnvironment env;
     const auto kat = lumi::scriptedit::SymCat::InOut;
-    QTextDocument mit;
-    mit.setPlainText(QStringLiteral("onbeatrandom = 1;"));
-    lumi::scriptedit::EelHighlighter hlMit(&mit, {}, {{QStringLiteral("onbeatrandom"), kat}});
-    hlMit.rehighlight();
-    QTextDocument ohne;
-    ohne.setPlainText(QStringLiteral("onbeatrandom = 1;"));
-    lumi::scriptedit::EelHighlighter hlOhne(&ohne);
-    hlOhne.rehighlight();
+    QTextDocument with;
+    with.setPlainText(QStringLiteral("onbeatrandom = 1;"));
+    lumi::scriptedit::EelHighlighter hlWith(&with, {}, {{QStringLiteral("onbeatrandom"), kat}});
+    hlWith.rehighlight();
+    QTextDocument without;
+    without.setPlainText(QStringLiteral("onbeatrandom = 1;"));
+    lumi::scriptedit::EelHighlighter hlWithout(&without);
+    hlWithout.rehighlight();
 
-    QTextDocument referenz;  // eine global bekannte In/Out-Variable
-    referenz.setPlainText(QStringLiteral("zoom = 1;"));
-    lumi::scriptedit::EelHighlighter hlRef(&referenz);
+    QTextDocument reference;  // a globally known in/out variable
+    reference.setPlainText(QStringLiteral("zoom = 1;"));
+    lumi::scriptedit::EelHighlighter hlRef(&reference);
     hlRef.rehighlight();
 
-    REQUIRE(farbeBei(referenz, 0, 0).isValid());
-    CHECK(farbeBei(mit, 0, 0) == farbeBei(referenz, 0, 0));
-    CHECK_FALSE(farbeBei(ohne, 0, 0).isValid());
+    REQUIRE(colorAt(reference, 0, 0).isValid());
+    CHECK(colorAt(with, 0, 0) == colorAt(reference, 0, 0));
+    CHECK_FALSE(colorAt(without, 0, 0).isValid());
 }
 
-// Block F, F4 (S85): „~"-Knopf an modulierbaren Feldzeilen — Dialog setzt die
-// Modulation am Knoten, danach erscheint „Modulation active", Entfernen raeumt ab.
-TEST_CASE("PaletteUi S85 F4: Modulation per ~-Knopf setzen, schalten, entfernen")
+// Block F, F4 (S85): "~" button on modulatable field rows: the dialog sets the
+// modulation on the node, then "Modulation active" appears, removing cleans up.
+TEST_CASE("PaletteUi S85 F4: set; toggle and remove modulation with the ~ button")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
-    // Erster Knoten wird ein Bloom: intensity (modulierbar), post (Schalter),
-    // downsample (Struktur) — die beiden letzten bekommen keinen Knopf
+    // The first node becomes a Bloom: intensity (modulatable), post (switch),
+    // downsample (structure); the last two get no button
     p.vis.chain().children[0].params = lumi::multieffect::BloomParams{};
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
-    auto* knopf = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
-    REQUIRE(knopf != nullptr);
-    CHECK_FALSE(knopf->isChecked());
+    p.tree->setCurrentItem(p.top(0));
+    wait();
+    auto* button = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
+    REQUIRE(button != nullptr);
+    CHECK_FALSE(button->isChecked());
     CHECK(p.panel->findChild<QToolButton*>(QStringLiteral("mod_post")) == nullptr);
     CHECK(p.panel->findChild<QToolButton*>(QStringLiteral("mod_downsample")) == nullptr);
     CHECK(p.panel->findChild<QCheckBox*>(QStringLiteral("modulationActive")) == nullptr);
-    // Das Feld selbst ist weiter unter seinem Vertragsnamen zu finden
+    // The field itself can still be found under its contract name
     CHECK(p.panel->findChild<QDoubleSpinBox*>(QStringLiteral("intensity")) != nullptr);
 
-    // Dialog: Quelle LFO square, Tiefe 0.2, OK
-    // Im Timer keine REQUIRE/CHECK: eine Ausnahme quer durch die Qt-Schleife
-    // beendet den Prozess. Gefunden wird der Dialog ueber seinen Namen; das
-    // Ergebnis prueft der Test danach am Knoten.
-    static bool dialogGesehen = false;
-    const auto bediene = [](int quelle, double tiefe, const char* knopfName) {
-        dialogGesehen = false;
+    // Dialog: source LFO square, depth 0.2, OK
+    // No REQUIRE/CHECK in the timer: an exception across the Qt loop
+    // ends the process. The dialog is found by its name; the test checks the
+    // result afterwards on the node.
+    static bool dialogSeen = false;
+    const auto operate = [](int source, double depth, const char* buttonName) {
+        dialogSeen = false;
         QTimer::singleShot(50, [=] {
             QDialog* dlg = nullptr;
             for (QWidget* w : QApplication::topLevelWidgets())
                 if (w->objectName() == QStringLiteral("modulationDialog") && w->isVisible())
                     dlg = qobject_cast<QDialog*>(w);
             if (dlg == nullptr) return;
-            dialogGesehen = true;
-            if (auto* c = dlg->findChild<QComboBox*>(QStringLiteral("modSource")); c && quelle >= 0)
-                c->setCurrentIndex(quelle);
-            if (auto* s = dlg->findChild<QDoubleSpinBox*>(QStringLiteral("modDepth")); s && tiefe != 0.0)
-                s->setValue(tiefe);
+            dialogSeen = true;
+            if (auto* c = dlg->findChild<QComboBox*>(QStringLiteral("modSource")); c && source >= 0)
+                c->setCurrentIndex(source);
+            if (auto* s = dlg->findChild<QDoubleSpinBox*>(QStringLiteral("modDepth")); s && depth != 0.0)
+                s->setValue(depth);
             QAbstractButton* b = nullptr;
-            if (knopfName != nullptr)
-                b = dlg->findChild<QPushButton*>(QString::fromLatin1(knopfName));
+            if (buttonName != nullptr)
+                b = dlg->findChild<QPushButton*>(QString::fromLatin1(buttonName));
             else if (auto* box = dlg->findChild<QDialogButtonBox*>())
                 b = box->button(QDialogButtonBox::Ok);
             if (b != nullptr)
@@ -4206,324 +4206,324 @@ TEST_CASE("PaletteUi S85 F4: Modulation per ~-Knopf setzen, schalten, entfernen"
                 dlg->reject();
         });
     };
-    bediene(static_cast<int>(lumi::multieffect::ModQuelle::LfoRechteck), 0.2, nullptr);
-    knopf->click();
-    warte();
-    CHECK(dialogGesehen);
+    operate(static_cast<int>(lumi::multieffect::ModSource::LfoSquare), 0.2, nullptr);
+    button->click();
+    wait();
+    CHECK(dialogSeen);
     {
         const auto& mods = p.root().children[0].mods;
         REQUIRE(mods.size() == 1);
-        CHECK(mods[0].feld == "intensity");
-        CHECK(mods[0].quelle == lumi::multieffect::ModQuelle::LfoRechteck);
-        CHECK(mods[0].tiefe == doctest::Approx(0.2));
+        CHECK(mods[0].field == "intensity");
+        CHECK(mods[0].source == lumi::multieffect::ModSource::LfoSquare);
+        CHECK(mods[0].depth == doctest::Approx(0.2));
     }
-    // Seite neu aufbauen (Knoten erneut waehlen): Knopf markiert, Schalter da
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
-    knopf = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
-    REQUIRE(knopf != nullptr);
-    CHECK(knopf->isChecked());
-    auto* schalter = p.panel->findChild<QCheckBox*>(QStringLiteral("modulationActive"));
-    REQUIRE(schalter != nullptr);
-    schalter->setChecked(false);
-    warte();
+    // Rebuild the page (select the node again): button marked, switch there
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
+    button = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
+    REQUIRE(button != nullptr);
+    CHECK(button->isChecked());
+    auto* switchControl = p.panel->findChild<QCheckBox*>(QStringLiteral("modulationActive"));
+    REQUIRE(switchControl != nullptr);
+    switchControl->setChecked(false);
+    wait();
     CHECK_FALSE(p.root().children[0].modsActive);
 
-    // Entfernen (Knopf frisch suchen — der Schalter kann die Seite neu gebaut haben)
-    knopf = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
-    REQUIRE(knopf != nullptr);
-    bediene(-1, 0.0, "modRemove");
-    knopf->click();
-    warte();
-    CHECK(dialogGesehen);
+    // Remove (look up the button afresh: the switch may have rebuilt the page)
+    button = p.panel->findChild<QToolButton*>(QStringLiteral("mod_intensity"));
+    REQUIRE(button != nullptr);
+    operate(-1, 0.0, "modRemove");
+    button->click();
+    wait();
+    CHECK(dialogSeen);
     CHECK(p.root().children[0].mods.empty());
 }
 
-// Block F, F4c (S86): SuperScope und Effect List haben keinen Skripttraeger,
-// ihre Zahlfelder tragen trotzdem den „~"-Knopf — Auswahlfelder und Schalter nicht.
-TEST_CASE("PaletteUi S86 F4c: ~-Knopf an SuperScope- und Listenfeldern")
+// Block F, F4c (S86): SuperScope and Effect List have no script carrier,
+// their number fields carry the "~" button all the same; selection fields and switches do not.
+TEST_CASE("PaletteUi S86 F4c: ~ button on SuperScope fields and list fields")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
-    const auto hatKnopf = [&](const char* feld) {
+    const auto hasButton = [&](const char* field) {
         return p.panel->findChild<QToolButton*>(QStringLiteral("mod_") +
-                                                QLatin1String(feld)) != nullptr;
+                                                QLatin1String(field)) != nullptr;
     };
     p.vis.chain().children[0].params = lumi::multieffect::SuperScopeParams{};
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
-    for (const char* feld : {"pointCount", "lineWidth", "dotSize", "colorCycleFrames"})
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
+    for (const char* field : {"pointCount", "lineWidth", "dotSize", "colorCycleFrames"})
     {
-        CAPTURE(feld);
-        CHECK(hatKnopf(feld));
+        CAPTURE(field);
+        CHECK(hasButton(field));
     }
-    CHECK_FALSE(hatKnopf("renderMode"));
-    CHECK_FALSE(hatKnopf("spectrumSource"));
+    CHECK_FALSE(hasButton("renderMode"));
+    CHECK_FALSE(hasButton("spectrumSource"));
 
     p.vis.chain().children[0].params = lumi::multieffect::ListParams{};
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
-    for (const char* feld :
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
+    for (const char* field :
          {"inAdjustAlpha", "outAdjustAlpha", "bufferIn", "bufferOut", "onBeatFrames"})
     {
-        CAPTURE(feld);
-        CHECK(hatKnopf(feld));
+        CAPTURE(field);
+        CHECK(hasButton(field));
     }
-    CHECK_FALSE(hatKnopf("blendOut"));
-    CHECK_FALSE(hatKnopf("clearEveryFrame"));
+    CHECK_FALSE(hasButton("blendOut"));
+    CHECK_FALSE(hasButton("clearEveryFrame"));
 
-    // F4b (S86): Farbfelder tragen den Knopf ebenfalls
+    // F4b (S86): color fields carry the button as well
     p.vis.chain().children[0].params = lumi::multieffect::ClearParams{};
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
-    CHECK(hatKnopf("color"));
-    CHECK_FALSE(hatKnopf("onlyFirst"));
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
+    CHECK(hasButton("color"));
+    CHECK_FALSE(hasButton("onlyFirst"));
 }
 
-// S85 (Wunsch Patrik): die Info-Seite eines Skript-Slots beginnt mit seinem
-// Takt (einmal, je Frame, je Beat, je Punkt …). Waechter: JEDES Slot-Feld, das
-// das Panel mit addScript anlegt, bekommt einen Text — ein neuer Slot ohne
-// Beschreibung faellt hier auf.
-// S86 (Befund Patrik): die Zeile „Lyrics" im Editor stand auf dem Stand beim
-// Oeffnen der Seite und meldete „not found", waehrend laengst ein Text lief.
-// Sie laeuft jetzt mit; „Open folder" ist nur bei einer eigenen Datei aktiv.
-TEST_CASE("PaletteUi S86/S87: Lyrics — Tabelle laeuft mit, Abruf-Stand, Ordner-Knopf nur mit Datei")
+// S85 (request Patrik): the info page of a script slot starts with its
+// timing (once, per frame, per beat, per point …). Guard: EVERY slot field that
+// the panel creates with addScript gets a text; a new slot without a
+// description is caught here.
+// S86 (finding Patrik): the row "Lyrics" in the editor was at the state from when
+// the page was opened and reported "not found" while a text had long been running.
+// It now keeps up; "Open folder" is only enabled for a file of its own.
+TEST_CASE("PaletteUi S86/S87: Lyrics — the table follows along; fetch status; folder button only with a file")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
     namespace ly = lumi::multieffect::lyrics;
-    const auto warte = [](int ms) {
+    const auto wait = [](int ms) {
         QElapsedTimer t;
         t.start();
         while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
     };
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
     p.vis.chain().children[0].params = lumi::multieffect::LyricsParams{};
-    p.tree->setCurrentItem(p.oben(1));
-    warte(20);
-    p.tree->setCurrentItem(p.oben(0));
-    warte(20);
-    // S87 (Wunsch Patrik): die Angaben stehen als Tabelle — je Angabe ein Feld
-    const auto feld = [&p](const char* name) {
+    p.tree->setCurrentItem(p.top(1));
+    wait(20);
+    p.tree->setCurrentItem(p.top(0));
+    wait(20);
+    // S87 (request Patrik): the details are shown as a table, one field per detail
+    const auto field = [&p](const char* name) {
         auto* l = p.panel->findChild<QLabel*>(QLatin1String(name));
         REQUIRE(l != nullptr);
         return l;
     };
-    auto* status = feld("lyricsStatus");
-    auto* quelle = feld("lyricsSource");
-    auto* takt = feld("lyricsTiming");
-    auto* zeilen = feld("lyricsLines");
-    auto* herkunft = feld("lyricsOrigin");
-    auto* datei = feld("lyricsFile");
-    auto* ordner = p.panel->findChild<QToolButton*>(QStringLiteral("lyricsOpenFolder"));
-    REQUIRE(ordner != nullptr);
-    const QString strich = QStringLiteral("—");
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Ruhe);
-    warte(700);
+    auto* status = field("lyricsStatus");
+    auto* source = field("lyricsSource");
+    auto* bar = field("lyricsTiming");
+    auto* rows = field("lyricsLines");
+    auto* origin = field("lyricsOrigin");
+    auto* file = field("lyricsFile");
+    auto* folder = p.panel->findChild<QToolButton*>(QStringLiteral("lyricsOpenFolder"));
+    REQUIRE(folder != nullptr);
+    const QString tick = QStringLiteral("—");
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Idle);
+    wait(700);
     CHECK(status->text().startsWith(QStringLiteral("No lyrics")));
-    CHECK(quelle->text() == strich);
-    CHECK(takt->text() == strich);
-    CHECK(zeilen->text() == strich);
-    CHECK(datei->text() == strich);
-    CHECK_FALSE(ordner->isEnabled());
+    CHECK(source->text() == tick);
+    CHECK(bar->text() == tick);
+    CHECK(rows->text() == tick);
+    CHECK(file->text() == tick);
+    CHECK_FALSE(folder->isEnabled());
 
-    // S87: solange ein Online-Abruf laeuft, steht das da — auch waehrend der
-    // Dienst um Geduld bittet; danach das Ergebnis
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Laedt);
-    warte(700);
+    // S87: as long as an online fetch is running, it says so, also while the
+    // service asks for patience; after that the result
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Loading);
+    wait(700);
     CHECK(status->text() == QString::fromUtf8("…downloading…"));
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Wartet);
-    warte(700);
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Waiting);
+    wait(700);
     CHECK(status->text().startsWith(QString::fromUtf8("…downloading…")));
     CHECK(status->text().contains(QStringLiteral("busy")));
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::NichtGefunden);
-    warte(700);
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::NotFound);
+    wait(700);
     CHECK(status->text().contains(QStringLiteral("not online either")));
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Fehlgeschlagen);
-    warte(700);
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Failed);
+    wait(700);
     CHECK(status->text().contains(QStringLiteral("failed")));
 
-    // der Text kommt NACH dem Oeffnen der Seite (Titelwechsel, Online-Fund)
-    ly::Songtext s = ly::leseLrc("[00:01.00]eins\n[00:02.00]zwei\n");
-    s.quelle = "lied.lrc";
-    s.datei = "C:/Musik/lied.lrc";
-    MultiEffectVisualizer::setSongtext(s);
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Gefunden);
-    warte(700);
+    // the text comes AFTER the page is opened (title change, online match)
+    ly::Lyrics s = ly::readLrc("[00:01.00]eins\n[00:02.00]zwei\n");
+    s.source = "lied.lrc";
+    s.file = "C:/Musik/lied.lrc";
+    MultiEffectVisualizer::setLyrics(s);
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Found);
+    wait(700);
     CHECK(status->text() == QStringLiteral("Lyrics loaded"));
-    CHECK(quelle->text() == QStringLiteral("lied.lrc"));
-    CHECK(takt->text() == QStringLiteral("synced"));
-    CHECK(zeilen->text() == QStringLiteral("2"));
-    CHECK(herkunft->text() == strich);
-    CHECK(datei->text() == QStringLiteral("lied.lrc"));
-    CHECK(datei->toolTip() == QStringLiteral("C:/Musik/lied.lrc"));
-    CHECK(ordner->isEnabled());
+    CHECK(source->text() == QStringLiteral("lied.lrc"));
+    CHECK(bar->text() == QStringLiteral("synced"));
+    CHECK(rows->text() == QStringLiteral("2"));
+    CHECK(origin->text() == tick);
+    CHECK(file->text() == QStringLiteral("lied.lrc"));
+    CHECK(file->toolTip() == QStringLiteral("C:/Musik/lied.lrc"));
+    CHECK(folder->isEnabled());
 
-    // S88: Versatz nur dieses Titels — eigene Formularzeile, ohne Titel gesperrt,
-    // folgt dem Titel und haelt eine Eingabe fest (QSettings/AppData abgeschottet)
-    auto* versatz = p.panel->findChild<QSpinBox*>(QStringLiteral("lyricsTrackOffset"));
-    auto* zuweisen = p.panel->findChild<QToolButton*>(QStringLiteral("lyricsAssignFile"));
-    REQUIRE(versatz != nullptr);
-    REQUIRE(zuweisen != nullptr);
-    CHECK_FALSE(versatz->isEnabled());  // Gegenprobe: es laeuft kein Titel
-    CHECK_FALSE(zuweisen->isEnabled());
-    TrackInfo titel;
-    titel.filePath = QStringLiteral("C:/Musik/lied.mp3");
-    titel.title = QStringLiteral("Lied S88 Versatz");
-    titel.artist = QStringLiteral("Wer");
-    lumi::audio::setzeLaufendenTitel(titel);
-    MultiEffectVisualizer::setSongtextTitelVersatz(250);  // wie beim Songwechsel
-    warte(700);
-    CHECK(versatz->isEnabled());
-    CHECK(zuweisen->isEnabled());
-    CHECK(versatz->value() == 250);
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == 0);  // nachziehen schreibt nichts
-    versatz->setValue(-100);
-    CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == -100);
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == -100);
-    schnappschuss(*versatz->parentWidget(), "lyrics_editor_s88");  // der Editor, nicht das Panel
-    versatz->setValue(0);  // raeumt den Eintrag wieder ab
-    CHECK(lumi::audio::songtextTitelVersatzMs(titel) == 0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    // S88: offset of this title only: a form row of its own, locked without a title,
+    // follows the title and records an input (QSettings/AppData isolated)
+    auto* offset = p.panel->findChild<QSpinBox*>(QStringLiteral("lyricsTrackOffset"));
+    auto* assignButton = p.panel->findChild<QToolButton*>(QStringLiteral("lyricsAssignFile"));
+    REQUIRE(offset != nullptr);
+    REQUIRE(assignButton != nullptr);
+    CHECK_FALSE(offset->isEnabled());  // Counter-check: no title is running
+    CHECK_FALSE(assignButton->isEnabled());
+    TrackInfo title;
+    title.filePath = QStringLiteral("C:/Musik/lied.mp3");
+    title.title = QStringLiteral("Lied S88 Versatz");
+    title.artist = QStringLiteral("Wer");
+    lumi::audio::setRunningTitle(title);
+    MultiEffectVisualizer::setLyricsTitleOffset(250);  // as on a song change
+    wait(700);
+    CHECK(offset->isEnabled());
+    CHECK(assignButton->isEnabled());
+    CHECK(offset->value() == 250);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(title) == 0);  // following up writes nothing
+    offset->setValue(-100);
+    CHECK(MultiEffectVisualizer::lyricsTitleOffsetMs() == -100);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(title) == -100);
+    snapshot(*offset->parentWidget(), "lyrics_editor_s88");  // the editor, not the panel
+    offset->setValue(0);  // removes the entry again
+    CHECK(lumi::audio::lyricsTitleOffsetMs(title) == 0);
+    lumi::audio::setRunningTitle(TrackInfo{});
 
-    // aus dem Netz geholt: der Vermerk aus der Datei hat sein eigenes Feld
-    s.herkunft = "LRCLIB id 7, fetched 2026-10-01";
-    MultiEffectVisualizer::setSongtext(s);
-    warte(700);
-    CHECK(herkunft->text() == QStringLiteral("LRCLIB id 7, fetched 2026-10-01"));
-    s.herkunft.clear();
+    // fetched from the network: the note from the file has its own field
+    s.origin = "LRCLIB id 7, fetched 2026-10-01";
+    MultiEffectVisualizer::setLyrics(s);
+    wait(700);
+    CHECK(origin->text() == QStringLiteral("LRCLIB id 7, fetched 2026-10-01"));
+    s.origin.clear();
 
-    // eingebetteter, unsynchroner Text: keine Datei, kein Ordner zu oeffnen
-    s = ly::leseLrc("eins\nzwei\ndrei\n");
-    s.quelle = "embedded";
-    MultiEffectVisualizer::setSongtext(s);
-    warte(700);
-    CHECK(quelle->text() == QStringLiteral("embedded"));
-    CHECK(takt->text() == QStringLiteral("not synced"));
-    CHECK(zeilen->text() == QStringLiteral("3"));
-    CHECK(datei->text() == strich);
-    CHECK_FALSE(ordner->isEnabled());
+    // embedded, unsynchronized text: no file, no folder to open
+    s = ly::readLrc("eins\nzwei\ndrei\n");
+    s.source = "embedded";
+    MultiEffectVisualizer::setLyrics(s);
+    wait(700);
+    CHECK(source->text() == QStringLiteral("embedded"));
+    CHECK(bar->text() == QStringLiteral("not synced"));
+    CHECK(rows->text() == QStringLiteral("3"));
+    CHECK(file->text() == tick);
+    CHECK_FALSE(folder->isEnabled());
 
-    // ein vorhandener Text geht vor: der Stand eines Abrufs ueberschreibt ihn nicht
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Laedt);
-    warte(700);
+    // an existing text takes precedence: the status of a fetch does not overwrite it
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Loading);
+    wait(700);
     CHECK(status->text() == QStringLiteral("Lyrics loaded"));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Ruhe);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Idle);
 }
 
-// S87 (Wunsch Patrik): die Playlist zeigt die Laenge je Titel
-TEST_CASE("PaletteUi S87: Playlist — Dauer als m:ss, ab einer Stunde h:mm:ss")
+// S87 (request Patrik): the playlist shows the length per title
+TEST_CASE("PaletteUi S87: playlist — duration as m:ss and from one hour on h:mm:ss")
 {
-    CHECK(PlaylistPanel::dauerText(0).isEmpty());   // noch nicht gelesen / nicht lesbar
-    CHECK(PlaylistPanel::dauerText(-5).isEmpty());
-    CHECK(PlaylistPanel::dauerText(7000) == QStringLiteral("0:07"));
-    CHECK(PlaylistPanel::dauerText(187400) == QStringLiteral("3:07"));
-    CHECK(PlaylistPanel::dauerText(187600) == QStringLiteral("3:08"));  // gerundet
-    CHECK(PlaylistPanel::dauerText(3723000) == QStringLiteral("1:02:03"));
+    CHECK(PlaylistPanel::durationText(0).isEmpty());   // not read yet / not readable
+    CHECK(PlaylistPanel::durationText(-5).isEmpty());
+    CHECK(PlaylistPanel::durationText(7000) == QStringLiteral("0:07"));
+    CHECK(PlaylistPanel::durationText(187400) == QStringLiteral("3:07"));
+    CHECK(PlaylistPanel::durationText(187600) == QStringLiteral("3:08"));  // rounded
+    CHECK(PlaylistPanel::durationText(3723000) == QStringLiteral("1:02:03"));
 }
 
-// S87 (Befund Patrik): bei schmaler Playlist stand die Dauer rechts ausserhalb
-// des Sichtbaren, weil die Zeile so breit war wie der laengste Name. Die Zeile
-// folgt jetzt der Breite der Liste — schmal wie breit.
-TEST_CASE("PaletteUi S87: Playlist — die Zeile ist so breit wie die Liste, nie breiter")
+// S87 (finding Patrik): with a narrow playlist the duration was to the right, outside
+// the visible area, because the row was as wide as the longest name. The row
+// now follows the width of the list, narrow or wide.
+TEST_CASE("PaletteUi S87: playlist — the row is as wide as the list and never wider")
 {
-    UiUmgebung env;
-    ServiceContainer dienste;
-    PlaylistPanel panel(dienste);
-    auto* liste = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
-    REQUIRE(liste != nullptr);
-    panel.show();  // baut die Liste aus dem Dienst neu auf — erst danach fuellen
+    UiEnvironment env;
+    ServiceContainer services;
+    PlaylistPanel panel(services);
+    auto* list = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
+    REQUIRE(list != nullptr);
+    panel.show();  // rebuilds the list from the service; only fill after that
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     auto* item = new QListWidgetItem(
         QStringLiteral("ein sehr langer Dateiname, der in keine schmale Liste passt und "
                        "frueher die Zeile verbreitert hat.mp3"),
-        liste);
-    item->setData(PlaylistPanel::kDauerRolle, 187000);
-    for (const int breite : {180, 520})
+        list);
+    item->setData(PlaylistPanel::kDurationRole, 187000);
+    for (const int width : {180, 520})
     {
-        CAPTURE(breite);
-        panel.resize(breite, 300);
+        CAPTURE(width);
+        panel.resize(width, 300);
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
-        const QRect zeile = liste->visualItemRect(item);
-        CHECK(zeile.width() > 0);
-        CHECK(zeile.right() <= liste->viewport()->width());  // rechter Rand sichtbar
-        CHECK(zeile.width() >= liste->viewport()->width() - 2);  // und sie fuellt die Breite
-        CHECK_FALSE(liste->horizontalScrollBar()->isVisible());
+        const QRect row = list->visualItemRect(item);
+        CHECK(row.width() > 0);
+        CHECK(row.right() <= list->viewport()->width());  // right edge visible
+        CHECK(row.width() >= list->viewport()->width() - 2);  // and it fills the width
+        CHECK_FALSE(list->horizontalScrollBar()->isVisible());
     }
 }
 
-// S87 (Befund Patrik): der Suchbegriff blieb nach Aus- und Einblenden im Feld
-// stehen, gefiltert war aber nichts mehr — die Liste wird beim Einblenden neu
-// gebaut und vergass dabei den Filter.
-TEST_CASE("PaletteUi S87: Playlist — der Suchfilter ueberlebt den Neuaufbau der Liste")
+// S87 (finding Patrik): after hiding and showing, the search term stayed in the
+// field, but nothing was filtered any more: the list is rebuilt when shown
+// and forgot the filter in the process.
+TEST_CASE("PaletteUi S87: playlist — the search filter survives the rebuild of the list")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
-    audio.playlist->addTrack(audio.datei(QStringLiteral("alpha.mp3")));
-    audio.playlist->addTrack(audio.datei(QStringLiteral("beta.mp3")));
+    UiEnvironment env;
+    AudioEnvironment audio;
+    audio.playlist->addTrack(audio.file(QStringLiteral("alpha.mp3")));
+    audio.playlist->addTrack(audio.file(QStringLiteral("beta.mp3")));
     PlaylistPanel panel(audio.services);
     panel.show();
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
-    auto* liste = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
-    auto* suche = panel.findChild<QLineEdit*>();
-    REQUIRE(liste != nullptr);
-    REQUIRE(suche != nullptr);
-    REQUIRE(liste->count() == 2);
-    const auto sichtbar = [liste] {
-        QStringList namen;
-        for (int i = 0; i < liste->count(); ++i)
-            if (!liste->item(i)->isHidden()) namen << liste->item(i)->text();
-        return namen;
+    auto* list = panel.findChild<QListWidget*>(QStringLiteral("playlistListe"));
+    auto* search = panel.findChild<QLineEdit*>();
+    REQUIRE(list != nullptr);
+    REQUIRE(search != nullptr);
+    REQUIRE(list->count() == 2);
+    const auto visible = [list] {
+        QStringList names;
+        for (int i = 0; i < list->count(); ++i)
+            if (!list->item(i)->isHidden()) names << list->item(i)->text();
+        return names;
     };
 
-    suche->setText(QStringLiteral("bet"));
+    search->setText(QStringLiteral("bet"));
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
-    CHECK(sichtbar() == QStringList{QStringLiteral("beta.mp3")});
+    CHECK(visible() == QStringList{QStringLiteral("beta.mp3")});
 
-    // aus- und wieder einblenden: Begriff UND Filter stehen noch
+    // hide and show again: term AND filter are still there
     panel.hide();
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     panel.show();
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
-    CHECK(suche->text() == QStringLiteral("bet"));
-    CHECK(sichtbar() == QStringList{QStringLiteral("beta.mp3")});
+    CHECK(search->text() == QStringLiteral("bet"));
+    CHECK(visible() == QStringList{QStringLiteral("beta.mp3")});
 
-    // die Playlist aendert sich (Liste wird neu gebaut): der Filter gilt weiter
-    audio.playlist->addTrack(audio.datei(QStringLiteral("gamma.mp3")));
+    // the playlist changes (the list is rebuilt): the filter still applies
+    audio.playlist->addTrack(audio.file(QStringLiteral("gamma.mp3")));
     for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
-    CHECK(liste->count() == 3);
-    CHECK(sichtbar() == QStringList{QStringLiteral("beta.mp3")});
+    CHECK(list->count() == 3);
+    CHECK(visible() == QStringList{QStringLiteral("beta.mp3")});
 }
 
-// S87 (Idee Patrik S86): Songtext nachsynchronisieren — mitklopfen,
-// nachstellen, vorhoeren, speichern.
-TEST_CASE("PaletteUi S87: Lyrics Sync — klopfen, verschieben, speichern als .lrc neben der Quelle")
+// S87 (idea Patrik S86): synchronize lyrics afterwards: tap along,
+// adjust, preview, save.
+TEST_CASE("PaletteUi S87: Lyrics Sync — tap; shift; save as .lrc beside the source")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
 
-    // ein unsynchroner Text aus einer Datei, mit einer Leerzeile dazwischen
-    const QString quelle = tmp.path() + "/Wer - Lied.txt";
+    // an unsynchronized text from a file, with a blank line in between
+    const QString source = tmp.path() + "/Wer - Lied.txt";
     {
-        QFile f(quelle);
+        QFile f(source);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("eins\nzwei\n\ndrei\n");
     }
@@ -4532,126 +4532,126 @@ TEST_CASE("PaletteUi S87: Lyrics Sync — klopfen, verschieben, speichern als .l
     t.title = "Lied";
     t.artist = "Wer";
     t.durationMs = 200000;
-    ly::Songtext text = ly::leseLrc("eins\nzwei\n\ndrei\n");
-    text.datei = quelle.toStdString();
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
+    ly::Lyrics text = ly::readLrc("eins\nzwei\n\ndrei\n");
+    text.file = source.toStdString();
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-    panel.lade(t, text);
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-    auto* speichern = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncSave"));
-    auto* stand = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncStatus"));
-    REQUIRE(liste != nullptr);
-    REQUIRE(speichern != nullptr);
-    REQUIRE(stand != nullptr);
-    REQUIRE(liste->rowCount() == 4);
-    CHECK(liste->item(0, 0)->text().isEmpty());
-    CHECK(liste->item(0, 2)->text() == QStringLiteral("eins"));
-    CHECK(liste->alternatingRowColors());
-    CHECK(liste->cellWidget(0, 1) == nullptr);  // ohne Zeit kein Sprung-Knopf
-    CHECK(panel.offeneZeilen() == 3);  // die Leerzeile zaehlt nicht
-    CHECK(stand->text().contains(QStringLiteral("3")));
-    CHECK_FALSE(speichern->isEnabled());
-    CHECK(panel.zielPfad() == tmp.path() + "/Wer - Lied.lrc");  // neben der Quelle
+    panel.setUserFolder(tmp.path() + "/nutzer");
+    panel.load(t, text);
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    auto* saving = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncSave"));
+    auto* status = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncStatus"));
+    REQUIRE(list != nullptr);
+    REQUIRE(saving != nullptr);
+    REQUIRE(status != nullptr);
+    REQUIRE(list->rowCount() == 4);
+    CHECK(list->item(0, 0)->text().isEmpty());
+    CHECK(list->item(0, 2)->text() == QStringLiteral("eins"));
+    CHECK(list->alternatingRowColors());
+    CHECK(list->cellWidget(0, 1) == nullptr);  // no jump button without a time
+    CHECK(panel.openLines() == 3);  // the blank line does not count
+    CHECK(status->text().contains(QStringLiteral("3")));
+    CHECK_FALSE(saving->isEnabled());
+    CHECK(panel.targetPath() == tmp.path() + "/Wer - Lied.lrc");  // next to the source
 
-    // klopfen: Zeit an die markierte Zeile, weiter zur naechsten TEXTzeile
-    CHECK(liste->currentRow() == 0);
-    REQUIRE(panel.tippe(10000));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.00"));
-    CHECK(liste->currentRow() == 1);
-    REQUIRE(panel.tippe(20000));
-    CHECK(liste->currentRow() == 3);  // die Leerzeile wird uebersprungen
-    CHECK(panel.geaendert());
-    CHECK_FALSE(speichern->isEnabled());  // „drei" hat noch keine Zeit
-    // Vorschau: der Knoten sieht schon die beiden geklopften Zeilen
-    CHECK(MultiEffectVisualizer::songtext().synchron);
-    CHECK(MultiEffectVisualizer::songtext().zeilen.size() == 2);
-    REQUIRE(panel.tippe(30000));
-    CHECK(panel.offeneZeilen() == 0);
-    CHECK(speichern->isEnabled());
+    // tapping: time onto the marked line, on to the next TEXT line
+    CHECK(list->currentRow() == 0);
+    REQUIRE(panel.tap(10000));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.00"));
+    CHECK(list->currentRow() == 1);
+    REQUIRE(panel.tap(20000));
+    CHECK(list->currentRow() == 3);  // the blank line is skipped
+    CHECK(panel.changed());
+    CHECK_FALSE(saving->isEnabled());  // "drei" has no time yet
+    // preview: the node already sees the two tapped lines
+    CHECK(MultiEffectVisualizer::lyrics().synced);
+    CHECK(MultiEffectVisualizer::lyrics().rows.size() == 2);
+    REQUIRE(panel.tap(30000));
+    CHECK(panel.openLines() == 0);
+    CHECK(saving->isEnabled());
 
-    // nachstellen: eine Zeile, dann alles ab der zweiten
-    liste->selectRow(0);
-    panel.verschiebe(-LyricsSyncPanel::kSchrittMs, false);
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:09.90"));
-    liste->selectRow(1);
-    panel.verschiebe(500, true);
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:09.90"));  // davor: unberuehrt
-    CHECK(liste->item(1, 0)->text() == QStringLiteral("00:20.50"));
-    CHECK(liste->item(3, 0)->text() == QStringLiteral("00:30.50"));
-    CHECK(liste->item(2, 0)->text().isEmpty());  // Leerzeile bleibt ohne Zeit
+    // adjusting: one line, then everything from the second on
+    list->selectRow(0);
+    panel.shiftLines(-LyricsSyncPanel::kStepMs, false);
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:09.90"));
+    list->selectRow(1);
+    panel.shiftLines(500, true);
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:09.90"));  // before it: untouched
+    CHECK(list->item(1, 0)->text() == QStringLiteral("00:20.50"));
+    CHECK(list->item(3, 0)->text() == QStringLiteral("00:30.50"));
+    CHECK(list->item(2, 0)->text().isEmpty());  // the blank line stays without a time
 
-    // Zeit von Hand (F2): gueltig wird uebernommen, Unlesbares verworfen
-    liste->item(3, 0)->setText(QStringLiteral("00:31.25"));
-    CHECK(liste->item(3, 0)->text() == QStringLiteral("00:31.25"));
-    liste->item(3, 0)->setText(QStringLiteral("quatsch"));
-    CHECK(liste->item(3, 0)->text() == QStringLiteral("00:31.25"));
+    // time by hand (F2): a valid one is applied, an unreadable one discarded
+    list->item(3, 0)->setText(QStringLiteral("00:31.25"));
+    CHECK(list->item(3, 0)->text() == QStringLiteral("00:31.25"));
+    list->item(3, 0)->setText(QStringLiteral("quatsch"));
+    CHECK(list->item(3, 0)->text() == QStringLiteral("00:31.25"));
 
-    // Zeit loeschen macht die Zeile wieder offen — Speichern geht dann nicht
-    liste->selectRow(3);
-    panel.loescheZeit();
-    CHECK(panel.offeneZeilen() == 1);
-    CHECK_FALSE(panel.speichere());
-    REQUIRE(panel.tippe(31250));
+    // deleting the time reopens the line — saving is then not possible
+    list->selectRow(3);
+    panel.deleteTime();
+    CHECK(panel.openLines() == 1);
+    CHECK_FALSE(panel.save());
+    REQUIRE(panel.tap(31250));
 
-    // vorhoeren: Doppelklick springt kurz vor die Zeile
-    Q_EMIT liste->cellDoubleClicked(1, 1);
-    CHECK(audio.player->letzterSprung == 20500 - LyricsSyncPanel::kVorlaufMs);
-    // der Knopf der Zeile springt GENAU auf ihre Zeit; flach, damit die
-    // (abwechselnde) Zeilenfarbe in seiner Zelle steht
-    auto* sprung = qobject_cast<QToolButton*>(liste->cellWidget(1, 1));
-    REQUIRE(sprung != nullptr);
-    CHECK(sprung->autoRaise());
-    sprung->click();
-    CHECK(audio.player->letzterSprung == 20500);
-    CHECK(liste->cellWidget(2, 1) == nullptr);  // die Leerzeile hat keine Zeit
-    CHECK_FALSE(panel.springeZu(2, 0));
+    // preview: a double-click jumps to shortly before the line
+    Q_EMIT list->cellDoubleClicked(1, 1);
+    CHECK(audio.player->lastJump == 20500 - LyricsSyncPanel::kPreRollMs);
+    // the button of the line jumps EXACTLY to its time; flat, so that the
+    // (alternating) row color shows in its cell
+    auto* jump = qobject_cast<QToolButton*>(list->cellWidget(1, 1));
+    REQUIRE(jump != nullptr);
+    CHECK(jump->autoRaise());
+    jump->click();
+    CHECK(audio.player->lastJump == 20500);
+    CHECK(list->cellWidget(2, 1) == nullptr);  // the blank line has no time
+    CHECK_FALSE(panel.jumpToRow(2, 0));
 
-    // die Spielzeit steht als Text da
-    CHECK(LyricsSyncPanel::spielzeitText(83450, 225000) == QStringLiteral("1:23.4 / 3:45"));
-    CHECK(LyricsSyncPanel::spielzeitText(0, 0) == QStringLiteral("0:00.0"));
+    // the playing time is there as text
+    CHECK(LyricsSyncPanel::playTimeText(83450, 225000) == QStringLiteral("1:23.4 / 3:45"));
+    CHECK(LyricsSyncPanel::playTimeText(0, 0) == QStringLiteral("0:00.0"));
     REQUIRE(panel.findChild<QLabel*>(QStringLiteral("lyricsSyncTime")) != nullptr);
     REQUIRE(panel.findChild<QWidget*>(QStringLiteral("lyricsSyncWave")) != nullptr);
     panel.resize(460, 420);
-    schnappschuss(panel, "lyrics_sync");
+    snapshot(panel, "lyrics_sync");
 
-    // speichern: .lrc neben der .txt, die Suche findet ab jetzt die .lrc
-    REQUIRE(panel.speichere());
-    CHECK_FALSE(panel.geaendert());
+    // save: .lrc next to the .txt, from now on the search finds the .lrc
+    REQUIRE(panel.save());
+    CHECK_FALSE(panel.changed());
     CHECK(QFile::exists(tmp.path() + "/Wer - Lied.lrc"));
-    CHECK(QFile::exists(quelle));  // die .txt bleibt
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
-    REQUIRE(gefunden.synchron);
-    REQUIRE(gefunden.zeilen.size() == 3);
-    CHECK(gefunden.zeilen[0].zeitMs == 9900);
-    CHECK(gefunden.zeilen[1].zeitMs == 20500);
-    CHECK(gefunden.zeilen[2].zeitMs == 31250);
-    CHECK(gefunden.zeilen[2].text == "drei");
-    CHECK(gefunden.laengeMs == 200000);
-    CHECK(liste->rowCount() == 3);  // wie in der Datei: ohne die Leerzeile
-    CHECK(MultiEffectVisualizer::songtext().zeilen.size() == 3);
+    CHECK(QFile::exists(source));  // the .txt stays
+    const ly::Lyrics found = lumi::audio::findLyrics(t, tmp.path());
+    REQUIRE(found.synced);
+    REQUIRE(found.rows.size() == 3);
+    CHECK(found.rows[0].timeMs == 9900);
+    CHECK(found.rows[1].timeMs == 20500);
+    CHECK(found.rows[2].timeMs == 31250);
+    CHECK(found.rows[2].text == "drei");
+    CHECK(found.lengthMs == 200000);
+    CHECK(list->rowCount() == 3);  // as in the file: without the blank line
+    CHECK(MultiEffectVisualizer::lyrics().rows.size() == 3);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S90 (LB5, Entscheid L6-3 a): Duett — die Stimme je Zeile im Panel setzen.
-// Zuerst der Befund, der vorher nur aus dem Code gelesen war: eine Stimme, die
-// der Text schon traegt, uebersteht Klopfen und Speichern.
-TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, speichern")
+// S90 (LB5, decision L6-3 a): duet — set the voice per line in the panel.
+// First the finding that had only been read from the code before: a voice that
+// the text already carries survives tapping and saving.
+TEST_CASE("PaletteUi S90: Lyrics Sync — set voices (duet); column Voice; save")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
 
-    const QString quelle = tmp.path() + "/Zwei - Duett.txt";
+    const QString source = tmp.path() + "/Zwei - Duett.txt";
     {
-        QFile f(quelle);
+        QFile f(source);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("eins\nv2: zwei\ndrei\n\nvier\n");
     }
@@ -4660,91 +4660,91 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
     t.title = "Duett";
     t.artist = "Zwei";
     t.durationMs = 200000;
-    // „v2:" gilt bis zur naechsten Marke: zwei, drei und vier singt Stimme 2
-    ly::Songtext text = ly::leseLrc("eins\nv2: zwei\ndrei\n\nvier\n");
-    text.datei = quelle.toStdString();
-    REQUIRE(text.zeilen.size() == 5);
-    REQUIRE(text.zeilen[1].stimme == ly::Stimme::Zwei);
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
+    // "v2:" applies until the next marker: voice 2 sings zwei, drei and vier
+    ly::Lyrics text = ly::readLrc("eins\nv2: zwei\ndrei\n\nvier\n");
+    text.file = source.toStdString();
+    REQUIRE(text.rows.size() == 5);
+    REQUIRE(text.rows[1].voice == ly::Voice::Two);
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-    panel.lade(t, text);
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-    REQUIRE(liste != nullptr);
-    REQUIRE(liste->columnCount() == 4);
-    // Spalte Voice (logisch 3) steht VOR dem Text, der Text fuellt den Rest
-    CHECK(liste->horizontalHeaderItem(3)->text() == QStringLiteral("Voice"));
-    CHECK(liste->horizontalHeader()->visualIndex(3) < liste->horizontalHeader()->visualIndex(2));
-    CHECK(liste->item(0, 3)->text().isEmpty());
-    CHECK(liste->item(1, 3)->text() == QStringLiteral("2"));
-    CHECK(liste->item(2, 3)->text() == QStringLiteral("2"));
-    CHECK(liste->item(3, 3)->text().isEmpty());  // Leerzeile: niemand singt
+    panel.setUserFolder(tmp.path() + "/nutzer");
+    panel.load(t, text);
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    REQUIRE(list != nullptr);
+    REQUIRE(list->columnCount() == 4);
+    // the column Voice (logical 3) stands BEFORE the text, the text fills the rest
+    CHECK(list->horizontalHeaderItem(3)->text() == QStringLiteral("Voice"));
+    CHECK(list->horizontalHeader()->visualIndex(3) < list->horizontalHeader()->visualIndex(2));
+    CHECK(list->item(0, 3)->text().isEmpty());
+    CHECK(list->item(1, 3)->text() == QStringLiteral("2"));
+    CHECK(list->item(2, 3)->text() == QStringLiteral("2"));
+    CHECK(list->item(3, 3)->text().isEmpty());  // blank line: nobody sings
 
-    // Stimme setzen: Knopf fuer mehrere markierte Zeilen, Taste in der Liste
-    auto* beide = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncVoiceBoth"));
-    REQUIRE(beide != nullptr);
+    // set the voice: button for several marked lines, key in the list
+    auto* both = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncVoiceBoth"));
+    REQUIRE(both != nullptr);
     REQUIRE(panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncVoice1")) != nullptr);
     REQUIRE(panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncVoice2")) != nullptr);
-    liste->clearSelection();
-    liste->setSelectionMode(QAbstractItemView::MultiSelection);
-    liste->selectRow(2);
-    liste->selectRow(3);  // die Leerzeile ist mit markiert — sie bleibt ohne Stimme
-    liste->selectRow(4);
-    liste->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    beide->click();
-    CHECK(liste->item(2, 3)->text() == QStringLiteral("1+2"));
-    CHECK(liste->item(3, 3)->text().isEmpty());
-    CHECK(liste->item(4, 3)->text() == QStringLiteral("1+2"));
-    CHECK(liste->item(1, 3)->text() == QStringLiteral("2"));  // nicht markiert: unberuehrt
-    CHECK(panel.geaendert());
-    liste->selectRow(4);
-    QKeyEvent taste(QEvent::KeyPress, Qt::Key_1, Qt::NoModifier, QStringLiteral("1"));
-    QCoreApplication::sendEvent(liste, &taste);
-    CHECK(liste->item(4, 3)->text() == QStringLiteral("1"));
-    // zuruecknehmen und wiederholen gilt auch fuer die Stimme
-    REQUIRE(panel.rueckgaengig());
-    CHECK(liste->item(4, 3)->text() == QStringLiteral("1+2"));
-    REQUIRE(panel.wiederholen());
-    CHECK(liste->item(4, 3)->text() == QStringLiteral("1"));
+    list->clearSelection();
+    list->setSelectionMode(QAbstractItemView::MultiSelection);
+    list->selectRow(2);
+    list->selectRow(3);  // the blank line is marked as well — it stays without a voice
+    list->selectRow(4);
+    list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    both->click();
+    CHECK(list->item(2, 3)->text() == QStringLiteral("1+2"));
+    CHECK(list->item(3, 3)->text().isEmpty());
+    CHECK(list->item(4, 3)->text() == QStringLiteral("1+2"));
+    CHECK(list->item(1, 3)->text() == QStringLiteral("2"));  // not marked: untouched
+    CHECK(panel.changed());
+    list->selectRow(4);
+    QKeyEvent key(QEvent::KeyPress, Qt::Key_1, Qt::NoModifier, QStringLiteral("1"));
+    QCoreApplication::sendEvent(list, &key);
+    CHECK(list->item(4, 3)->text() == QStringLiteral("1"));
+    // undo and redo apply to the voice too
+    REQUIRE(panel.undo());
+    CHECK(list->item(4, 3)->text() == QStringLiteral("1+2"));
+    REQUIRE(panel.repeat());
+    CHECK(list->item(4, 3)->text() == QStringLiteral("1"));
 
-    // klopfen aendert die Stimmen nicht
-    liste->selectRow(0);
-    REQUIRE(panel.tippe(10000));
-    REQUIRE(panel.tippe(20000));
-    REQUIRE(panel.tippe(30000));
-    REQUIRE(panel.tippe(40000));
-    CHECK(panel.offeneZeilen() == 0);
-    CHECK(liste->item(1, 3)->text() == QStringLiteral("2"));
-    CHECK(liste->item(2, 3)->text() == QStringLiteral("1+2"));
-    // die Vorschau am Knoten traegt die Stimmen; die Zeile ohne Marke zaehlt
-    // in einem Duett als Stimme 1 (in der Datei gilt eine Marke bis zur naechsten)
-    const ly::Songtext vorschau = MultiEffectVisualizer::songtext();
-    REQUIRE(vorschau.zeilen.size() == 4);
-    CHECK(vorschau.zeilen[0].stimme == ly::Stimme::Eins);
-    CHECK(vorschau.zeilen[1].stimme == ly::Stimme::Zwei);
-    CHECK(vorschau.zeilen[2].stimme == ly::Stimme::Beide);
-    CHECK(vorschau.zeilen[3].stimme == ly::Stimme::Eins);
+    // tapping does not change the voices
+    list->selectRow(0);
+    REQUIRE(panel.tap(10000));
+    REQUIRE(panel.tap(20000));
+    REQUIRE(panel.tap(30000));
+    REQUIRE(panel.tap(40000));
+    CHECK(panel.openLines() == 0);
+    CHECK(list->item(1, 3)->text() == QStringLiteral("2"));
+    CHECK(list->item(2, 3)->text() == QStringLiteral("1+2"));
+    // the preview at the node carries the voices; in a duet the line without a marker
+    // counts as voice 1 (in the file a marker applies until the next one)
+    const ly::Lyrics preview = MultiEffectVisualizer::lyrics();
+    REQUIRE(preview.rows.size() == 4);
+    CHECK(preview.rows[0].voice == ly::Voice::One);
+    CHECK(preview.rows[1].voice == ly::Voice::Two);
+    CHECK(preview.rows[2].voice == ly::Voice::Both);
+    CHECK(preview.rows[3].voice == ly::Voice::One);
 
-    // speichern und wieder lesen: jede Zeile kommt mit ihrer Stimme zurueck
-    REQUIRE(panel.speichere());
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
-    REQUIRE(gefunden.synchron);
-    REQUIRE(gefunden.zeilen.size() == 4);
-    CHECK(gefunden.zeilen[0].stimme == ly::Stimme::Eins);
-    CHECK(gefunden.zeilen[0].text == "eins");
-    CHECK(gefunden.zeilen[1].stimme == ly::Stimme::Zwei);
-    CHECK(gefunden.zeilen[2].stimme == ly::Stimme::Beide);
-    CHECK(gefunden.zeilen[3].stimme == ly::Stimme::Eins);
-    CHECK(gefunden.zeilen[3].text == "vier");
-    CHECK(liste->item(0, 3)->text() == QStringLiteral("1"));  // nach dem Speichern steht sie da
+    // save and read again: every line comes back with its voice
+    REQUIRE(panel.save());
+    const ly::Lyrics found = lumi::audio::findLyrics(t, tmp.path());
+    REQUIRE(found.synced);
+    REQUIRE(found.rows.size() == 4);
+    CHECK(found.rows[0].voice == ly::Voice::One);
+    CHECK(found.rows[0].text == "eins");
+    CHECK(found.rows[1].voice == ly::Voice::Two);
+    CHECK(found.rows[2].voice == ly::Voice::Both);
+    CHECK(found.rows[3].voice == ly::Voice::One);
+    CHECK(found.rows[3].text == "vier");
+    CHECK(list->item(0, 3)->text() == QStringLiteral("1"));  // after saving it is there
 
-    // ein Text ganz ohne Stimmen bleibt ohne: keine Marken in der Datei
-    const QString ohne = tmp.path() + "/Wer - Solo.txt";
+    // a text with no voices at all stays without: no markers in the file
+    const QString without = tmp.path() + "/Wer - Solo.txt";
     {
-        QFile f(ohne);
+        QFile f(without);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("eins\nzwei\n");
     }
@@ -4752,40 +4752,40 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Stimmen setzen (Duett), Spalte Voice, 
     s.filePath = tmp.path() + "/solo.mp3";
     s.title = "Solo";
     s.artist = "Wer";
-    ly::Songtext solo = ly::leseLrc("eins\nzwei\n");
-    solo.datei = ohne.toStdString();
-    lumi::audio::setzeLaufendenTitel(s);
-    MultiEffectVisualizer::setSongtext(solo);
-    panel.lade(s, solo);
-    liste->selectRow(0);
-    REQUIRE(panel.tippe(1000));
-    REQUIRE(panel.tippe(2000));
-    REQUIRE(panel.speichere());
-    QFile datei(tmp.path() + "/Wer - Solo.lrc");
-    REQUIRE(datei.open(QIODevice::ReadOnly));
-    const QByteArray inhalt = datei.readAll();
-    CHECK_FALSE(inhalt.contains("v1:"));
-    CHECK(inhalt.contains("]eins"));
+    ly::Lyrics solo = ly::readLrc("eins\nzwei\n");
+    solo.file = without.toStdString();
+    lumi::audio::setRunningTitle(s);
+    MultiEffectVisualizer::setLyrics(solo);
+    panel.load(s, solo);
+    list->selectRow(0);
+    REQUIRE(panel.tap(1000));
+    REQUIRE(panel.tap(2000));
+    REQUIRE(panel.save());
+    QFile file(tmp.path() + "/Wer - Solo.lrc");
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray content = file.readAll();
+    CHECK_FALSE(content.contains("v1:"));
+    CHECK(content.contains("]eins"));
 
     panel.resize(460, 460);
-    schnappschuss(panel, "lyrics_sync_duett");
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    snapshot(panel, "lyrics_sync_duett");
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S90 (LB5-2, Entscheide L6-1 a / L6-2 a): Wort-Zeiten klopfen. Schalter
-// „Words", Streifen mit den Worten der markierten Zeile, Tap je Wort.
-TEST_CASE("PaletteUi S90: Lyrics Sync — Wort-Zeiten klopfen, Streifen, halb geklopfte Zeilen")
+// S90 (LB5-2, decisions L6-1 a / L6-2 a): tapping word times. Switch
+// "Words", strip with the words of the marked line, one tap per word.
+TEST_CASE("PaletteUi S90: Lyrics Sync — tap word times; strip; half-tapped lines")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
 
-    const QString quelle = tmp.path() + "/Wer - Worte.txt";
+    const QString source = tmp.path() + "/Wer - Worte.txt";
     {
-        QFile f(quelle);
+        QFile f(source);
         REQUIRE(f.open(QIODevice::WriteOnly));
         f.write("eins zwei drei\nvier fuenf\n");
     }
@@ -4794,170 +4794,169 @@ TEST_CASE("PaletteUi S90: Lyrics Sync — Wort-Zeiten klopfen, Streifen, halb ge
     t.title = "Worte";
     t.artist = "Wer";
     t.durationMs = 200000;
-    ly::Songtext text = ly::leseLrc("eins zwei drei\nvier fuenf\n");
-    text.datei = quelle.toStdString();
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
+    ly::Lyrics text = ly::readLrc("eins zwei drei\nvier fuenf\n");
+    text.file = source.toStdString();
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-    panel.lade(t, text);
+    panel.setUserFolder(tmp.path() + "/nutzer");
+    panel.load(t, text);
     panel.resize(460, 520);
-    zeigen(panel);
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-    auto* worte = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
-    auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("lyricsSyncWordMode"));
-    auto* leeren = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncClearWords"));
-    auto* stand = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncStatus"));
-    REQUIRE(liste != nullptr);
-    REQUIRE(worte != nullptr);
-    REQUIRE(schalter != nullptr);
-    REQUIRE(leeren != nullptr);
-    REQUIRE(stand != nullptr);
+    showWindow(panel);
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    auto* words = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
+    auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("lyricsSyncWordMode"));
+    auto* clearAction = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncClearWords"));
+    auto* status = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncStatus"));
+    REQUIRE(list != nullptr);
+    REQUIRE(words != nullptr);
+    REQUIRE(switchControl != nullptr);
+    REQUIRE(clearAction != nullptr);
+    REQUIRE(status != nullptr);
 
-    // aus: kein Streifen, Tap gilt der Zeile (wie bisher)
-    CHECK_FALSE(panel.wortModus());
-    CHECK_FALSE(worte->isVisible());
-    CHECK_FALSE(leeren->isVisible());
+    // off: no strip, a tap applies to the line (as before)
+    CHECK_FALSE(panel.wordMode());
+    CHECK_FALSE(words->isVisible());
+    CHECK_FALSE(clearAction->isVisible());
 
-    // an: der Streifen zeigt die Worte der markierten Zeile, das erste ist dran
-    schalter->setChecked(true);
-    CHECK(panel.wortModus());
-    CHECK(worte->isVisible());
-    CHECK(leeren->isVisible());
-    REQUIRE(worte->count() == 3);
-    CHECK(worte->item(0)->text().startsWith(QStringLiteral("eins")));
-    CHECK(worte->item(2)->text().startsWith(QStringLiteral("drei")));
-    CHECK(worte->currentRow() == 0);
-    CHECK(panel.gewaehltesWort() == 0);
+    // on: the strip shows the words of the marked line, the first one is up
+    switchControl->setChecked(true);
+    CHECK(panel.wordMode());
+    CHECK(words->isVisible());
+    CHECK(clearAction->isVisible());
+    REQUIRE(words->count() == 3);
+    CHECK(words->item(0)->text().startsWith(QStringLiteral("eins")));
+    CHECK(words->item(2)->text().startsWith(QStringLiteral("drei")));
+    CHECK(words->currentRow() == 0);
+    CHECK(panel.selectedWord() == 0);
 
-    // Tap: das erste Wort bekommt die Zeit — und die Zeile mit ihm
-    REQUIRE(panel.tippe(10000));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.00"));
-    CHECK(liste->currentRow() == 0);  // die Zeile bleibt, das naechste Wort ist dran
-    CHECK(panel.gewaehltesWort() == 1);
-    CHECK(worte->item(0)->text().contains(QStringLiteral("00:10.00")));
-    CHECK(panel.offeneWortZeilen() == 1);
-    CHECK(stand->text().contains(QStringLiteral("words still to tap")));
-    // halb geklopft: die Vorschau am Knoten traegt die Zeile OHNE Wort-Zeiten (L6-2 a)
-    REQUIRE(MultiEffectVisualizer::songtext().zeilen.size() == 1);
-    CHECK(MultiEffectVisualizer::songtext().zeilen[0].worte.empty());
+    // tap: the first word gets the time — and the line with it
+    REQUIRE(panel.tap(10000));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.00"));
+    CHECK(list->currentRow() == 0);  // the line stays, the next word is up
+    CHECK(panel.selectedWord() == 1);
+    CHECK(words->item(0)->text().contains(QStringLiteral("00:10.00")));
+    CHECK(panel.openWordLines() == 1);
+    CHECK(status->text().contains(QStringLiteral("words still to tap")));
+    // half tapped: the preview at the node carries the line WITHOUT word times (L6-2 a)
+    REQUIRE(MultiEffectVisualizer::lyrics().rows.size() == 1);
+    CHECK(MultiEffectVisualizer::lyrics().rows[0].words.empty());
 
-    REQUIRE(panel.tippe(11000));
-    REQUIRE(panel.tippe(12000));  // letztes Wort: weiter zur naechsten Zeile, ihr erstes Wort
-    CHECK(liste->currentRow() == 1);
-    CHECK(panel.gewaehltesWort() == 0);
-    REQUIRE(worte->count() == 2);
-    CHECK(worte->item(0)->text().startsWith(QStringLiteral("vier")));
-    CHECK(panel.offeneWortZeilen() == 0);
-    // die erste Zeile ist vollstaendig: die Vorschau traegt ihre Wort-Zeiten
+    REQUIRE(panel.tap(11000));
+    REQUIRE(panel.tap(12000));  // last word: on to the next line, its first word
+    CHECK(list->currentRow() == 1);
+    CHECK(panel.selectedWord() == 0);
+    REQUIRE(words->count() == 2);
+    CHECK(words->item(0)->text().startsWith(QStringLiteral("vier")));
+    CHECK(panel.openWordLines() == 0);
+    // the first line is complete: the preview carries its word times
     {
-        const ly::Songtext v = MultiEffectVisualizer::songtext();
-        REQUIRE(v.zeilen.size() == 1);
-        REQUIRE(v.zeilen[0].worte.size() == 3);
-        CHECK(v.zeilen[0].worte[0].zeitMs == 10000);
-        CHECK(v.zeilen[0].worte[1].zeitMs == 11000);
-        CHECK(v.zeilen[0].worte[2].zeitMs == 12000);
-        CHECK(v.zeilen[0].worte[0].text + v.zeilen[0].worte[1].text + v.zeilen[0].worte[2].text ==
+        const ly::Lyrics v = MultiEffectVisualizer::lyrics();
+        REQUIRE(v.rows.size() == 1);
+        REQUIRE(v.rows[0].words.size() == 3);
+        CHECK(v.rows[0].words[0].timeMs == 10000);
+        CHECK(v.rows[0].words[1].timeMs == 11000);
+        CHECK(v.rows[0].words[2].timeMs == 12000);
+        CHECK(v.rows[0].words[0].text + v.rows[0].words[1].text + v.rows[0].words[2].text ==
               "eins zwei drei");
     }
 
-    // zweite Zeile nur zur Haelfte
-    REQUIRE(panel.tippe(20000));
-    CHECK(liste->item(1, 0)->text() == QStringLiteral("00:20.00"));
-    CHECK(panel.offeneZeilen() == 0);      // jede Zeile hat eine Zeit …
-    CHECK(panel.offeneWortZeilen() == 1);  // … aber eine hat ein offenes Wort
+    // second line only half
+    REQUIRE(panel.tap(20000));
+    CHECK(list->item(1, 0)->text() == QStringLiteral("00:20.00"));
+    CHECK(panel.openLines() == 0);      // every line has a time …
+    CHECK(panel.openWordLines() == 1);  // … but one has an open word
 
-    // ein Wort neu klopfen: im Streifen waehlen
-    liste->selectRow(0);
-    panel.waehleWort(1);
-    CHECK(worte->currentRow() == 1);
-    REQUIRE(panel.tippe(11400));
-    CHECK(worte->item(1)->text().contains(QStringLiteral("00:11.40")));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.00"));  // die Zeile bleibt
-    // −100 ms gilt mit „Words" dem gewaehlten Wort
-    panel.waehleWort(1);
-    panel.verschiebe(-LyricsSyncPanel::kSchrittMs, false);
-    CHECK(worte->item(1)->text().contains(QStringLiteral("00:11.30")));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.00"));
-    // das erste Wort verschieben nimmt die Zeile mit
-    panel.waehleWort(0);
-    panel.verschiebe(LyricsSyncPanel::kSchrittMs, false);
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.10"));
-    // Undo nimmt den Schritt zurueck
-    REQUIRE(panel.rueckgaengig());
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.00"));
+    // tap one word again: select it in the strip
+    list->selectRow(0);
+    panel.selectWord(1);
+    CHECK(words->currentRow() == 1);
+    REQUIRE(panel.tap(11400));
+    CHECK(words->item(1)->text().contains(QStringLiteral("00:11.40")));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.00"));  // the line stays
+    // with "Words" −100 ms applies to the selected word
+    panel.selectWord(1);
+    panel.shiftLines(-LyricsSyncPanel::kStepMs, false);
+    CHECK(words->item(1)->text().contains(QStringLiteral("00:11.30")));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.00"));
+    // moving the first word takes the line along
+    panel.selectWord(0);
+    panel.shiftLines(LyricsSyncPanel::kStepMs, false);
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.10"));
+    // undo takes the step back
+    REQUIRE(panel.undo());
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.00"));
 
-    // „From here +" verschiebt Zeilen samt ihren Wort-Zeiten
-    liste->selectRow(0);
-    panel.verschiebe(500, true);
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.50"));
-    CHECK(liste->item(1, 0)->text() == QStringLiteral("00:20.50"));
-    CHECK(worte->item(2)->text().contains(QStringLiteral("00:12.50")));
+    // "From here +" shifts lines together with their word times
+    list->selectRow(0);
+    panel.shiftLines(500, true);
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.50"));
+    CHECK(list->item(1, 0)->text() == QStringLiteral("00:20.50"));
+    CHECK(words->item(2)->text().contains(QStringLiteral("00:12.50")));
 
-    // S91: die Statuszeile ist ganz zu sehen (sie bricht hier um), und die
-    // Liste zeigt mindestens ihren Kopf und drei Zeilen — auch im knappen Panel
+    // S91: the status line is visible in full (it wraps here), and the
+    // list shows at least its header and three rows — even in a tight panel
     QCoreApplication::processEvents();
     QCoreApplication::processEvents();
-    CHECK(stand->text().contains(QStringLiteral("still to tap")));
-    CHECK(stand->heightForWidth(stand->width()) > stand->fontMetrics().lineSpacing());
-    CHECK(stand->height() >= stand->heightForWidth(stand->width()));
-    CHECK(stand->geometry().bottom() <= panel.rect().bottom());
-    CHECK(liste->height() >= 3 * liste->verticalHeader()->defaultSectionSize());
-    schnappschuss(panel, "lyrics_sync_worte");
+    CHECK(status->text().contains(QStringLiteral("still to tap")));
+    CHECK(status->heightForWidth(status->width()) > status->fontMetrics().lineSpacing());
+    CHECK(status->height() >= status->heightForWidth(status->width()));
+    CHECK(status->geometry().bottom() <= panel.rect().bottom());
+    CHECK(list->height() >= 3 * list->verticalHeader()->defaultSectionSize());
+    snapshot(panel, "lyrics_sync_worte");
 
-    // speichern: die vollstaendige Zeile mit Wort-Zeiten, die halbe als gewoehnliche Zeile
-    REQUIRE(panel.speichere());
-    const ly::Songtext gefunden = lumi::audio::findeSongtext(t, tmp.path());
-    REQUIRE(gefunden.synchron);
-    REQUIRE(gefunden.zeilen.size() == 2);
-    REQUIRE(gefunden.zeilen[0].worte.size() == 3);
-    CHECK(gefunden.zeilen[0].zeitMs == 10500);
-    CHECK(gefunden.zeilen[0].worte[1].zeitMs == 11800);
-    CHECK(gefunden.zeilen[0].worte[2].zeitMs == 12500);
-    CHECK(gefunden.zeilen[0].text == "eins zwei drei");
-    CHECK(gefunden.zeilen[1].worte.empty());
-    CHECK(gefunden.zeilen[1].zeitMs == 20500);
-    CHECK(gefunden.zeilen[1].text == "vier fuenf");
-    CHECK(panel.offeneWortZeilen() == 0);  // nach dem Speichern: wie in der Datei
+    // save: the complete line with word times, the half one as an ordinary line
+    REQUIRE(panel.save());
+    const ly::Lyrics found = lumi::audio::findLyrics(t, tmp.path());
+    REQUIRE(found.synced);
+    REQUIRE(found.rows.size() == 2);
+    REQUIRE(found.rows[0].words.size() == 3);
+    CHECK(found.rows[0].timeMs == 10500);
+    CHECK(found.rows[0].words[1].timeMs == 11800);
+    CHECK(found.rows[0].words[2].timeMs == 12500);
+    CHECK(found.rows[0].text == "eins zwei drei");
+    CHECK(found.rows[1].words.empty());
+    CHECK(found.rows[1].timeMs == 20500);
+    CHECK(found.rows[1].text == "vier fuenf");
+    CHECK(panel.openWordLines() == 0);  // after saving: as in the file
 
-    // „Clear words": die Wort-Zeiten gehen, die Zeit der Zeile bleibt
-    liste->selectRow(0);
-    REQUIRE(worte->count() == 3);
-    CHECK(worte->item(1)->text().contains(QStringLiteral("00:11.80")));
-    leeren->click();
-    CHECK(worte->item(1)->text().contains(QString::fromUtf8("—")));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:10.50"));
-    CHECK(panel.geaendert());
+    // "Clear words": the word times go, the time of the line stays
+    list->selectRow(0);
+    REQUIRE(words->count() == 3);
+    CHECK(words->item(1)->text().contains(QStringLiteral("00:11.80")));
+    clearAction->click();
+    CHECK(words->item(1)->text().contains(QString::fromUtf8("—")));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:10.50"));
+    CHECK(panel.changed());
 
-    // ohne „Words" gilt Tap wieder der Zeile; vorhandene Wort-Zeiten gehen mit ihr
-    REQUIRE(panel.rueckgaengig());  // Wort-Zeiten wieder da
-    schalter->setChecked(false);
-    CHECK_FALSE(worte->isVisible());
-    liste->selectRow(0);
-    REQUIRE(panel.tippe(9500));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:09.50"));
-    CHECK(liste->currentRow() == 1);
+    // without "Words" a tap applies to the line again; existing word times move with it
+    REQUIRE(panel.undo());  // word times are back
+    switchControl->setChecked(false);
+    CHECK_FALSE(words->isVisible());
+    list->selectRow(0);
+    REQUIRE(panel.tap(9500));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:09.50"));
+    CHECK(list->currentRow() == 1);
     {
-        const ly::Songtext v = MultiEffectVisualizer::songtext();
-        REQUIRE(v.zeilen[0].worte.size() == 3);
-        CHECK(v.zeilen[0].worte[0].zeitMs == 9500);
-        CHECK(v.zeilen[0].worte[2].zeitMs == 11500);  // um dieselbe Sekunde mitgegangen
+        const ly::Lyrics v = MultiEffectVisualizer::lyrics();
+        REQUIRE(v.rows[0].words.size() == 3);
+        CHECK(v.rows[0].words[0].timeMs == 9500);
+        CHECK(v.rows[0].words[2].timeMs == 11500);  // moved along by the same second
     }
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S92 (Sichttest-Befund H1): Enter und T klopften nur, solange die ZEILENLISTE
-// den Fokus hatte — nach einem Klick in den Wort-Streifen, auf „Words" oder
-// einen Knopf gingen sie ins Leere. Jetzt gelten sie im ganzen Panel, ausser
-// in Eingabefeldern.
-TEST_CASE("PaletteUi S92: Lyrics Sync — Enter und T klopfen im ganzen Panel, nicht in Eingabefeldern")
+// S92 (sichttest finding H1): Enter and T only tapped as long as the LINE LIST
+// had the focus — after a click into the word strip, on "Words" or on a button
+// they went nowhere. Now they apply in the whole panel, except in input fields.
+TEST_CASE("PaletteUi S92: Lyrics Sync — Enter and T tap in the whole panel but not in input fields")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -4966,64 +4965,64 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Enter und T klopfen im ganzen Panel, n
     t.filePath = tmp.path() + "/tasten.mp3";
     t.title = "Tasten";
     t.durationMs = 200000;
-    const ly::Songtext text = ly::leseLrc("eins zwei drei\nvier fuenf\n");
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
+    const ly::Lyrics text = ly::readLrc("eins zwei drei\nvier fuenf\n");
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-    panel.lade(t, text);
+    panel.setUserFolder(tmp.path() + "/nutzer");
+    panel.load(t, text);
     panel.resize(460, 520);
-    zeigen(panel);
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-    auto* worte = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
-    auto* schalter = panel.findChild<QCheckBox*>(QStringLiteral("lyricsSyncWordMode"));
-    auto* versatz = panel.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"));
+    showWindow(panel);
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    auto* words = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
+    auto* switchControl = panel.findChild<QCheckBox*>(QStringLiteral("lyricsSyncWordMode"));
+    auto* offset = panel.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"));
     auto* tempo = panel.findChild<QSlider*>(QStringLiteral("lyricsSyncSpeed"));
-    REQUIRE(liste != nullptr);
-    REQUIRE(worte != nullptr);
-    REQUIRE(schalter != nullptr);
-    REQUIRE(versatz != nullptr);
+    REQUIRE(list != nullptr);
+    REQUIRE(words != nullptr);
+    REQUIRE(switchControl != nullptr);
+    REQUIRE(offset != nullptr);
     REQUIRE(tempo != nullptr);
-    schalter->setChecked(true);
-    REQUIRE(worte->count() == 3);
-    const QString offen = QString::fromUtf8("—");
-    REQUIRE(worte->item(0)->text().contains(offen));
+    switchControl->setChecked(true);
+    REQUIRE(words->count() == 3);
+    const QString open = QString::fromUtf8("—");
+    REQUIRE(words->item(0)->text().contains(open));
 
-    // Gegenprobe zuerst: im Eingabefeld (Track offset) klopft keine Taste
-    tippe(versatz, Qt::Key_T);
-    tippe(versatz, Qt::Key_Return);
-    CHECK(worte->item(0)->text().contains(offen));
-    CHECK(panel.gewaehltesWort() == 0);
+    // counter-check first: no key taps in the input field (Track offset)
+    pressKey(offset, Qt::Key_T);
+    pressKey(offset, Qt::Key_Return);
+    CHECK(words->item(0)->text().contains(open));
+    CHECK(panel.selectedWord() == 0);
 
-    // im Wort-Streifen: Enter gibt dem ersten Wort die Zeit, das zweite ist dran
-    tippe(worte, Qt::Key_Return);
-    CHECK_FALSE(worte->item(0)->text().contains(offen));
-    CHECK(panel.gewaehltesWort() == 1);
-    // auf dem Schalter „Words": T
-    tippe(schalter, Qt::Key_T);
-    CHECK_FALSE(worte->item(1)->text().contains(offen));
-    CHECK(panel.gewaehltesWort() == 2);
-    // auf dem Schieber Speed: Enter des Ziffernblocks — letztes Wort, weiter zur naechsten Zeile
-    tippe(tempo, Qt::Key_Enter);
-    CHECK(liste->currentRow() == 1);
-    REQUIRE(worte->count() == 2);
-    // in der Liste wie bisher
-    tippe(liste, Qt::Key_T);
-    CHECK_FALSE(worte->item(0)->text().contains(offen));
-    CHECK(panel.gewaehltesWort() == 1);
+    // in the word strip: Enter gives the first word the time, the second one is up
+    pressKey(words, Qt::Key_Return);
+    CHECK_FALSE(words->item(0)->text().contains(open));
+    CHECK(panel.selectedWord() == 1);
+    // on the switch "Words": T
+    pressKey(switchControl, Qt::Key_T);
+    CHECK_FALSE(words->item(1)->text().contains(open));
+    CHECK(panel.selectedWord() == 2);
+    // on the slider Speed: Enter of the numeric keypad — last word, on to the next line
+    pressKey(tempo, Qt::Key_Enter);
+    CHECK(list->currentRow() == 1);
+    REQUIRE(words->count() == 2);
+    // in the list as before
+    pressKey(list, Qt::Key_T);
+    CHECK_FALSE(words->item(0)->text().contains(open));
+    CHECK(panel.selectedWord() == 1);
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S92 (Wuensche Patrik nach dem Sichttest): Vorlauf des Doppelklicks
-// einstellbar, Sprungleiste ueber den ganzen Titel, Kontextmenue je Zeile.
-TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll, Sprungleiste, Kontextmenue je nach Zeile")
+// S92 (requests by Patrik after the sichttest): adjustable pre-roll of the
+// double-click, jump bar over the whole title, context menu per line.
+TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll; jump bar; context menu depending on the line")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -5032,15 +5031,15 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll, Sprungleiste, Kontextmenue j
     t.filePath = tmp.path() + "/menue.mp3";
     t.title = "Menue";
     t.durationMs = 200000;
-    const ly::Songtext text = ly::leseLrc("eins zwei\nzwei\n\ndrei\n");
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
+    const ly::Lyrics text = ly::readLrc("eins zwei\nzwei\n\ndrei\n");
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
     MultiEffectVisualizer::notifyPlayState(false);
 
-    const auto hat = [](const QMenu& m, const char* name) {
+    const auto has = [](const QMenu& m, const char* name) {
         return m.findChild<QAction*>(QLatin1String(name)) != nullptr;
     };
-    const auto loese = [](const QMenu& m, const char* name) {
+    const auto solve = [](const QMenu& m, const char* name) {
         QAction* a = m.findChild<QAction*>(QLatin1String(name));
         REQUIRE(a != nullptr);
         a->trigger();
@@ -5048,356 +5047,356 @@ TEST_CASE("PaletteUi S92: Lyrics Sync — Pre-roll, Sprungleiste, Kontextmenue j
 
     {
         LyricsSyncPanel panel(audio.services);
-        panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-        panel.lade(t, text);
+        panel.setUserFolder(tmp.path() + "/nutzer");
+        panel.load(t, text);
         panel.resize(460, 560);
-        auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-        auto* vorlauf = panel.findChild<QDoubleSpinBox*>(QStringLiteral("lyricsSyncPreroll"));
-        auto* leiste = panel.findChild<QSlider*>(QStringLiteral("lyricsSyncSeek"));
-        REQUIRE(liste != nullptr);
-        REQUIRE(vorlauf != nullptr);
-        REQUIRE(leiste != nullptr);
-        REQUIRE(panel.tippe(10000));
-        REQUIRE(panel.tippe(20000));  // „drei" (Reihe 3) bleibt ohne Zeit
+        auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+        auto* preRoll = panel.findChild<QDoubleSpinBox*>(QStringLiteral("lyricsSyncPreroll"));
+        auto* bar = panel.findChild<QSlider*>(QStringLiteral("lyricsSyncSeek"));
+        REQUIRE(list != nullptr);
+        REQUIRE(preRoll != nullptr);
+        REQUIRE(bar != nullptr);
+        REQUIRE(panel.tap(10000));
+        REQUIRE(panel.tap(20000));  // "drei" (row 3) stays without a time
 
-        // --- Vorlauf: Vorgabe 1,5 s, einstellbar, gilt fuer den Doppelklick ---
-        CHECK(panel.vorlaufMs() == LyricsSyncPanel::kVorlaufMs);
-        CHECK(vorlauf->value() == doctest::Approx(1.5));
-        vorlauf->setValue(3.0);
-        CHECK(panel.vorlaufMs() == 3000);
-        Q_EMIT liste->cellDoubleClicked(1, 2);
-        CHECK(audio.player->letzterSprung == 20000 - 3000);
-        panel.setzeVorlaufMs(99999);  // nie ueber 10 s
-        CHECK(panel.vorlaufMs() == LyricsSyncPanel::kVorlaufMaxMs);
-        panel.setzeVorlaufMs(3000);
-        CHECK(vorlauf->value() == doctest::Approx(3.0));
+        // --- pre-roll: default 1.5 s, adjustable, applies to the double-click ---
+        CHECK(panel.preRollMs() == LyricsSyncPanel::kPreRollMs);
+        CHECK(preRoll->value() == doctest::Approx(1.5));
+        preRoll->setValue(3.0);
+        CHECK(panel.preRollMs() == 3000);
+        Q_EMIT list->cellDoubleClicked(1, 2);
+        CHECK(audio.player->lastJump == 20000 - 3000);
+        panel.setPreRollMs(99999);  // never above 10 s
+        CHECK(panel.preRollMs() == LyricsSyncPanel::kPreRollMaxMs);
+        panel.setPreRollMs(3000);
+        CHECK(preRoll->value() == doctest::Approx(3.0));
 
-        // --- Kontextmenue: Zeile MIT Zeit ---
-        liste->selectRow(1);
+        // --- context menu: line WITH a time ---
+        list->selectRow(1);
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 1);
-            CHECK(hat(menu, "lyricsSyncMenuJump"));
-            CHECK(hat(menu, "lyricsSyncMenuJumpBefore"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuJumpPrev"));
-            CHECK(hat(menu, "lyricsSyncMenuTap"));
-            CHECK(hat(menu, "lyricsSyncMenuMinus"));
-            CHECK(hat(menu, "lyricsSyncMenuClear"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuClearWords"));  // keine Wort-Zeiten
-            CHECK(hat(menu, "lyricsSyncMenuVoice1"));
-            CHECK(hat(menu, "lyricsSyncMenuUndo"));  // es wurde geklopft
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuRedo"));
+            panel.fillLineMenu(menu, 1);
+            CHECK(has(menu, "lyricsSyncMenuJump"));
+            CHECK(has(menu, "lyricsSyncMenuJumpBefore"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuJumpPrev"));
+            CHECK(has(menu, "lyricsSyncMenuTap"));
+            CHECK(has(menu, "lyricsSyncMenuMinus"));
+            CHECK(has(menu, "lyricsSyncMenuClear"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuClearWords"));  // no word times
+            CHECK(has(menu, "lyricsSyncMenuVoice1"));
+            CHECK(has(menu, "lyricsSyncMenuUndo"));  // something was tapped
+            CHECK_FALSE(has(menu, "lyricsSyncMenuRedo"));
             CHECK(menu.findChild<QAction*>(QStringLiteral("lyricsSyncMenuJumpBefore"))
                       ->text()
                       .contains(QStringLiteral("3 s")));
-            loese(menu, "lyricsSyncMenuJump");
-            CHECK(audio.player->letzterSprung == 20000);
-            loese(menu, "lyricsSyncMenuJumpBefore");
-            CHECK(audio.player->letzterSprung == 17000);
-            loese(menu, "lyricsSyncMenuPlus");
-            CHECK(liste->item(1, 0)->text() == QStringLiteral("00:20.10"));
-            loese(menu, "lyricsSyncMenuVoice2");
-            CHECK(liste->item(1, 3)->text() == QStringLiteral("2"));
+            solve(menu, "lyricsSyncMenuJump");
+            CHECK(audio.player->lastJump == 20000);
+            solve(menu, "lyricsSyncMenuJumpBefore");
+            CHECK(audio.player->lastJump == 17000);
+            solve(menu, "lyricsSyncMenuPlus");
+            CHECK(list->item(1, 0)->text() == QStringLiteral("00:20.10"));
+            solve(menu, "lyricsSyncMenuVoice2");
+            CHECK(list->item(1, 3)->text() == QStringLiteral("2"));
         }
-        REQUIRE(panel.rueckgaengig());  // Stimme
-        REQUIRE(panel.rueckgaengig());  // +100 ms
+        REQUIRE(panel.undo());  // voice
+        REQUIRE(panel.undo());  // +100 ms
 
-        // --- Zeile OHNE Zeit: kein Sprung auf sie, aber zur letzten mit Zeit davor ---
-        liste->selectRow(3);
+        // --- line WITHOUT a time: no jump to it, but to the last one before it with a time ---
+        list->selectRow(3);
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 3);
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuJump"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuJumpBefore"));
-            CHECK(hat(menu, "lyricsSyncMenuJumpPrev"));
-            CHECK(hat(menu, "lyricsSyncMenuTap"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuMinus"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuClear"));
-            CHECK(hat(menu, "lyricsSyncMenuRedo"));
-            audio.player->letzterSprung = -1;
-            loese(menu, "lyricsSyncMenuJumpPrev");
-            CHECK(audio.player->letzterSprung == 20000 - 3000);
+            panel.fillLineMenu(menu, 3);
+            CHECK_FALSE(has(menu, "lyricsSyncMenuJump"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuJumpBefore"));
+            CHECK(has(menu, "lyricsSyncMenuJumpPrev"));
+            CHECK(has(menu, "lyricsSyncMenuTap"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuMinus"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuClear"));
+            CHECK(has(menu, "lyricsSyncMenuRedo"));
+            audio.player->lastJump = -1;
+            solve(menu, "lyricsSyncMenuJumpPrev");
+            CHECK(audio.player->lastJump == 20000 - 3000);
         }
-        // --- Leerzeile: weder Tap noch Stimme ---
-        liste->selectRow(2);
+        // --- blank line: neither tap nor voice ---
+        list->selectRow(2);
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 2);
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuTap"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuVoice1"));
-            CHECK(hat(menu, "lyricsSyncMenuJumpPrev"));
+            panel.fillLineMenu(menu, 2);
+            CHECK_FALSE(has(menu, "lyricsSyncMenuTap"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuVoice1"));
+            CHECK(has(menu, "lyricsSyncMenuJumpPrev"));
         }
-        // --- freie Flaeche: nur das Allgemeine; Pre-roll 0 nimmt „davor" heraus ---
+        // --- empty area: only the general entries; pre-roll 0 removes "before" ---
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, -1);
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuTap"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuJumpPrev"));
-            CHECK(hat(menu, "lyricsSyncMenuWords"));
-            CHECK(hat(menu, "lyricsSyncMenuFollow"));
-            const QList<QAction*> werte =
+            panel.fillLineMenu(menu, -1);
+            CHECK_FALSE(has(menu, "lyricsSyncMenuTap"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuJumpPrev"));
+            CHECK(has(menu, "lyricsSyncMenuWords"));
+            CHECK(has(menu, "lyricsSyncMenuFollow"));
+            const QList<QAction*> values =
                 menu.findChildren<QAction*>(QStringLiteral("lyricsSyncMenuPrerollValue"));
-            REQUIRE(werte.size() == 7);
-            int haken = 0;
-            for (QAction* a : werte)
-                if (a->isChecked()) ++haken;
-            CHECK(haken == 1);  // 3 s
-            werte.first()->trigger();  // 0 s
-            CHECK(panel.vorlaufMs() == 0);
-            CHECK(vorlauf->value() == doctest::Approx(0.0));
-            loese(menu, "lyricsSyncMenuWords");
-            CHECK(panel.wortModus());
+            REQUIRE(values.size() == 7);
+            int checkBox = 0;
+            for (QAction* a : values)
+                if (a->isChecked()) ++checkBox;
+            CHECK(checkBox == 1);  // 3 s
+            values.first()->trigger();  // 0 s
+            CHECK(panel.preRollMs() == 0);
+            CHECK(preRoll->value() == doctest::Approx(0.0));
+            solve(menu, "lyricsSyncMenuWords");
+            CHECK(panel.wordMode());
         }
-        liste->selectRow(1);
+        list->selectRow(1);
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 1);
-            CHECK(hat(menu, "lyricsSyncMenuJump"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuJumpBefore"));
+            panel.fillLineMenu(menu, 1);
+            CHECK(has(menu, "lyricsSyncMenuJump"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuJumpBefore"));
         }
-        panel.setzeVorlaufMs(2000);
+        panel.setPreRollMs(2000);
 
-        // --- Wort-Modus: der Tap-Eintrag nennt das Wort; Menue des Streifens ---
-        liste->selectRow(0);
+        // --- word mode: the tap entry names the word; menu of the strip ---
+        list->selectRow(0);
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 0);
+            panel.fillLineMenu(menu, 0);
             CHECK(menu.findChild<QAction*>(QStringLiteral("lyricsSyncMenuTap"))->text() ==
                   QStringLiteral("Tap word: eins"));
         }
         {
             QMenu menu;
-            panel.fuelleWortMenue(menu, 1);  // „zwei": noch ohne Zeit
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuWordJump"));
-            CHECK(hat(menu, "lyricsSyncMenuWordTap"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuWordMinus"));
-            CHECK_FALSE(hat(menu, "lyricsSyncMenuWordClear"));
+            panel.fillWordMenu(menu, 1);  // "zwei": still without a time
+            CHECK_FALSE(has(menu, "lyricsSyncMenuWordJump"));
+            CHECK(has(menu, "lyricsSyncMenuWordTap"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuWordMinus"));
+            CHECK_FALSE(has(menu, "lyricsSyncMenuWordClear"));
         }
-        panel.waehleWort(0);
-        REQUIRE(panel.tippe(10000));
-        REQUIRE(panel.tippe(10800));  // „zwei"
-        liste->selectRow(0);
+        panel.selectWord(0);
+        REQUIRE(panel.tap(10000));
+        REQUIRE(panel.tap(10800));  // "zwei"
+        list->selectRow(0);
         {
             QMenu menu;
-            panel.fuelleWortMenue(menu, 1);
-            CHECK(hat(menu, "lyricsSyncMenuWordJump"));
-            CHECK(hat(menu, "lyricsSyncMenuWordJumpBefore"));
-            CHECK(hat(menu, "lyricsSyncMenuWordClear"));
-            loese(menu, "lyricsSyncMenuWordJump");
-            CHECK(audio.player->letzterSprung == 10800);
-            loese(menu, "lyricsSyncMenuWordJumpBefore");
-            CHECK(audio.player->letzterSprung == 8800);
-            loese(menu, "lyricsSyncMenuWordPlus");
-            auto* worte = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
-            REQUIRE(worte != nullptr);
-            CHECK(worte->item(1)->text().contains(QStringLiteral("00:10.90")));
+            panel.fillWordMenu(menu, 1);
+            CHECK(has(menu, "lyricsSyncMenuWordJump"));
+            CHECK(has(menu, "lyricsSyncMenuWordJumpBefore"));
+            CHECK(has(menu, "lyricsSyncMenuWordClear"));
+            solve(menu, "lyricsSyncMenuWordJump");
+            CHECK(audio.player->lastJump == 10800);
+            solve(menu, "lyricsSyncMenuWordJumpBefore");
+            CHECK(audio.player->lastJump == 8800);
+            solve(menu, "lyricsSyncMenuWordPlus");
+            auto* words = panel.findChild<QListWidget*>(QStringLiteral("lyricsSyncWords"));
+            REQUIRE(words != nullptr);
+            CHECK(words->item(1)->text().contains(QStringLiteral("00:10.90")));
         }
         {
             QMenu menu;
-            panel.fuelleZeilenMenue(menu, 0);
-            CHECK(hat(menu, "lyricsSyncMenuClearWords"));  // jetzt gibt es Wort-Zeiten
+            panel.fillLineMenu(menu, 0);
+            CHECK(has(menu, "lyricsSyncMenuClearWords"));  // now there are word times
         }
 
-        // --- Sprungleiste: laeuft stumm mit, springt nur auf den Benutzer ---
-        audio.player->letzterSprung = -1;
-        zeigen(panel);
+        // --- jump bar: follows silently, jumps only on the user's action ---
+        audio.player->lastJump = -1;
+        showWindow(panel);
         {
-            QEventLoop warte;
-            QTimer::singleShot(200, &warte, &QEventLoop::quit);
-            warte.exec();
+            QEventLoop wait;
+            QTimer::singleShot(200, &wait, &QEventLoop::quit);
+            wait.exec();
         }
-        CHECK(leiste->isEnabled());
-        CHECK(leiste->maximum() == 200000);
-        CHECK(audio.player->letzterSprung == -1);  // Mitlaufen ist kein Sprung
-        leiste->setValue(42000);
-        CHECK(audio.player->letzterSprung == 42000);
-        // Klick in die Rille: dorthin, nicht einen Seitenschritt weit
+        CHECK(bar->isEnabled());
+        CHECK(bar->maximum() == 200000);
+        CHECK(audio.player->lastJump == -1);  // following is not a jump
+        bar->setValue(42000);
+        CHECK(audio.player->lastJump == 42000);
+        // a click into the groove: go there, not one page step
         {
-            const QPointF ort(leiste->width() * 0.75, leiste->height() / 2.0);
-            QMouseEvent druck(QEvent::MouseButtonPress, ort, leiste->mapToGlobal(ort),
+            const QPointF place(bar->width() * 0.75, bar->height() / 2.0);
+            QMouseEvent pressure(QEvent::MouseButtonPress, place, bar->mapToGlobal(place),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(leiste, &druck);
-            QMouseEvent los(QEvent::MouseButtonRelease, ort, leiste->mapToGlobal(ort),
+            QCoreApplication::sendEvent(bar, &pressure);
+            QMouseEvent release(QEvent::MouseButtonRelease, place, bar->mapToGlobal(place),
                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-            QCoreApplication::sendEvent(leiste, &los);
+            QCoreApplication::sendEvent(bar, &release);
         }
-        CHECK(audio.player->letzterSprung > 140000);
-        CHECK(audio.player->letzterSprung < 160000);
-        schnappschuss(panel, "lyrics_sync_s92");
+        CHECK(audio.player->lastJump > 140000);
+        CHECK(audio.player->lastJump < 160000);
+        snapshot(panel, "lyrics_sync_s92");
     }
 
-    // der Vorlauf ist gemerkt: ein neues Panel traegt ihn
+    // the pre-roll is remembered: a new panel carries it
     {
-        LyricsSyncPanel zweites(audio.services);
-        CHECK(zweites.vorlaufMs() == 2000);
+        LyricsSyncPanel second(audio.services);
+        CHECK(second.preRollMs() == 2000);
     }
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S88 (Wunsch Patrik): „Resume playback" — waehrend des Abspielens beendet,
-// beim naechsten Start genau dort weiter. Geprueft am Ablauf mit einer
-// Player-Attrappe; QSettings sind abgeschottet (UiUmgebung).
+// S88 (request by Patrik): "Resume playback" — quit during playback, continue
+// exactly there at the next start. The procedure is checked with a player
+// dummy; QSettings are isolated (UiEnvironment).
 namespace
 {
-class ResumeAttrappe : public PlayerAttrappe
+class DummyResumePlayer : public DummyPlayer
 {
 public:
-    IPlaylist* liste = nullptr;
-    TrackInfo titel;
-    bool spielt = false;
+    IPlaylist* list = nullptr;
+    TrackInfo title;
+    bool playingNow = false;
     int position = 0;
     int index = -1;
-    QString geladen;      ///< was `load` bekam
-    int gestartet = 0;    ///< wie oft `play` lief
+    QString loaded;      ///< what `load` received
+    int startCount = 0;    ///< how often `play` ran
 
-    bool load(const QString& pfad) override
+    bool load(const QString& path) override
     {
-        geladen = pfad;
+        loaded = path;
         return true;
     }
-    void play() override { ++gestartet; }
-    [[nodiscard]] bool isPlaying() const override { return spielt; }
+    void play() override { ++startCount; }
+    [[nodiscard]] bool isPlaying() const override { return playingNow; }
     [[nodiscard]] int positionMs() const override { return position; }
-    [[nodiscard]] TrackInfo currentTrack() const override { return titel; }
-    [[nodiscard]] bool hasTrack() const override { return !titel.filePath.isEmpty(); }
-    [[nodiscard]] IPlaylist* playlist() const override { return liste; }
+    [[nodiscard]] TrackInfo currentTrack() const override { return title; }
+    [[nodiscard]] bool hasTrack() const override { return !title.filePath.isEmpty(); }
+    [[nodiscard]] IPlaylist* playlist() const override { return list; }
     [[nodiscard]] int playlistIndex() const override { return index; }
 };
 }  // namespace
 
-TEST_CASE("PaletteUi S88: Resume playback — Stand beim Beenden, Aufnahme beim Start")
+TEST_CASE("PaletteUi S88: Resume playback — status on quitting; resuming at the start")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     using namespace lumi::audio;
-    const QString a = audio.datei(QStringLiteral("a.mp3"));
-    const QString b = audio.datei(QStringLiteral("b.mp3"));
-    const QString c = audio.datei(QStringLiteral("c.mp3"));
+    const QString a = audio.file(QStringLiteral("a.mp3"));
+    const QString b = audio.file(QStringLiteral("b.mp3"));
+    const QString c = audio.file(QStringLiteral("c.mp3"));
     audio.playlist->addTrack(a);
     audio.playlist->addTrack(b);
 
-    // Vorgabe aus; der Schalter haelt
-    CHECK_FALSE(wiederaufnahmeAn());
-    setWiederaufnahme(true);
-    CHECK(wiederaufnahmeAn());
+    // off by default; the switch holds
+    CHECK_FALSE(resumeOn());
+    setResume(true);
+    CHECK(resumeOn());
 
-    // --- beim Beenden: Titel b lief bei 83 s
-    ResumeAttrappe alt;
-    alt.liste = audio.playlist;
-    alt.titel.filePath = b;
-    alt.spielt = true;
-    alt.position = 83000;
-    alt.index = 1;
-    speichereWiederaufnahme(standZumBeenden(alt));
-    const WiederaufnahmeStand stand = ladeWiederaufnahme();
-    CHECK(stand.datei == b);
-    CHECK(stand.index == 1);
-    CHECK(stand.positionMs == 83000);
-    CHECK(stand.lief);
+    // --- on quitting: title b was playing at 83 s
+    DummyResumePlayer old;
+    old.list = audio.playlist;
+    old.title.filePath = b;
+    old.playingNow = true;
+    old.position = 83000;
+    old.index = 1;
+    saveResume(statusAtQuit(old));
+    const ResumeStatus status = loadResume();
+    CHECK(status.file == b);
+    CHECK(status.index == 1);
+    CHECK(status.positionMs == 83000);
+    CHECK(status.wasRunning);
 
-    // --- beim Start: derselbe Eintrag der Playlist, dann der Sprung
-    ResumeAttrappe neu;
-    neu.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(neu, stand));
-    CHECK(neu.gespielt == QList<int>{1});
-    CHECK(neu.letzterSprung == 83000);
-    CHECK(neu.geladen.isEmpty());  // ueber die Playlist, nicht direkt geladen
+    // --- on starting: the same playlist entry, then the jump
+    DummyResumePlayer fresh;
+    fresh.list = audio.playlist;
+    REQUIRE(resumePlayback(fresh, status));
+    CHECK(fresh.played == QList<int>{1});
+    CHECK(fresh.lastJump == 83000);
+    CHECK(fresh.loaded.isEmpty());  // through the playlist, not loaded directly
 
-    // die Liste hat sich geaendert (b steht jetzt vorn): die Datei wird gesucht
+    // the list has changed (b is now at the front): the file is searched for
     audio.playlist->clear();
     audio.playlist->addTrack(b);
     audio.playlist->addTrack(a);
-    ResumeAttrappe verschoben;
-    verschoben.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(verschoben, stand));
-    CHECK(verschoben.gespielt == QList<int>{0});
+    DummyResumePlayer shifted;
+    shifted.list = audio.playlist;
+    REQUIRE(resumePlayback(shifted, status));
+    CHECK(shifted.played == QList<int>{0});
 
-    // der Titel steht nicht in der Playlist: direkt laden und spielen
-    WiederaufnahmeStand fremd = stand;
-    fremd.datei = c;
-    ResumeAttrappe direkt;
-    direkt.liste = audio.playlist;
-    REQUIRE(nimmWiederAuf(direkt, fremd));
-    CHECK(direkt.gespielt.isEmpty());
-    CHECK(direkt.geladen == c);
-    CHECK(direkt.gestartet == 1);
-    CHECK(direkt.letzterSprung == 83000);
+    // the title is not in the playlist: load and play it directly
+    ResumeStatus foreign = status;
+    foreign.file = c;
+    DummyResumePlayer direct;
+    direct.list = audio.playlist;
+    REQUIRE(resumePlayback(direct, foreign));
+    CHECK(direct.played.isEmpty());
+    CHECK(direct.loaded == c);
+    CHECK(direct.startCount == 1);
+    CHECK(direct.lastJump == 83000);
 
-    // Gegenproben: pausiert/gestoppt beendet, Datei weg, kein Titel -> es bleibt still
-    alt.spielt = false;
-    speichereWiederaufnahme(standZumBeenden(alt));
-    ResumeAttrappe still;
-    still.liste = audio.playlist;
-    CHECK_FALSE(nimmWiederAuf(still, ladeWiederaufnahme()));
-    CHECK(still.gespielt.isEmpty());
-    CHECK(still.gestartet == 0);
-    WiederaufnahmeStand weg = stand;
-    weg.datei = audio.dir.filePath(QStringLiteral("gibt es nicht.mp3"));
-    CHECK_FALSE(nimmWiederAuf(still, weg));
-    ResumeAttrappe leer;  // kein Titel geladen
-    speichereWiederaufnahme(standZumBeenden(leer));
-    CHECK(ladeWiederaufnahme().datei.isEmpty());
-    CHECK_FALSE(ladeWiederaufnahme().lief);
+    // counter-checks: quit while paused/stopped, file gone, no title -> it stays silent
+    old.playingNow = false;
+    saveResume(statusAtQuit(old));
+    DummyResumePlayer silent;
+    silent.list = audio.playlist;
+    CHECK_FALSE(resumePlayback(silent, loadResume()));
+    CHECK(silent.played.isEmpty());
+    CHECK(silent.startCount == 0);
+    ResumeStatus path = status;
+    path.file = audio.dir.filePath(QStringLiteral("gibt es nicht.mp3"));
+    CHECK_FALSE(resumePlayback(silent, path));
+    DummyResumePlayer empty;  // no title loaded
+    saveResume(statusAtQuit(empty));
+    CHECK(loadResume().file.isEmpty());
+    CHECK_FALSE(loadResume().wasRunning);
 
-    // der Schalter im Player-Panel schreibt dieselbe Einstellung
+    // the switch in the player panel writes the same setting
     PlayerPanel panel(audio.services);
-    auto* knopf = panel.findChild<QPushButton*>(QStringLiteral("playerResume"));
-    REQUIRE(knopf != nullptr);
-    CHECK(knopf->isCheckable());
-    CHECK(knopf->isChecked());  // oben eingeschaltet
-    knopf->click();
-    CHECK_FALSE(wiederaufnahmeAn());
-    knopf->click();
-    CHECK(wiederaufnahmeAn());
+    auto* button = panel.findChild<QPushButton*>(QStringLiteral("playerResume"));
+    REQUIRE(button != nullptr);
+    CHECK(button->isCheckable());
+    CHECK(button->isChecked());  // switched on above
+    button->click();
+    CHECK_FALSE(resumeOn());
+    button->click();
+    CHECK(resumeOn());
 }
 
-// S88 (Entscheid Patrik): `.lvfx2` (Preset-Stapel) traegt ein eigenes Icon —
-// im Effect Browser auf einen Blick von einem Einzel-Preset zu unterscheiden.
-TEST_CASE("PaletteUi S88: .lvfx2 hat ein eigenes Icon, .lvfx behaelt das der Familie")
+// S88 (decision by Patrik): `.lvfx2` (preset batch) carries an icon of its own —
+// to be told apart from a single preset at a glance in the Effect Browser.
+TEST_CASE("PaletteUi S88: .lvfx2 has its own icon and .lvfx keeps that of the family")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     using lumi::ui::PresetIconKind;
     using lumi::ui::presetTypeIcon;
     using lumi::ui::presetTypeIconForSuffix;
     REQUIRE_FALSE(lumi::ui::presetIconDir().isEmpty());
-    // Die Icons selbst sind prozessweite Statics — in diesem Testlauf womoeglich
-    // angelegt, bevor es eine QGuiApplication gab (dann leer). Geprueft wird
-    // deshalb die ZUORDNUNG (welches Objekt) und die Dateien dahinter.
-    const QIcon* einzel = &presetTypeIconForSuffix(QStringLiteral("lvfx"));
-    const QIcon* stapel = &presetTypeIconForSuffix(QStringLiteral("LVFX2"));  // Schreibweise egal
-    CHECK(stapel != einzel);
-    CHECK(einzel == &presetTypeIcon(PresetIconKind::Native));
-    CHECK(stapel == &presetTypeIcon(PresetIconKind::NativeStapel));
-    // die anderen Formate bleiben, was sie waren
+    // The icons themselves are process-wide statics — in this test run possibly
+    // created before there was a QGuiApplication (then empty). So what is checked
+    // is the ASSIGNMENT (which object) and the files behind it.
+    const QIcon* single = &presetTypeIconForSuffix(QStringLiteral("lvfx"));
+    const QIcon* stack = &presetTypeIconForSuffix(QStringLiteral("LVFX2"));  // case does not matter
+    CHECK(stack != single);
+    CHECK(single == &presetTypeIcon(PresetIconKind::Native));
+    CHECK(stack == &presetTypeIcon(PresetIconKind::NativeStack));
+    // the other formats stay what they were
     CHECK(&presetTypeIconForSuffix(QStringLiteral("milk")) ==
           &presetTypeIcon(PresetIconKind::MilkDrop));
     CHECK(&presetTypeIconForSuffix(QStringLiteral("avs")) == &presetTypeIcon(PresetIconKind::Avs));
 
-    // die Datei liegt da, ist ein ICO und eine andere als das Einzel-Icon. (Das
-    // Bild selbst laesst sich hier nicht pruefen: in diesem Testlauf liefert
-    // QIcon(<.ico>).pixmap() ein leeres Bild, Ursache nicht geklaert — ausserhalb
-    // liest Qt die Datei, geprueft mit QImageReader am 2026-10-02.)
-    const QString ordner = lumi::ui::presetIconDir();
-    const auto bytes = [&ordner](const char* name) {
-        QFile f(ordner + QLatin1Char('/') + QLatin1String(name));
+    // the file is there, is an ICO and differs from the single icon. (The
+    // image itself cannot be checked here: in this test run
+    // QIcon(<.ico>).pixmap() returns an empty image, cause not clarified — outside
+    // of it Qt reads the file, checked with QImageReader on 2026-10-02.)
+    const QString folder = lumi::ui::presetIconDir();
+    const auto bytes = [&folder](const char* name) {
+        QFile f(folder + QLatin1Char('/') + QLatin1String(name));
         return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     };
-    const QByteArray dateiStapel = bytes("lumiviz_lvfx2.ico");
-    const QByteArray dateiEinzel = bytes("lumiviz.ico");
-    REQUIRE(dateiStapel.size() > 1000);
-    REQUIRE(dateiEinzel.size() > 1000);
-    CHECK(dateiStapel.startsWith(QByteArray::fromHex("00000100")));  // ICO-Kopf
-    CHECK(dateiStapel != dateiEinzel);
+    const QByteArray stackFile = bytes("lumiviz_lvfx2.ico");
+    const QByteArray singleFile = bytes("lumiviz.ico");
+    REQUIRE(stackFile.size() > 1000);
+    REQUIRE(singleFile.size() > 1000);
+    CHECK(stackFile.startsWith(QByteArray::fromHex("00000100")));  // ICO header
+    CHECK(stackFile != singleFile);
 }
 
-// S88: Lyrics Sync kannte kein Rueckgaengig — ein verklopfter Einsatz liess
-// sich nur von Hand richten.
-TEST_CASE("PaletteUi S88: Lyrics Sync — Undo und Redo fuer jeden Schritt an den Zeiten")
+// S88: Lyrics Sync had no undo — a mistapped onset could only be
+// corrected by hand.
+TEST_CASE("PaletteUi S88: Lyrics Sync — Undo and Redo for every step on the times")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -5405,290 +5404,290 @@ TEST_CASE("PaletteUi S88: Lyrics Sync — Undo und Redo fuer jeden Schritt an de
     t.filePath = tmp.path() + "/lied.mp3";
     t.title = "Lied";
     t.artist = "Wer";
-    const ly::Songtext text = ly::leseLrc("eins\nzwei\ndrei\n");
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    const ly::Lyrics text = ly::readLrc("eins\nzwei\ndrei\n");
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(tmp.path() + "/nutzer");
-    panel.lade(t, text);
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    panel.setUserFolder(tmp.path() + "/nutzer");
+    panel.load(t, text);
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
     auto* undo = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncUndo"));
     auto* redo = panel.findChild<QPushButton*>(QStringLiteral("lyricsSyncRedo"));
-    REQUIRE(liste != nullptr);
+    REQUIRE(list != nullptr);
     REQUIRE(undo != nullptr);
     REQUIRE(redo != nullptr);
-    const auto zeit = [liste](int r) { return liste->item(r, 0)->text(); };
+    const auto time = [list](int r) { return list->item(r, 0)->text(); };
 
-    // Gegenprobe: frisch geladen gibt es nichts zurueckzunehmen
+    // counter-check: freshly loaded there is nothing to undo
     CHECK_FALSE(undo->isEnabled());
     CHECK_FALSE(redo->isEnabled());
-    CHECK_FALSE(panel.rueckgaengig());
-    CHECK_FALSE(panel.wiederholen());
+    CHECK_FALSE(panel.undo());
+    CHECK_FALSE(panel.repeat());
 
-    // drei Schritte: klopfen, klopfen, die erste Zeile verschieben
-    REQUIRE(panel.tippe(10000));
-    REQUIRE(panel.tippe(20000));
-    liste->selectRow(0);
-    panel.verschiebe(300, false);
-    CHECK(zeit(0) == QStringLiteral("00:10.30"));
-    CHECK(zeit(1) == QStringLiteral("00:20.00"));
+    // three steps: tap, tap, shift the first line
+    REQUIRE(panel.tap(10000));
+    REQUIRE(panel.tap(20000));
+    list->selectRow(0);
+    panel.shiftLines(300, false);
+    CHECK(time(0) == QStringLiteral("00:10.30"));
+    CHECK(time(1) == QStringLiteral("00:20.00"));
     CHECK(undo->isEnabled());
     CHECK_FALSE(redo->isEnabled());
 
-    // zurueck in umgekehrter Reihenfolge; die Markierung steht wieder dort,
-    // wo der Schritt begann — der Einsatz laesst sich gleich neu klopfen
+    // back in reverse order; the selection is again where the step
+    // began — the onset can be tapped again right away
     undo->click();
-    CHECK(zeit(0) == QStringLiteral("00:10.00"));
+    CHECK(time(0) == QStringLiteral("00:10.00"));
     CHECK(redo->isEnabled());
-    REQUIRE(panel.rueckgaengig());
-    CHECK(zeit(1).isEmpty());
-    CHECK(liste->currentRow() == 1);
-    CHECK(MultiEffectVisualizer::songtext().zeilen.size() == 1);  // das Bild folgt
-    REQUIRE(panel.rueckgaengig());
-    CHECK(zeit(0).isEmpty());
-    CHECK(liste->currentRow() == 0);
-    CHECK_FALSE(panel.geaendert());  // wieder der geladene Stand
+    REQUIRE(panel.undo());
+    CHECK(time(1).isEmpty());
+    CHECK(list->currentRow() == 1);
+    CHECK(MultiEffectVisualizer::lyrics().rows.size() == 1);  // the image follows
+    REQUIRE(panel.undo());
+    CHECK(time(0).isEmpty());
+    CHECK(list->currentRow() == 0);
+    CHECK_FALSE(panel.changed());  // the loaded state again
     CHECK_FALSE(undo->isEnabled());
-    // ohne jede Zeit zeigt der Knoten wieder den Text, wie er geladen wurde
-    CHECK_FALSE(MultiEffectVisualizer::songtext().synchron);
-    CHECK(MultiEffectVisualizer::songtext().zeilen.size() == 3);
+    // without any time the node shows the text again as it was loaded
+    CHECK_FALSE(MultiEffectVisualizer::lyrics().synced);
+    CHECK(MultiEffectVisualizer::lyrics().rows.size() == 3);
 
-    // wieder vor: alle drei Schritte
-    REQUIRE(panel.wiederholen());
+    // forward again: all three steps
+    REQUIRE(panel.repeat());
     redo->click();
-    REQUIRE(panel.wiederholen());
-    CHECK(zeit(0) == QStringLiteral("00:10.30"));
-    CHECK(zeit(1) == QStringLiteral("00:20.00"));
-    CHECK(panel.geaendert());
+    REQUIRE(panel.repeat());
+    CHECK(time(0) == QStringLiteral("00:10.30"));
+    CHECK(time(1) == QStringLiteral("00:20.00"));
+    CHECK(panel.changed());
     CHECK_FALSE(redo->isEnabled());
 
-    // ein neuer Schritt nach dem Zuruecknehmen verwirft das Wiederholbare
-    REQUIRE(panel.rueckgaengig());
-    liste->selectRow(1);
-    panel.loescheZeit();
-    CHECK(zeit(1).isEmpty());
+    // a new step after undoing discards what could be redone
+    REQUIRE(panel.undo());
+    list->selectRow(1);
+    panel.deleteTime();
+    CHECK(time(1).isEmpty());
     CHECK_FALSE(redo->isEnabled());
-    REQUIRE(panel.rueckgaengig());
-    CHECK(zeit(1) == QStringLiteral("00:20.00"));
+    REQUIRE(panel.undo());
+    CHECK(time(1) == QStringLiteral("00:20.00"));
 
-    // Zeit von Hand zaehlt als Schritt; ein Schritt, der nichts aendert, nicht
-    liste->item(1, 0)->setText(QStringLiteral("00:21.50"));
-    REQUIRE(panel.rueckgaengig());
-    CHECK(zeit(1) == QStringLiteral("00:20.00"));
-    liste->selectRow(2);  // „drei" hat keine Zeit: Verschieben aendert nichts
-    panel.verschiebe(100, false);
-    REQUIRE(panel.wiederholen());  // das Wiederholbare ist noch da
-    CHECK(zeit(1) == QStringLiteral("00:21.50"));
+    // a time by hand counts as a step; a step that changes nothing does not
+    list->item(1, 0)->setText(QStringLiteral("00:21.50"));
+    REQUIRE(panel.undo());
+    CHECK(time(1) == QStringLiteral("00:20.00"));
+    list->selectRow(2);  // "drei" has no time: shifting changes nothing
+    panel.shiftLines(100, false);
+    REQUIRE(panel.repeat());  // what can be redone is still there
+    CHECK(time(1) == QStringLiteral("00:21.50"));
 
-    // Ctrl+Z / Ctrl+Y in der Liste
+    // Ctrl+Z / Ctrl+Y in the list
     QKeyEvent z(QEvent::KeyPress, Qt::Key_Z, Qt::ControlModifier);
-    QCoreApplication::sendEvent(liste, &z);
-    CHECK(zeit(1) == QStringLiteral("00:20.00"));
+    QCoreApplication::sendEvent(list, &z);
+    CHECK(time(1) == QStringLiteral("00:20.00"));
     QKeyEvent y(QEvent::KeyPress, Qt::Key_Y, Qt::ControlModifier);
-    QCoreApplication::sendEvent(liste, &y);
-    CHECK(zeit(1) == QStringLiteral("00:21.50"));
+    QCoreApplication::sendEvent(list, &y);
+    CHECK(time(1) == QStringLiteral("00:21.50"));
 
-    // Speichern und Laden leeren die Geschichte
-    REQUIRE(panel.tippe(30000));
-    REQUIRE(panel.speichere());
+    // saving and loading clear the history
+    REQUIRE(panel.tap(30000));
+    REQUIRE(panel.save());
     CHECK_FALSE(undo->isEnabled());
-    CHECK_FALSE(panel.rueckgaengig());
-    REQUIRE(panel.tippe(5000));
+    CHECK_FALSE(panel.undo());
+    REQUIRE(panel.tap(5000));
     CHECK(undo->isEnabled());
-    panel.lade(t, text);
+    panel.load(t, text);
     CHECK_FALSE(undo->isEnabled());
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S88 (Entscheid Patrik a): der Versatz nur dieses Titels — im Panel
-// einstellbar, sofort am Knoten, festgehalten in offsets.json; Spruenge und
-// Klopfen rechnen ihn ein, die Zeiten der Zeilen bleiben, wie sie sind.
-TEST_CASE("PaletteUi S88: Lyrics Sync — Versatz je Titel wirkt sofort und wird festgehalten")
+// S88 (decision by Patrik a): the offset of this title only — adjustable in the
+// panel, immediately at the node, recorded in offsets.json; jumps and tapping
+// take it into account, the times of the lines stay as they are.
+TEST_CASE("PaletteUi S88: Lyrics Sync — the offset per title takes effect at once and is recorded")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
-    const QString nutzer = tmp.path() + "/nutzer";
+    const QString users = tmp.path() + "/nutzer";
     TrackInfo t;
     t.filePath = tmp.path() + "/lied.mp3";
     t.title = "Lied";
     t.artist = "Wer";
     t.durationMs = 200000;
-    const ly::Songtext text = ly::leseLrc("[00:10.00]eins\n[00:20.00]zwei\n");
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(text);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
+    const ly::Lyrics text = ly::readLrc("[00:10.00]eins\n[00:20.00]zwei\n");
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(text);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
     MultiEffectVisualizer::notifyPlayState(false);
 
     LyricsSyncPanel panel(audio.services);
-    panel.setBenutzerOrdner(nutzer);
-    panel.lade(t, text);
-    auto* feld = panel.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"));
-    auto* liste = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
-    REQUIRE(feld != nullptr);
-    REQUIRE(liste != nullptr);
-    CHECK(feld->isEnabled());
-    CHECK(feld->value() == 0);
+    panel.setUserFolder(users);
+    panel.load(t, text);
+    auto* field = panel.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"));
+    auto* list = panel.findChild<QTableWidget*>(QStringLiteral("lyricsSyncList"));
+    REQUIRE(field != nullptr);
+    REQUIRE(list != nullptr);
+    CHECK(field->isEnabled());
+    CHECK(field->value() == 0);
 
-    // Gegenprobe: ohne Versatz springt der Knopf genau auf die Zeit der Zeile
-    REQUIRE(panel.springeZu(1, 0));
-    CHECK(audio.player->letzterSprung == 20000);
+    // counter-check: without an offset the button jumps exactly to the time of the line
+    REQUIRE(panel.jumpToRow(1, 0));
+    CHECK(audio.player->lastJump == 20000);
 
-    // ueber das Feld: sofort am Knoten, in der Ablage, und der Sprung folgt
-    feld->setValue(500);  // Text 500 ms frueher
-    CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == 500);
-    CHECK(lumi::audio::songtextTitelVersatzMs(t, nutzer) == 500);
-    REQUIRE(panel.springeZu(1, 0));
-    CHECK(audio.player->letzterSprung == 19500);
-    // die Zeiten der Zeilen bleiben, nichts gilt als ungespeichert
-    CHECK(liste->item(1, 0)->text() == QStringLiteral("00:20.00"));
-    CHECK_FALSE(panel.geaendert());
-    // klopfen bei 30 s: die Zeile bekommt die Zeit, zu der der Knoten sie zeigt
-    liste->selectRow(0);
-    REQUIRE(panel.tippe(30000));
-    CHECK(liste->item(0, 0)->text() == QStringLiteral("00:30.50"));
+    // through the field: immediately at the node, in the store, and the jump follows
+    field->setValue(500);  // text 500 ms earlier
+    CHECK(MultiEffectVisualizer::lyricsTitleOffsetMs() == 500);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(t, users) == 500);
+    REQUIRE(panel.jumpToRow(1, 0));
+    CHECK(audio.player->lastJump == 19500);
+    // the times of the lines stay, nothing counts as unsaved
+    CHECK(list->item(1, 0)->text() == QStringLiteral("00:20.00"));
+    CHECK_FALSE(panel.changed());
+    // tap at 30 s: the line gets the time at which the node shows it
+    list->selectRow(0);
+    REQUIRE(panel.tap(30000));
+    CHECK(list->item(0, 0)->text() == QStringLiteral("00:30.50"));
 
-    // ein neu geladenes Panel liest den Versatz aus der Ablage
-    LyricsSyncPanel zweites(audio.services);
-    zweites.setBenutzerOrdner(nutzer);
-    zweites.lade(t, text);
-    CHECK(zweites.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"))->value() == 500);
+    // a newly loaded panel reads the offset from the store
+    LyricsSyncPanel second(audio.services);
+    second.setUserFolder(users);
+    second.load(t, text);
+    CHECK(second.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"))->value() == 500);
 
-    // laeuft inzwischen ein anderer Titel, bleibt dessen Versatz am Knoten unberuehrt
-    TrackInfo anderer = t;
-    anderer.filePath = tmp.path() + "/anderes.mp3";
-    anderer.title = "Anderes";
-    lumi::audio::setzeLaufendenTitel(anderer);
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    panel.setzeTitelVersatz(-200);
-    CHECK(MultiEffectVisualizer::songtextTitelVersatzMs() == 0);
-    CHECK(lumi::audio::songtextTitelVersatzMs(t, nutzer) == -200);
-    CHECK(lumi::audio::songtextTitelVersatzMs(anderer, nutzer) == 0);
+    // if another title is playing meanwhile, its offset at the node stays untouched
+    TrackInfo other = t;
+    other.filePath = tmp.path() + "/anderes.mp3";
+    other.title = "Anderes";
+    lumi::audio::setRunningTitle(other);
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    panel.setTitleOffset(-200);
+    CHECK(MultiEffectVisualizer::lyricsTitleOffsetMs() == 0);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(t, users) == -200);
+    CHECK(lumi::audio::lyricsTitleOffsetMs(other, users) == 0);
 
-    // ohne Titel ist das Feld gesperrt
-    LyricsSyncPanel leer(audio.services);
-    CHECK_FALSE(leer.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"))->isEnabled());
+    // without a title the field is disabled
+    LyricsSyncPanel empty(audio.services);
+    CHECK_FALSE(empty.findChild<QSpinBox*>(QStringLiteral("lyricsSyncTrackOffset"))->isEnabled());
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    MultiEffectVisualizer::setSongtextTitelVersatz(0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    MultiEffectVisualizer::setLyricsTitleOffset(0);
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S91 (LB5-3, Entscheid L6-4 a): langsamer abspielen. Der Player meldet die
-// Position nur einige Male je Sekunde; dazwischen zaehlt die Wanduhr weiter.
-// Bei halbem Tempo darf sie nur halb so schnell zaehlen — sonst sitzt jeder
-// Tap bis zu einer Meldung weit daneben.
-TEST_CASE("PaletteUi S91: Abspielposition rechnet zwischen zwei Meldungen mit dem Tempo")
+// S91 (LB5-3, decision L6-4 a): slower playback. The player reports the
+// position only a few times per second; in between the wall clock keeps counting.
+// At half tempo it may count only half as fast — otherwise every tap is far
+// off until the next report.
+TEST_CASE("PaletteUi S91: the playback position is computed with the tempo between two reports")
 {
     using M = MultiEffectVisualizer;
-    M::debugSetzeWanduhrMs(1000000);
+    M::debugSetWallClockMs(1000000);
     M::notifyPlayTempo(1.0);
     M::notifyPlayState(true);
     M::notifyPlayPosition(10000);
 
-    // Gegenprobe: volles Tempo — 200 ms Wanduhr sind 200 ms im Titel
-    M::debugSetzeWanduhrMs(1000200);
+    // counter-check: full tempo — 200 ms of wall clock are 200 ms in the title
+    M::debugSetWallClockMs(1000200);
     CHECK(M::playPositionMs() == 10200);
 
-    // halbes Tempo: das Umschalten selbst verschiebt nichts …
+    // half tempo: the switching itself shifts nothing …
     M::notifyPlayTempo(0.5);
     CHECK(M::playPositionMs() == 10200);
-    // … danach ruecken 200 ms Wanduhr den Titel nur 100 ms weiter
-    M::debugSetzeWanduhrMs(1000400);
+    // … after that 200 ms of wall clock advance the title by only 100 ms
+    M::debugSetWallClockMs(1000400);
     CHECK(M::playPositionMs() == 10300);
-    // eine Meldung des Players setzt neu auf, die Hochrechnung bleibt halb
+    // a report of the player sets a new base, the extrapolation stays at half
     M::notifyPlayPosition(10310);
-    M::debugSetzeWanduhrMs(1000500);
+    M::debugSetWallClockMs(1000500);
     CHECK(M::playPositionMs() == 10360);
 
-    // Pause haelt die Position, auch wenn die Wanduhr weiterlaeuft
+    // pause holds the position even if the wall clock keeps running
     M::notifyPlayState(false);
-    M::debugSetzeWanduhrMs(1005000);
+    M::debugSetWallClockMs(1005000);
     CHECK(M::playPositionMs() == 10360);
 
-    // zurueck auf volles Tempo, laufend: wieder eins zu eins
+    // back to full tempo, running: one to one again
     M::notifyPlayState(true);
     M::notifyPlayTempo(1.0);
-    M::debugSetzeWanduhrMs(1005100);
+    M::debugSetWallClockMs(1005100);
     CHECK(M::playPositionMs() == 10460);
 
     M::notifyPlayState(false);
     M::notifyPlayPosition(0);
-    M::debugSetzeWanduhrMs(-1);
+    M::debugSetWallClockMs(-1);
 }
 
-// S91 (LB5-3): der Schieber Speed im Panel Lyrics Sync gibt das Tempo an den
-// Player — aber nur, solange das Panel sichtbar ist (Entscheid T1 a): verborgen
-// spielt der Player mit 100 %, der Schieber behaelt seinen Wert.
-TEST_CASE("PaletteUi S91: Lyrics Sync — Schieber Speed setzt das Tempo, solange das Panel sichtbar ist")
+// S91 (LB5-3): the slider Speed in the panel Lyrics Sync passes the tempo to the
+// player — but only while the panel is visible (decision T1 a): when it is hidden
+// the player plays at 100 %, the slider keeps its value.
+TEST_CASE("PaletteUi S91: Lyrics Sync — the slider Speed sets the tempo as long as the panel is visible")
 {
-    UiUmgebung env;
-    AudioUmgebung audio;
+    UiEnvironment env;
+    AudioEnvironment audio;
     LyricsSyncPanel panel(audio.services);
-    auto* schieber = panel.findChild<QSlider*>(QStringLiteral("lyricsSyncSpeed"));
-    auto* zahl = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncSpeedText"));
-    REQUIRE(schieber != nullptr);
-    REQUIRE(zahl != nullptr);
-    CHECK(schieber->minimum() == 50);
-    CHECK(schieber->maximum() == 100);
-    CHECK(schieber->value() == 100);
-    CHECK(audio.player->tempoWert == doctest::Approx(1.0F));
+    auto* slider = panel.findChild<QSlider*>(QStringLiteral("lyricsSyncSpeed"));
+    auto* number = panel.findChild<QLabel*>(QStringLiteral("lyricsSyncSpeedText"));
+    REQUIRE(slider != nullptr);
+    REQUIRE(number != nullptr);
+    CHECK(slider->minimum() == 50);
+    CHECK(slider->maximum() == 100);
+    CHECK(slider->value() == 100);
+    CHECK(audio.player->tempoValue == doctest::Approx(1.0F));
 
-    // verborgen: der Schieber nimmt den Wert, der Player bleibt bei 100 %
-    schieber->setValue(60);
-    CHECK(zahl->text() == QStringLiteral("60 %"));
-    CHECK(audio.player->tempoWert == doctest::Approx(1.0F));
+    // hidden: the slider takes the value, the player stays at 100 %
+    slider->setValue(60);
+    CHECK(number->text() == QStringLiteral("60 %"));
+    CHECK(audio.player->tempoValue == doctest::Approx(1.0F));
 
-    // gezeigt: der Wert des Schiebers gilt
+    // shown: the value of the slider applies
     panel.show();
     QCoreApplication::processEvents();
     REQUIRE(panel.isActive());
-    CHECK(audio.player->tempoWert == doctest::Approx(0.6F));
+    CHECK(audio.player->tempoValue == doctest::Approx(0.6F));
 
-    schieber->setValue(50);
-    CHECK(audio.player->tempoWert == doctest::Approx(0.5F));
-    CHECK(zahl->text() == QStringLiteral("50 %"));
+    slider->setValue(50);
+    CHECK(audio.player->tempoValue == doctest::Approx(0.5F));
+    CHECK(number->text() == QStringLiteral("50 %"));
 
-    // unter 50 % geht es nicht — auch nicht am Schieber vorbei
-    panel.setzeTempo(20);
-    CHECK(audio.player->tempoWert == doctest::Approx(0.5F));
-    CHECK(schieber->value() == 50);
+    // it does not go below 50 % — not even when bypassing the slider
+    panel.setTempo(20);
+    CHECK(audio.player->tempoValue == doctest::Approx(0.5F));
+    CHECK(slider->value() == 50);
 
-    panel.setzeTempo(75);
-    CHECK(audio.player->tempoWert == doctest::Approx(0.75F));
-    CHECK(schieber->value() == 75);
-    CHECK(zahl->text() == QStringLiteral("75 %"));
+    panel.setTempo(75);
+    CHECK(audio.player->tempoValue == doctest::Approx(0.75F));
+    CHECK(slider->value() == 75);
+    CHECK(number->text() == QStringLiteral("75 %"));
 
-    // verbergen: der Player spielt wieder mit 100 %, der Schieber bleibt stehen
+    // hide: the player plays at 100 % again, the slider stays where it is
     panel.hide();
     QCoreApplication::processEvents();
     REQUIRE_FALSE(panel.isActive());
-    CHECK(audio.player->tempoWert == doctest::Approx(1.0F));
-    CHECK(schieber->value() == 75);
-    CHECK(zahl->text() == QStringLiteral("75 %"));
+    CHECK(audio.player->tempoValue == doctest::Approx(1.0F));
+    CHECK(slider->value() == 75);
+    CHECK(number->text() == QStringLiteral("75 %"));
 
-    // wieder zeigen: der Wert des Schiebers gilt wieder
+    // show again: the value of the slider applies again
     panel.show();
     QCoreApplication::processEvents();
-    CHECK(audio.player->tempoWert == doctest::Approx(0.75F));
+    CHECK(audio.player->tempoValue == doctest::Approx(0.75F));
     panel.hide();
     QCoreApplication::processEvents();
-    CHECK(audio.player->tempoWert == doctest::Approx(1.0F));
+    CHECK(audio.player->tempoValue == doctest::Approx(1.0F));
 }
 
-// S87 (Wunsch Patrik): andere Fassungen eines Songtexts — die Kandidaten
-// stehen nach Naehe der Dauer sortiert, die Vorschau zeigt den Text, und
-// „Use these lyrics" speichert und zeigt die gewaehlte Fassung.
-TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Uebernehmen")
+// S87 (request by Patrik): other versions of the lyrics — the candidates are
+// sorted by closeness of the duration, the preview shows the text, and
+// "Use these lyrics" saves and shows the selected version.
+TEST_CASE("PaletteUi S87: Lyrics Alternatives — sorting; preview; apply")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     namespace ly = lumi::multieffect::lyrics;
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -5697,143 +5696,143 @@ TEST_CASE("PaletteUi S87: Lyrics Alternatives — Sortierung, Vorschau, Ueberneh
     t.title = "Lied";
     t.artist = "Wer";
     t.durationMs = 240000;
-    lumi::audio::setzeLaufendenTitel(t);
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
+    lumi::audio::setRunningTitle(t);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
 
-    LyricsAlternativesDialog::setzeSucheBeimOeffnen(false);  // kein Netz im Test
+    LyricsAlternativesDialog::setSearchOnOpen(false);  // no network in the test
     LyricsAlternativesDialog dlg(t, 11);
-    LyricsAlternativesDialog::setzeSucheBeimOeffnen(true);
-    dlg.setBenutzerOrdner(tmp.path() + "/nutzer");
-    lumi::audio::sperreSongtext(13, "Wer - Lied", tmp.path() + "/nutzer");
+    LyricsAlternativesDialog::setSearchOnOpen(true);
+    dlg.setUserFolder(tmp.path() + "/nutzer");
+    lumi::audio::blockLyrics(13, "Wer - Lied", tmp.path() + "/nutzer");
 
-    auto* titel = dlg.findChild<QLineEdit*>(QStringLiteral("lyricsAltTitle"));
-    auto* tabelle = dlg.findChild<QTableWidget*>(QStringLiteral("lyricsAltTable"));
-    auto* vorschau = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview"));
-    auto* nehmen = dlg.findChild<QPushButton*>(QStringLiteral("lyricsAltUse"));
-    REQUIRE(titel != nullptr);
-    REQUIRE(tabelle != nullptr);
-    REQUIRE(vorschau != nullptr);
-    REQUIRE(nehmen != nullptr);
-    CHECK(titel->text() == QStringLiteral("Lied"));  // aus den Tags vorbelegt, aenderbar
-    CHECK_FALSE(nehmen->isEnabled());
+    auto* title = dlg.findChild<QLineEdit*>(QStringLiteral("lyricsAltTitle"));
+    auto* table = dlg.findChild<QTableWidget*>(QStringLiteral("lyricsAltTable"));
+    auto* preview = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview"));
+    auto* useButton = dlg.findChild<QPushButton*>(QStringLiteral("lyricsAltUse"));
+    REQUIRE(title != nullptr);
+    REQUIRE(table != nullptr);
+    REQUIRE(preview != nullptr);
+    REQUIRE(useButton != nullptr);
+    CHECK(title->text() == QStringLiteral("Lied"));  // prefilled from the tags, editable
+    CHECK_FALSE(useButton->isEnabled());
 
-    dlg.zeigeKandidaten(lumi::audio::kandidatenAusLrclib(
+    dlg.showCandidates(lumi::audio::candidatesFromLrclib(
         R"([{"id":11,"trackName":"Lied","artistName":"Wer","albumName":"Kurz","duration":181,)"
         R"("instrumental":false,"plainLyrics":"kurz\n","syncedLyrics":null},)"
         R"({"id":12,"trackName":"Lied","artistName":"Wer","albumName":"Lang","duration":241,)"
         R"("instrumental":false,"plainLyrics":"lang\nmehr\n","syncedLyrics":"[00:01.00] lang\n[00:03.00] mehr\n"},)"
         R"({"id":13,"trackName":"Lied","artistName":"Wer","albumName":"Instr","duration":300,)"
         R"("instrumental":true,"plainLyrics":null,"syncedLyrics":null}])"));
-    REQUIRE(tabelle->rowCount() == 3);
-    // die Fassung mit der passenden Dauer (241 gegen 240 s) steht oben und ist gewaehlt
-    CHECK(tabelle->item(0, 2)->text() == QStringLiteral("Lang"));
-    CHECK(tabelle->item(0, 3)->text() == QStringLiteral("4:01 (+1 s)"));
-    CHECK(tabelle->item(0, 4)->text() == QStringLiteral("synced"));
-    CHECK(tabelle->item(0, 5)->text() == QStringLiteral("2"));  // Zeilenzahl (Befund Patrik)
-    CHECK(tabelle->item(1, 2)->text() == QStringLiteral("Kurz"));
-    CHECK(tabelle->item(1, 5)->text() == QStringLiteral("1"));
-    // die gezeigte Fassung: Vermerk UND fette Zeile
-    CHECK(tabelle->item(1, 6)->text() == QStringLiteral("shown now"));
-    CHECK(tabelle->item(1, 0)->font().bold());
-    CHECK_FALSE(tabelle->item(0, 0)->font().bold());
-    CHECK(tabelle->item(2, 4)->text() == QStringLiteral("instrumental"));
-    CHECK(tabelle->item(2, 6)->text() == QStringLiteral("blocked"));
-    // der Text steht MIT Zeitmarken da
-    CHECK(vorschau->toPlainText() == QStringLiteral("[00:01.00] lang\n[00:03.00] mehr\n"));
-    CHECK(nehmen->isEnabled());
+    REQUIRE(table->rowCount() == 3);
+    // the version with the matching duration (241 against 240 s) is at the top and selected
+    CHECK(table->item(0, 2)->text() == QStringLiteral("Lang"));
+    CHECK(table->item(0, 3)->text() == QStringLiteral("4:01 (+1 s)"));
+    CHECK(table->item(0, 4)->text() == QStringLiteral("synced"));
+    CHECK(table->item(0, 5)->text() == QStringLiteral("2"));  // number of lines (finding by Patrik)
+    CHECK(table->item(1, 2)->text() == QStringLiteral("Kurz"));
+    CHECK(table->item(1, 5)->text() == QStringLiteral("1"));
+    // the shown version: note AND bold row
+    CHECK(table->item(1, 6)->text() == QStringLiteral("shown now"));
+    CHECK(table->item(1, 0)->font().bold());
+    CHECK_FALSE(table->item(0, 0)->font().bold());
+    CHECK(table->item(2, 4)->text() == QStringLiteral("instrumental"));
+    CHECK(table->item(2, 6)->text() == QStringLiteral("blocked"));
+    // the text is there WITH time markers
+    CHECK(preview->toPlainText() == QStringLiteral("[00:01.00] lang\n[00:03.00] mehr\n"));
+    CHECK(useButton->isEnabled());
 
-    // Balken an der Abspielposition: 2 s liegt in der ersten Zeile, 4 s in der zweiten
-    dlg.zeigePosition(2000);
-    REQUIRE(vorschau->extraSelections().size() == 1);
-    CHECK(vorschau->extraSelections().first().cursor.blockNumber() == 0);
-    dlg.zeigePosition(4000);
-    CHECK(vorschau->extraSelections().first().cursor.blockNumber() == 1);
-    dlg.zeigePosition(-1);  // der Titel laeuft nicht (mehr): kein Balken
-    CHECK(vorschau->extraSelections().isEmpty());
+    // bar at the playhead: 2 s lies in the first line, 4 s in the second
+    dlg.showPosition(2000);
+    REQUIRE(preview->extraSelections().size() == 1);
+    CHECK(preview->extraSelections().first().cursor.blockNumber() == 0);
+    dlg.showPosition(4000);
+    CHECK(preview->extraSelections().first().cursor.blockNumber() == 1);
+    dlg.showPosition(-1);  // the title is not playing (any more): no bar
+    CHECK(preview->extraSelections().isEmpty());
 
-    // zwei markiert: sie stehen nebeneinander, die dritte Spalte bleibt zu
-    auto* vorschau2 = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview1"));
-    auto* vorschau3 = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview2"));
-    REQUIRE(vorschau2 != nullptr);
-    REQUIRE(vorschau3 != nullptr);
-    CHECK(vorschau2->parentWidget()->isHidden());
-    tabelle->selectionModel()->select(
-        tabelle->model()->index(1, 0),
+    // two marked: they stand side by side, the third column stays closed
+    auto* preview2 = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview1"));
+    auto* preview3 = dlg.findChild<QPlainTextEdit*>(QStringLiteral("lyricsAltPreview2"));
+    REQUIRE(preview2 != nullptr);
+    REQUIRE(preview3 != nullptr);
+    CHECK(preview2->parentWidget()->isHidden());
+    table->selectionModel()->select(
+        table->model()->index(1, 0),
         QItemSelectionModel::Select | QItemSelectionModel::Rows);
-    CHECK_FALSE(vorschau2->parentWidget()->isHidden());
-    CHECK(vorschau3->parentWidget()->isHidden());
-    CHECK(vorschau2->toPlainText() == QStringLiteral("kurz\n"));  // unsynchron: ohne Marken
+    CHECK_FALSE(preview2->parentWidget()->isHidden());
+    CHECK(preview3->parentWidget()->isHidden());
+    CHECK(preview2->toPlainText() == QStringLiteral("kurz\n"));  // unsynchronized: without markers
 
-    // ein Eintrag ohne Text laesst sich nicht uebernehmen
-    tabelle->selectRow(2);
-    CHECK_FALSE(nehmen->isEnabled());
+    // an entry without text cannot be applied
+    table->selectRow(2);
+    CHECK_FALSE(useButton->isEnabled());
 
-    // uebernehmen: gespeichert, angezeigt — der Dialog bleibt offen und
-    // kennzeichnet jetzt DIESE Fassung als die gezeigte
-    tabelle->selectRow(0);
-    dlg.uebernehmen();
+    // apply: saved, displayed — the dialog stays open and
+    // now marks THIS version as the shown one
+    table->selectRow(0);
+    dlg.applySelected();
     CHECK(QFile::exists(tmp.path() + "/nutzer/Wer - Lied.lrc"));
-    const auto a = MultiEffectVisualizer::songtextAngaben();
-    CHECK(a.vorhanden);
-    CHECK(a.synchron);
-    CHECK(lumi::audio::lrclibKennung(a.herkunft) == 12);
-    CHECK(tabelle->item(0, 6)->text() == QStringLiteral("shown now"));
-    CHECK(tabelle->item(0, 0)->font().bold());
-    CHECK(tabelle->item(1, 6)->text().isEmpty());
-    CHECK_FALSE(tabelle->item(1, 0)->font().bold());
+    const auto a = MultiEffectVisualizer::lyricsSpec();
+    CHECK(a.present);
+    CHECK(a.synced);
+    CHECK(lumi::audio::lrclibId(a.origin) == 12);
+    CHECK(table->item(0, 6)->text() == QStringLiteral("shown now"));
+    CHECK(table->item(0, 0)->font().bold());
+    CHECK(table->item(1, 6)->text().isEmpty());
+    CHECK_FALSE(table->item(1, 0)->font().bold());
 
-    // S87 (Wunsch Patrik): der Kopf nennt die Laenge des Titels — der Massstab
-    // fuer die Spalte Duration — und die Spielzeit
-    auto* kopf = dlg.findChild<QLabel*>(QStringLiteral("lyricsAltHeader"));
-    auto* wechsel = dlg.findChild<QWidget*>(QStringLiteral("lyricsAltSwitch"));
-    auto* wechselKnopf = dlg.findChild<QPushButton*>(QStringLiteral("lyricsAltSwitchButton"));
-    REQUIRE(kopf != nullptr);
-    REQUIRE(wechsel != nullptr);
-    REQUIRE(wechselKnopf != nullptr);
+    // S87 (request by Patrik): the header names the length of the title — the measure
+    // for the column Duration — and the playing time
+    auto* header = dlg.findChild<QLabel*>(QStringLiteral("lyricsAltHeader"));
+    auto* changes = dlg.findChild<QWidget*>(QStringLiteral("lyricsAltSwitch"));
+    auto* switchButton = dlg.findChild<QPushButton*>(QStringLiteral("lyricsAltSwitchButton"));
+    REQUIRE(header != nullptr);
+    REQUIRE(changes != nullptr);
+    REQUIRE(switchButton != nullptr);
     MultiEffectVisualizer::notifyPlayState(false);
     MultiEffectVisualizer::notifyPlayPosition(83000);
-    dlg.aktualisiere();
-    CHECK(kopf->text().contains(QString::fromUtf8("Wer — Lied")));
-    CHECK(kopf->text().contains(QStringLiteral("length 4:00")));
-    CHECK(kopf->text().contains(QStringLiteral("playing at 1:23")));
-    CHECK(wechsel->isHidden());
+    dlg.refresh();
+    CHECK(header->text().contains(QString::fromUtf8("Wer — Lied")));
+    CHECK(header->text().contains(QStringLiteral("length 4:00")));
+    CHECK(header->text().contains(QStringLiteral("playing at 1:23")));
+    CHECK(changes->isHidden());
 
-    // Songwechsel: nicht stillschweigend umschalten — sagen und anbieten
-    TrackInfo neu;
-    neu.filePath = tmp.path() + "/anderes.mp3";
-    neu.title = "Anderes";
-    neu.artist = "Wer";
-    neu.durationMs = 185000;
-    lumi::audio::setzeLaufendenTitel(neu);
-    dlg.aktualisiere();
-    CHECK_FALSE(wechsel->isHidden());
-    CHECK(titel->text() == QStringLiteral("Lied"));           // noch der alte Titel
-    CHECK(tabelle->rowCount() == 3);                           // und seine Liste
-    CHECK_FALSE(kopf->text().contains(QStringLiteral("playing at")));  // er laeuft nicht mehr
-    CHECK(vorschau->extraSelections().isEmpty());              // kein Balken
+    // song change: do not switch silently — say so and offer it
+    TrackInfo fresh;
+    fresh.filePath = tmp.path() + "/anderes.mp3";
+    fresh.title = "Anderes";
+    fresh.artist = "Wer";
+    fresh.durationMs = 185000;
+    lumi::audio::setRunningTitle(fresh);
+    dlg.refresh();
+    CHECK_FALSE(changes->isHidden());
+    CHECK(title->text() == QStringLiteral("Lied"));           // still the old title
+    CHECK(table->rowCount() == 3);                           // and its list
+    CHECK_FALSE(header->text().contains(QStringLiteral("playing at")));  // it is no longer playing
+    CHECK(preview->extraSelections().isEmpty());              // no bar
 
-    // der Knopf nimmt den laufenden Titel: Begriffe neu, Liste leer, Hinweis weg
-    LyricsAlternativesDialog::setzeSucheBeimOeffnen(false);
-    wechselKnopf->click();
-    LyricsAlternativesDialog::setzeSucheBeimOeffnen(true);
-    CHECK(titel->text() == QStringLiteral("Anderes"));
-    CHECK(tabelle->rowCount() == 0);
-    CHECK(wechsel->isHidden());
-    CHECK(kopf->text().contains(QStringLiteral("length 3:05")));
+    // the button takes the running title: new terms, empty list, hint gone
+    LyricsAlternativesDialog::setSearchOnOpen(false);
+    switchButton->click();
+    LyricsAlternativesDialog::setSearchOnOpen(true);
+    CHECK(title->text() == QStringLiteral("Anderes"));
+    CHECK(table->rowCount() == 0);
+    CHECK(changes->isHidden());
+    CHECK(header->text().contains(QStringLiteral("length 3:05")));
 
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    MultiEffectVisualizer::setSongtextAbruf(ly::Abruf::Ruhe);
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    MultiEffectVisualizer::setLyricsFetch(ly::Fetch::Idle);
     MultiEffectVisualizer::notifyPlayPosition(0);
-    lumi::audio::setzeLaufendenTitel(TrackInfo{});
+    lumi::audio::setRunningTitle(TrackInfo{});
 }
 
-// S86 (Wunsch Patrik): Panel „Tag View" zeigt die Tags des laufenden Titels;
-// ein fehlender Tag ist als „—" zu sehen, ohne Titel steht der Hinweis da.
-TEST_CASE("PaletteUi S86: Tag View zeigt die Tags des Titels")
+// S86 (request by Patrik): the panel "Tag View" shows the tags of the running title;
+// a missing tag appears as "—", without a title the hint is there.
+TEST_CASE("PaletteUi S86: Tag View shows the tags of the title")
 {
-    UiUmgebung env;
-    ServiceContainer dienste;
-    TagViewPanel panel(dienste);
+    UiEnvironment env;
+    ServiceContainer services;
+    TagViewPanel panel(services);
     const auto text = [&](const char* name) {
         auto* l = panel.findChild<QLabel*>(QLatin1String(name));
         REQUIRE(l != nullptr);
@@ -5849,129 +5848,129 @@ TEST_CASE("PaletteUi S86: Tag View zeigt die Tags des Titels")
     t.year = QStringLiteral("1983");
     t.trackNumber = QStringLiteral("7");
     t.durationMs = 449000;
-    panel.zeige(t);
+    panel.showState(t);
     CHECK(text("tagTitle") == QStringLiteral("Blue Monday"));
     CHECK(text("tagArtist") == QStringLiteral("New Order"));
-    CHECK(text("tagAlbum") == QStringLiteral("—"));  // fehlt: sichtbar als fehlend
+    CHECK(text("tagAlbum") == QStringLiteral("—"));  // missing: visible as missing
     CHECK(text("tagYear") == QStringLiteral("1983"));
     CHECK(text("tagTrack") == QStringLiteral("7"));
     CHECK(text("tagFormat").startsWith(QStringLiteral("7:29")));
-    CHECK(text("tagCover") == QStringLiteral("No cover"));  // Datei existiert nicht
+    CHECK(text("tagCover") == QStringLiteral("No cover"));  // file does not exist
 }
 
-// S88: Tag View zeigt auch den Songtext, den der Lyrics-Knoten fuehrt — und
-// zieht nach, wenn er spaeter kommt (online geholt, nachtraeglich gewaehlt).
-TEST_CASE("PaletteUi S88: Tag View zeigt den Songtext des Titels")
+// S88: Tag View also shows the lyrics that the lyrics node carries — and
+// follows when they arrive later (fetched online, selected afterwards).
+TEST_CASE("PaletteUi S88: Tag View shows the lyrics of the title")
 {
     namespace ly = lumi::multieffect::lyrics;
-    UiUmgebung env;
-    ServiceContainer dienste;
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    TagViewPanel panel(dienste);
-    auto* quelle = panel.findChild<QLabel*>(QStringLiteral("tagLyricsSource"));
-    auto* feld = panel.findChild<QPlainTextEdit*>(QStringLiteral("tagLyrics"));
-    REQUIRE(quelle != nullptr);
-    REQUIRE(feld != nullptr);
-    CHECK(feld->isReadOnly());
+    UiEnvironment env;
+    ServiceContainer services;
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    TagViewPanel panel(services);
+    auto* source = panel.findChild<QLabel*>(QStringLiteral("tagLyricsSource"));
+    auto* field = panel.findChild<QPlainTextEdit*>(QStringLiteral("tagLyrics"));
+    REQUIRE(source != nullptr);
+    REQUIRE(field != nullptr);
+    CHECK(field->isReadOnly());
 
-    // Gegenprobe: ohne Text steht nichts da
-    panel.zeigeSongtext();
-    CHECK(quelle->text() == QStringLiteral("—"));
-    CHECK(feld->toPlainText().isEmpty());
+    // counter-check: without text nothing is there
+    panel.showLyrics();
+    CHECK(source->text() == QStringLiteral("—"));
+    CHECK(field->toPlainText().isEmpty());
 
-    ly::Songtext s = ly::leseLrc("[00:01.00]erste Zeile\n[00:05.00]zweite Zeile\n");
-    s.quelle = "user folder: Wer - Lied.lrc";
-    MultiEffectVisualizer::setSongtext(s);
-    CHECK(feld->toPlainText().isEmpty());  // erst der naechste Takt der Uhr zieht nach
-    panel.zeigeSongtext();
-    CHECK(feld->toPlainText() == QStringLiteral("erste Zeile\nzweite Zeile"));
-    CHECK(quelle->text() == QStringLiteral("user folder: Wer - Lied.lrc · synced · 2 line(s)"));
+    ly::Lyrics s = ly::readLrc("[00:01.00]erste Zeile\n[00:05.00]zweite Zeile\n");
+    s.source = "user folder: Wer - Lied.lrc";
+    MultiEffectVisualizer::setLyrics(s);
+    CHECK(field->toPlainText().isEmpty());  // only the next tick of the clock catches up
+    panel.showLyrics();
+    CHECK(field->toPlainText() == QStringLiteral("erste Zeile\nzweite Zeile"));
+    CHECK(source->text() == QStringLiteral("user folder: Wer - Lied.lrc · synced · 2 line(s)"));
 
-    // ein anderer (unsynchroner) Text ersetzt ihn; kein Text raeumt ab
-    ly::Songtext u = ly::leseLrc("nur Text\n");
-    u.quelle = "embedded";
-    MultiEffectVisualizer::setSongtext(u);
-    panel.zeigeSongtext();
-    CHECK(feld->toPlainText() == QStringLiteral("nur Text"));
-    CHECK(quelle->text().contains(QStringLiteral("not synced")));
-    MultiEffectVisualizer::setSongtext(ly::Songtext{});
-    panel.zeigeSongtext();
-    CHECK(feld->toPlainText().isEmpty());
-    CHECK(quelle->text() == QStringLiteral("—"));
+    // another (unsynchronized) text replaces it; no text clears it
+    ly::Lyrics u = ly::readLrc("nur Text\n");
+    u.source = "embedded";
+    MultiEffectVisualizer::setLyrics(u);
+    panel.showLyrics();
+    CHECK(field->toPlainText() == QStringLiteral("nur Text"));
+    CHECK(source->text().contains(QStringLiteral("not synced")));
+    MultiEffectVisualizer::setLyrics(ly::Lyrics{});
+    panel.showLyrics();
+    CHECK(field->toPlainText().isEmpty());
+    CHECK(source->text() == QStringLiteral("—"));
 }
 
-// S86 (Wunsch Patrik): der Text-Knoten waehlt die Schrift aus einer Liste und
-// hat ein Haekchen Bold, das mit dem Zahlfeld Weight im Gleichschritt bleibt.
-TEST_CASE("PaletteUi S86: Text — Schrift-Auswahlliste und Bold")
+// S86 (request by Patrik): the text node selects the font from a list and
+// has a check box Bold that stays in step with the number field Weight.
+TEST_CASE("PaletteUi S86: Text — font selection list and Bold")
 {
-    UiUmgebung env;
-    PanelUmgebung p;
+    UiEnvironment env;
+    PanelEnvironment p;
     REQUIRE(p.tree != nullptr);
-    const auto warte = [] {
+    const auto wait = [] {
         for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
     };
     lumi::multieffect::TextParams t;
     t.text = "A;B";
     t.fontFace = "Schrift Die Es Nicht Gibt";
     p.vis.chain().children[0].params = t;
-    p.tree->setCurrentItem(p.oben(1));
-    warte();
-    p.tree->setCurrentItem(p.oben(0));
-    warte();
+    p.tree->setCurrentItem(p.top(1));
+    wait();
+    p.tree->setCurrentItem(p.top(0));
+    wait();
 
     auto* font = p.panel->findChild<QFontComboBox*>(QStringLiteral("fontFace"));
     REQUIRE(font != nullptr);
-    CHECK(font->count() > 0);  // installierte Schriften
-    // ein importierter, hier nicht installierter Name bleibt stehen
+    CHECK(font->count() > 0);  // installed fonts
+    // an imported name that is not installed here stays in place
     CHECK(font->currentText() == QStringLiteral("Schrift Die Es Nicht Gibt"));
 
     auto* bold = p.panel->findChild<QCheckBox*>(QStringLiteral("fontBold"));
-    auto* gewicht = p.panel->findChild<QSpinBox*>(QStringLiteral("fontWeight"));
+    auto* weight = p.panel->findChild<QSpinBox*>(QStringLiteral("fontWeight"));
     REQUIRE(bold != nullptr);
-    REQUIRE(gewicht != nullptr);
+    REQUIRE(weight != nullptr);
     CHECK_FALSE(bold->isChecked());
     bold->setChecked(true);
-    warte();
+    wait();
     CHECK(std::get<lumi::multieffect::TextParams>(p.root().children[0].params).fontWeight == 700);
 }
 
-// S86 (Fund Patrik): Text, AVI und Comment standen nie in der Effekt-Palette —
-// nur der Import konnte sie anlegen. Waechter: jeder Knotentyp der Variante
-// kommt in EffectPalette.cpp vor, ausser den bewusst internen.
-TEST_CASE("PaletteUi S86: jeder Knotentyp steht in der Effekt-Palette")
+// S86 (found by Patrik): Text, AVI and Comment were never in the effect palette —
+// only the import could create them. Guard: every node type of the variant
+// appears in EffectPalette.cpp, except the deliberately internal ones.
+TEST_CASE("PaletteUi S86: every node type is in the effect palette")
 {
     const std::filesystem::path app =
         std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path();
-    const auto lies = [&](const std::filesystem::path& rel) {
+    const auto read = [&](const std::filesystem::path& rel) {
         QFile f(QString::fromStdWString((app / rel).wstring()));
         REQUIRE(f.open(QIODevice::ReadOnly));
         return QString::fromUtf8(f.readAll());
     };
-    const QString kette =
-        lies(std::filesystem::path("include") / "visualizers" / "multieffect" / "EffectChain.hpp");
+    const QString chain =
+        read(std::filesystem::path("include") / "visualizers" / "multieffect" / "EffectChain.hpp");
     const QString palette =
-        lies(std::filesystem::path("src") / "UI" / "panels" / "EffectPalette.cpp");
+        read(std::filesystem::path("src") / "UI" / "panels" / "EffectPalette.cpp");
 
-    const int start = kette.indexOf(QStringLiteral("using EffectParams"));
+    const int start = chain.indexOf(QStringLiteral("using EffectParams"));
     REQUIRE(start >= 0);
-    const QString variante = kette.mid(start, kette.indexOf(QLatin1Char(';'), start) - start);
-    // Import-Protokoll und Platzhalter fuer nicht umgesetzte Effekte legt nur
-    // der Import an
+    const QString variant = chain.mid(start, chain.indexOf(QLatin1Char(';'), start) - start);
+    // import log and placeholders for effects that are not implemented are created
+    // only by the import
     const QStringList intern = {QStringLiteral("ImportNotesParams"),
                                 QStringLiteral("PassthroughParams")};
-    static const QRegularExpression kTyp(QStringLiteral("\\b(\\w+Params)\\b"));
-    int gefunden = 0;
-    for (auto it = kTyp.globalMatch(variante); it.hasNext();)
+    static const QRegularExpression kType(QStringLiteral("\\b(\\w+Params)\\b"));
+    int found = 0;
+    for (auto it = kType.globalMatch(variant); it.hasNext();)
     {
-        const QString typ = it.next().captured(1);
-        if (typ == QStringLiteral("EffectParams") || intern.contains(typ)) continue;
-        ++gefunden;
-        CHECK_MESSAGE(palette.contains(typ), "fehlt in der Palette: " << typ.toStdString());
+        const QString type = it.next().captured(1);
+        if (type == QStringLiteral("EffectParams") || intern.contains(type)) continue;
+        ++found;
+        CHECK_MESSAGE(palette.contains(type), "missing in the palette: " << type.toStdString());
     }
-    CHECK(gefunden > 85);  // Schutz gegen einen Test, der still nichts prueft
+    CHECK(found > 85);  // protection against a test that silently checks nothing
 }
 
-TEST_CASE("PaletteUi S85: jeder Skript-Slot nennt auf der Info-Seite seinen Takt")
+TEST_CASE("PaletteUi S85: every script slot names its rate on the info page")
 {
     using lumi::scriptedit::slotScopeHtml;
     const std::filesystem::path app =
@@ -5983,7 +5982,7 @@ TEST_CASE("PaletteUi S85: jeder Skript-Slot nennt auf der Info-Seite seinen Takt
 
     static const QRegularExpression kSlot(
         QStringLiteral("addScript\\(\"(\\w+)\",\\s*(?:t \\+ )?tr\\(\"([^\"]*)\"\\)"));
-    int gefunden = 0;
+    int found = 0;
     for (auto it = kSlot.globalMatch(text); it.hasNext();)
     {
         const auto m = it.next();
@@ -5993,35 +5992,39 @@ TEST_CASE("PaletteUi S85: jeder Skript-Slot nennt auf der Info-Seite seinen Takt
         const bool milk = field == QLatin1String("milkdrop") ||
                           field.startsWith(QLatin1String("per")) ||
                           label.contains(QLatin1String("per Frame"));
-        const QString typ = milk                              ? QStringLiteral("milkdrop")
+        const QString type = milk                              ? QStringLiteral("milkdrop")
                             : field == QLatin1String("code") ? QStringLiteral("movement")
                                                               : QStringLiteral("clear");
-        CHECK_MESSAGE(slotScopeHtml(typ, field, label).contains(QLatin1String("Runs")),
-                      "ohne Takt: " << field.toStdString() << " / " << label.toStdString());
-        ++gefunden;
+        // Waves and shapes of Milkdrop share one field: the panel names the slot ("Wave 1 · Frame" -> waveFrame)
+        const bool part = label.startsWith(QLatin1String("Wave ")) || label.startsWith(QLatin1String("Shape "));
+        const QString slot = !part ? QString()
+                                   : label.section(QLatin1Char(' '), 0, 0).toLower() + label.section(QLatin1Char(' '), 3, 3);
+        CHECK_MESSAGE(slotScopeHtml(type, field, label, slot).contains(QLatin1String("Runs")),
+                      "without a rate: " << field.toStdString() << " / " << label.toStdString());
+        ++found;
     }
-    CHECK(gefunden > 200);  // der Scan greift (Stand S85: rund 250 Aufrufe)
+    CHECK(found > 200);  // the scan takes hold (status S85: about 250 calls)
 
-    // Punkt-Slot nennt die Einheit des Moduls
+    // the point slot names the unit of the module
     CHECK(slotScopeHtml(QStringLiteral("superScope"), QStringLiteral("pointCode"),
                         QStringLiteral("Point"))
               .contains(QLatin1String("point")));
     CHECK(slotScopeHtml(QStringLiteral("texerII"), QStringLiteral("pointCode"),
                         QStringLiteral("Point"))
               .contains(QLatin1String("sprite")));
-    // Gegenprobe: ein unbekanntes Feld bekommt keinen Kopf
+    // counter-check: an unknown field gets no header
     CHECK(slotScopeHtml(QStringLiteral("clear"), QStringLiteral("gibtEsNicht"),
                         QStringLiteral("X"))
               .isEmpty());
 }
 
-// S129 (Hotkey_Konzept §9.5, Entscheid Patrik S60): das Menue zeigt die Taste
-// einer Hotkey-Aktion aus der Registry nur an — Karaoke und Fullscreen —, eine
-// Umbelegung erscheint sofort im Menue, und F11 loest ueber den Filter des
-// ShortcutManager aus statt ueber die Menueaktion (eine Taste, eine Wahrheit).
-TEST_CASE("Hotkeys S129: Menue zeigt die Taste aus der Registry, F11 laeuft ueber den Filter")
+// S129 (Hotkey_Konzept §9.5, decision by Patrik S60): the menu only displays the key
+// of a hotkey action from the registry — Karaoke and Fullscreen —, a
+// remapping appears in the menu immediately, and F11 triggers through the filter of
+// the ShortcutManager instead of the menu action (one key, one truth).
+TEST_CASE("Hotkeys S129: the menu shows the key from the registry and F11 goes through the filter")
 {
-    UiUmgebung env;
+    UiEnvironment env;
     ServiceContainer services;
     services.registerInstance<IEventBus>(std::make_unique<EventBus>());
     services.registerSingleton<ShortcutManager>(
@@ -6029,47 +6032,47 @@ TEST_CASE("Hotkeys S129: Menue zeigt die Taste aus der Registry, F11 laeuft uebe
     auto* hotkeys = services.tryResolve<ShortcutManager>();
     REQUIRE(hotkeys != nullptr);
     IEventBus* bus = services.tryResolve<IEventBus>();
-    int vollbild = 0;
-    const auto abo =
-        bus->subscribeScoped<ToggleFullscreenEvent>([&](const ToggleFullscreenEvent&) { ++vollbild; });
+    int fullScreen = 0;
+    const auto subscription =
+        bus->subscribeScoped<ToggleFullscreenEvent>([&](const ToggleFullscreenEvent&) { ++fullScreen; });
 
-    QMenuBar leiste;
-    MenuManager menues(services);
-    menues.buildMenuBar(&leiste);
-    QAction* karaoke = menues.action(QStringLiteral("menu.view.karaoke"));
-    QAction* voll = menues.action(QStringLiteral("menu.view.fullscreen"));
+    QMenuBar bar;
+    MenuManager menus(services);
+    menus.buildMenuBar(&bar);
+    QAction* karaoke = menus.action(QStringLiteral("menu.view.karaoke"));
+    QAction* full = menus.action(QStringLiteral("menu.view.fullscreen"));
     REQUIRE(karaoke != nullptr);
-    REQUIRE(voll != nullptr);
-    const auto anzeige = [](const char* taste) {
-        return QKeySequence(QString::fromLatin1(taste)).toString(QKeySequence::NativeText);
+    REQUIRE(full != nullptr);
+    const auto display = [](const char* key) {
+        return QKeySequence(QString::fromLatin1(key)).toString(QKeySequence::NativeText);
     };
 
-    // --- die Taste steht hinter dem Tabulator, belegt ist sie im Menue nicht
-    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + anzeige("Ctrl+K"));
-    CHECK(voll->text() == QStringLiteral("Fullscreen\t") + anzeige("F11"));
+    // --- the key stands after the tab character, it is not assigned in the menu
+    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + display("Ctrl+K"));
+    CHECK(full->text() == QStringLiteral("Fullscreen\t") + display("F11"));
     CHECK(karaoke->shortcut().isEmpty());
-    CHECK(voll->shortcut().isEmpty());
+    CHECK(full->shortcut().isEmpty());
 
-    // --- umbelegt: das Menue zieht nach; ohne Taste kein Tabulator; zurueck
+    // --- remapped: the menu follows; without a key no tab character; back
     REQUIRE(hotkeys->setSequence(QStringLiteral("view.fullscreen"),
                                  QKeySequence(QStringLiteral("F10")))
                 .isEmpty());
-    CHECK(voll->text() == QStringLiteral("Fullscreen\t") + anzeige("F10"));
-    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + anzeige("Ctrl+K"));
+    CHECK(full->text() == QStringLiteral("Fullscreen\t") + display("F10"));
+    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + display("Ctrl+K"));
     REQUIRE(hotkeys->setSequence(QStringLiteral("view.fullscreen"), QKeySequence()).isEmpty());
-    CHECK(voll->text() == QStringLiteral("Fullscreen"));
+    CHECK(full->text() == QStringLiteral("Fullscreen"));
     hotkeys->resetToDefault(QStringLiteral("view.fullscreen"));
-    CHECK(voll->text() == QStringLiteral("Fullscreen\t") + anzeige("F11"));
+    CHECK(full->text() == QStringLiteral("Fullscreen\t") + display("F11"));
     REQUIRE(hotkeys->setSequence(QStringLiteral("view.karaoke"),
                                  QKeySequence(QStringLiteral("Ctrl+J")))
                 .isEmpty());
     hotkeys->resetAllToDefaults();
-    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + anzeige("Ctrl+K"));
+    CHECK(karaoke->text() == QStringLiteral("Karaoke\t") + display("Ctrl+K"));
 
-    // --- F11 loest ueber den Filter aus, genau einmal
-    QWidget irgendwo;
+    // --- F11 triggers through the filter, exactly once
+    QWidget anywhere;
     QKeyEvent f11(QEvent::KeyPress, Qt::Key_F11, Qt::NoModifier);
-    QCoreApplication::sendEvent(&irgendwo, &f11);
+    QCoreApplication::sendEvent(&anywhere, &f11);
     QCoreApplication::processEvents();
-    CHECK(vollbild == 1);
+    CHECK(fullScreen == 1);
 }

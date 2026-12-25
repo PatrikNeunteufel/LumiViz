@@ -1,10 +1,10 @@
 /**
  ****************************************************************************************
  * @file   ICommand.hpp
- * @brief  Command interface for undo/redo (Phase 4, portiert aus harvest/core-module)
+ * @brief  Command interface for undo/redo (Phase 4, ported from harvest/core-module)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  * @version 1.0.0
  ****************************************************************************************
  */

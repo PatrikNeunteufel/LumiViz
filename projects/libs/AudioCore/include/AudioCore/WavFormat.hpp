@@ -1,13 +1,13 @@
 /**
  * @file WavFormat.hpp
- * @brief Eine WAV-Datei lesen, ohne Qt (docs/audio/Spielweisen_Konzept.md §4.1, Stufe 31d-2;
- *        Entscheide Patrik S152: WL1 a, nach IK1; seit S177 in der Bibliothek `AudioCore`,
+ * @brief Read a WAV file, without Qt (docs/audio/Spielweisen_Konzept.md §4.1, stage 31d-2;
+ *        decisions Patrik S152: WL1 a, after IK1; since S177 in the library `AudioCore`,
  *        Instrumente_IC_Konzept.md ME1 a)
  *
- * Der eine Code, der das Format zerlegt: RIFF/WAVE mit `fmt ` und `data`, PCM 16 und 24 Bit,
- * IEEE float 32 Bit, Mono oder Stereo, auch `WAVE_FORMAT_EXTENSIBLE` mit denselben Arten.
- * `audio::liesWav` (WavDatei.hpp) oeffnet die Datei mit Qt und ruft `liesWavBytes`; die Messung
- * (`Teiltonmessung.hpp`) liest mit `liesWavDatei`. Reines C++.
+ * The one piece of code that parses the format: RIFF/WAVE with `fmt ` and `data`, PCM 16 and 24 bit,
+ * IEEE float 32 bit, mono or stereo, also `WAVE_FORMAT_EXTENSIBLE` with the same kinds.
+ * `audio::readWav` (WavFile.hpp) opens the file with Qt and calls `readWavBytes`; the measurement
+ * (`PartialMeasurement.hpp`) reads with `readWavFile`. Pure C++.
  */
 #pragma once
 
@@ -20,26 +20,26 @@
 namespace lumi::audio
 {
 
-/// Die Art der Abtastwerte in der Datei (WX2 a).
-enum class WavTiefe
+/// The kind of the samples in the file (WX2 a).
+enum class WavDepth
 {
-    Gleitkomma32,  ///< 32-bit float — die Vorgabe, verlustfrei
+    Float32,  ///< 32-bit float — the default, lossless
     Pcm24,
     Pcm16,
 };
 
-/// Eine gelesene WAV-Datei: immer Stereo, Werte wie geschrieben (16 und 24 Bit auf ±1).
-struct WavInhalt
+/// A WAV file that was read: always stereo, values as written (16 and 24 bit scaled to ±1).
+struct WavContent
 {
     std::vector<float> stereo;
     int rate = 0;
-    WavTiefe tiefe = WavTiefe::Gleitkomma32;
+    WavDepth depth = WavDepth::Float32;
 };
 
-/// Den Inhalt einer WAV-Datei zerlegen. Mono kommt auf beide Seiten. Leer = nicht zu lesen.
-[[nodiscard]] std::optional<WavInhalt> liesWavBytes(std::span<const std::byte> roh);
+/// Parse the content of a WAV file. Mono goes to both sides. Empty = not readable.
+[[nodiscard]] std::optional<WavContent> readWavBytes(std::span<const std::byte> raw);
 
-/// Eine WAV-Datei vom Datentraeger lesen (`liesWavBytes`). Leer = fehlt oder nicht zu lesen.
-[[nodiscard]] std::optional<WavInhalt> liesWavDatei(const std::filesystem::path& pfad);
+/// Read a WAV file from disk (`readWavBytes`). Empty = missing or not readable.
+[[nodiscard]] std::optional<WavContent> readWavFile(const std::filesystem::path& filePath);
 
 }  // namespace lumi::audio

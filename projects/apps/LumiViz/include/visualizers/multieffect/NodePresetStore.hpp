@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
  * @file   NodePresetStore.hpp
- * @brief  Benannte Voreinstellungen je Knotentyp (Knoten-Parameter-Konzept, Etappe 1)
+ * @brief  Named presets per node type (node parameter concept, stage 1)
  *
  * @author LumiPulse Team
  * @date   July 2026
  * @version 0.1.0
  *
  * @details
- * Eine Voreinstellung ist **die `params` eines Knotens unter einem Namen** — nicht
- * mehr. Sie traegt damit auch die EEL-Formeln (die liegen als `initCode`/`frameCode`/
- * `beatCode`/`pointCode` in eben diesen `params`), aber weder `children` noch
- * `displayName` (Entscheid Patrik S53, Konzept §8.2).
+ * A preset is **the `params` of a node under a name** — nothing
+ * more. So it also carries the EEL formulas (they lie as `initCode`/`frameCode`/
+ * `beatCode`/`pointCode` in these very `params`), but neither `children` nor
+ * `displayName` (decision Patrik S53, concept §8.2).
  *
- * Der ganze Mechanismus ist **generisch**: er laeuft ueber `effectTypeKey()` und
- * `nodeToJson`/`nodeFromJson` aus dem ChainSerializer und gilt damit fuer alle
- * Knotentypen — auch fuer jeden kuenftigen, ohne eine Zeile hier.
+ * The whole mechanism is **generic**: it works through `effectTypeKey()` and
+ * `nodeToJson`/`nodeFromJson` from the ChainSerializer and thus applies to all
+ * node types — also to every future one, without a line here.
  *
- * Ablage (Datei je Voreinstellung, UTF-8-JSON):
- * | Ort | Zweck |
+ * Store (one file per preset, UTF-8 JSON):
+ * | Place | Purpose |
  * |---|---|
- * | `asset/nodepresets/<typkey>/<name>.json` | mitgeliefert, im Repo |
- * | `<AppDataLocation>/nodepresets/<typkey>/<name>.json` | selbst gespeichert |
+ * | `asset/nodepresets/<typkey>/<name>.json` | bundled, in the repo |
+ * | `<AppDataLocation>/nodepresets/<typkey>/<name>.json` | saved by the user |
  *
- * Bei Namensgleichheit gewinnt der Benutzer-Ordner; nur Benutzer-Dateien lassen sich
- * ueberschreiben und loeschen.
+ * If names are the same, the user folder wins; only user files can be
+ * overwritten and deleted.
  *
- * GL-frei und panel-frei (Qt-JSON + QFile), damit der Roundtrip im Unit-Test laeuft.
+ * GL-free and panel-free (Qt JSON + QFile), so that the round trip runs in the unit test.
  ****************************************************************************************
  */
 
@@ -42,127 +42,127 @@
 
 namespace lumi::multieffect::nodepresets {
 
-/** Eine gefundene Voreinstellung. */
+/** A preset that was found. */
 struct Entry
 {
-    QString name;        ///< Anzeigename (= Dateiname ohne .json)
-    QString path;        ///< absoluter Pfad
-    bool builtin{false}; ///< true = mitgeliefert (asset/), nicht ueberschreibbar
+    QString name;        ///< Display name (= file name without .json)
+    QString path;        ///< absolute path
+    bool builtin{false}; ///< true = bundled (asset/), cannot be overwritten
 };
 
 /**
- * Voreinstellungen eines Typs, nach Namen sortiert. Traegt der Benutzer-Ordner
- * denselben Namen wie das Asset, erscheint nur der Benutzer-Eintrag.
+ * Presets of a type, sorted by name. If the user folder carries
+ * the same name as the asset, only the user entry appears.
  */
 [[nodiscard]] std::vector<Entry> list(const QString& typeKey);
 
 /**
- * Laedt eine Voreinstellung **ueber** die vorhandenen Parameter.
+ * Loads a preset **over** the existing parameters.
  *
- * Die Datei ueberschreibt genau die Felder, die sie enthaelt — alles andere
- * bleibt stehen (Merge, nicht Ersatz). Das ist der Unterschied zwischen einem
- * *vollstaendigen* Preset (alle Felder in der Datei) und einem *Teil*-Preset:
- * eine SuperScope-**Figur** traegt nur die vier EEL-Slots und `pointCount`, also
- * bleiben Farbe, Linienbreite und Blend des Knotens erhalten — genau das
- * Verhalten des alten Figur-Dropdowns.
+ * The file overwrites exactly the fields that it contains — everything else
+ * stays as it is (merge, not replacement). That is the difference between a
+ * *complete* preset (all fields in the file) and a *partial* preset:
+ * a SuperScope **figure** carries only the four EEL slots and `pointCount`, so
+ * color, line width and blend of the node are kept — exactly the
+ * behavior of the old figure dropdown.
  *
- * @param path      Pfad aus `list()`
- * @param expectKey erwarteter Typ-Schluessel — eine Datei mit anderem Typ wird
- *                  ABGELEHNT (sonst wechselt ein Knoten beim Laden die Art)
- * @param inOut     Basis (die aktuellen Parameter des Knotens) UND Ziel;
- *                  nur bei Rueckgabe true veraendert
- * @param report    optionale Meldungen des Deserialisierers
+ * @param path      path from `list()`
+ * @param expectKey expected type key — a file of another type is
+ *                  REJECTED (otherwise a node changes its kind on loading)
+ * @param inOut     base (the current parameters of the node) AND target;
+ *                  changed only if true is returned
+ * @param report    optional messages of the deserializer
  */
 [[nodiscard]] bool load(const QString& path, const QString& expectKey,
                         EffectParams& inOut, QStringList* report);
 
 /**
- * Der Knoten-Rahmen: Schluessel aus `nodeToJson`, die NIE in eine
- * Voreinstellung gehoeren (`type`, `name`, `description`, `enabled`,
- * `children`, seit S83 `scriptsActive`, seit S85 `mods`/`modulationActive`).
- * SSOT fuer Store und Panel.
+ * The node frame: keys from `nodeToJson` that NEVER belong in a
+ * preset (`type`, `name`, `description`, `enabled`,
+ * `children`, since S83 `scriptsActive`, since S85 `mods`/`modulationActive`).
+ * SSOT for store and panel.
  */
-[[nodiscard]] const QStringList& knotenRahmen();
+[[nodiscard]] const QStringList& nodeFrameKeys();
 
 /**
- * Die Parameter-Feldnamen eines Knotentyps, so wie sie in einer Datei stehen —
- * ohne den Knoten-Rahmen (`type`/`name`/`description`/`enabled`/`children`).
- * Generisch aus `nodeToJson` gewonnen, also fuer jeden Typ verfuegbar; Grundlage
- * der Feldauswahl beim Speichern.
+ * The parameter field names of a node type as they are in a file —
+ * without the node frame (`type`/`name`/`description`/`enabled`/`children`).
+ * Obtained generically from `nodeToJson`, so available for every type; basis
+ * of the field selection on saving.
  */
 [[nodiscard]] QStringList fieldNames(const EffectParams& params);
 
 /**
- * Speichert `params` als Benutzer-Voreinstellung. Der Typ-Schluessel wird aus
- * `params` abgeleitet, das Verzeichnis bei Bedarf angelegt; eine gleichnamige
- * Benutzer-Datei wird ueberschrieben.
+ * Saves `params` as a user preset. The type key is derived from
+ * `params`, the directory is created if needed; a user file of the same name
+ * is overwritten.
  *
- * @param name    Anzeigename; wird fuer den Dateinamen bereinigt (s. sanitize)
- * @param params  die zu sichernden Parameter
- * @param fields  welche Felder in die Datei sollen (leer = alle). Weggelassene
- *                Felder bleiben beim Laden unangetastet — so entsteht ein
- *                **Teil**-Preset, etwa „nur die Formeln, nicht die Farbe".
- * @param outPath optional: der geschriebene Pfad
+ * @param name    display name; cleaned up for the file name (see sanitize)
+ * @param params  the parameters to save
+ * @param fields  which fields go into the file (empty = all). Omitted
+ *                fields stay untouched on loading — this creates a
+ *                **partial** preset, for example "only the formulas, not the color".
+ * @param outPath optional: the path written
  */
 [[nodiscard]] bool save(const QString& name, const EffectParams& params,
                         const QStringList& fields, QString* outPath);
 
-// --- JSON-Ebene (S83) --------------------------------------------------------
+// --- JSON level (S83) --------------------------------------------------------
 //
-// Dieselben Dateien, aber ohne den Umweg ueber `EffectParams`: so tragen auch
-// die Milkdrop-Elemente (Custom Wave/Shape/Sprite) Voreinstellungen, obwohl sie
-// keine Knoten sind. Ihre Typ-Schluessel stehen unten; der Rahmen eines
-// Elements (`index`, `enabled`) gehoert — wie `name`/`enabled` beim Knoten —
-// nicht in die Datei.
+// The same files, but without the detour through `EffectParams`: so the
+// Milkdrop elements (custom wave/shape/sprite) carry presets too, although they
+// are not nodes. Their type keys are below; the frame of an
+// element (`index`, `enabled`) does not belong in the file — like `name`/`enabled`
+// for a node.
 
 inline constexpr const char* kMilkWave = "milkWave";      ///< Custom Wave
 inline constexpr const char* kMilkShape = "milkShape";    ///< Custom Shape
 inline constexpr const char* kMilkSprite = "milkSprite";  ///< Sprite (MD3)
-/// Milkdrop-Sektion „Code": per_frame_init / per_frame / per_pixel (S83)
+/// Milkdrop section "Code": per_frame_init / per_frame / per_pixel (S83)
 inline constexpr const char* kMilkCode = "milkCode";
-/// Milkdrop-Sektion „Parameter": Basiswerte, Gestaltung, „bisher"-Schalter,
-/// Regelwerk (S83) — alle skalaren Felder des PresetState
+/// Milkdrop section "Parameter": base values, layout, "as before" switches,
+/// ruleset (S83) — all scalar fields of the PresetState
 inline constexpr const char* kMilkParams = "milkParams";
 
 /**
- * Wie `load`, aber auf JSON: die Felder der Datei werden UEBER `inOut` gelegt
- * (Teil-Presets lassen den Rest stehen). `type` wird geprueft und nicht nach
- * `inOut` uebernommen. false = unlesbar oder falscher Typ; `inOut` bleibt dann.
+ * Like `load`, but on JSON: the fields of the file are laid OVER `inOut`
+ * (partial presets leave the rest as it is). `type` is checked and not copied to
+ * `inOut`. false = unreadable or wrong type; `inOut` then stays as it is.
  */
 [[nodiscard]] bool loadJson(const QString& path, const QString& expectKey,
                             QJsonObject& inOut, QStringList* report);
 
 /**
- * Wie `save`, aber auf JSON: `felder` ist der fertige Feldsatz (ohne Rahmen),
- * `auswahl` die zu speichernden Schluessel (leer = alle). `type` setzt der Store.
+ * Like `save`, but on JSON: `fields` is the finished set of fields (without frame),
+ * `selection` the keys to save (empty = all). The store sets `type`.
  */
 [[nodiscard]] bool saveJson(const QString& name, const QString& typeKey,
-                            const QJsonObject& felder, const QStringList& auswahl,
+                            const QJsonObject& fields, const QStringList& selection,
                             QString* outPath);
 
-/** Loescht eine Benutzer-Voreinstellung. Asset-Dateien werden NICHT geloescht. */
+/** Deletes a user preset. Asset files are NOT deleted. */
 [[nodiscard]] bool remove(const Entry& entry);
 
-/** Verzeichnis der Benutzer-Voreinstellungen eines Typs (wird nicht angelegt). */
+/** Directory of the user presets of a type (is not created). */
 [[nodiscard]] QString userDir(const QString& typeKey);
 
 /**
- * Verzeichnis der mitgelieferten Voreinstellungen eines Typs — leer, wenn
- * `asset/nodepresets` nicht gefunden wurde (Aufwaertssuche ab dem Programmordner,
- * wie bei den Format-Icons).
+ * Directory of the bundled presets of a type — empty if
+ * `asset/nodepresets` was not found (upward search from the program folder,
+ * as for the format icons).
  */
 [[nodiscard]] QString assetDir(const QString& typeKey);
 
 /**
- * Dateinamens-Bereinigung: alles ausser `[A-Za-z0-9 _-]` wird zu `_`, Rand-Leerzeichen
- * fallen weg. Ein leerer oder vollstaendig bereinigter Name ergibt "" (= ungueltig).
+ * Cleaning up file names: everything except `[A-Za-z0-9 _-]` becomes `_`, spaces at the edges
+ * are dropped. An empty or completely cleaned-out name gives "" (= invalid).
  */
 [[nodiscard]] QString sanitize(const QString& name);
 
 /**
- * Test-Haken: setzt die Wurzel der BEIDEN Verzeichnisse auf `root` (Unterordner
- * `user/` und `asset/`) und umgeht damit AppDataLocation und die Aufwaertssuche.
- * Leerer String stellt das normale Verhalten wieder her.
+ * Test hook: sets the root of BOTH directories to `root` (subfolders
+ * `user/` and `asset/`) and so bypasses AppDataLocation and the upward search.
+ * An empty string restores the normal behavior.
  */
 void setRootForTesting(const QString& root);
 

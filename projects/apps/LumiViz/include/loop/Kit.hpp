@@ -1,18 +1,18 @@
 /**
  * @file Kit.hpp
- * @brief Loop: die Klaenge einer Spur finden und laden
- *        (docs/audio/Loop_Konzept.md, Entscheid L5 a, Stufe 5)
+ * @brief Loop: find and load the sounds of a track
+ *        (docs/audio/Loop_Konzept.md, decision L5 a, stage 5)
  *
- * Ein Klang ist ein Name aus dem mitgelieferten Kit (`kit:kick` — die Datei
- * `asset/loop/kit/kick.wav`) oder der Pfad einer Sample-Datei. Geladen wird
- * ueber die Audio-Engine: ganz dekodiert, Stereo, in der Abtastrate, in der
- * der Rechenkern rechnet.
+ * A sound is a name from the bundled kit (`kit:kick` — the file
+ * `asset/loop/kit/kick.wav`) or the path of a sample file. Loading goes
+ * through the audio engine: decoded completely, stereo, at the sample rate at which
+ * the compute core works.
  */
 #pragma once
 
 #include "audio/IAudioEngine.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Rechenkern.hpp"
+#include "loop/ComputeCore.hpp"
 
 #include <QString>
 #include <QStringList>
@@ -22,38 +22,38 @@
 namespace lumi::loop
 {
 
-/// Der Ordner des mitgelieferten Kits: `asset/loop/kit`, vom Programmordner
-/// aufwaerts gesucht (Anker ist `asset/loop/README.md`, wie bei den anderen
-/// Asset-Ordnern). Leer = nicht gefunden.
-[[nodiscard]] QString kitOrdner();
+/// The folder of the bundled kit: `asset/loop/kit`, searched for upwards from the
+/// program folder (the anchor is `asset/loop/README.md`, as for the other
+/// asset folders). Empty = not found.
+[[nodiscard]] QString kitFolder();
 
-/// Der Ordner der mitgelieferten Samples: `asset/loop/samples` (Entscheid 1 a,
-/// Patrik S123), neben dem Kit. Leer = der Loop-Ordner ist nicht gefunden.
-[[nodiscard]] QString bibliothekOrdner();
+/// The folder of the bundled samples: `asset/loop/samples` (decision 1 a,
+/// Patrik S123), next to the kit. Empty = the loop folder was not found.
+[[nodiscard]] QString libraryFolder();
 
-/// Die Datei zu einem Klang: fuer `kit:<Name>` die WAV-Datei im Kit, fuer
-/// `lib:<Name>` die unter den mitgelieferten Samples, fuer `user:<Name>` das
-/// eigene Sample, fuer `noise:<Name>` (S303) die unter `samples/noises`, sonst der Klang selbst als Pfad. Leer = kein Klang, ein Name
-/// mit unerlaubten Zeichen (erlaubt: a–z, 0–9, `_`), oder der Ordner ist nicht da.
-[[nodiscard]] QString klangDatei(const QString& klang);
+/// The file for a sound: for `kit:<Name>` the WAV file in the kit, for
+/// `lib:<Name>` the one among the bundled samples, for `user:<Name>` the
+/// own sample, for `noise:<Name>` (S303) the one under `samples/noises`, otherwise the sound itself as a path. Empty =
+/// no sound, a name with characters not allowed (allowed: a–z, 0–9, `_`), or the folder is not there.
+[[nodiscard]] QString soundFile(const QString& sound);
 
-/// Die Klaenge des mitgelieferten Kits als `kit:<Name>`, nach Namen sortiert —
-/// was im Ordner des Kits als WAV liegt. Leer = das Kit ist nicht da.
-[[nodiscard]] QStringList kitKlaenge();
+/// The sounds of the bundled kit as `kit:<Name>`, sorted by name —
+/// whatever is in the kit's folder as WAV. Empty = the kit is not there.
+[[nodiscard]] QStringList kitSounds();
 
-/// Die mitgelieferten Samples als `lib:<Name>`, nach Namen sortiert — was im
-/// Ordner `samples` als WAV liegt. Leer = keine da.
-[[nodiscard]] QStringList bibliotheksKlaenge();
+/// The bundled samples as `lib:<Name>`, sorted by name — whatever is in the
+/// folder `samples` as WAV. Empty = there are none.
+[[nodiscard]] QStringList librarySounds();
 
-/// So lang darf ein Sample hoechstens sein; was laenger ist, wird abgeschnitten.
-inline constexpr double kKlangMaxSekunden = 30.0;
+/// The maximum length of a sample; whatever is longer is cut off.
+inline constexpr double kSoundMaxSeconds = 30.0;
 
-/// Die Klaenge zu den Namen laden (`Loop::klangNamen`, `Ablauf::klangNamen`),
-/// in `rate` — je Name einer, in derselben Reihenfolge. Seit Stufe 29b aus dem
-/// Tonspeicher (`loop/Tonspeicher.hpp`): gerechnet oder dekodiert wird nur, was
-/// dort noch nicht liegt. Ein Klang, der sich nicht laden laesst, bleibt
-/// `nullptr` (seine Spuren schweigen) und bekommt eine Zeile im `bericht`.
-[[nodiscard]] Klaenge ladeKlaenge(const QStringList& namen, IAudioEngine& engine, int rate,
-                                  QStringList* bericht = nullptr);
+/// Load the sounds for the names (`Loop::soundNames`, `Procedure::soundNames`),
+/// at `rate` — one per name, in the same order. Since stage 29b from the
+/// tone cache (`loop/ToneCache.hpp`): only what is not there yet is computed or
+/// decoded. A sound that cannot be loaded stays
+/// `nullptr` (its tracks are silent) and gets a line in `report`.
+[[nodiscard]] Sounds loadSounds(const QStringList& names, IAudioEngine& engine, int rate,
+                                  QStringList* report = nullptr);
 
 }  // namespace lumi::loop

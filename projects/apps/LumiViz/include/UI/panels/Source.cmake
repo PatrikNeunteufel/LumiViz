@@ -21,7 +21,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/EffectPalette.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/EffectPaletteWindow.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/FieldDocs.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/ParameterBaum.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ParameterTree.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ImportBrowserPanel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ShadertoyBrowserPanel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/MultiEffectPanel.hpp"

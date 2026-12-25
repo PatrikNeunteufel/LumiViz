@@ -15,8 +15,8 @@ set(_local_headers
     # (headers - *.h; *.hpp)
     # "${CMAKE_CURRENT_LIST_DIR}/.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/AlbumCover.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SongtextQuelle.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SongtextOnline.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LyricsSource.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LyricsOnline.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/AudioEvents.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/AudioPlayer.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/BassEngine.hpp"
@@ -24,8 +24,8 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/IAudioPlayer.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/IPlaylist.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Playlist.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/WavDatei.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Wiederaufnahme.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/WavFile.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Resume.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

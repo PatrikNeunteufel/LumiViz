@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropFft.cpp
- * @brief  MilkdropFft (Port von vis_milk2/fft.cpp) gegen die Werte des Original-Kerns
+ * @brief  MilkdropFft (port of vis_milk2/fft.cpp) against the values of the original core
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Sollwerte: MilkdropFftSoll.inc — Wellenform und Spektrum, wie der Original-Kern
- * sie fuer einen Frame berechnet hat (MilkdropRef, MILKDROPREF_AUDIO_DUMP).
- * Dieselbe Wellenform hinein muss dasselbe Spektrum ergeben.
+ * Expected values: MilkdropFftExpected.inc — waveform and spectrum as the original core
+ * computed them for one frame (MilkdropRef, MILKDROPREF_AUDIO_DUMP).
+ * The same waveform in must give the same spectrum.
  ****************************************************************************************
  */
 
@@ -21,40 +21,40 @@
 #include <algorithm>
 #include <cmath>
 
-#include "MilkdropFftSoll.inc"
+#include "MilkdropFftExpected.inc"
 
 using lumi::milkdrop::MilkdropFft;
 
-TEST_CASE("MilkdropFft: dieselbe Wellenform ergibt das Spektrum des Original-Kerns")
+TEST_CASE("MilkdropFft: the same waveform yields the spectrum of the original core")
 {
-    std::array<float, 576> welle{};
-    for (int i = 0; i < 576; ++i) welle[static_cast<std::size_t>(i)] = kSollWelle[i];
-    std::array<float, 512> spek{};
+    std::array<float, 576> waveform{};
+    for (int i = 0; i < 576; ++i) waveform[static_cast<std::size_t>(i)] = kExpectedWave[i];
+    std::array<float, 512> spectrum{};
     MilkdropFft fft;
-    fft.spektrum(welle, spek);
+    fft.spectrum(waveform, spectrum);
 
     float maxAbs = 0.0f;
-    float maxSoll = 0.0f;
+    float maxExpected = 0.0f;
     for (int i = 0; i < 512; ++i)
     {
-        maxAbs = std::max(maxAbs, std::abs(spek[static_cast<std::size_t>(i)] - kSollSpektrum[i]));
-        maxSoll = std::max(maxSoll, std::abs(kSollSpektrum[i]));
+        maxAbs = std::max(maxAbs, std::abs(spectrum[static_cast<std::size_t>(i)] - kExpectedSpectrum[i]));
+        maxExpected = std::max(maxExpected, std::abs(kExpectedSpectrum[i]));
     }
-    INFO("groesste Abweichung " << maxAbs << " bei Spitze " << maxSoll);
-    // float wie im Original; Reste nur aus Rundung/Reihenfolge der Bibliothek
-    CHECK(maxAbs <= maxSoll * 1e-4f);
+    INFO("largest deviation " << maxAbs << " at peak " << maxExpected);
+    // float as in the original; residuals only from rounding/order of the library
+    CHECK(maxAbs <= maxExpected * 1e-4f);
 }
 
-TEST_CASE("MilkdropFft: Quantisierung wie Winamp — lround(x*127), Zweierkomplement-Bereich")
+TEST_CASE("MilkdropFft: quantization like Winamp — lround(x*127); two's complement range")
 {
-    float roh[576];
-    for (int i = 0; i < 576; ++i) roh[i] = 0.0f;
-    roh[0] = 0.5f;
-    roh[1] = -0.5f;
-    roh[2] = 1.5f;   // uebersteuert -> geklemmt
-    roh[3] = -1.5f;
+    float raw[576];
+    for (int i = 0; i < 576; ++i) raw[i] = 0.0f;
+    raw[0] = 0.5f;
+    raw[1] = -0.5f;
+    raw[2] = 1.5f;   // overdriven -> clamped
+    raw[3] = -1.5f;
     std::array<float, 576> w8{};
-    MilkdropFft::quantisiere(roh, w8);
+    MilkdropFft::quantize(raw, w8);
     CHECK(w8[0] == 64.0f);
     CHECK(w8[1] == -64.0f);
     CHECK(w8[2] == 127.0f);
@@ -62,58 +62,58 @@ TEST_CASE("MilkdropFft: Quantisierung wie Winamp — lround(x*127), Zweierkomple
     CHECK(w8[4] == 0.0f);
 }
 
-TEST_CASE("MilkdropFft: Schalter Audio — Standard Original, Speichern/Laden")
+TEST_CASE("MilkdropFft: switch Audio — default Original; save/load")
 {
     lumi::milkdrop::PresetState a;
-    CHECK(a.audioOriginal);  // Entscheid Patrik a (S80)
-    QJsonObject alt = lumi::milkdrop::presetToJson({});
-    QJsonObject inner = alt.value("preset").toObject();
+    CHECK(a.audioOriginal);  // Decision Patrik a (S80)
+    QJsonObject old = lumi::milkdrop::presetToJson({});
+    QJsonObject inner = old.value("preset").toObject();
     inner.remove("audioOriginal");
-    alt.insert("preset", inner);
-    CHECK(lumi::milkdrop::presetFromJson(alt, nullptr).audioOriginal);  // Altbestand
+    old.insert("preset", inner);
+    CHECK(lumi::milkdrop::presetFromJson(old, nullptr).audioOriginal);  // Legacy
     a.audioOriginal = !a.audioOriginal;
     CHECK(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr)
               .audioOriginal == a.audioOriginal);
 }
 
-TEST_CASE("Milkdrop: Schalter Seitenverhaeltnis (Waves) — Standard Original, Speichern/Laden")
+TEST_CASE("Milkdrop: switch aspect ratio (Waves) — default Original; save/load")
 {
     lumi::milkdrop::PresetState a;
-    CHECK(a.aspektOriginal);  // Entscheid Patrik a (S81)
-    QJsonObject alt = lumi::milkdrop::presetToJson({});
-    QJsonObject inner = alt.value("preset").toObject();
+    CHECK(a.aspectOriginal);  // Decision Patrik a (S81)
+    QJsonObject old = lumi::milkdrop::presetToJson({});
+    QJsonObject inner = old.value("preset").toObject();
     inner.remove("aspektOriginal");
-    alt.insert("preset", inner);
-    CHECK(lumi::milkdrop::presetFromJson(alt, nullptr).aspektOriginal);  // Altbestand
-    a.aspektOriginal = false;
+    old.insert("preset", inner);
+    CHECK(lumi::milkdrop::presetFromJson(old, nullptr).aspectOriginal);  // Legacy
+    a.aspectOriginal = false;
     CHECK_FALSE(lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr)
-                    .aspektOriginal);
+                    .aspectOriginal);
 }
 
-TEST_CASE("Milkdrop: Schalter Y-Richtung der Shader (S130) — je Pass, Standard Original, Speichern/Laden")
+TEST_CASE("Milkdrop: switch Y direction of the shaders (S130) — per pass; default Original; save/load")
 {
     lumi::milkdrop::PresetState a;
-    CHECK(a.warpYOriginal);  // Entscheide Patrik WP1 a, WP2 b
+    CHECK(a.warpYOriginal);  // Decisions Patrik WP1 a, WP2 b
     CHECK(a.compYOriginal);
-    // Altbestand ohne die Felder: Original
-    QJsonObject alt = lumi::milkdrop::presetToJson({});
-    QJsonObject inner = alt.value("preset").toObject();
+    // Legacy without the fields: original
+    QJsonObject old = lumi::milkdrop::presetToJson({});
+    QJsonObject inner = old.value("preset").toObject();
     inner.remove("warpYOriginal");
     inner.remove("compYOriginal");
-    alt.insert("preset", inner);
-    const lumi::milkdrop::PresetState gelesen = lumi::milkdrop::presetFromJson(alt, nullptr);
-    CHECK(gelesen.warpYOriginal);
-    CHECK(gelesen.compYOriginal);
-    // je Pass getrennt gespeichert
+    old.insert("preset", inner);
+    const lumi::milkdrop::PresetState loaded = lumi::milkdrop::presetFromJson(old, nullptr);
+    CHECK(loaded.warpYOriginal);
+    CHECK(loaded.compYOriginal);
+    // saved separately per pass
     a.warpYOriginal = false;
-    const lumi::milkdrop::PresetState nurWarp =
+    const lumi::milkdrop::PresetState warpOnly =
         lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr);
-    CHECK_FALSE(nurWarp.warpYOriginal);
-    CHECK(nurWarp.compYOriginal);
+    CHECK_FALSE(warpOnly.warpYOriginal);
+    CHECK(warpOnly.compYOriginal);
     a.warpYOriginal = true;
     a.compYOriginal = false;
-    const lumi::milkdrop::PresetState nurComp =
+    const lumi::milkdrop::PresetState compOnly =
         lumi::milkdrop::presetFromJson(lumi::milkdrop::presetToJson(a), nullptr);
-    CHECK(nurComp.warpYOriginal);
-    CHECK_FALSE(nurComp.compYOriginal);
+    CHECK(compOnly.warpYOriginal);
+    CHECK_FALSE(compOnly.compYOriginal);
 }

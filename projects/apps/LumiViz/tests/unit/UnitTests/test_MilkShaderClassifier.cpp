@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_MilkShaderClassifier.cpp
- * @brief  Tests fuer die Warp-/Comp-Shader-Klassifikation (M5, Stufe B):
- *         generierte MD1-Defaults (GenWarp/GenCompPShaderText-Muster), Md1Plus-
- *         Extras (Blur-Mix/Gain), Custom-Erkennung, Feature-Flags
- *         + Korpus-Klassifikations-Gate ueber beide Preset-Packs
+ * @brief  Tests for the warp/comp shader classification (M5, stage B):
+ *         generated MD1 defaults (GenWarp/GenCompPShaderText patterns), Md1Plus
+ *         extras (blur mix/gain), custom detection, feature flags
+ *         + corpus classification gate over both preset packs
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -46,16 +46,16 @@ std::filesystem::path winampCorpusDir()
 } // namespace
 
 // =============================================================================
-// Warp: generierte Default-Familie
+// Warp: generated default family
 // =============================================================================
 
-TEST_CASE("ShaderClassifier: leerer Text -> None")
+TEST_CASE("ShaderClassifier: empty text -> None")
 {
     CHECK(analyzeWarpShader("").shaderClass == ShaderClass::None);
     CHECK(analyzeCompShader("").shaderClass == ShaderClass::None);
 }
 
-TEST_CASE("ShaderClassifier: generierter Warp-Default (GenWarpPShaderText)")
+TEST_CASE("ShaderClassifier: generated warp default (GenWarpPShaderText)")
 {
     const ShaderInfo info = analyzeWarpShader(
         "shader_body\n"
@@ -73,7 +73,7 @@ TEST_CASE("ShaderClassifier: generierter Warp-Default (GenWarpPShaderText)")
     CHECK(info.codeLines == 2);
 }
 
-TEST_CASE("ShaderClassifier: Warp-Default mit Clamp-Sampler (bWrap=0)")
+TEST_CASE("ShaderClassifier: warp default with clamp sampler (bWrap=0)")
 {
     const ShaderInfo info = analyzeWarpShader(
         "shader_body\n{\n"
@@ -84,7 +84,7 @@ TEST_CASE("ShaderClassifier: Warp-Default mit Clamp-Sampler (bWrap=0)")
     CHECK_FALSE(info.wrapSampler);
 }
 
-TEST_CASE("ShaderClassifier: Warp-Datei-Default (ret -= 0.004) -> subtraktiver Decay")
+TEST_CASE("ShaderClassifier: warp file default (ret -= 0.004) -> subtractive decay")
 {
     const ShaderInfo info = analyzeWarpShader(
         "shader_body\n{\n"
@@ -92,11 +92,11 @@ TEST_CASE("ShaderClassifier: Warp-Datei-Default (ret -= 0.004) -> subtraktiver D
         "    ret -= 0.004;\n"
         "}\n");
     CHECK(info.shaderClass == ShaderClass::Md1Default);
-    CHECK(info.decayMul == doctest::Approx(-1.0));  // keine Multiplikations-Zeile
+    CHECK(info.decayMul == doctest::Approx(-1.0));  // no multiplication line
     CHECK(info.decaySub == doctest::Approx(0.004));
 }
 
-TEST_CASE("ShaderClassifier: unbekannte Warp-Zeile -> Custom + Feature-Flags")
+TEST_CASE("ShaderClassifier: unknown warp line -> Custom + feature flags")
 {
     const ShaderInfo info = analyzeWarpShader(
         "shader_body\n{\n"
@@ -109,10 +109,10 @@ TEST_CASE("ShaderClassifier: unbekannte Warp-Zeile -> Custom + Feature-Flags")
 }
 
 // =============================================================================
-// Comp: generierte Default-Familie (eingebackene Konstanten)
+// Comp: generated default family (baked-in constants)
 // =============================================================================
 
-TEST_CASE("ShaderClassifier: Comp-Default ohne Echo (Basis + Gamma)")
+TEST_CASE("ShaderClassifier: comp default without echo (base + gamma)")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -125,7 +125,7 @@ TEST_CASE("ShaderClassifier: Comp-Default ohne Echo (Basis + Gamma)")
     CHECK(info.gain == doctest::Approx(1.0));
 }
 
-TEST_CASE("ShaderClassifier: Comp-Default mit Echo/Hue/Filtern (GenCompPShaderText)")
+TEST_CASE("ShaderClassifier: comp default with echo/hue/filters (GenCompPShaderText)")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -151,7 +151,7 @@ TEST_CASE("ShaderClassifier: Comp-Default mit Echo/Hue/Filtern (GenCompPShaderTe
     CHECK_FALSE(info.solarize);
 }
 
-TEST_CASE("ShaderClassifier: 'ret = ret; //brighten' ist die No-op-Schreibweise")
+TEST_CASE("ShaderClassifier: 'ret = ret; //brighten' is the no-op notation")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -165,10 +165,10 @@ TEST_CASE("ShaderClassifier: 'ret = ret; //brighten' ist die No-op-Schreibweise"
 }
 
 // =============================================================================
-// Comp: Md1Plus-Extras (Blur-Mix / Gain) — affines Modell
+// Comp: Md1Plus extras (blur mix / gain) — affine model
 // =============================================================================
 
-TEST_CASE("ShaderClassifier: 'ret += GetBlur1(uv)' -> Md1Plus mit Blur-Koeffizient")
+TEST_CASE("ShaderClassifier: 'ret += GetBlur1(uv)' -> Md1Plus with blur coefficient")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -181,7 +181,7 @@ TEST_CASE("ShaderClassifier: 'ret += GetBlur1(uv)' -> Md1Plus mit Blur-Koeffizie
     CHECK(info.highestBlurLevel() == 1);
 }
 
-TEST_CASE("ShaderClassifier: Blur-Lerp ueberschreibt fruehere Rechnung (Original-Semantik)")
+TEST_CASE("ShaderClassifier: blur lerp overwrites an earlier calculation (original semantics)")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -190,12 +190,12 @@ TEST_CASE("ShaderClassifier: Blur-Lerp ueberschreibt fruehere Rechnung (Original
         "    ret = lerp(GetBlur2(uv),GetPixel(uv),0.4);\n"
         "}\n");
     CHECK(info.shaderClass == ShaderClass::Md1Plus);
-    CHECK(info.gain == doctest::Approx(0.4));       // Gamma-Faktor ist toter Code
+    CHECK(info.gain == doctest::Approx(0.4));       // The gamma factor is dead code
     CHECK(info.blurAdd[1] == doctest::Approx(0.6));
     CHECK(info.highestBlurLevel() == 2);
 }
 
-TEST_CASE("ShaderClassifier: nachgestelltes 'ret *= k' skaliert auch die Blur-Terme")
+TEST_CASE("ShaderClassifier: a trailing 'ret *= k' scales the blur terms as well")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -208,7 +208,7 @@ TEST_CASE("ShaderClassifier: nachgestelltes 'ret *= k' skaliert auch die Blur-Te
     CHECK(info.blurAdd[0] == doctest::Approx(1.0));
 }
 
-TEST_CASE("ShaderClassifier: GetPixel*a + GetBlurN*b als Basis-Ersatz")
+TEST_CASE("ShaderClassifier: GetPixel*a + GetBlurN*b as a replacement of the base")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -221,7 +221,7 @@ TEST_CASE("ShaderClassifier: GetPixel*a + GetBlurN*b als Basis-Ersatz")
     CHECK(info.highestBlurLevel() == 3);
 }
 
-TEST_CASE("ShaderClassifier: negative Koeffizienten -> Custom (additives Compositing)")
+TEST_CASE("ShaderClassifier: negative coefficients -> Custom (additive compositing)")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -231,7 +231,7 @@ TEST_CASE("ShaderClassifier: negative Koeffizienten -> Custom (additives Composi
     CHECK(info.shaderClass == ShaderClass::Custom);
 }
 
-TEST_CASE("ShaderClassifier: affine Zeile NACH Filter-Zeile -> Custom (Reihenfolge fix)")
+TEST_CASE("ShaderClassifier: affine line AFTER a filter line -> Custom (order is fixed)")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -243,10 +243,10 @@ TEST_CASE("ShaderClassifier: affine Zeile NACH Filter-Zeile -> Custom (Reihenfol
 }
 
 // =============================================================================
-// Feature-Flags (Praefix-bewusste Sampler-Erkennung)
+// Feature flags (prefix-aware sampler detection)
 // =============================================================================
 
-TEST_CASE("ShaderClassifier: Noise-/Textur-/Zufalls-Erkennung inkl. fc/pc/fw/pw-Praefixe")
+TEST_CASE("ShaderClassifier: noise/texture/random detection incl. fc/pc/fw/pw prefixes")
 {
     const ShaderInfo info = analyzeCompShader(
         "shader_body\n{\n"
@@ -263,7 +263,7 @@ TEST_CASE("ShaderClassifier: Noise-/Textur-/Zufalls-Erkennung inkl. fc/pc/fw/pw-
 }
 
 // =============================================================================
-// Korpus-Gate: Klassifikation ueber beide Packs (falls lokal vorhanden)
+// Corpus gate: classification over both packs (if present locally)
 // =============================================================================
 
 namespace {
@@ -271,14 +271,14 @@ namespace {
 struct ClassCounts
 {
     int files = 0;
-    int noShader = 0;       // warp UND comp None
+    int noShader = 0;       // warp AND comp None
     int warpDefault = 0;    // Md1Default
     int warpCustom = 0;
     int compNone = 0;
     int compDefault = 0;
     int compPlus = 0;
     int compCustom = 0;
-    int compBlurConsumers = 0;  // Md1Plus mit highestBlurLevel() > 0
+    int compBlurConsumers = 0;  // Md1Plus with highestBlurLevel() > 0
 };
 
 ClassCounts classifyCorpus(const std::filesystem::path& dir)
@@ -310,13 +310,13 @@ ClassCounts classifyCorpus(const std::filesystem::path& dir)
 
 } // namespace
 
-TEST_CASE("ShaderClassifier: Korpus-Klassifikation beider Packs (Statistik-Gate M5)")
+TEST_CASE("ShaderClassifier: corpus classification of both packs (statistics gate M5)")
 {
     const std::filesystem::path md3 = milkdrop3CorpusDir();
     const std::filesystem::path winamp = winampCorpusDir();
     if (!std::filesystem::exists(md3) || !std::filesystem::exists(winamp))
     {
-        MESSAGE("Korpus nicht vollstaendig vorhanden — Gate uebersprungen");
+        MESSAGE("corpus not completely present — gate skipped");
         return;
     }
     ClassCounts total = classifyCorpus(md3);
@@ -331,14 +331,14 @@ TEST_CASE("ShaderClassifier: Korpus-Klassifikation beider Packs (Statistik-Gate 
     total.compCustom += w.compCustom;
     total.compBlurConsumers += w.compBlurConsumers;
 
-    MESSAGE("Korpus-Klassifikation: ", total.files, " Presets, ohne Shader ", total.noShader,
+    MESSAGE("corpus classification: ", total.files, " presets, without shader ", total.noShader,
             "; warp Default/Custom = ", total.warpDefault, "/", total.warpCustom,
             "; comp Default/Plus/Custom = ", total.compDefault, "/", total.compPlus, "/",
-            total.compCustom, "; Blur-Konsumenten (exakt) = ", total.compBlurConsumers);
+            total.compCustom, "; blur consumers (exact) = ", total.compBlurConsumers);
 
-    // Messwerte Session 40 (M5.1): 910 Presets, 310 ohne Shader, warp 20/554
-    // Default/Custom, comp 20/13/565 Default/Plus/Custom, 13 exakte
-    // Blur-Konsumenten. Floors statt Gleichheit: das Milkdrop3-Pack darf wachsen.
+    // Measured values Session 40 (M5.1): 910 presets, 310 without shader, warp 20/554
+    // Default/Custom, comp 20/13/565 Default/Plus/Custom, 13 exact
+    // blur consumers. Floors instead of equality: the Milkdrop3 pack may grow.
     CHECK(total.files >= 910);
     CHECK(total.noShader >= 310);
     CHECK(total.warpDefault >= 20);

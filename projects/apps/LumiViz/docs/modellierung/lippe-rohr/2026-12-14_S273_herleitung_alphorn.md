@@ -46,7 +46,7 @@
 ### 1.1 Der Resonator der Eingangsimpedanz je Rate
 
 Probe [alphorn_rate_z](proben/2026-12-14_S273_alphorn_rate_z.cpp) ([Ausgabe](proben/2026-12-14_S273_alphorn_rate_z.txt)):
-wie `bereiteBei` 32 Pole aus der Übertragung bis 1490,5 Hz, Residuen von 30 Hz bis zum letzten Pol, je Rate.
+wie `prepareAt` 32 Pole aus der Übertragung bis 1490,5 Hz, Residuen von 30 Hz bis zum letzten Pol, je Rate.
 
 | Rate | Σ 2·Re g | Durchgriff D | Re Z_d bei 20 kHz | Spitzen 1–22 gegen genau |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ der Kern), einmal am Druck im Kessel ([Ausgabe](proben/2026-12-14_S273_alphorn_r
 ### 1.3 Der Ausgangsfilter je Rate
 
 Probe [alphorn_ausgang](proben/2026-12-14_S273_alphorn_ausgang.cpp) ([Ausgabe](proben/2026-12-14_S273_alphorn_ausgang.txt)):
-Bank (113 Pole bis 6 kHz) und FIR gemeinsam an das Ziel `AbstrahlungJeFluss` (LR26 a, LR27 a).
+Bank (113 Pole bis 6 kHz) und FIR gemeinsam an das Ziel `RadiationPerFlow` (LR26 a, LR27 a).
 
 | Rate, FIR, angepasst bis | Fehler 30 Hz–20 kHz (größter / rms) | über 20 kHz gegen das Ziel | Energie über / unter 20 kHz: Ziel, Filter |
 |---|---|---|---|
@@ -97,8 +97,8 @@ Bank (113 Pole bis 6 kHz) und FIR gemeinsam an das Ziel `AbstrahlungJeFluss` (LR
 | **96 kHz, 2048, 45 kHz** | **0,33 / 0,023 dB** | **0,00 dB bis 44 kHz** | −3,2 / −1,9 dB |
 | 192 kHz, 4096, 20 kHz | 0,33 / 0,022 dB | +14 … +25 dB | −0,8 / +17,0 dB |
 
-- **Zwei Fehler, beide in `bereiteBei`:** die Länge des FIR in Takten statt in Zeit (`kAusgangFirTakte = 1024` bei jeder
-  Rate), und die Grenze der Anpassung fest bei 20 kHz (`passeAusgang`, Vorgabe `bisHz`). Über der Grenze ist der Filter
+- **Zwei Fehler, beide in `prepareAt`:** die Länge des FIR in Takten statt in Zeit (`kAusgangFirTakte = 1024` bei jeder
+  Rate), und die Grenze der Anpassung fest bei 20 kHz (`fitOutput`, Vorgabe `toHz`). Über der Grenze ist der Filter
   frei; bei 48 kHz fällt das wenig auf (4 kHz Band), bei 96 kHz liegen 28 kHz frei.
 - 1024 Takte bei 96 kHz reichen auch im Band nicht (2,9 dB): die Antwort des Bechers braucht rund 21 ms.
 
@@ -211,9 +211,9 @@ streckt alle Kegel und den Becher gleich. Probe [alphorn_geometrie](proben/2026-
 ## 3. Gestimmt über den ganzen Umfang
 
 Probe [alphorn_stimmen](proben/2026-12-14_S273_alphorn_stimmen.cpp) ([Ausgabe](proben/2026-12-14_S273_alphorn_stimmen.txt)):
-jede Bohrung aus §2.3 durch den Stimmer des Kerns (`blechStimmung`, 34m-7d, BS2 a), dann jede Taste 42–83 bei pp / mf / ff
+jede Bohrung aus §2.3 durch den Stimmer des Kerns (`brassTuning`, 34m-7d, BS2 a), dann jede Taste 42–83 bei pp / mf / ff
 über den Kern mit ihrer Stimmung; Cent gegen n · Fis1 aus dem Stimmer, Schwelle S, Lautheit K in 1 m über
-`dauertonPegel` (BD2 a). Die heutige Bohrung trifft den Messfall S270 (19 / 19 / 19, 23,7 / 23,7 / 24,3 LU).
+`sustainedToneLevel` (BD2 a). Die heutige Bohrung trifft den Messfall S270 (19 / 19 / 19, 23,7 / 23,7 / 24,3 LU).
 
 ### 3.1 Übersicht
 
@@ -237,7 +237,7 @@ jede Bohrung aus §2.3 durch den Stimmer des Kerns (`blechStimmung`, 34m-7d, BS2
   steigt sie auf 4,8 / 6,6 / 9,1 / 12,7 / 17,5 Pa/Hz (heute 3,6 … 8,3) — am 21. 17 kPa im mf-Bezug. Pegel: Lautheit über
   alle 20 Tasten 25,9 / 28,9 / 27,0 LU (der 2. Naturton am unteren Rand), heute 34,9 / 23,7 / 24,2 (pp mit dem 2., mf
   und ff ohne ihn, weil er dort nicht steht).
-- Die Lautheit misst hier `dauertonPegel` über die Dauertöne; der Wächter LP3 a (LR21 a) misst anders (jede dritte
+- Die Lautheit misst hier `sustainedToneLevel` über die Dauertöne; der Wächter LP3 a (LR21 a) misst anders (jede dritte
   Taste, Momentary, Stufe −3). Nach diesem Mass liegt auch die heutige Bohrung über 22 LU (wie im Messfall S270).
 
 ### 3.2 Was der 2. Naturton gegen außen heißt
@@ -257,8 +257,8 @@ Neu gestimmt hält die heutige Bohrung mit 1,37 MΩ jede Zielgröße (Nachtrag �
 
 ### RT2 — Der Ausgang des modalen Resonators je Rate
 
-**Ort:** `projects/libs/InstrumentModels/src/blech/Blech.cpp`, `bereiteBei` (`kAusgangFirTakte`, Aufruf
-`passeAusgang(…, rate)` mit der Vorgabe `bisHz = 20000`).
+**Ort:** `projects/libs/InstrumentModels/src/brass/Brass.cpp`, `prepareAt` (`kAusgangFirTakte`, Aufruf
+`fitOutput(…, rate)` mit der Vorgabe `toHz = 20000`).
 
 **Heute:** „LR27 a: der Ausgang des modalen Resonators aus den Polen bis 6 kHz und einem FIR mit 1024 Takten“, angepasst
 bis 20 kHz, bei jeder Rate.
@@ -284,7 +284,7 @@ ein Grund gegen a.
 
 ### RT3 — Der Realteil der Eingangsimpedanz über dem Band der Pole
 
-**Ort:** `bereiteBei` (`passeResiduen` an `eingangsImpedanz`, 30 Hz bis zum 32. Pol).
+**Ort:** `prepareAt` (`fitResiduals` an `inputImpedance`, 30 Hz bis zum 32. Pol).
 
 **Heute:** die Residuen werden an Z angepasst; über 1,5 kHz bleibt Re Z_d ≈ Δt · Σ Re g (0,51 MΩ bei 48 kHz, 0,26 bei
 96, 0,13 bei 192 kHz).
@@ -309,7 +309,7 @@ trifft als gedacht und die Frage zu „mehr Pole oder ein angepasster Verlauf ü
 
 ### LR11-2 — Der zweite Naturton des Alphorns (LR11 neu)
 
-**Ort:** Konzept §6, LR11 a / LR11-1 a; `Bohrungen.cpp`, `alphorn()` (Mundstück und Streckung).
+**Ort:** Konzept §6, LR11 a / LR11-1 a; `Bores.cpp`, `alphorn()` (Mundstück und Streckung).
 
 **Heute (LR11 a, LR19 a):** „Taste 42 spielt den zweiten Naturton so hoch, wie die Lippe ihn stellt; die Abweichung ist
 bekannte Abweichung mit Wert“ (−57,5 / −70,7 Cent); Mundstück nach Schneider mit dem Kessel als Kegel, alle Kegel und der

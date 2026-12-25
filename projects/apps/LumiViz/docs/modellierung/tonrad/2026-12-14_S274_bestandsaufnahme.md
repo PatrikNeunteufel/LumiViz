@@ -30,7 +30,7 @@ Wo eine Zahl unten „aus dem Code abgeleitet“ heißt, ist sie Kopfrechnung au
 ## 2. Rechengesetz der Vorlage
 
 Rechenweg: **die Orgel als Ganzes über einen Clip** (F-1 a), eine Funktion `rechneOrgel(spiel, noten, spur, mono,
-frames, rate)` (`V/Orgel.hpp:89-90`, `V/Orgel.cpp:148-331`), Ausgabe mono `float`.
+frames, rate)` (`V/Orgel.hpp:89-90`, `V/Orgel.cpp:148-331`), Output mono `float`.
 
 ### 2.1 Tonräder
 
@@ -124,7 +124,7 @@ rechteckähnliche Welle (`V/Orgel.cpp:234-238`) ist ohne Pedal toter Code. Der T
 
 ### 2.8 Pegel des Ausgangs
 
-`normiere` setzt die Spitze eines C-Dur-Akkords bei Schweller 1 auf 0,5 (`V/Orgel.cpp:336-346`); keine Lautheit, kein
+`normalize` setzt die Spitze eines C-Dur-Akkords bei Schweller 1 auf 0,5 (`V/Orgel.cpp:336-346`); keine Lautheit, kein
 Bezug zur Standardprobe von LumiViz (−13,4 LUFS). Die Spur-Vorgabe ist Schweller 0,7 (`V/Orgel.hpp:79`) → ohne Spur
 spielt die Orgel −10,8 dB unter dem Bezug (aus dem Code abgeleitet).
 
@@ -136,7 +136,7 @@ spielt die Orgel −10,8 dB unter dem Bezug (aus dem Code abgeleitet).
   der Noten im Clip, nicht mit der Zahl der klingenden (Vermutung: in langen Clips spürbar; nicht gemessen).
 - Die Verzögerungsleitungen haben feste 4096 Werte (`V/Orgel.cpp:108`); bei 96 kHz reicht das für Horn (≈ 103 Werte)
   und Scanner (≈ 82) — aus dem Code abgeleitet; geprüft hat die Vorlage nur 48 kHz.
-- `kennzeichen` nennt „Iowa/Freesound-Aufnahmen lokal“ (`V/Orgel.cpp:357`), aber die Suche fand in Iowa keine Orgel
+- `label` nennt „Iowa/Freesound-Aufnahmen lokal“ (`V/Orgel.cpp:357`), aber die Suche fand in Iowa keine Orgel
   (`D/ic/aufnahmen.md:11`) — Widerspruch in der Vorlage.
 - Abdruck `tonrad_Orgel_C-Dur` gleich unter gcc, clang, MSVC
   (`harvest/instruments-calculation/rechnung/werte/abdruck_{gcc,clang,msvc}.txt:37`).
@@ -184,40 +184,40 @@ dort nicht.
 - Zustand des Rotors über Clips: nicht übergeben (2.7).
 
 **Was LumiViz hat** (kurz nachgesehen):
-- `kern::Rechenweg::Clip` ist **deklariert** (`projects/libs/InstrumentCore/include/InstrumentCore/Tonkern.hpp:34-39`),
-  aber kein Kern setzt ihn und die App wertet ihn nirgends aus (Suche nach `Rechenweg::` in `projects/`: nur `Note` und
-  `Kette`, `projects/apps/LumiViz/src/loop/Instrument.cpp:2188`). Der Clip-Weg (31e) ist im Konzept als offen geführt
+- `core_models::ComputePath::Clip` ist **deklariert** (`projects/libs/InstrumentCore/include/InstrumentCore/ToneCore.hpp:34-39`),
+  aber kein Kern setzt ihn und die App wertet ihn nirgends aus (Suche nach `ComputePath::` in `projects/`: nur `Note` und
+  `Chain`, `projects/apps/LumiViz/src/loop/Instrument.cpp:2188`). Der Clip-Weg (31e) ist im Konzept als offen geführt
   (`docs/audio/Instrumente_IC_Konzept.md:88-91`, `:1215`).
-- `Tonauftrag` trägt Noten, Stufe, Spuren `Spur{name, punkte}` in Frames, linear zwischen Punkten
+- `ToneJob` trägt Noten, Stufe, Spuren `Track{name, punkte}` in Frames, linear zwischen Punkten
   (`…/InstrumentCore/Tonauftrag.hpp:91-136`); feste Namen `expression`, `pitch`, `vibrato`, `bend`; weitere nennt der Kern
   (`register`, `rotary` sind im Kommentar ausdrücklich vorgesehen, `:109-110`).
-- `KernAuskunft::spuren`, `anregungDauernd` (Expression als Stärke statt Pegel hinter dem Ton, `Tonkern.hpp:47-60`),
-  `stufenNamen` für ganzzahlige Schalter (`Tonkern.hpp:172-174`).
-- Schalter-Spuren der App: `SchalterSpur`, Wertebereich −16 … 16, ganzzahlig nach `KernSchalter`
-  (`projects/apps/LumiViz/include/loop/Zeitspur.hpp:84-106`, `include/loop/Auskunft.hpp:28-73`), über die ganze Dauer
-  bei `schalterUeberDieZeit` (`Auskunft.hpp:72-73`). Damit wären neun Riegel (0 … 8), Scanner (0 … 6), Perkussion
+- `CoreInfo::lanes`, `continuousExcitation` (Expression als Stärke statt Pegel hinter dem Ton, `ToneCore.hpp:47-60`),
+  `stepNames` für ganzzahlige Schalter (`ToneCore.hpp:172-174`).
+- Schalter-Spuren der App: `SwitchLane`, Wertebereich −16 … 16, ganzzahlig nach `CoreSwitch`
+  (`projects/apps/LumiViz/include/loop/TimeLane.hpp:84-106`, `include/loop/Info.hpp:28-73`), über die ganze Dauer
+  bei `switchesOverTime` (`Info.hpp:72-73`). Damit wären neun Riegel (0 … 8), Scanner (0 … 6), Perkussion
   und Rotary als Schalter-Spuren darstellbar (Vermutung; nicht durchgespielt).
-- Expression am Pegel hinter dem Ton gibt es für alle Kerne ohne `anregungDauernd`; für die Orgel müsste sie vor
-  Sättigung und Rotary wirken (F-3 a) — also im Kern, wie bei `anregungDauernd` (Vermutung).
-- Freeze je Clip (`FrozenZustand frozenZustand(loop, ClipOrt, …)`, `include/loop/Freeze.hpp:151`) — ein Zustand aus
-  dem vorigen Clip (Rotor) gehört bisher nicht zum Abdruck (nicht geprüft, wie weit `frozenZustand` Nachbarn sieht).
+- Expression am Pegel hinter dem Ton gibt es für alle Kerne ohne `continuousExcitation`; für die Orgel müsste sie vor
+  Sättigung und Rotary wirken (F-3 a) — also im Kern, wie bei `continuousExcitation` (Vermutung).
+- Freeze je Clip (`FrozenState frozenState(loop, ClipPlace, …)`, `include/loop/Freeze.hpp:151`) — ein Zustand aus
+  dem vorigen Clip (Rotor) gehört bisher nicht zum Abdruck (nicht geprüft, wie weit `frozenState` Nachbarn sieht).
 - F-3 a sollte SF10 a um den Satz „Schwinger ohne Anregung haben Expression, wenn sie einen Schweller haben“ ergänzen;
   der heutige Wortlaut von SF10 a enthält ihn nicht (`docs/audio/Spielweisen_Konzept.md:211-221`).
 
 ## 5. Was LumiViz schon hat, das die Klasse nutzen kann
 
-- **Messkette** `projects/libs/InstrumentMeasure/include/InstrumentMeasure/Bausteine.hpp:11-18`: B1 Teiltöne
+- **Messkette** `projects/libs/InstrumentMeasure/include/InstrumentMeasure/BuildingBlocks.hpp:11-18`: B1 Teiltöne
   (Spektrum je Registrierung, Übersprechen schmalbandig), B2 Tonhöhe YIN (Radfrequenzen M1), B3 Vibrato Rate/Tiefe/AM
   (Scanner M6, Rotor M7), B5 Einschwingen (Klick M4), B6 Modalfit, B7 Bänder über der Zeit (Perkussion M5, Horn/Trommel
-  getrennt um 800 Hz). Dazu `Teiltonmessung.hpp`, `Kurvenabstand.hpp`, `Setzen.hpp`, `LevenbergMarquardt.hpp`,
-  `Hoerschwellen.hpp`, `Dynamik.hpp`.
-- **Lautheit** `projects/libs/AudioCore/include/AudioCore/Lautheit.hpp` (EBU R128) — für Lautheit über den Umfang
+  getrennt um 800 Hz). Dazu `PartialMeasurement.hpp`, `CurveDistance.hpp`, `Fitting.hpp`, `LevenbergMarquardt.hpp`,
+  `HearingThresholds.hpp`, `Dynamics.hpp`.
+- **Lautheit** `projects/libs/AudioCore/include/AudioCore/Loudness.hpp` (EBU R128) — für Lautheit über den Umfang
   (Wächter LP3 a) und den Pegel gegen die Standardprobe.
-- **Gemeinsame Bausteine** `projects/libs/InstrumentModels/src/gemeinsam/`: `Avx`, `Skalarprodukt`, `Polbank`,
-  `Dynamik`, `Umlauf` u. a. — für die Orgel direkt nutzbar vermutlich nur `Dynamik` (Kurve Stufe → Stärke) und `Avx`
-  (Vermutung; ein Verzögerungsglied mit Interpolation gibt es dort nicht, `Wellenschleife` ist für Rohre).
-  `InstrumentCore`: `Pool.hpp`, `Pruefsumme.hpp`, `Umsetzer.hpp`, `Kurve.hpp`, `Parametertafel.hpp`.
-- **Effekte am Clip** (`projects/apps/LumiViz/include/loop/Loop.hpp:495-580`): `ClipFilter`, `ClipVerzerrung`
+- **Gemeinsame Bausteine** `projects/libs/InstrumentModels/src/gemeinsam/`: `Avx`, `Skalarprodukt`, `PoleBank`,
+  `Dynamics`, `RoundTrip` u. a. — für die Orgel direkt nutzbar vermutlich nur `Dynamics` (Kurve Stufe → Stärke) und `Avx`
+  (Vermutung; ein Verzögerungsglied mit Interpolation gibt es dort nicht, `WaveLoop` ist für Rohre).
+  `InstrumentCore`: `Pool.hpp`, `Checksum.hpp`, `Resampler.hpp`, `Curve.hpp`, `ParameterTable.hpp`.
+- **Effekte am Clip** (`projects/apps/LumiViz/include/loop/Loop.hpp:495-580`): `ClipFilter`, `ClipDistortion`
   (drive, ton, mix), `ClipEcho`, `ClipHall`, `ClipSidechain`. **Kein** Drehlautsprecher, kein Chorus/Vibrato als
   Effekt. Der Hall der App könnte den Raum nach dem Rotary geben (Vermutung). F-2 a wünscht den Rotary zusätzlich als
   Baustein der Clip-Effekte für andere Instrumente.
@@ -225,7 +225,7 @@ dort nicht.
   / 0,3 / 0 / 0,2, `level` 0,539) und `house_organ.lvinst` (vier Obertöne, Sustain 0,6, Decay 120 ms, `level` 0,802);
   beide Dateifassung 3. Gelesen von `DDdemo`, `effects_demo`, `effects_demo2`, `house_demo`, `rock_demo`,
   `genres/afrobeat|blues|reggae`, `vergleich/rock_old_new` und den Skripten `make_examples.py`, `make_genres.py`,
-  `instrument_katalog.py`, `instrument_pegel.py` (Suche nach „organ“ unter `asset/loop`). Wird `organ` nach F-5 a
+  `instrument_catalog.py`, `instrument_levels.py` (Suche nach „organ“ unter `asset/loop`). Wird `organ` nach F-5 a
   ersetzt, ändern sich Klang, Pegel und `loop_werte.txt` dieser Loops. Nach `hammond`, `tonewheel`, `rotary`, `leslie`
   gibt es keine Datei.
 
@@ -265,7 +265,7 @@ Klangfarbe je Zugriegel einzeln (keine freie Aufnahme, HamOrg ohne Lizenz); Vers
 ## 7. Risiken und offene Fragen für einen Teilplan (nach Gewicht)
 
 1. **Rechenweg Clip fehlt in LumiViz** (Gewicht: Architektur). Die Vorlage rechnet die Orgel nur über den ganzen
-   Clip; `Rechenweg::Clip` ist nur ein Name (4.). Ohne ihn kann weder die Phasengleichheit noch die Einzeltrigger-
+   Clip; `ComputePath::Clip` ist nur ein Name (4.). Ohne ihn kann weder die Phasengleichheit noch die Einzeltrigger-
    Perkussion noch der Rotary über die Passage entstehen. Dazu: Zustand des Rotors über Clips (F-2 a) gegen Freeze je
    Clip, Vorhören einzelner Töne im Editor, Tonspeicher je Clip statt je Note. Offene Frage: gehört der Clip-Weg (31e)
    vor die Klasse 11 als eigene Stufe?

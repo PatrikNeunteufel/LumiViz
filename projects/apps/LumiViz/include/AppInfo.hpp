@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   AppInfo.hpp
- * @brief  Name und Version der Anwendung — die EINZIGE Quelle im Code (S73)
+ * @brief  Name and version of the application — the ONLY source in the code (S73)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Beide Werte stammen aus `Solution.json` (`apps[0].name` / `apps[0].version`).
- * Das Root-`CMakeLists.txt` liest sie dort heraus und reicht sie als
- * `LUMI_APP_NAME` / `LUMI_APP_VERSION` herein.
+ * Both values come from `Solution.json` (`apps[0].name` / `apps[0].version`).
+ * The root `CMakeLists.txt` reads them from there and passes them in as
+ * `LUMI_APP_NAME` / `LUMI_APP_VERSION`.
  *
- * **Nicht anderswo hinschreiben.** Bis S73 standen sie dreifach: in
- * `Solution.json`, hart in `Application.cpp` und als Literal `"Version 0.1.0"`
- * im About-Dialog. Zwei davon wurden nie nachgezogen — der About-Dialog zeigte
- * dauerhaft eine Version, die es nicht gab.
+ * **Do not write them anywhere else.** Until S73 they existed three times: in
+ * `Solution.json`, hard-coded in `Application.cpp` and as the literal `"Version 0.1.0"`
+ * in the About dialog. Two of them were never kept up to date — the About dialog
+ * permanently showed a version that did not exist.
  *
- * Die Ersatzwerte unten greifen nur, wenn jemand diese Dateien ohne das
- * Root-`CMakeLists.txt` uebersetzt (etwa in einem fremden Build). Sie sind
- * absichtlich als solche erkennbar, damit ein falscher Wert auffaellt statt
- * plausibel auszusehen.
+ * The fallback values below only apply if someone compiles these files without the
+ * root `CMakeLists.txt` (in a foreign build, for instance). They are deliberately
+ * recognizable as such, so that a wrong value stands out instead of looking
+ * plausible.
  ****************************************************************************************
  */
 
@@ -39,19 +39,19 @@
 namespace lumi
 {
 
-/// Anwendungsname, z. B. "LumiViz".
+/// Application name, e.g. "LumiViz".
 [[nodiscard]] inline QString appName()
 {
     return QStringLiteral(LUMI_APP_NAME);
 }
 
-/// Version ohne Praefix, z. B. "0.2.0".
+/// Version without prefix, e.g. "0.2.0".
 [[nodiscard]] inline QString appVersion()
 {
     return QStringLiteral(LUMI_APP_VERSION);
 }
 
-/// Anzeigefertig, z. B. "LumiViz 0.2.0".
+/// Ready for display, e.g. "LumiViz 0.2.0".
 [[nodiscard]] inline QString appNameAndVersion()
 {
     return appName() + QLatin1Char(' ') + appVersion();

@@ -1,3 +1,5 @@
 # Cases of which only the result counts, not the number of checks: <case name> # <reason>
 Beleg Loop 2: die selbst rechnende Quelle im spielenden Mixer der BassEngine # checks in a loop until the playing sound has faded
 Beleg Ton 2c: der Verzug des spielenden Mixers haengt an seinem Puffer # checks in a loop until the playing sound has faded
+Loop Kern-Editor 31g: Retune an der Harfe — Cancel, anderes Instrument, Schliessen und Ende in unter 2 s, die Werte bleiben # red on the runner with the time it took; a graphics-free machine is too slow for 2 s
+Beleg Ton 2b: der spielende Mixer — sein Spektrum ist die Summe, die zu hoeren ist # checks in a loop while the sound plays; seen on a machine with an output device

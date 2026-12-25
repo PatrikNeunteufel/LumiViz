@@ -122,20 +122,20 @@ nach dem AVS-Render-Modell (Analyse §5.1). Import-Ziel für .avs-Presets
   `pufferAusblendSek` 0.1–60 als Zeit-Ausblendung; Panel-Edit OHNE
   Revision-Bump, der Schalter wirkt erst beim nächsten Tausch).
   `replaceMilkdropPresetInPlace` löst den effektiven Erbe-Anteil auf
-  (AppEinstellung → App-Default via `setMilkdropPufferWechselDefault`, vom
-  MainWindow vor jedem loadMilk* aus QSettings `milkdrop/pufferWechsel` +
+  (AppEinstellung → App-Default via `setMilkdropBufferChangeDefault`, vom
+  MainWindow vor jedem loadMilk* aus QSettings `milkdrop/bufferChange` +
   `pufferFadingProzent` + `pufferAusblendSek` gesetzt — Muster Render-Scale
-  S47) und bumpt `wechselZaehler`; `runMilkdropNode` meldet bei neuem
-  Zählerstand `wechselErbe` via `requestFeedbackErbe()` an (Ausblenden:
-  Erbe 1.0 + `requestFeedbackAusblenden(wechselAusblendSek)` — der Kern
+  S47) und bumpt `changeCounter`; `runMilkdropNode` meldet bei neuem
+  Zählerstand `changeInherited` via `requestInheritedFeedback()` an (Ausblenden:
+  Erbe 1.0 + `requestFeedbackFadeOut(changeFadeOutSec)` — der Kern
   dämpft das Echo je Frame nach dem Warp, bis das Erbe gestorben ist).
   Die Wechsel-Felder sind transient (nicht im Chain-Dokument); persistiert
   werden `pufferWechsel`/`pufferFading`/`pufferAusblendSek`
   (fehlend ⇒ AppEinstellung + 0.5 + 2.0).
-- **Sicht-Blende (S67):** `setMilkdropSichtBlende(bool)` (App-Einstellung,
-  QSettings `milkdrop/sichtBlende`, MainWindow setzt sie mit den anderen
+- **Sicht-Blende (S67):** `setMilkdropViewFade(bool)` (App-Einstellung,
+  QSettings `milkdrop/viewBlend`, MainWindow setzt sie mit den anderen
   Milkdrop-Defaults vor loadMilk*/loadChainFile) — `runMilkdropNode` reicht
-  sie je Frame an den Kern durch (`MilkdropVisualizer::setSichtBlende`):
+  sie je Frame an den Kern durch (`MilkdropVisualizer::setViewFade`):
   nach frischer Rausch-Saat blendet das Composite ~0,5 s von Schwarz ein
   (rein kosmetisch, Details MilkdropVisualizer.md 1.23.0).
 - GL-Freigabe des Kerns via `cleanup()` in `resetRuntimes` (Kontext current).
@@ -152,12 +152,12 @@ Panel). Die Bindungen selbst stehen in den `run*`-Funktionen:
 - **Eigene Hosts** (Fraktale, 3D, Bump): Werte beim Kompilieren gesetzt und im
   Compile-Schnappschuss (Reglerbewegung = neu seeden), nach Frame/Beat
   zurückgelesen; die Kopie gilt erst ab dort.
-- **Farben** als `<feld>_r/_g/_b` (0..1) über `FarbKopie` — geklemmt erst beim
+- **Farben** als `<feld>_r/_g/_b` (0..1) über `ColorCopy` — geklemmt erst beim
   Zeichnen; Fraktal-Paletten zusätzlich `colorscale`, `colorcycle` und die
   laufende `colorphase`.
 - **Shader-Werte:** ISF-Regler unter ihrem `key`, bei Shadertoy/Pixel
   Filter/Mesh Warp/GPU-Partikel jedes selbst deklarierte Uniform
-  (`EigeneUniformKopien`); Kollision → `in_<name>`.
+  (`OwnUniformCopies`); Kollision → `in_<name>`.
 
 Wächter: `test_ScriptVariablesGl.cpp` rendert jeden Knoten mit Skript und
 prüft über die Namens-Sonde der LuaScriptEngine, dass jeder Tabellenname

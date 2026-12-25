@@ -18,7 +18,7 @@
 
 Alle **ungemessen** (IC F-6 b: K18 und VCSL für das Upright, FreePats für das Honky-tonk liegen lokal; CP-70 und Clavinet
 ohne freie Aufnahme). Upright, Honky-tonk und CP-70 sind Vorgaben auf dem Kern des Flügels (die Rechnungen aus IC
-`VorgabenRest.cpp` wortgleich); das Clavinet ist der zweite Saitenkern aus IC (`Saite.cpp`), der auch Hackbrett und
+`VorgabenRest.cpp` wortgleich); das Clavinet ist der zweite Saitenkern aus IC (`StruckString.cpp`), der auch Hackbrett und
 Cimbalom trägt — beide ziehen als Vorlagen mit, ohne Datei (KL1 a, Deluxe). Das heutige `clavinet` (Waveguide) bleibt
 bis zum Hörtest (IK2-8 a, KL2 a).
 
@@ -33,7 +33,7 @@ hierher (`recherche/`).
   Repos dieselbe.
 - **Bit für Bit wie IC** (`tests/common/TestSupport/werte/klasse1_ic.txt`, aus IC `abdruck_msvc.txt`): Upright, Honky-tonk,
   CP-70, Clavinet, Hackbrett, Cimbalom (Taste 60, Stufe −12) und der Clip des Hackbretts (C4, G4) — direkt, über den Kern
-  und aus den mitgelieferten Dateien. Der Bezug über die Tafel (1 s) gleich IC `normiere` (0,5 s).
+  und aus den mitgelieferten Dateien. Der Bezug über die Tafel (1 s) gleich IC `normalize` (0,5 s).
 - Die IC-Fälle aus `test_hammer_rest.cpp`: Mensur des Upright, Practice leiser und dunkler, Soft mit Faktor 1 neutral,
   ±1 Hz beim Honky-tonk, eine Saite des CP-70 bis 42, drei Halbtöne nach dem Loslassen, Tastendruck mit Grenze 0,
   Schieber, Tonabnehmer, Mittelsteg, Mitschwingen je Clip.
@@ -50,7 +50,7 @@ hierher (`recherche/`).
 
 ## Rechenzeit (IK2-6 a)
 
-**Ausgesetzt**, bis die Kühlung des Rechners erneuert ist (Patrik S181). Der Fall `*34i Rechenzeit*` ist gebaut
+**Ausgesetzt**, bis die Kühlung des Rechners erneuert ist (Patrik S181). Der Fall `*34i ComputeTime*` ist gebaut
 (meldet Zahlen: tiefster Ton je Instrument, Anteil an der Echtzeit, Verhältnis zum Flügel-Kern). In IC (S172, unter
 Windows-clang): CP-70 2,09 %, Upright 1,88 %, Clavinet 0,64 %, Hackbrett 3,64 %, Cimbalom 5,34 % (Deluxe).
 

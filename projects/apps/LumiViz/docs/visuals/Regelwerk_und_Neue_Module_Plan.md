@@ -25,14 +25,14 @@ per Default original-treu (alle S64-Emulationen aktiv), Neubauten modern
 ### R1 — Schema & Zustand
 
 - `MilkdropPresetState` erhält:
-  - `regelwerk: Legacy | Modern | Benutzerdefiniert` (Default beim Import: `Legacy`)
-  - Einzelschalter (nur bei `Benutzerdefiniert` wirksam, sonst aus der Betriebsart abgeleitet):
+  - `regelwerk: Legacy | Modern | Custom` (Default beim Import: `Legacy`)
+  - Einzelschalter (nur bei `Custom` wirksam, sonst aus der Betriebsart abgeleitet):
     - `divVertragD3d9` (Transpiler emittiert `_div` statt rohem `/`)
     - `unormTrunkierung` (Feedback-Pfad trunkiert wie D3D9 statt zu runden)
     - `qGarbageEpsilon` (Init-lose Presets starten mit q≈1e-6 statt exakt 0)
     - `uvSanitize` (NaN→0 + Double-Wrap für Riesen-UVs)
-  - PS-Version-Override: `psWarp`, `psComp` ∈ `Auto | PS2 | PS3 | MD1erzwingen`
-    (`Auto` = PSVERSION-Felder der .milk; `MD1erzwingen` = Custom-Text
+  - PS-Version-Override: `psWarp`, `psComp` ∈ `Auto | PS2 | PS3 | ForceMD1`
+    (`Auto` = PSVERSION-Felder der .milk; `ForceMD1` = Custom-Text
     ignorieren → die S64-Strip-Bisektion als App-Feature)
 - Ableitung: `Legacy` = alle vier Schalter AN · `Modern` = alle AUS.
 - SSOT der Bedeutung je Schalter: `MilkdropVisualizer.md` §Fixklassen
@@ -53,13 +53,13 @@ per Default original-treu (alle S64-Emulationen aktiv), Neubauten modern
 - `MilkdropVisualizer`: UNORM-Trunkierung (MD1-Warp-Uniform-Flag +
   Custom-Warp-Epilog-Variante), q-Epsilon und UV-Sanitize je Node-Zustand
   gaten. Shader-Rebuild bei Umschalten (Revision++, wie Param-Wechsel).
-- PS-Override: Auswahl der Shader-Texte im `applyState`-Pfad (`MD1erzwingen`
+- PS-Override: Auswahl der Shader-Texte im `applyState`-Pfad (`ForceMD1`
   ⇒ Custom-Texte verwerfen, Klassifizierer-Weg wie bisher).
 
 ### R4 — Panel-UI
 
 - MultiEffectPanel, Milkdrop-Editor: Combo „Regelwerk" + aufklappbare
-  Einzelschalter (nur bei `Benutzerdefiniert` aktiv) + zwei PS-Combos.
+  Einzelschalter (nur bei `Custom` aktiv) + zwei PS-Combos.
 - Tooltips nennen je Schalter den Original-Bezug (eine Zeile je Fixklasse).
 
 ### R5 — Prüfstand & Abnahme
@@ -80,7 +80,7 @@ per Default original-treu (alle S64-Emulationen aktiv), Neubauten modern
 0 Wechsel, OK 295) · Modern-Stichprobe belegt Schalter-Wirkung (NEON →
 NaN-Schwarz, riding → Trunkierungs-Delta; Bug-Fixes gb003/infinity 2 bleiben
 korrekt unangetastet — `out/milkdrop_modern_s65/MODERN_STICHPROBE.md`) ·
-Tests 498 grün · Zusatz-Werkzeug: `LUMIVIZ_MILKDROP_REGELWERK=modern|legacy`
+Tests 498 grün · Zusatz-Werkzeug: `LUMIVIZ_MILKDROP_RULESET=modern|legacy`
 (Diagnose-Override, kein App-Zustand) · Panel-Sichtprüfung offen (Patrik).
 
 ---
@@ -235,7 +235,7 @@ Sim-Uhr, kein rand()). Instanzierter Sprite-Draw (VTF/texelFetch, geteilter
 Quad-VAO, `glDrawArraysInstanced`), max. 65536 Partikel. Statt des
 Audio-Mod-Slots aus S2: **Parameter-Skripte** (Strang D — `spawnx spawny
 spread speed dir fan gravx gravy drag life size`) + optionales
-**Kraftfeld-GLSL** `vec2 kraft(pos, vel, alter)` mit Audio-Uniforms
+**Kraftfeld-GLSL** `vec2 force(pos, vel, alter)` mit Audio-Uniforms
 (Groß-Editor mit Apply/Beautify/Import/Export, Fehler-Poll). Sichtbeweis
 `asset/effectchain/gpuparticles_sonde.lvfx` (8192er-Fontäne, Wirbel+Trails,
 `out/gpuparticles_sonde_s69/`, Warnungen=0); Tests 554 (+7).

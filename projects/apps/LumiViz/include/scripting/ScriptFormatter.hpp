@@ -9,7 +9,7 @@
  * @version 1.0.0
  *
  * @details
- * Deliberately minimal, clang-format-like only in spirit (Entscheid Patrik,
+ * Deliberately minimal, clang-format-like only in spirit (decision Patrik,
  * 2026-08-05): the two entry points rewrite WHITESPACE ONLY — every token of
  * the input survives byte-identical (comments included), so a beautify can
  * never change what a script computes. No Qt, no allocation tricks: plain
@@ -33,12 +33,12 @@
 
 namespace lumi::scripting {
 
-/// Shared knobs of both beautifiers (Settings-Dialog: gemeinsamer Block).
+/// Shared knobs of both beautifiers (Settings dialog: shared block).
 struct FormatOptions
 {
-    int indentWidth = 4;               ///< Leerzeichen je Einzugsstufe (>= 0)
-    bool spaceAroundOperators = true;  ///< nur EEL: ` = ` statt `=` (aus: kompakt)
-    int maxBlankLines = 2;             ///< max. aufeinanderfolgende Leerzeilen (>= 0)
+    int indentWidth = 4;               ///< Spaces per indentation level (>= 0)
+    bool spaceAroundOperators = true;  ///< EEL only: ` = ` instead of `=` (off: compact)
+    int maxBlankLines = 2;             ///< max. consecutive blank lines (>= 0)
 };
 
 namespace fmtdetail {
@@ -66,7 +66,7 @@ namespace fmtdetail {
         }
         if (line[i] == '/' && i + 1 < line.size())
         {
-            if (line[i + 1] == '/') break;  // Zeilenkommentar: Rest ignorieren
+            if (line[i + 1] == '/') break;  // Line comment: ignore the rest
             if (line[i + 1] == '*')
             {
                 inBlock = true;
@@ -100,7 +100,7 @@ namespace fmtdetail {
     int depth = 0;
     bool inBlock = false;
     int blankRun = 0;
-    bool any = false;  // schon eine Inhaltszeile ausgegeben?
+    bool any = false;  // has a content line been output yet?
 
     std::size_t pos = 0;
     while (pos <= src.size())
@@ -113,7 +113,7 @@ namespace fmtdetail {
 
         if (inBlock)
         {
-            // Innere Block-Kommentar-Zeilen unangetastet lassen (nur rtrim).
+            // Leave inner block comment lines untouched (rtrim only).
             std::string_view kept = line;
             while (!kept.empty() &&
                    std::isspace(static_cast<unsigned char>(kept.back())) != 0)
@@ -145,9 +145,9 @@ namespace fmtdetail {
                     for (int i = 0; i < std::min(blankRun, maxBlank); ++i) out += '\n';
                 blankRun = 0;
                 const std::string code = fmtdetail::glslCodeOnly(t, inBlock);
-                // Beginnt die Zeile mit '}', bestimmt der INNERSTE Closer die
-                // Spalte (eine Stufe zurueck) — weitere '}' auf derselben
-                // Zeile ruecken sie nicht weiter nach links.
+                // If the line starts with '}', the INNERMOST closer determines the
+                // column (one level back) — further '}' on the same
+                // line do not move it further to the left.
                 const int leadingClose = (t.front() == '}') ? 1 : 0;
                 const int indent =
                     (t.front() == '#') ? 0 : std::max(0, depth - leadingClose);
@@ -167,7 +167,7 @@ namespace fmtdetail {
         if (last) break;
         pos = nl + 1;
     }
-    // Genau ein '\n' je Zeile — das letzte entfernen, wenn Inhalt da ist.
+    // Exactly one '\n' per line — remove the last one if there is content.
     if (!out.empty() && out.back() == '\n') out.pop_back();
     return out;
 }
@@ -191,15 +191,15 @@ namespace fmtdetail {
 
     std::string out;
     out.reserve(src.size() + src.size() / 4);
-    std::string line;       // aktuelle Zeile OHNE Einzug
-    int lineIndent = 0;     // Einzugsstufe der aktuellen Zeile
-    int depth = 0;          // aktuelle Klammertiefe
-    int nlPending = 0;      // Input-Zeilenumbrüche seit dem letzten Token
-    int nlSinceSemi = 0;    // Umbrüche seit dem letzten ';' (Kommentar-Kleben)
-    bool pendingBreak = false;  // ';' gesehen — Umbruch vor dem nächsten Token
-    bool needSpace = false;     // erzwungener Abstand (nach Block-Kommentar)
-    // true = das zuletzt ausgegebene Token kann links von einem BINÄREN
-    // Operator stehen (Operand); false = Operator/Beginn → +/-/! sind unär.
+    std::string line;       // current line WITHOUT indentation
+    int lineIndent = 0;     // Indentation level of the current line
+    int depth = 0;          // current paren depth
+    int nlPending = 0;      // Input line breaks since the last token
+    int nlSinceSemi = 0;    // Breaks since the last ';' (comment gluing)
+    bool pendingBreak = false;  // ';' seen — break before the next token
+    bool needSpace = false;     // forced spacing (after a block comment)
+    // true = the token output last can stand to the left of a BINARY
+    // operator (operand); false = operator/start → +/-/! are unary.
     bool prevOperand = false;
 
     const auto flushLine = [&]() {
@@ -217,10 +217,10 @@ namespace fmtdetail {
     const auto rtrimLine = [&]() {
         while (!line.empty() && line.back() == ' ') line.pop_back();
     };
-    // Zeilenbeginn vorbereiten: aufgestauten Umbruch + geklemmte Leerzeilen
-    // ausgeben, Einzug der neuen Zeile festhalten (closer eine Stufe zurück).
-    // Umbruch-Zähler wird je Token verbraucht — Umbrüche MITTEN in einem
-    // Statement sind bloßer Weißraum, nur an Statement-Grenzen Leerzeilen.
+    // Prepare the start of a line: output the pending break + clamped blank
+    // lines, record the indentation of the new line (closer one level back).
+    // The break counter is consumed per token — breaks in the MIDDLE of a
+    // statement are mere whitespace, blank lines only at statement boundaries.
     const auto beginToken = [&](bool tokenIsCloser) {
         if (pendingBreak)
         {
@@ -250,7 +250,7 @@ namespace fmtdetail {
     while (i < n)
     {
         const char c = src[i];
-        // --- Weißraum ---------------------------------------------------------
+        // --- Whitespace -------------------------------------------------------
         if (c == '\n')
         {
             ++nlPending;
@@ -263,7 +263,7 @@ namespace fmtdetail {
             ++i;
             continue;
         }
-        // --- Kommentare -------------------------------------------------------
+        // --- Comments ---------------------------------------------------------
         if (c == '/' && i + 1 < n && src[i + 1] == '/')
         {
             std::size_t end = src.find('\n', i);
@@ -274,7 +274,7 @@ namespace fmtdetail {
                 comment.remove_suffix(1);
             if (pendingBreak && nlSinceSemi == 0)
             {
-                // Kommentar hinter dem ';' derselben Input-Zeile: ankleben.
+                // Comment behind the ';' of the same input line: glue it on.
                 rtrimLine();
                 line += "  ";
                 line.append(comment);
@@ -309,7 +309,7 @@ namespace fmtdetail {
             i = end;
             continue;
         }
-        // --- Interpunktion ----------------------------------------------------
+        // --- Punctuation ------------------------------------------------------
         if (c == ';')
         {
             beginToken(false);
@@ -352,7 +352,7 @@ namespace fmtdetail {
             ++i;
             continue;
         }
-        // --- Operanden --------------------------------------------------------
+        // --- Operands ---------------------------------------------------------
         if (isIdentChar(c) || c == '$' || c == '.')
         {
             std::size_t end = i;
@@ -373,7 +373,7 @@ namespace fmtdetail {
                 const bool number =
                     (std::isdigit(static_cast<unsigned char>(c)) != 0) || c == '.';
                 while (end < n && (isIdentChar(src[end]) || src[end] == '.')) ++end;
-                // Exponent 1e-5 / 2E+3 gehört zur Zahl.
+                // Exponent 1e-5 / 2E+3 belongs to the number.
                 if (number && end < n && end > i &&
                     (src[end - 1] == 'e' || src[end - 1] == 'E') &&
                     (src[end] == '+' || src[end] == '-'))
@@ -387,7 +387,7 @@ namespace fmtdetail {
             i = end;
             continue;
         }
-        // --- Operatoren -------------------------------------------------------
+        // --- Operators --------------------------------------------------------
         {
             static constexpr std::string_view kTwo[] = {
                 "==", "!=", "<=", ">=", "&&", "||", "+=", "-=",

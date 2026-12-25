@@ -8,7 +8,8 @@
  * `LUMIVIZ_LANG_SNAPSHOT`; without the variable they only say so.
  * `tools/lang/snapshot_diff.py` compares two folders. One line is
  * "key<tab>value"; a key is the path of a widget, a file or an identifier. What
- * depends on the machine (folders) is replaced by a placeholder.
+ * depends on the machine (folders) is replaced by a placeholder, the day and the
+ * width of its processor by those of the reference.
  */
 #pragma once
 
@@ -17,6 +18,7 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -67,6 +69,10 @@ public:
              QStringLiteral("<exe>"));
         hide(temp, QStringLiteral("<temp>"));
         hide(QDir::homePath(), QStringLiteral("<home>"));
+        // The reference was taken on this day and on a processor with this width: what the program shows as today,
+        // and the name of the software renderer, are written as there. Any other day or name stays a difference.
+        hide(QDate::currentDate().toString(Qt::ISODate), QStringLiteral("2026-12-24"));
+        hide(QStringLiteral("llvmpipe (LLVM 3.6, 256 bits)"), QStringLiteral("llvmpipe (LLVM 3.6, 128 bits)"));
     }
     ~Writer()
     {

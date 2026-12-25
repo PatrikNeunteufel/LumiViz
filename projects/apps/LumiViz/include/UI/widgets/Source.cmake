@@ -13,16 +13,16 @@ set(_local_sources
 )
 set(_local_headers
     # (headers - *.h; *.hpp)
-    "${CMAKE_CURRENT_LIST_DIR}/Achse.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Bedienhilfe.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/AudioDateien.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Axis.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/OperationHelp.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AudioFiles.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/CollapsibleGroupBox.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/DateiDrag.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/DateiListe.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/FileDrag.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/FileList.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/GradientPresetDelegate.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/IWidget.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/PresetTypeIcons.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/PresetZeile.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/PresetRow.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/TapPreviewWidget.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/VisualizerRenderThread.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/VisualizerWidget.hpp"

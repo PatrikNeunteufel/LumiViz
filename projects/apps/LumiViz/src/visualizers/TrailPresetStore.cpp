@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   TrailPresetStore.cpp
- * @brief  Trail-Presets der Karaoke-Ebene: die Trail-Liste samt Kindern als Datei
+ * @brief  Trail presets of the karaoke layer: the trail list including its children as a file
  ****************************************************************************************
  */
 
 #include "visualizers/multieffect/TrailPresetStore.hpp"
 
-#include "core/Mitgeliefert.hpp"
+#include "core/Bundled.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
 
 #include <QCoreApplication>
@@ -24,21 +24,21 @@ namespace lumi::multieffect::trailpresets {
 
 namespace
 {
-/// Test-Wurzel (leer = normales Verhalten). Nur ueber setRootForTesting gesetzt.
+/// Test root (empty = normal behavior). Set only through setRootForTesting.
 QString& testRoot()
 {
     static QString root;
     return root;
 }
 
-/// Alle *.lvtrail eines Verzeichnisses als Eintraege, nach Namen sortiert.
+/// All *.lvtrail of a directory as entries, sorted by name.
 void collect(const QString& dirPath, bool builtin, std::vector<Entry>& out)
 {
     if (dirPath.isEmpty()) return;
     const QDir dir(dirPath);
     if (!dir.exists()) return;
     const QStringList files = dir.entryList(
-        {QLatin1Char('*') + QLatin1String(kEndung)}, QDir::Files, QDir::Name | QDir::IgnoreCase);
+        {QLatin1Char('*') + QLatin1String(kExtension)}, QDir::Files, QDir::Name | QDir::IgnoreCase);
     for (const QString& file : files)
     {
         Entry e;
@@ -49,10 +49,10 @@ void collect(const QString& dirPath, bool builtin, std::vector<Entry>& out)
     }
 }
 
-void ohneIds(ChainNode& n)
+void withoutIds(ChainNode& n)
 {
     n.nodeId = 0;
-    for (ChainNode& kind : n.children) ohneIds(kind);
+    for (ChainNode& kind : n.children) withoutIds(kind);
 }
 }  // namespace
 
@@ -60,9 +60,9 @@ QString assetDir()
 {
     if (!testRoot().isEmpty()) return QDir(testRoot()).filePath(QStringLiteral("asset"));
 
-    // neben der Exe oder im Projektordner (core/Mitgeliefert.hpp, S114);
-    // einmal aufgeloest und gemerkt
-    static const QString kDir = lumi::core::mitgeliefert::ordner(QStringLiteral("karaoke/trails"));
+    // next to the exe or in the project folder (core/Bundled.hpp, S114);
+    // resolved once and remembered
+    static const QString kDir = lumi::core::bundled::folder(QStringLiteral("karaoke/trails"));
     return kDir;
 }
 
@@ -77,14 +77,14 @@ QString userDir()
 
 std::vector<Entry> list()
 {
-    std::vector<Entry> eigene;
-    collect(userDir(), false, eigene);
+    std::vector<Entry> own;
+    collect(userDir(), false, own);
     std::vector<Entry> out;
     collect(assetDir(), true, out);
-    // ein eigenes mit dem Namen eines mitgelieferten verdraengt es
+    // one of the user's own with the name of a bundled one displaces it
     out.erase(std::remove_if(out.begin(), out.end(),
-                             [&eigene](const Entry& e) {
-                                 return std::any_of(eigene.cbegin(), eigene.cend(),
+                             [&own](const Entry& e) {
+                                 return std::any_of(own.cbegin(), own.cend(),
                                                     [&e](const Entry& o) {
                                                         return QString::compare(
                                                                    o.name, e.name,
@@ -92,40 +92,40 @@ std::vector<Entry> list()
                                                     });
                              }),
               out.end());
-    out.insert(out.end(), eigene.begin(), eigene.end());
+    out.insert(out.end(), own.begin(), own.end());
     return out;
 }
 
-Entry finde(const QString& name)
+Entry find(const QString& name)
 {
     for (const Entry& e : list())
         if (QString::compare(e.name, name, Qt::CaseInsensitive) == 0) return e;
     return Entry{};
 }
 
-ChainNode fuerEbene(ChainNode liste)
+ChainNode forLayer(ChainNode list)
 {
-    if (auto* lp = std::get_if<ListParams>(&liste.params))
+    if (auto* lp = std::get_if<ListParams>(&list.params))
     {
         lp->blendIn = BlendMode::Ignore;
         lp->blendOut = BlendMode::Ignore;
     }
-    liste.displayName = "Karaoke Trail";
-    // „Trail on" (das Auge der Liste) gehoert nicht zum Preset: in der Datei
-    // steht die Liste immer an, die Ebene behaelt beim Laden ihren Schalter
-    liste.enabled = true;
-    // genau EIN Lyrics Trail, und der am Ende
-    const auto istTrail = [](const ChainNode& n) {
+    list.displayName = "Karaoke Trail";
+    // "Trail on" (the eye of the list) is not part of the preset: in the file
+    // the list is always on, on loading the layer keeps its switch
+    list.enabled = true;
+    // exactly ONE Lyrics Trail, and it comes last
+    const auto isTrail = [](const ChainNode& n) {
         return std::holds_alternative<LyricsTrailParams>(n.params);
     };
     std::vector<ChainNode> trails;
-    for (const ChainNode& kind : liste.children)
-        if (istTrail(kind)) trails.push_back(kind);
-    liste.children.erase(std::remove_if(liste.children.begin(), liste.children.end(), istTrail),
-                         liste.children.end());
+    for (const ChainNode& kind : list.children)
+        if (isTrail(kind)) trails.push_back(kind);
+    list.children.erase(std::remove_if(list.children.begin(), list.children.end(), isTrail),
+                         list.children.end());
     if (trails.empty())
     {
-        // die Vorgaben der Ebene (MultiEffectVisualizer::baueKaraokeEbene)
+        // the defaults of the layer (MultiEffectVisualizer::buildKaraokeLayer)
         ChainNode trail;
         LyricsTrailParams tp;
         tp.holdMs = 120;
@@ -134,25 +134,25 @@ ChainNode fuerEbene(ChainNode liste)
         trail.params = tp;
         trails.push_back(std::move(trail));
     }
-    liste.children.push_back(trails.front());
-    ohneIds(liste);
-    return liste;
+    list.children.push_back(trails.front());
+    withoutIds(list);
+    return list;
 }
 
-ChainNode fuerKette(ChainNode liste, const QString& name)
+ChainNode forChain(ChainNode list, const QString& name)
 {
-    if (auto* lp = std::get_if<ListParams>(&liste.params))
+    if (auto* lp = std::get_if<ListParams>(&list.params))
     {
         lp->blendIn = BlendMode::Ignore;
         lp->blendOut = BlendMode::Additive;
     }
-    liste.displayName = name.toStdString();
-    liste.enabled = true;
-    ohneIds(liste);
-    return liste;
+    list.displayName = name.toStdString();
+    list.enabled = true;
+    withoutIds(list);
+    return list;
 }
 
-bool istTrailListe(const ChainNode& node)
+bool isTrailList(const ChainNode& node)
 {
     return std::holds_alternative<ListParams>(node.params) &&
            std::any_of(node.children.cbegin(), node.children.cend(), [](const ChainNode& k) {
@@ -160,46 +160,46 @@ bool istTrailListe(const ChainNode& node)
            });
 }
 
-bool gleich(const ChainNode& a, const ChainNode& b)
+bool same(const ChainNode& a, const ChainNode& b)
 {
-    return nodeToJson(fuerEbene(a)) == nodeToJson(fuerEbene(b));
+    return nodeToJson(forLayer(a)) == nodeToJson(forLayer(b));
 }
 
-bool load(const QString& path, ChainNode& outListe, QStringList* report)
+bool load(const QString& path, ChainNode& outList, QStringList* report)
 {
-    ChainNode geladen;
-    if (!loadChainFromFile(path, geladen, report)) return false;
-    if (!std::holds_alternative<ListParams>(geladen.params))
+    ChainNode loaded;
+    if (!loadChainFromFile(path, loaded, report)) return false;
+    if (!std::holds_alternative<ListParams>(loaded.params))
     {
         if (report != nullptr)
-            report->append(QStringLiteral("not a trail preset (expected an Effect List)"));
+            report->append(QCoreApplication::translate("lumi::multieffect::trailpresets", "not a trail preset (expected an Effect List)"));
         return false;
     }
-    outListe = fuerEbene(std::move(geladen));
+    outList = forLayer(std::move(loaded));
     return true;
 }
 
-bool save(const QString& name, const ChainNode& liste, QString* outPath)
+bool save(const QString& name, const ChainNode& list, QString* outPath)
 {
-    const QString sauber = nodepresets::sanitize(name);
-    const QString ordner = userDir();
-    if (sauber.isEmpty() || ordner.isEmpty()) return false;
-    if (!std::holds_alternative<ListParams>(liste.params)) return false;
-    if (!QDir().mkpath(ordner)) return false;
-    const QString pfad = QDir(ordner).filePath(sauber + QLatin1String(kEndung));
-    if (!saveChainToFile(fuerEbene(liste), pfad)) return false;
-    if (outPath != nullptr) *outPath = pfad;
+    const QString clean = nodepresets::sanitize(name);
+    const QString folder = userDir();
+    if (clean.isEmpty() || folder.isEmpty()) return false;
+    if (!std::holds_alternative<ListParams>(list.params)) return false;
+    if (!QDir().mkpath(folder)) return false;
+    const QString filePath = QDir(folder).filePath(clean + QLatin1String(kExtension));
+    if (!saveChainToFile(forLayer(list), filePath)) return false;
+    if (outPath != nullptr) *outPath = filePath;
     return true;
 }
 
 bool remove(const Entry& entry)
 {
     if (entry.builtin || entry.path.isEmpty()) return false;
-    // nur, was wirklich im Benutzerordner liegt
-    const QString ordner = QDir::cleanPath(userDir());
-    if (ordner.isEmpty() ||
+    // only what is really in the user folder
+    const QString folder = QDir::cleanPath(userDir());
+    if (folder.isEmpty() ||
         QDir::cleanPath(QFileInfo(entry.path).absolutePath())
-                .compare(ordner, Qt::CaseInsensitive) != 0)
+                .compare(folder, Qt::CaseInsensitive) != 0)
         return false;
     return QFile::remove(entry.path);
 }

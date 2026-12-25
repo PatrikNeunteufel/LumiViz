@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_CommandBus.cpp
- * @brief  Unit-Tests fuer den CommandBus (Undo/Redo, Coalescing, History-Limit)
+ * @brief  Unit tests for the CommandBus (undo/redo, coalescing, history limit)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  *
- * @note   Portiert/adaptiert aus harvest/tests (NewViz2025, Catch2) auf die
- *         LumiViz-API (execute/undo/redo, Merge-Fenster mit injizierter Clock,
- *         CommandHistoryChangedEvent ueber den EventBus).
+ * @note   Ported/adapted from harvest/tests (NewViz2025, Catch2) to the
+ *         LumiViz API (execute/undo/redo, merge window with an injected clock,
+ *         CommandHistoryChangedEvent via the EventBus).
  ****************************************************************************************
  */
 
@@ -23,7 +23,7 @@
 #include <vector>
 
 // =============================================================================
-// Test-Command: setzt einen int-Wert, undo stellt den alten wieder her
+// Test command: sets an int value, undo restores the old one
 // =============================================================================
 
 namespace
@@ -39,7 +39,7 @@ public:
 
     bool execute() override
     {
-        if (m_target == m_new) return false; // wirkungslos
+        if (m_target == m_new) return false; // without effect
         m_target = m_new;
         return true;
     }
@@ -66,7 +66,7 @@ private:
     std::string m_id;
 };
 
-/// Manuell stellbare Clock fuer deterministische Merge-Fenster-Tests
+/// Manually adjustable clock for deterministic merge window tests
 struct FakeClock
 {
     std::uint64_t nowMs = 0;
@@ -82,7 +82,7 @@ struct FakeClock
 // Execute / Undo / Redo
 // =============================================================================
 
-TEST_CASE("CommandBus: execute fuehrt aus, undo stellt den alten Wert her, redo wiederholt")
+TEST_CASE("CommandBus: execute runs; undo restores the old value; redo repeats")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -103,7 +103,7 @@ TEST_CASE("CommandBus: execute fuehrt aus, undo stellt den alten Wert her, redo 
     CHECK_FALSE(bus.canRedo());
 }
 
-TEST_CASE("CommandBus: wirkungslose Commands landen nicht in der History")
+TEST_CASE("CommandBus: commands without effect do not enter the history")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -113,7 +113,7 @@ TEST_CASE("CommandBus: wirkungslose Commands landen nicht in der History")
     CHECK_FALSE(bus.canUndo());
 }
 
-TEST_CASE("CommandBus: neues execute invalidiert den Redo-Zweig")
+TEST_CASE("CommandBus: a new execute invalidates the redo branch")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -123,12 +123,12 @@ TEST_CASE("CommandBus: neues execute invalidiert den Redo-Zweig")
     (void)bus.undo();
     CHECK(bus.canRedo());
 
-    clock.nowMs += 10000; // ausserhalb des Merge-Fensters
+    clock.nowMs += 10000; // outside the merge window
     (void)bus.execute(std::make_unique<SetValueCommand>(value, 2, "b"));
     CHECK_FALSE(bus.canRedo());
 }
 
-TEST_CASE("CommandBus: undo/redo auf leerer History liefern false")
+TEST_CASE("CommandBus: undo/redo on an empty history return false")
 {
     CommandBus bus;
     CHECK_FALSE(bus.undo());
@@ -136,16 +136,16 @@ TEST_CASE("CommandBus: undo/redo auf leerer History liefern false")
 }
 
 // =============================================================================
-// Coalescing (Merge-Fenster)
+// Coalescing (merge window)
 // =============================================================================
 
-TEST_CASE("CommandBus: Aenderungen am selben Ziel im Merge-Fenster = EIN Undo-Schritt")
+TEST_CASE("CommandBus: changes to the same target within the merge window = ONE undo step")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
     int value = 0;
 
-    // Slider-Drag: 0 -> 1 -> 2 -> 3 innerhalb des Fensters
+    // Slider drag: 0 -> 1 -> 2 -> 3 within the window
     (void)bus.execute(std::make_unique<SetValueCommand>(value, 1));
     clock.nowMs += 100;
     (void)bus.execute(std::make_unique<SetValueCommand>(value, 2));
@@ -156,17 +156,17 @@ TEST_CASE("CommandBus: Aenderungen am selben Ziel im Merge-Fenster = EIN Undo-Sc
     CHECK(bus.undoCount() == 1); // gemergt
 
     (void)bus.undo();
-    CHECK(value == 0); // zurueck zum Wert VOR dem Drag
+    CHECK(value == 0); // back to the value BEFORE the drag
 }
 
-TEST_CASE("CommandBus: ausserhalb des Merge-Fensters entstehen getrennte Undo-Schritte")
+TEST_CASE("CommandBus: outside the merge window separate undo steps arise")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
     int value = 0;
 
     (void)bus.execute(std::make_unique<SetValueCommand>(value, 1));
-    clock.nowMs += 751; // Fenster (750 ms) verpasst
+    clock.nowMs += 751; // window (750 ms) missed
     (void)bus.execute(std::make_unique<SetValueCommand>(value, 2));
 
     CHECK(bus.undoCount() == 2);
@@ -176,7 +176,7 @@ TEST_CASE("CommandBus: ausserhalb des Merge-Fensters entstehen getrennte Undo-Sc
     CHECK(value == 0);
 }
 
-TEST_CASE("CommandBus: verschiedene Ziele werden nie gemergt")
+TEST_CASE("CommandBus: different targets are never merged")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 750, clock.fn());
@@ -193,10 +193,10 @@ TEST_CASE("CommandBus: verschiedene Ziele werden nie gemergt")
 // History-Limit & clear
 // =============================================================================
 
-TEST_CASE("CommandBus: History-Limit verwirft die aeltesten Eintraege")
+TEST_CASE("CommandBus: the history limit discards the oldest entries")
 {
     FakeClock clock;
-    CommandBus bus(nullptr, 3, 0, clock.fn()); // Fenster 0 -> kein Merge
+    CommandBus bus(nullptr, 3, 0, clock.fn()); // window 0 -> no merge
     int value = 0;
 
     for (int i = 1; i <= 5; ++i)
@@ -208,7 +208,7 @@ TEST_CASE("CommandBus: History-Limit verwirft die aeltesten Eintraege")
     CHECK(bus.undoCount() == 3);
 }
 
-TEST_CASE("CommandBus: clear leert beide Staecke")
+TEST_CASE("CommandBus: clear empties both stacks")
 {
     CommandBus bus;
     int value = 0;
@@ -222,10 +222,10 @@ TEST_CASE("CommandBus: clear leert beide Staecke")
 }
 
 // =============================================================================
-// Events & Beschreibungen
+// Events & descriptions
 // =============================================================================
 
-TEST_CASE("CommandBus: publiziert CommandHistoryChangedEvent mit korrekter Ursache")
+TEST_CASE("CommandBus: publishes CommandHistoryChangedEvent with the correct cause")
 {
     EventBus eventBus;
     FakeClock clock;
@@ -248,7 +248,7 @@ TEST_CASE("CommandBus: publiziert CommandHistoryChangedEvent mit korrekter Ursac
     CHECK(causes[3] == CommandHistoryChangedEvent::Cause::Cleared);
 }
 
-TEST_CASE("CommandBus: undo-/redoDescription nennen den jeweiligen Command")
+TEST_CASE("CommandBus: undo-/redoDescription name the respective command")
 {
     FakeClock clock;
     CommandBus bus(nullptr, 100, 0, clock.fn());

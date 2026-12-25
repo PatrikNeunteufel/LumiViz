@@ -45,7 +45,7 @@ beim Anheben von einer Seite löst, ist als Kontakt je Saite in S305 gerechnet (
 
 ## 3. Una corda im Diskant
 
-Gemessen am Kern, Stufe −8 dB, mit dem Fall `InstrumentModels S307 Una corda im Diskant` (`LUMIVIZ_UNA_MESSUNG=1`):
+Gemessen am Kern, Stufe −8 dB, mit dem Fall `InstrumentModels S307 Una corda im Diskant` (`LUMIVIZ_UNA_MEASUREMENT=1`):
 
 | C6 (Taste 84) | ohne | mit Una corda |
 |---|---|---|

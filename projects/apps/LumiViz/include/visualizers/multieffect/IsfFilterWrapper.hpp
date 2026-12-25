@@ -1,59 +1,59 @@
 /**
  ****************************************************************************************
  * @file   IsfFilterWrapper.hpp
- * @brief  Die ISF-Sprache als GLSL-330-Prälude — Vertex und Fragment für den
- *         `isfFilter`-Knoten (S72)
+ * @brief  The ISF language as a GLSL 330 prelude — vertex and fragment for the
+ *         `isfFilter` node (S72)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Der `isfFilter`-Knoten führt ISF-Shader **unverändert** aus. Möglich macht
- * das dieser Wrapper: er stellt die ISF-Sprache bereit, statt sie in unsere
- * zu übersetzen (Entscheid Patrik S72 — dadurch entfielen im Importeur alle
- * Ablehnungen und jedes Umschreiben, s. `IsfImport.hpp`).
+ * The `isfFilter` node executes ISF shaders **unchanged**. This wrapper makes
+ * that possible: it provides the ISF language instead of translating it into ours
+ * (decision Patrik S72 — this removed all
+ * rejections and every rewrite from the importer, see `IsfImport.hpp`).
  *
- * ### Der Kniff: `#define main isf_main`
+ * ### The trick: `#define main isf_main`
  *
- * Ein ISF-Shader bringt sein eigenes `main()` mit — wir können also kein
- * zweites danebenlegen, brauchen aber eines für Blend und Mix. Die Prälude
- * benennt das Nutzer-`main` per Präprozessor um, der Epilog hebt das `#define`
- * auf und definiert das echte `main()`.
+ * An ISF shader brings its own `main()` — so we cannot put a
+ * second one next to it, but we need one for blend and mix. The prelude
+ * renames the user's `main` with the preprocessor, the epilogue lifts the `#define`
+ * and defines the real `main()`.
  *
- * Warum nicht im Text ersetzen: ein `#define` **verschiebt keine Zeile**. Der
- * `#line 1`-Vertrag bleibt exakt, Treiber-Fehler zeigen weiter auf die Zeile,
- * die der Nutzer im Editor sieht. `mainImage` oder `domain` sind eigene
- * Token und bleiben unangetastet — der Präprozessor arbeitet auf Token, nicht
- * auf Zeichenketten.
+ * Why not replace it in the text: a `#define` **does not shift any line**. The
+ * `#line 1` contract stays exact, driver errors keep pointing to the line
+ * that the user sees in the editor. `mainImage` or `domain` are tokens of their
+ * own and stay untouched — the preprocessor works on tokens, not
+ * on character strings.
  *
- * ### Was die Prälude sonst bereitstellt
+ * ### What else the prelude provides
  *
- * | ISF | hier |
+ * | ISF | here |
  * |---|---|
- * | `gl_FragColor` | `#define` auf die 330-Ausgabevariable (die es in Core nicht mehr gibt) |
- * | `texture2D()` | `#define` auf `texture()` (GLSL-1.2-Erbe vieler Dateien) |
- * | `IMG_THIS_PIXEL` · `IMG_THIS_NORM_PIXEL` · `IMG_NORM_PIXEL` · `IMG_PIXEL` · `IMG_SIZE` | Makros über die Bild-Sampler |
- * | `RENDERSIZE` (vec2) · `TIME` · `TIMEDELTA` · `FRAMEINDEX` · `DATE` | Uniforms |
- * | `isf_FragNormCoord` · `vv_FragNormCoord` | Varying aus der Vertex-Stufe |
- * | `isf_vertShaderInit()` | Makro in der Vertex-Prälude |
- * | jeder `INPUTS`-Regler | ein Uniform seines Typs |
+ * | `gl_FragColor` | `#define` to the 330 output variable (which no longer exists in core) |
+ * | `texture2D()` | `#define` to `texture()` (GLSL 1.2 legacy of many files) |
+ * | `IMG_THIS_PIXEL` · `IMG_THIS_NORM_PIXEL` · `IMG_NORM_PIXEL` · `IMG_PIXEL` · `IMG_SIZE` | macros over the image samplers |
+ * | `RENDERSIZE` (vec2) · `TIME` · `TIMEDELTA` · `FRAMEINDEX` · `DATE` | uniforms |
+ * | `isf_FragNormCoord` · `vv_FragNormCoord` | varying from the vertex stage |
+ * | `isf_vertShaderInit()` | macro in the vertex prelude |
+ * | every `INPUTS` control | a uniform of its type |
  *
- * **Die Regler sind echte Uniforms, kein `const`-Block:** ein Zug am Schieber
- * setzt nur einen Uniform-Wert und kostet keine Neuübersetzung des Shaders.
+ * **The controls are real uniforms, not a `const` block:** a drag on the slider
+ * only sets a uniform value and does not cost a recompile of the shader.
  *
- * ### Geometrie
+ * ### Geometry
  *
- * Drei Bauarten (Entscheid Patrik S72), Attribut `_lumiPos` als
- * **Clip-Koordinate −1..1** — dieselbe Konvention wie `aPos` des geteilten
- * Quad-VAO, damit der Vorgabe-Fall ohne eigenen Puffer auskommt:
- * **Quad** (ISF-treu, Vorgabe) · **ein übergroßes Dreieck** (keine Diagonale
- * ⇒ keine geknickte Varying-Interpolation) · **Gitter** (echte Verformung).
- * Die Bauart bestimmt nur, was gezeichnet wird — der Shader-Text ist
- * derselbe.
+ * Three designs (decision Patrik S72), attribute `_lumiPos` as a
+ * **clip coordinate −1..1** — the same convention as `aPos` of the shared
+ * quad VAO, so that the default case works without a buffer of its own:
+ * **quad** (faithful to ISF, default) · **one oversized triangle** (no diagonal
+ * ⇒ no kinked varying interpolation) · **grid** (real deformation).
+ * The design only determines what is drawn — the shader text is
+ * the same.
  *
- * Vertragsgrenze wie `PixelFilterWrapper`: Text → Text, kein GL, keine GUI —
- * voll unit-testbar.
+ * Contract boundary like `PixelFilterWrapper`: text → text, no GL, no GUI —
+ * fully unit-testable.
  ****************************************************************************************
  */
 
@@ -66,14 +66,14 @@
 
 namespace lumi::isffilter {
 
-/// Name des Ausgabe-Uniforms, unter dem der Host die Regler setzt: der
-/// `key` des `ParamWert` IST der Uniform-Name (so heisst er im Shader).
-/// Eigene Namen des Wrappers tragen das Praefix `_lumi` — Reserviert-Raum.
+/// Name of the output uniform under which the host sets the controls: the
+/// `key` of the `ParamValue` IS the uniform name (that is what it is called in the shader).
+/// The wrapper's own names carry the prefix `_lumi` — reserved space.
 
-/// Alle `IMG_*`-Makros und ISF-Groessen. Steht in BEIDEN Stufen, weil
-/// ISF-Vertex-Shader dieselben Groessen benutzen (`RENDERSIZE`,
+/// All `IMG_*` macros and ISF quantities. Present in BOTH stages, because
+/// ISF vertex shaders use the same quantities (`RENDERSIZE`,
 /// `isf_FragNormCoord`).
-[[nodiscard]] inline std::string isfGemeinsam()
+[[nodiscard]] inline std::string isfCommon()
 {
     return R"(uniform vec2 RENDERSIZE;
 uniform int PASSINDEX;
@@ -131,108 +131,108 @@ float getspec(float band, float width, float channel)
 }
 
 /**
- * @brief Kollidiert `name` mit einem Namen, den die Prälude selbst vergibt?
+ * @brief Does `name` collide with a name that the prelude itself assigns?
  *
- * Import-Kollisionsregel des Projekts (`ScriptBaseKeys.hpp`, Entscheid D2):
- * „Reserviert" wirkt **relativ zum Quellformat**. Ein Name mit Builtin-
- * Bedeutung im Quellformat wird nie umbenannt — er bindet ans Builtin, das
- * IST die Original-Semantik. Umbenannt wird nur, was dort KEINE hat.
+ * The project's import collision rule (`ScriptBaseKeys.hpp`, decision D2):
+ * "reserved" works **relative to the source format**. A name with a builtin
+ * meaning in the source format is never renamed — it binds to the builtin, and that
+ * IS the original semantics. Only what has NO meaning there is renamed.
  *
- * Auf ISF angewandt: `TIME`, `RENDERSIZE`, `PASSINDEX`, `isf_FragNormCoord`
- * sind **ISF-Builtins** und bleiben. `bass`/`mid`/`treb`/`vol`/`beat` sind
- * laut `kInjectedKeys` Builtins von **MilkDrop** bzw. (bei `beat`) **AVS** —
- * in ISF haben sie keine Bedeutung, ein gleichnamiger `INPUT` ist dort also
- * ein gewöhnlicher Nutzer-Name und weicht. `getosc`/`getspec` sind
- * AVS-Funktionsnamen, die wir zusätzlich in den Shader ziehen; für ISF gilt
- * dasselbe.
+ * Applied to ISF: `TIME`, `RENDERSIZE`, `PASSINDEX`, `isf_FragNormCoord`
+ * are **ISF builtins** and stay. `bass`/`mid`/`treb`/`vol`/`beat` are,
+ * according to `kInjectedKeys`, builtins of **MilkDrop** or (for `beat`) **AVS** —
+ * in ISF they have no meaning, so an `INPUT` of the same name is
+ * an ordinary user name there and gives way. `getosc`/`getspec` are
+ * AVS function names that we additionally pull into the shader; for ISF the same
+ * applies.
  *
- * @todo (S72, Einwand Patrik) Diese Liste ist eine ZWEITE QUELLE neben
- * `ScriptBaseKeys::kInjectedKeys`. Richtig wäre, die Tabelle dort um die
- * Herkunft `Isf` samt ISF-Builtins zu erweitern und hier
- * `collidesOnIsfImport()` zu fragen — dann steht die Zuordnung je Format an
- * EINER Stelle. Zu beachten dabei: die AVS-Regel vergleicht
- * case-INSENSITIV (EEL), GLSL ist case-SENSITIV — `time` und `TIME` sind
- * hier zwei verschiedene Namen.
+ * @todo (S72, objection by Patrik) This list is a SECOND SOURCE next to
+ * `ScriptBaseKeys::kInjectedKeys`. It would be right to extend the table there by the
+ * origin `Isf` including the ISF builtins and to ask
+ * `collidesOnIsfImport()` here — then the assignment per format is in
+ * ONE place. To be observed there: the AVS rule compares
+ * case-INSENSITIVELY (EEL), GLSL is case-SENSITIVE — `time` and `TIME` are
+ * two different names here.
  *
- * Im Vidvox-Korpus kommt eine Kollision (Stand S72) **kein einziges Mal** vor
- * — die Regel greift erst bei der ersten Datei, die es tut.
+ * In the Vidvox corpus a collision occurs **not a single time** (as of S72)
+ * — the rule only takes effect with the first file that has one.
  */
-[[nodiscard]] inline bool istPraeludenName(const std::string& name)
+[[nodiscard]] inline bool isPreludeName(const std::string& name)
 {
-    static const char* kUnsere[] = {"bass",   "mid",     "treb",
+    static const char* kOurs[] = {"bass",   "mid",     "treb",
                                     "vol",    "beat",    "getosc",
                                     "getspec"};
-    for (const char* n : kUnsere)
+    for (const char* n : kOurs)
     {
         if (name == n) return true;
     }
-    // Alles mit unserem Praefix gehoert ohnehin dem Wrapper.
+    // Everything with our prefix belongs to the wrapper anyway.
     return name.rfind("_lumi", 0) == 0;
 }
 
-/// Name, unter dem ein Regler/Sampler wirklich deklariert wird. Bei einer
-/// Kollision bekommt er ein Praefix — der Nutzer-Code sieht ihn trotzdem
-/// unter seinem eigenen Namen (ein `#define` biegt ihn um, s. `umbenennung`).
-[[nodiscard]] inline std::string echterName(const std::string& key)
+/// Name under which a control/sampler is really declared. On a
+/// collision it gets a prefix — the user code still sees it
+/// under its own name (a `#define` redirects it, see `renaming`).
+[[nodiscard]] inline std::string realName(const std::string& key)
 {
-    return istPraeludenName(key) ? "_lumiIn_" + key : key;
+    return isPreludeName(key) ? "_lumiIn_" + key : key;
 }
 
-/// Die `#define`-Zeile, die den Nutzer-Namen auf den echten umbiegt (leer,
-/// wenn es keine Kollision gibt). So bleibt der ISF-Code UNVERAENDERT: er
-/// schreibt weiter `bass`, gemeint ist dann sein eigener Regler — genau die
-/// Semantik, die der Autor der Datei im Sinn hatte.
-[[nodiscard]] inline std::string umbenennung(const std::string& key)
+/// The `#define` line that redirects the user name to the real one (empty
+/// if there is no collision). This way the ISF code stays UNCHANGED: it
+/// keeps writing `bass`, and its own control is meant — exactly the
+/// semantics that the author of the file had in mind.
+[[nodiscard]] inline std::string renaming(const std::string& key)
 {
-    if (!istPraeludenName(key)) return {};
+    if (!isPreludeName(key)) return {};
     return "#define " + key + " _lumiIn_" + key + "\n";
 }
 
-/// Uniform-Deklarationen der Regler — der `key` ist der Name im Shader.
-/// Nur die Wurzel-Werte: GLSL hat fuer Untergruppen keinen Namensraum.
-[[nodiscard]] inline std::string uniformDeklarationen(
-    const lumi::multieffect::ParamGruppe& g)
+/// Uniform declarations of the controls — the `key` is the name in the shader.
+/// Only the root values: GLSL has no namespace for subgroups.
+[[nodiscard]] inline std::string uniformDeclarations(
+    const lumi::multieffect::ParamGroup& g)
 {
-    using lumi::multieffect::ParamTyp;
+    using lumi::multieffect::ParamType;
     std::string s;
-    for (const auto& w : g.werte)
+    for (const auto& w : g.values)
     {
         if (w.key.empty()) continue;
-        const std::string n = echterName(w.key);
-        switch (w.typ)
+        const std::string n = realName(w.key);
+        switch (w.type)
         {
-            case ParamTyp::Bool: s += "uniform bool " + n + ";\n"; break;
-            case ParamTyp::Ganzzahl:
-            case ParamTyp::Auswahl: s += "uniform int " + n + ";\n"; break;
-            case ParamTyp::Punkt2D: s += "uniform vec2 " + n + ";\n"; break;
-            case ParamTyp::Farbe: s += "uniform vec4 " + n + ";\n"; break;
-            case ParamTyp::Text: continue;  // GLSL kennt keine Zeichenketten
+            case ParamType::Bool: s += "uniform bool " + n + ";\n"; break;
+            case ParamType::Integer:
+            case ParamType::Selection: s += "uniform int " + n + ";\n"; break;
+            case ParamType::Point2D: s += "uniform vec2 " + n + ";\n"; break;
+            case ParamType::Color: s += "uniform vec4 " + n + ";\n"; break;
+            case ParamType::Text: continue;  // GLSL knows no character strings
             default: s += "uniform float " + n + ";\n"; break;
         }
-        s += umbenennung(w.key);
+        s += renaming(w.key);
     }
     return s;
 }
 
-/// Sampler-Deklarationen der Bildquellen — der Name ist der aus dem Shader
-/// (`inputImage`, `startImage`, …). Eine Quelle ohne Namen wird ausgelassen.
-[[nodiscard]] inline std::string samplerDeklarationen(
-    const std::vector<lumi::multieffect::IsfBildQuelle>& quellen)
+/// Sampler declarations of the image sources — the name is the one from the shader
+/// (`inputImage`, `startImage`, …). A source without a name is skipped.
+[[nodiscard]] inline std::string samplerDeclarations(
+    const std::vector<lumi::multieffect::IsfImageSource>& sources)
 {
     std::string s;
-    for (const auto& q : quellen)
+    for (const auto& q : sources)
     {
         if (q.name.empty()) continue;
-        const std::string n = echterName(q.name);
+        const std::string n = realName(q.name);
         s += "uniform sampler2D " + n + ";\n";
-        s += umbenennung(q.name);
-        // Begleit-Groessen des ISF-Host-Vertrags (Befund S72 aus dem
-        // GL-Smoke: `_inputImage_imgRect` war „undeclared identifier"). In
-        // VDMX kann eine Textur ein AUSSCHNITT eines groesseren Atlas sein —
-        // daher Rechteck, Groesse und Kipp-Flag. Bei uns ist jede Textur
-        // eigenstaendig, aufrecht und vollstaendig, also sind die Werte
-        // konstant. Als `#define`, damit sie ohne Host-Verdrahtung stimmen
-        // und der Treiber sie wegoptimiert.
+        s += renaming(q.name);
+        // Accompanying quantities of the ISF host contract (finding S72 from the
+        // GL smoke test: `_inputImage_imgRect` was an "undeclared identifier"). In
+        // VDMX a texture can be an EXCERPT of a larger atlas —
+        // hence rectangle, size and flip flag. Here every texture is
+        // independent, upright and complete, so the values are
+        // constant. As a `#define`, so that they are right without host wiring
+        // and the driver optimizes them away.
         s += "#define _" + q.name + "_imgRect vec4(0.0, 0.0, 1.0, 1.0)\n";
         s += "#define _" + q.name + "_imgSize vec2(textureSize(" + n + ", 0))\n";
         s += "#define _" + q.name + "_flip false\n";
@@ -241,37 +241,37 @@ float getspec(float band, float width, float channel)
 }
 
 /**
- * @brief Komplettes Fragmentprogramm um einen ISF-`.fs`-Rumpf
+ * @brief Complete fragment program around an ISF `.fs` body
  *
- * Aufbau: 330-Kopf · Varying · ISF-Sprache · Sampler · Regler-Uniforms ·
- * Blend-Uniforms · `#define main isf_main` · `#line 1` · NUTZER-CODE ·
- * Epilog mit dem echten `main()`.
+ * Structure: 330 header · varying · ISF language · samplers · control uniforms ·
+ * blend uniforms · `#define main isf_main` · `#line 1` · USER CODE ·
+ * epilogue with the real `main()`.
  */
 [[nodiscard]] inline std::string wrapFragment(
     const std::string& userCode,
-    const std::vector<lumi::multieffect::IsfBildQuelle>& quellen,
-    const lumi::multieffect::ParamGruppe& parameter,
-    const std::vector<lumi::multieffect::IsfPassZiel>& passes = {})
+    const std::vector<lumi::multieffect::IsfImageSource>& sources,
+    const lumi::multieffect::ParamGroup& parameter,
+    const std::vector<lumi::multieffect::IsfPassTarget>& passes = {})
 {
     std::string s = R"(#version 330 core
 in vec2 isf_FragNormCoord;
 out vec4 _lumiFrag;
 )";
-    s += isfGemeinsam();
-    s += samplerDeklarationen(quellen);
-    // Die TARGET-Namen der Durchgaenge sind im Shader gewoehnliche Sampler —
-    // genau daran scheiterten vor dem Multipass-Ausbau 76 der 327
-    // Vidvox-Dateien ("undefined variable bufferPassA").
+    s += isfCommon();
+    s += samplerDeclarations(sources);
+    // The TARGET names of the passes are ordinary samplers in the shader —
+    // before the multipass extension 76 of the 327 Vidvox files failed
+    // because of exactly this ("undefined variable bufferPassA").
     {
-        std::vector<lumi::multieffect::IsfBildQuelle> ziele;
+        std::vector<lumi::multieffect::IsfImageSource> targets;
         for (const auto& z : passes)
         {
             if (z.target.empty()) continue;
-            ziele.push_back({z.target, 0});
+            targets.push_back({z.target, 0});
         }
-        s += samplerDeklarationen(ziele);
+        s += samplerDeclarations(targets);
     }
-    s += uniformDeklarationen(parameter);
+    s += uniformDeclarations(parameter);
     s += R"(uniform sampler2D _lumiPrev;
 uniform int _lumiBlend;
 uniform float _lumiMixAmount;
@@ -286,7 +286,7 @@ vec4 _lumiIsfOut;
 )";
     if (userCode.empty())
     {
-        // Leer = Durchreichen. Ohne `main` gaebe es kein Programm zu linken.
+        // Empty = pass through. Without `main` there would be no program to link.
         s += "void main() { gl_FragColor = IMG_THIS_PIXEL(_lumiPrev); }\n";
     }
     else
@@ -313,24 +313,24 @@ void main()
 }
 
 /**
- * @brief Komplettes Vertexprogramm um einen ISF-`.vs`-Rumpf (leer erlaubt)
+ * @brief Complete vertex program around an ISF `.vs` body (may be empty)
  *
- * `_lumiPos` kommt als Clip-Koordinate −1..1 herein (Konvention des geteilten
- * Quad-VAO) — daraus macht `isf_vertShaderInit()` `gl_Position` und das
- * 0..1-Varying. Der Epilog ruft die Initialisierung IMMER, auch wenn der
- * Nutzer sie vergisst; sie ist idempotent, ein zweiter Aufruf im Nutzer-Code
- * schadet also nicht.
+ * `_lumiPos` comes in as a clip coordinate −1..1 (convention of the shared
+ * quad VAO) — from it `isf_vertShaderInit()` makes `gl_Position` and the
+ * 0..1 varying. The epilogue ALWAYS calls the initialization, even if the
+ * user forgets it; it is idempotent, so a second call in the user code
+ * does no harm.
  */
 [[nodiscard]] inline std::string wrapVertex(
     const std::string& userCode,
-    const lumi::multieffect::ParamGruppe& parameter)
+    const lumi::multieffect::ParamGroup& parameter)
 {
     std::string s = R"(#version 330 core
 layout(location = 0) in vec2 _lumiPos;
 out vec2 isf_FragNormCoord;
 )";
-    s += isfGemeinsam();
-    s += uniformDeklarationen(parameter);
+    s += isfCommon();
+    s += uniformDeclarations(parameter);
     s += R"(#define isf_vertShaderInit() { isf_FragNormCoord = _lumiPos * 0.5 + 0.5; gl_Position = vec4(_lumiPos, 0.0, 1.0); }
 #define vv_vertShaderInit isf_vertShaderInit
 #define main isf_main
@@ -343,7 +343,7 @@ out vec2 isf_FragNormCoord;
     }
     else
     {
-        // Kein eigener Vertex-Code: nur die Standard-Initialisierung.
+        // No vertex code of its own: only the standard initialization.
         s += "void main() { isf_vertShaderInit(); }\n";
     }
     s += R"(
@@ -358,9 +358,9 @@ void main()
     return s;
 }
 
-/// Starter-Shader eines frisch eingefuegten Knotens: ein gueltiger
-/// ISF-Filter, der ab dem ersten Frame etwas Sichtbares tut und den
-/// Vertrag vorfuehrt.
+/// Starter shader of a freshly inserted node: a valid
+/// ISF filter that does something visible from the first frame on and
+/// demonstrates the contract.
 [[nodiscard]] inline const char* starterFragment()
 {
     return R"(// ISF-Filter: der Code laeuft unveraendert, so wie auf isf.video.

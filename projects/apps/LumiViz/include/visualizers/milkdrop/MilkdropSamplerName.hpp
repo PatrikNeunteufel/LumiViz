@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
  * @file   MilkdropSamplerName.hpp
- * @brief  Zerlegung eines Milkdrop-Sampler-Bezeichners in Datei-Basisname und
- *         Filter/Wrap-Zustand (S52 — Nachbau von `plugin.cpp:2955`)
+ * @brief  Splits a Milkdrop sampler identifier into file base name and
+ *         filter/wrap state (S52 — replica of `plugin.cpp:2955`)
  *
  * @author LumiPulse Team
- * @date   Juli 2026
+ * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * SSOT fuer drei Stellen, die frueher jede ihre eigene Regel hatten: das Laden
- * der Texturdateien, die Frage "deklariert die Praeambel den schon?" und die
- * Wahl des Sampler-Objekts beim Binden.
+ * SSOT for three places that used to have a rule of their own each: loading
+ * the texture files, the question "does the preamble already declare it?" and
+ * the choice of the sampler object when binding.
  *
- * Die Regel steht im Quelltext der Referenz
- * (`ref/winamp_orig/…/vis_milk2/plugin.cpp:2955`) und weicht in drei Punkten von
- * dem ab, was wir vorher gemacht haben — jeder Punkt hat Presets gekostet:
+ * The rule is in the source text of the reference
+ * (`ref/winamp_orig/…/vis_milk2/plugin.cpp:2955`) and deviates in three points from
+ * what we did before — each point cost us presets:
  *
- * 1. **`sampler_` wird nur abgeschnitten, wenn es da steht.** Ein unbedingtes
- *    `substr(8)` machte aus `sampler MilkDrop3_001` den Namen `3_001` (Datei
- *    nicht gefunden) und warf bei `sampler tex` — drei Zeichen, in 25 Presets
- *    des Packs — `std::out_of_range`.
- * 2. **Das Filter/Wrap-Praefix ist case-insensitiv** (`FW_` gilt wie `fw_`).
- * 3. **Die umgedrehten Formen `WF_ CF_ WP_ CP_` gelten auch.**
+ * 1. **`sampler_` is only cut off if it is there.** An unconditional
+ *    `substr(8)` turned `sampler MilkDrop3_001` into the name `3_001` (file
+ *    not found) and threw `std::out_of_range` on `sampler tex` — three characters, in 25 presets
+ *    of the pack.
+ * 2. **The filter/wrap prefix is case-insensitive** (`FW_` counts like `fw_`).
+ * 3. **The reversed forms `WF_ CF_ WP_ CP_` count too.**
  *
- * Erkannt wird das Praefix an `name[2] == '_'` bei Laenge > 3 — genau zwei
- * Buchstaben, sonst nichts. Ein nicht passendes Zweierpaar bleibt Teil des
- * Namens (`ab_bild` sucht die Datei `ab_bild`).
+ * The prefix is detected by `name[2] == '_'` at a length > 3 — exactly two
+ * letters, nothing else. A pair of letters that does not match stays part of the
+ * name (`ab_bild` looks for the file `ab_bild`).
  ****************************************************************************************
  */
 
@@ -36,15 +36,15 @@
 
 namespace lumi::milkdrop {
 
-/// Zerlegter Sampler-Bezeichner
+/// Sampler identifier, split
 struct SamplerName
 {
-    std::string root;      ///< Basisname fuer die Dateisuche
-    bool bilinear = true;  ///< false = Punktabtastung (`P?_`)
-    bool wrap = true;      ///< false = Klemmen (`?C_`)
+    std::string root;      ///< Base name for the file search
+    bool bilinear = true;  ///< false = point sampling (`P?_`)
+    bool wrap = true;      ///< false = clamping (`?C_`)
 };
 
-/// @brief Bezeichner zerlegen; siehe Dateikopf fuer die Regel.
+/// @brief Split the identifier; see the file header for the rule.
 [[nodiscard]] inline SamplerName parseSamplerName(const std::string& name)
 {
     SamplerName out;

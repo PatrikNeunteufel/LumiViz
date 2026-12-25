@@ -1,17 +1,17 @@
 /**
  ****************************************************************************************
  * @file   test_LoopEditorTab.cpp
- * @brief  Tabs und Akkorde, Stufe 26c: die Tab-Linien im Instrument-Editor
- *         (docs/audio/Saiten_Konzept.md §1; Skizze gebilligt, Patrik S137, S-T5 a A, B, F, G)
+ * @brief  Tabs and chords, stage 26c: the tab lines in the instrument editor
+ *         (docs/audio/Saiten_Konzept.md §1; sketch approved, Patrik S137, S-T5 a A, B, F, G)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * Ohne Ton und ohne gezeigtes Fenster; die Instrumente liegen als Dateien in einem
- * Wegwerf-Ordner. Bedient wird ueber den Editor (Merker S135): das Raster meldet, der
- * Editor baut die neue Fassung des Loops, sie kommt mit `setLoop` zurueck.
- * `LUMIVIZ_EDITOR_TAB_BILD=<datei.png>` legt ein Bild des Editors ab.
+ * Without sound and without a shown window; the instruments are files in a
+ * throwaway folder. Operated through the editor (note S135): the grid reports, the
+ * editor builds the new version of the loop, it comes back with `setLoop`.
+ * `LUMIVIZ_EDITOR_TAB_IMAGE=<datei.png>` stores an image of the editor.
  ****************************************************************************************
  */
 
@@ -20,7 +20,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Saiten.hpp"
+#include "loop/StringSets.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -36,7 +36,7 @@ using namespace lumi::loop;
 namespace
 {
 
-struct Anwendung
+struct Application
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
@@ -44,262 +44,262 @@ struct Anwendung
     QApplication app{argc, argv};
 };
 
-Instrument gitarre(bool bundlos = false)
+Instrument guitar(bool fretless = false)
 {
     Instrument i;
-    i.titel = QStringLiteral("Steel");
-    i.saiten.leer = {40, 45, 50, 55, 59, 64};
-    i.saiten.mensurMm = 645.0;
-    i.saiten.bundlos = bundlos;
-    i.schichten[0].schwingung = Schwingung::Saite;
+    i.title = QStringLiteral("Steel");
+    i.strings.openNote = {40, 45, 50, 55, 59, 64};
+    i.strings.scaleLengthMm = 645.0;
+    i.strings.fretless = fretless;
+    i.layers[0].oscillation = Oscillation::String;
     return i;
 }
 
-/// Ein Loop in 4/4 mit „Mel": ein Akkord E2 A2 D3 am Anfang, ein G3 auf Schritt 4 (leere G-Saite).
+/// A loop in 4/4 with "Mel": a chord E2 A2 D3 at the start, a G3 on step 4 (open G string).
 Loop probe(const QString& instrument)
 {
     Loop loop;
-    Muster mel;
+    Pattern mel;
     mel.name = QStringLiteral("Mel");
-    mel.art = MusterArt::Instrument;
+    mel.kind = PatternKind::Instrument;
     mel.instrument = instrument;
-    mel.noten = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 55, 1.0, -1}};
-    loop.muster = {mel};
-    loop.kanaele = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
-    loop.richte();
+    mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 55, 1.0, -1}};
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
     return loop;
 }
 
-void maus(QWidget& ziel, QEvent::Type art, QPoint ort, Qt::MouseButtons tasten)
+void mouse(QWidget& target, QEvent::Type kind, QPoint place, Qt::MouseButtons keys)
 {
-    QMouseEvent e(art, QPointF(ort), QPointF(ziel.mapToGlobal(ort)), Qt::LeftButton, tasten, Qt::NoModifier);
-    QCoreApplication::sendEvent(&ziel, &e);
+    QMouseEvent e(kind, QPointF(place), QPointF(target.mapToGlobal(place)), Qt::LeftButton, keys, Qt::NoModifier);
+    QCoreApplication::sendEvent(&target, &e);
 }
 
-void klick(QWidget& ziel, QPoint ort)
+void click(QWidget& target, QPoint place)
 {
-    maus(ziel, QEvent::MouseButtonPress, ort, Qt::LeftButton);
-    maus(ziel, QEvent::MouseButtonRelease, ort, Qt::NoButton);
+    mouse(target, QEvent::MouseButtonPress, place, Qt::LeftButton);
+    mouse(target, QEvent::MouseButtonRelease, place, Qt::NoButton);
 }
 
-void taste(QWidget& ziel, Qt::Key key, const QString& text = {})
+void key(QWidget& target, Qt::Key key, const QString& text = {})
 {
     QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
-    QCoreApplication::sendEvent(&ziel, &e);
+    QCoreApplication::sendEvent(&target, &e);
 }
 
-/// Der Platz der Note an diesem Schritt mit dieser Tonhoehe; -1 = keine.
-int platzVon(const Muster& m, int schritt, int hoehe)
+/// The slot of the note at this step with this pitch; -1 = none.
+int slotOf(const Pattern& m, int step, int height)
 {
-    for (std::size_t i = 0; i < m.noten.size(); ++i)
-        if (m.noten[i].schritt == schritt && m.noten[i].hoehe == hoehe) return static_cast<int>(i);
+    for (std::size_t i = 0; i < m.notes.size(); ++i)
+        if (m.notes[i].step == step && m.notes[i].height == height) return static_cast<int>(i);
     return -1;
 }
 
 }  // namespace
 
-TEST_CASE("Loop Editor Tab 26c: die Tab-Linien — Saiten, Bundzahlen, der Haken Tab, ohne Buende der Tonname")
+TEST_CASE("Loop editor tab 26c: the tab lines — strings; fret numbers; the check mark Tab; without frets the tone name")
 {
-    Anwendung anwendung;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("steel.lvinst"));
-    REQUIRE(speichereInstrument(gitarre(), datei));
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("steel.lvinst"));
+    REQUIRE(saveInstrument(guitar(), file));
 
     InstrumentEditor editor;
-    Loop loop = probe(datei);
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString&) {
-        loop = neu;
+    Loop loop = probe(file);
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString&) {
+        loop = fresh;
         editor.setLoop(loop);
     });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
-    auto* haken = editor.findChild<QCheckBox*>(QStringLiteral("editorTab"));
-    REQUIRE(haken != nullptr);
-    CHECK_FALSE(haken->isHidden());
-    CHECK(haken->isChecked());  // in der Test-Exe merkt der Editor nichts: von sich aus an
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* grid = editor.grid();
+    auto* checkBox = editor.findChild<QCheckBox*>(QStringLiteral("editorTab"));
+    REQUIRE(checkBox != nullptr);
+    CHECK_FALSE(checkBox->isHidden());
+    CHECK(checkBox->isChecked());  // in the test exe the editor remembers nothing: on by itself
 
-    // A: je Saite eine Linie, oben die hoechste; unter der Spur Strum, ueber den Noten
-    CHECK(raster->tabAn());
-    CHECK(raster->tabOben() == raster->strumOben() + raster->strumHoehe());
-    CHECK(raster->tabHoehe() == 6 * NotenRaster::kTabZeile + 2 * NotenRaster::kTabRand);
-    CHECK(raster->rasterOben() == raster->tabOben() + raster->tabHoehe());
-    CHECK(raster->tabLinieY(5) < raster->tabLinieY(0));  // die hohe e-Saite oben
-    for (int stelle = 0; stelle < 6; ++stelle) CHECK(raster->tabSaiteBei(raster->tabLinieY(stelle)) == stelle);
-    CHECK(raster->tabSaiteBei(raster->tabOben() + 1) == -1);  // der Rand
-    CHECK(raster->tabSaiteBei(raster->rasterOben() + 1) == -1);
-    CHECK(raster->strumBei(QPoint(raster->xVonSchritt(0) + 4, raster->tabLinieY(5))) == -1);
+    // A: one line per string, the highest at the top; below the lane Strum, above the notes
+    CHECK(grid->tabOn());
+    CHECK(grid->tabTop() == grid->strumTop() + grid->strumHeight());
+    CHECK(grid->tabHeight() == 6 * NoteGrid::kTabRow + 2 * NoteGrid::kTabMargin);
+    CHECK(grid->gridTop() == grid->tabTop() + grid->tabHeight());
+    CHECK(grid->tabLineY(5) < grid->tabLineY(0));  // the high e string at the top
+    for (int position = 0; position < 6; ++position) CHECK(grid->tabStringAt(grid->tabLineY(position)) == position);
+    CHECK(grid->tabStringAt(grid->tabTop() + 1) == -1);  // the border
+    CHECK(grid->tabStringAt(grid->gridTop() + 1) == -1);
+    CHECK(grid->strumAt(QPoint(grid->xFromStep(0) + 4, grid->tabLineY(5))) == -1);
 
-    // B: an jeder Note der Bund — die leeren Saiten 0
-    const Muster& mel = raster->muster();
-    for (int i = 0; i < 4; ++i) CHECK(raster->tabText(i) == QStringLiteral("0"));
-    const int g3 = platzVon(mel, 4, 55);
+    // B: the fret at each note — the open strings 0
+    const Pattern& mel = grid->pattern();
+    for (int i = 0; i < 4; ++i) CHECK(grid->tabText(i) == QStringLiteral("0"));
+    const int g3 = slotOf(mel, 4, 55);
     REQUIRE(g3 >= 0);
-    CHECK(raster->tabNoteBei(QPoint(raster->xVonSchritt(4) + 3, raster->tabLinieY(3))) == g3);
-    CHECK(raster->tabNoteBei(QPoint(raster->xVonSchritt(4) + 3, raster->tabLinieY(2))) == -1);  // eine andere Saite
-    CHECK(raster->tabNoteBei(QPoint(raster->xVonSchritt(6) + 3, raster->tabLinieY(3))) == -1);
+    CHECK(grid->tabNoteAt(QPoint(grid->xFromStep(4) + 3, grid->tabLineY(3))) == g3);
+    CHECK(grid->tabNoteAt(QPoint(grid->xFromStep(4) + 3, grid->tabLineY(2))) == -1);  // a different string
+    CHECK(grid->tabNoteAt(QPoint(grid->xFromStep(6) + 3, grid->tabLineY(3))) == -1);
 
-    // F: der Haken nimmt die Linien weg, die Noten ruecken hinauf
-    const int mitTab = raster->rasterOben();
-    haken->setChecked(false);
-    CHECK(raster->tabHoehe() == 0);
-    CHECK(raster->rasterOben() == mitTab - 6 * NotenRaster::kTabZeile - 2 * NotenRaster::kTabRand);
-    CHECK(raster->tabSaiteBei(raster->strumOben() + raster->strumHoehe() + 6) == -1);
-    haken->setChecked(true);
-    CHECK(raster->rasterOben() == mitTab);
+    // F: the check box removes the lines, the notes move up
+    const int withTab = grid->gridTop();
+    checkBox->setChecked(false);
+    CHECK(grid->tabHeight() == 0);
+    CHECK(grid->gridTop() == withTab - 6 * NoteGrid::kTabRow - 2 * NoteGrid::kTabMargin);
+    CHECK(grid->tabStringAt(grid->strumTop() + grid->strumHeight() + 6) == -1);
+    checkBox->setChecked(true);
+    CHECK(grid->gridTop() == withTab);
 
-    // G: die Hinweiszeile nennt die Bedienung der Linien
+    // G: the hint line names how to operate the lines
     CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"))->text().contains(QStringLiteral("Tab lines")));
 
-    // ohne Buende (S-L9 a): statt der Bundzahl der Tonname
-    const QString bundlosDatei = QDir(ordner.path()).filePath(QStringLiteral("fretless.lvinst"));
-    REQUIRE(speichereInstrument(gitarre(true), bundlosDatei));
-    InstrumentEditor bundlos;
-    REQUIRE(bundlos.zeige(probe(bundlosDatei), QStringLiteral("Mel")));
-    CHECK(bundlos.raster()->tabText(platzVon(bundlos.raster()->muster(), 4, 55)) == tonName(55));
+    // without frets (S-L9 a): the tone name instead of the fret number
+    const QString fretlessFile = QDir(folder.path()).filePath(QStringLiteral("fretless.lvinst"));
+    REQUIRE(saveInstrument(guitar(true), fretlessFile));
+    InstrumentEditor fretless;
+    REQUIRE(fretless.showState(probe(fretlessFile), QStringLiteral("Mel")));
+    CHECK(fretless.grid()->tabText(slotOf(fretless.grid()->pattern(), 4, 55)) == toneName(55));
 
-    // ohne Saiten: keine Linien und kein Haken
-    InstrumentEditor ohne;
-    REQUIRE(ohne.zeige(probe(QStringLiteral("piano")), QStringLiteral("Mel")));
-    CHECK(ohne.raster()->tabHoehe() == 0);
-    CHECK(ohne.findChild<QCheckBox*>(QStringLiteral("editorTab"))->isHidden());
+    // without strings: no lines and no check box
+    InstrumentEditor without;
+    REQUIRE(without.showState(probe(QStringLiteral("piano")), QStringLiteral("Mel")));
+    CHECK(without.grid()->tabHeight() == 0);
+    CHECK(without.findChild<QCheckBox*>(QStringLiteral("editorTab"))->isHidden());
 
-    if (const QString ziel = qEnvironmentVariable("LUMIVIZ_EDITOR_TAB_BILD"); !ziel.isEmpty())
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_TAB_IMAGE"); !target.isEmpty())
     {
-        // fuers Bild: ein paar Bünde mehr, die Tab-Marke steht auf Schritt 8, D-Saite
-        raster->setzeTabMarke(8, 2);
-        taste(*raster, Qt::Key_5, QStringLiteral("5"));
-        raster->setzeTabMarke(10, 3);
-        taste(*raster, Qt::Key_7, QStringLiteral("7"));
-        raster->setzeTabMarke(12, 1);
+        // for the image: a few more frets, the tab marker is on step 8, D string
+        grid->setTabMarker(8, 2);
+        key(*grid, Qt::Key_5, QStringLiteral("5"));
+        grid->setTabMarker(10, 3);
+        key(*grid, Qt::Key_7, QStringLiteral("7"));
+        grid->setTabMarker(12, 1);
         editor.setAttribute(Qt::WA_DontShowOnScreen);
         editor.resize(1280, 760);
-        editor.show();  // das Layout steht erst nach dem Zeigen; auf den Bildschirm kommt nichts
-        raster->zeigeHoehe(52);
+        editor.show();  // the layout is only settled after showing; nothing appears on the screen
+        grid->showPitch(52);
         QCoreApplication::processEvents();
-        CHECK(editor.grab().save(ziel));
+        CHECK(editor.grab().save(target));
     }
 }
 
-TEST_CASE("Loop Editor Tab 26c: ueber den Editor — Bund tippen (auch zweistellig), auf eine andere Saite ziehen")
+TEST_CASE("Loop editor tab 26c: through the editor — type a fret (two digits too); drag onto another string")
 {
-    Anwendung anwendung;
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
-    const QString datei = QDir(ordner.path()).filePath(QStringLiteral("steel.lvinst"));
-    REQUIRE(speichereInstrument(gitarre(), datei));
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("steel.lvinst"));
+    REQUIRE(saveInstrument(guitar(), file));
 
     InstrumentEditor editor;
-    Loop loop = probe(datei);
-    QStringList gemeldet;
-    QObject::connect(&editor, &InstrumentEditor::bearbeitet, &editor, [&](const Loop& neu, const QString& was) {
-        gemeldet << was;
-        loop = neu;
+    Loop loop = probe(file);
+    QStringList reported;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
+        loop = fresh;
         editor.setLoop(loop);
     });
-    QList<int> angespielt;
-    QObject::connect(&editor, &InstrumentEditor::tonVerlangt, &editor, [&](int hoehe) { angespielt << hoehe; });
-    REQUIRE(editor.zeige(loop, QStringLiteral("Mel")));
-    NotenRaster* raster = editor.raster();
-    raster->resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 500);
-    const auto mel = [&]() -> const Muster& { return *loop.findeMuster(QStringLiteral("Mel")); };
+    QList<int> auditioned;
+    QObject::connect(&editor, &InstrumentEditor::toneRequested, &editor, [&](int height) { auditioned << height; });
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* grid = editor.grid();
+    grid->resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 500);
+    const auto mel = [&]() -> const Pattern& { return *loop.findPattern(QStringLiteral("Mel")); };
 
-    // ein Klick auf die D-Saite an Schritt 8: die Tab-Marke, noch keine Note
-    klick(*raster, QPoint(raster->xVonSchritt(8) + 4, raster->tabLinieY(2)));
-    CHECK(raster->tabSchritt() == 8);
-    CHECK(raster->tabSaite() == 2);
-    CHECK(mel().noten.size() == 4);
-    CHECK(gemeldet.isEmpty());
+    // a click on the D string at step 8: the tab marker, no note yet
+    click(*grid, QPoint(grid->xFromStep(8) + 4, grid->tabLineY(2)));
+    CHECK(grid->tabStep() == 8);
+    CHECK(grid->tabString() == 2);
+    CHECK(mel().notes.size() == 4);
+    CHECK(reported.isEmpty());
 
-    // „5": eine Note auf der D-Saite, 5. Bund (G3), die Saite steht an der Note (S-M2 a) — im Loop
-    taste(*raster, Qt::Key_5, QStringLiteral("5"));
-    REQUIRE(gemeldet.size() == 1);
-    CHECK(gemeldet.back() == QStringLiteral("Fret 5"));
-    int neu = platzVon(mel(), 8, 55);
-    REQUIRE(neu >= 0);
-    CHECK(mel().noten[static_cast<std::size_t>(neu)].saite == 2);
-    CHECK(mel().noten[static_cast<std::size_t>(neu)].laenge == 1);
-    CHECK(raster->tabText(platzVon(raster->muster(), 8, 55)) == QStringLiteral("5"));
+    // "5": a note on the D string, 5th fret (G3), the string is stored at the note (S-M2 a) — in the loop
+    key(*grid, Qt::Key_5, QStringLiteral("5"));
+    REQUIRE(reported.size() == 1);
+    CHECK(reported.back() == QStringLiteral("Fret 5"));
+    int fresh = slotOf(mel(), 8, 55);
+    REQUIRE(fresh >= 0);
+    CHECK(mel().notes[static_cast<std::size_t>(fresh)].stringIndex == 2);
+    CHECK(mel().notes[static_cast<std::size_t>(fresh)].length == 1);
+    CHECK(grid->tabText(slotOf(grid->pattern(), 8, 55)) == QStringLiteral("5"));
 
-    // „1", „2" kurz hintereinander: erst Bund 1, dann 12 — dieselbe Note, kein zweiter Ton
-    taste(*raster, Qt::Key_1, QStringLiteral("1"));
-    taste(*raster, Qt::Key_2, QStringLiteral("2"));
-    CHECK(gemeldet.mid(1) == QStringList{QStringLiteral("Fret 1"), QStringLiteral("Fret 12")});
-    CHECK(mel().noten.size() == 5);
-    neu = platzVon(mel(), 8, 62);
-    REQUIRE(neu >= 0);
-    CHECK(mel().noten[static_cast<std::size_t>(neu)].saite == 2);
-    // ausserhalb der Buende: nichts
-    raster->setzeTabMarke(8, 2);
-    taste(*raster, Qt::Key_9, QStringLiteral("9"));
-    taste(*raster, Qt::Key_9, QStringLiteral("9"));  // 99 gibt es nicht: die zweite 9 beginnt neu
-    CHECK(platzVon(mel(), 8, 59) >= 0);
+    // "1", "2" shortly after one another: first fret 1, then 12 — the same note, no second tone
+    key(*grid, Qt::Key_1, QStringLiteral("1"));
+    key(*grid, Qt::Key_2, QStringLiteral("2"));
+    CHECK(reported.mid(1) == QStringList{QStringLiteral("Fret 1"), QStringLiteral("Fret 12")});
+    CHECK(mel().notes.size() == 5);
+    fresh = slotOf(mel(), 8, 62);
+    REQUIRE(fresh >= 0);
+    CHECK(mel().notes[static_cast<std::size_t>(fresh)].stringIndex == 2);
+    // outside the frets: nothing
+    grid->setTabMarker(8, 2);
+    key(*grid, Qt::Key_9, QStringLiteral("9"));
+    key(*grid, Qt::Key_9, QStringLiteral("9"));  // 99 does not exist: the second 9 starts anew
+    CHECK(slotOf(mel(), 8, 59) >= 0);
 
-    // ziehen: die Zahl an Schritt 8 von der D- auf die G-Saite — derselbe Ton (B3), dort 4. Bund
-    const QPoint zahl(raster->xVonSchritt(8) + 4, raster->tabLinieY(2));
-    REQUIRE(raster->tabNoteBei(zahl) >= 0);
-    gemeldet.clear();
-    maus(*raster, QEvent::MouseButtonPress, zahl, Qt::LeftButton);
-    maus(*raster, QEvent::MouseMove, QPoint(zahl.x(), raster->tabLinieY(3)), Qt::LeftButton);
-    maus(*raster, QEvent::MouseButtonRelease, QPoint(zahl.x(), raster->tabLinieY(3)), Qt::NoButton);
-    REQUIRE(gemeldet.size() == 1);
-    CHECK(gemeldet.back() == QStringLiteral("String 3"));
-    neu = platzVon(mel(), 8, 59);
-    REQUIRE(neu >= 0);
-    CHECK(mel().noten[static_cast<std::size_t>(neu)].saite == 3);
-    CHECK(raster->tabText(platzVon(raster->muster(), 8, 59)) == QStringLiteral("4"));
-    CHECK(raster->tabSaite() == 3);  // die Marke geht mit: eine Zahl aendert jetzt dort den Bund
+    // dragging: the number at step 8 from the D to the G string — the same tone (B3), 4th fret there
+    const QPoint number(grid->xFromStep(8) + 4, grid->tabLineY(2));
+    REQUIRE(grid->tabNoteAt(number) >= 0);
+    reported.clear();
+    mouse(*grid, QEvent::MouseButtonPress, number, Qt::LeftButton);
+    mouse(*grid, QEvent::MouseMove, QPoint(number.x(), grid->tabLineY(3)), Qt::LeftButton);
+    mouse(*grid, QEvent::MouseButtonRelease, QPoint(number.x(), grid->tabLineY(3)), Qt::NoButton);
+    REQUIRE(reported.size() == 1);
+    CHECK(reported.back() == QStringLiteral("String 3"));
+    fresh = slotOf(mel(), 8, 59);
+    REQUIRE(fresh >= 0);
+    CHECK(mel().notes[static_cast<std::size_t>(fresh)].stringIndex == 3);
+    CHECK(grid->tabText(slotOf(grid->pattern(), 8, 59)) == QStringLiteral("4"));
+    CHECK(grid->tabString() == 3);  // the marker goes along: a number now changes the fret there
 
-    // ein Klick auf eine Zahl markiert ihre Note; eine Zahl aendert dann ihren Bund
-    const int g3 = platzVon(raster->muster(), 4, 55);
-    klick(*raster, QPoint(raster->xVonSchritt(4) + 4, raster->tabLinieY(3)));
-    CHECK(raster->auswahl() == g3);
-    taste(*raster, Qt::Key_2, QStringLiteral("2"));
-    CHECK(platzVon(mel(), 4, 57) >= 0);  // G-Saite, 2. Bund: A3
-    CHECK(platzVon(mel(), 4, 55) < 0);
+    // a click on a number marks its note; a number then changes its fret
+    const int g3 = slotOf(grid->pattern(), 4, 55);
+    click(*grid, QPoint(grid->xFromStep(4) + 4, grid->tabLineY(3)));
+    CHECK(grid->selection() == g3);
+    key(*grid, Qt::Key_2, QStringLiteral("2"));
+    CHECK(slotOf(mel(), 4, 57) >= 0);  // G string, 2nd fret: A3
+    CHECK(slotOf(mel(), 4, 55) < 0);
 
-    // links der Name der Saite spielt die leere an; Escape nimmt die Tab-Marke weg
-    klick(*raster, QPoint(10, raster->tabLinieY(0)));
-    CHECK(angespielt == QList<int>{40});
-    taste(*raster, Qt::Key_Escape);
-    CHECK(raster->tabSchritt() == -1);
-    const std::size_t vorher = mel().noten.size();
-    taste(*raster, Qt::Key_3, QStringLiteral("3"));  // ohne Marke: nichts
-    CHECK(mel().noten.size() == vorher);
+    // on the left the name of the string auditions the open one; Escape removes the tab marker
+    click(*grid, QPoint(10, grid->tabLineY(0)));
+    CHECK(auditioned == QList<int>{40});
+    key(*grid, Qt::Key_Escape);
+    CHECK(grid->tabStep() == -1);
+    const std::size_t previous = mel().notes.size();
+    key(*grid, Qt::Key_3, QStringLiteral("3"));  // without a marker: nothing
+    CHECK(mel().notes.size() == previous);
 }
 
-TEST_CASE("Loop Editor Tab Befund S137: die Hoehe eines Bends verdeckt keine Zahl")
+TEST_CASE("Loop editor tab finding S137: the height of a bend covers no number")
 {
-    Anwendung anwendung;
-    NotenRaster raster;
-    raster.setSaiten(gitarre().saiten);
-    // A3 auf der G-Saite (Bund 2), einen Schritt lang, mit Bend full — gleich danach H3 auf der H-Saite
-    Note gebogen{0, 1, 57, 1.0, 3};
-    gebogen.bend = bendVorlage(BendVorlage::Bend, 2.0);
-    Muster m;
+    Application application;
+    NoteGrid grid;
+    grid.setStrings(guitar().strings);
+    // A3 on the G string (fret 2), one step long, with Bend full — right after it B3 on the B string
+    Note bent{0, 1, 57, 1.0, 3};
+    bent.bend = bendTemplate(BendTemplate::Bend, 2.0);
+    Pattern m;
     m.name = QStringLiteral("Mel");
-    m.art = MusterArt::Instrument;
-    m.takte = 1;
-    m.noten = {gebogen, Note{1, 1, 59, 1.0, 4}};
-    raster.setMuster(m, 4, 4);
-    raster.resize(NotenRaster::kTastenBreite + 32 * NotenRaster::kSchrittBreite, 500);
-    REQUIRE(raster.tabText(0) == QStringLiteral("2"));
-    REQUIRE(raster.tabText(1) == QStringLiteral("0"));
+    m.kind = PatternKind::Instrument;
+    m.bars = 1;
+    m.notes = {bent, Note{1, 1, 59, 1.0, 4}};
+    grid.setPattern(m, 4, 4);
+    grid.resize(NoteGrid::kKeyboardWidth + 32 * NoteGrid::kStepWidth, 500);
+    REQUIRE(grid.tabText(0) == QStringLiteral("2"));
+    REQUIRE(grid.tabText(1) == QStringLiteral("0"));
 
-    // die Hoehe laege auf der Zahl der naechsten Note: sie steht nicht da (der Tooltip nennt sie)
-    CHECK(raster.tabBendFeld(0).isNull());
-    // dieselbe Note auf der Saite gleich danach: ebenso
-    m.noten[1] = Note{1, 1, 59, 1.0, 3};
-    raster.setMuster(m, 4, 4);
-    CHECK(raster.tabBendFeld(0).isNull());
-    // mit Platz dahinter steht sie rechts des Pfeils, im Band zur Linie darueber
-    m.noten[1] = Note{8, 1, 59, 1.0, 4};
-    raster.setMuster(m, 4, 4);
-    const QRect feld = raster.tabBendFeld(0);
-    REQUIRE_FALSE(feld.isNull());
-    CHECK(feld.left() > raster.xVonSchritt(0) + 10);
-    CHECK(feld.bottom() < raster.tabLinieY(3));
-    CHECK(feld.top() >= raster.tabLinieY(4) - NotenRaster::kTabZeile / 2);
-    // ohne Bend kein Feld
-    CHECK(raster.tabBendFeld(1).isNull());
+    // the height would lie on the number of the next note: it is not shown (the tooltip names it)
+    CHECK(grid.tabBendField(0).isNull());
+    // the same note on the string right after it: likewise
+    m.notes[1] = Note{1, 1, 59, 1.0, 3};
+    grid.setPattern(m, 4, 4);
+    CHECK(grid.tabBendField(0).isNull());
+    // with room behind it, it is to the right of the arrow, in the band up to the line above
+    m.notes[1] = Note{8, 1, 59, 1.0, 4};
+    grid.setPattern(m, 4, 4);
+    const QRect field = grid.tabBendField(0);
+    REQUIRE_FALSE(field.isNull());
+    CHECK(field.left() > grid.xFromStep(0) + 10);
+    CHECK(field.bottom() < grid.tabLineY(3));
+    CHECK(field.top() >= grid.tabLineY(4) - NoteGrid::kTabRow / 2);
+    // without a bend no field
+    CHECK(grid.tabBendField(1).isNull());
 }

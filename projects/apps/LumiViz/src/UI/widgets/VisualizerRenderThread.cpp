@@ -5,7 +5,7 @@
  *
  * @author Patrik Neunteufel
  * @date   July 2026
- * @version 1.0.0 - Render-Thread-Entkopplung (Render_Thread_Entwurf.md)
+ * @version 1.0.0 - Render thread decoupling (Render_Thread_Entwurf.md)
  ****************************************************************************************
  */
 
@@ -92,7 +92,7 @@ bool VisualizerGLWindow::event(QEvent* event)
             m_thread != nullptr)
         {
             // Undock/reparent/destroy: the render thread MUST release the
-            // surface before Qt destroys it (Entwurf §4). GL resources
+            // surface before Qt destroys it (design §4). GL resources
             // survive — the context is ours and keeps living.
             BasicLogger::logDebug("VisualizerGLWindow: SurfaceAboutToBeDestroyed"
                                   " -> releasing surface");
@@ -203,21 +203,21 @@ void VisualizerRenderThread::setVisualizer(IVisualizer* next,
     m_cond.wakeAll();
 }
 
-// Composer-Naht R3
-void VisualizerRenderThread::setBildquelle(IVisualizer* quelle,
+// Composer seam R3
+void VisualizerRenderThread::setImageSource(IVisualizer* source,
                                            std::unique_ptr<IVisualizer> retire)
 {
     QMutexLocker lock(&m_mutex);
 
-    // Anders als beim Visualizer-Tausch kann eine wartende alte Bildquelle
-    // schon GL-Objekte halten — keine wird still verworfen, alle warten.
+    // Unlike when swapping the visualizer, a waiting old image source may
+    // already hold GL objects — none is silently discarded, all of them wait.
     if (retire != nullptr)
     {
-        m_pendingQuelleRetire.push_back(std::move(retire));
+        m_pendingSourceRetire.push_back(std::move(retire));
     }
 
-    m_pendingQuelle = quelle;
-    m_hasQuelle = true;
+    m_pendingSource = source;
+    m_hasSource = true;
     m_cond.wakeAll();
 }
 
@@ -234,7 +234,7 @@ void VisualizerRenderThread::requestCapture()
 {
     m_captureRequested.storeRelease(1);
     QMutexLocker lock(&m_mutex);
-    m_cond.wakeAll();  // im VSync-Leerlauf sonst erst beim naechsten Frame
+    m_cond.wakeAll();  // in VSync idle otherwise only at the next frame
 }
 
 // -----------------------------------------------------------------------------
@@ -328,10 +328,10 @@ void VisualizerRenderThread::run()
         IVisualizer* adopt = nullptr;
         std::unique_ptr<IVisualizer> retire;
         bool pacingDirty = false;
-        // Composer-Naht R3
-        bool doQuelle = false;
-        IVisualizer* quelleNeu = nullptr;
-        std::vector<std::unique_ptr<IVisualizer>> quelleRetire;
+        // Composer seam R3
+        bool doSource = false;
+        IVisualizer* newSource = nullptr;
+        std::vector<std::unique_ptr<IVisualizer>> sourceRetire;
 
         // ---------------------------------------------------------------------
         // Sync point: wait until exposed, serve surface release, pop commands
@@ -370,12 +370,12 @@ void VisualizerRenderThread::run()
             m_hasAdopt = false;
             retire = std::move(m_pendingRetire);
 
-            // Composer-Naht R3
-            doQuelle = m_hasQuelle;
-            quelleNeu = m_pendingQuelle;
-            m_hasQuelle = false;
-            quelleRetire = std::move(m_pendingQuelleRetire);
-            m_pendingQuelleRetire.clear();
+            // Composer seam R3
+            doSource = m_hasSource;
+            newSource = m_pendingSource;
+            m_hasSource = false;
+            sourceRetire = std::move(m_pendingSourceRetire);
+            m_pendingSourceRetire.clear();
 
             pacingDirty = m_pacingDirty;
             pacing = m_pacing;
@@ -386,16 +386,16 @@ void VisualizerRenderThread::run()
         // ---------------------------------------------------------------------
         // Frame
         // ---------------------------------------------------------------------
-        // Diagnose (S84, Befund „Freeze beim Vollbild-Wechsel"): Schritte, die
-        // laenger als kLangMs dauern, landen im Log — sonst nichts.
-        constexpr qint64 kLangMs = 50;
-        QElapsedTimer schritt;
-        schritt.start();
+        // Diagnostics (S84, finding "freeze when changing to full screen"): steps that
+        // take longer than kLongMs end up in the log — otherwise nothing.
+        constexpr qint64 kLongMs = 50;
+        QElapsedTimer step;
+        step.start();
         if (!m_context.makeCurrent(&m_window))
         {
             // Surface not ready (yet) — retreat briefly. Re-queue popped
             // commands so they are not lost.
-            ++m_wartendeFrames;
+            ++m_waitingFrames;
             QMutexLocker lock(&m_mutex);
             if (doAdopt && !m_hasAdopt)
             {
@@ -410,32 +410,32 @@ void VisualizerRenderThread::run()
             {
                 m_pacingDirty = true;
             }
-            // Composer-Naht R3: auch das Bildquellen-Kommando zuruecklegen
-            if (doQuelle && !m_hasQuelle)
+            // Composer seam R3: also put back the image source command
+            if (doSource && !m_hasSource)
             {
-                m_pendingQuelle = quelleNeu;
-                m_hasQuelle = true;
+                m_pendingSource = newSource;
+                m_hasSource = true;
             }
-            for (auto& alt : quelleRetire)
+            for (auto& old : sourceRetire)
             {
-                m_pendingQuelleRetire.push_back(std::move(alt));
+                m_pendingSourceRetire.push_back(std::move(old));
             }
             lock.unlock();
             QThread::msleep(20);
             continue;
         }
 
-        if (m_wartendeFrames > 0)
+        if (m_waitingFrames > 0)
         {
-            BasicLogger::logInfo("RenderThread: Flaeche wieder bereit nach " +
-                                 std::to_string(m_wartendeFrames) +
-                                 " Warterunden (je 20 ms)");
-            m_wartendeFrames = 0;
+            BasicLogger::logInfo("RenderThread: surface ready again after " +
+                                 std::to_string(m_waitingFrames) +
+                                 " wait rounds (20 ms each)");
+            m_waitingFrames = 0;
         }
-        if (schritt.elapsed() > kLangMs)
+        if (step.elapsed() > kLongMs)
         {
             BasicLogger::logInfo("RenderThread: makeCurrent " +
-                                 std::to_string(schritt.elapsed()) + " ms");
+                                 std::to_string(step.elapsed()) + " ms");
         }
 
         if (pacingDirty)
@@ -477,48 +477,48 @@ void VisualizerRenderThread::run()
             {
                 gl->glViewport(0, 0, pendingSize.width(), pendingSize.height());
             }
-            schritt.restart();
+            step.restart();
             m_current->resize(pendingSize);
-            BasicLogger::logInfo("RenderThread: resize auf " +
+            BasicLogger::logInfo("RenderThread: resize to " +
                                  std::to_string(pendingSize.width()) + "x" +
                                  std::to_string(pendingSize.height()) + " in " +
-                                 std::to_string(schritt.elapsed()) + " ms");
+                                 std::to_string(step.elapsed()) + " ms");
         }
 
-        // Composer-Naht R3: alte Bildquellen aufraeumen und loeschen, die neue
-        // anlegen, Groesse nachfuehren — alles auf DIESEM Thread.
-        if (!quelleRetire.empty() || doQuelle)
+        // Composer seam R3: clean up and delete old image sources, create the new
+        // one, update the size — all on THIS thread.
+        if (!sourceRetire.empty() || doSource)
         {
             QMutexLocker render(&m_renderMutex);
-            for (auto& alt : quelleRetire)
+            for (auto& old : sourceRetire)
             {
-                if (m_quelle == alt.get())
+                if (m_source == old.get())
                 {
-                    m_quelle = nullptr;
+                    m_source = nullptr;
                 }
-                if (alt->isInitialized())
+                if (old->isInitialized())
                 {
-                    alt->cleanup();
+                    old->cleanup();
                 }
-                alt.reset();
+                old.reset();
             }
-            if (doQuelle)
+            if (doSource)
             {
-                m_quelle = quelleNeu;
-                if (m_quelle != nullptr && !m_quelle->isInitialized())
+                m_source = newSource;
+                if (m_source != nullptr && !m_source->isInitialized())
                 {
-                    m_quelle->initialize();
+                    m_source->initialize();
                     if (pendingSize.isValid())
                     {
-                        m_quelle->resize(pendingSize);
+                        m_source->resize(pendingSize);
                     }
                 }
             }
         }
-        if (m_quelle != nullptr && doResize && pendingSize.isValid())
+        if (m_source != nullptr && doResize && pendingSize.isValid())
         {
             QMutexLocker render(&m_renderMutex);
-            m_quelle->resize(pendingSize);
+            m_source->resize(pendingSize);
         }
 
         const float currentTime = frameTimer.elapsed() / 1000.0f;
@@ -530,10 +530,10 @@ void VisualizerRenderThread::run()
             // Audio snapshot + render under the render mutex (UI accessors
             // hold the same mutex for setParam/getParam/gradients/taps)
             QMutexLocker render(&m_renderMutex);
-            // Composer-Naht R3: ist der Platz besetzt, bekommt die Bildquelle
-            // dieselben Audiodaten und rechnet das Bild. Leer = wie immer.
-            IVisualizer* const quelle =
-                (m_quelle != nullptr && m_quelle->isInitialized()) ? m_quelle : nullptr;
+            // Composer seam R3: if the slot is occupied, the image source gets
+            // the same audio data and computes the image. Empty = as always.
+            IVisualizer* const source =
+                (m_source != nullptr && m_source->isInitialized()) ? m_source : nullptr;
             {
                 QMutexLocker audioLock(&m_audioMutex);
                 if (m_audioDirty)
@@ -543,9 +543,9 @@ void VisualizerRenderThread::run()
                         m_current->updateSpectrum(
                             m_spectrum.data(),
                             static_cast<int>(m_spectrum.size()));
-                        if (quelle != nullptr)
+                        if (source != nullptr)
                         {
-                            quelle->updateSpectrum(
+                            source->updateSpectrum(
                                 m_spectrum.data(),
                                 static_cast<int>(m_spectrum.size()));
                         }
@@ -555,9 +555,9 @@ void VisualizerRenderThread::run()
                         m_current->updateWaveform(
                             m_waveform.data(),
                             static_cast<int>(m_waveform.size()));
-                        if (quelle != nullptr)
+                        if (source != nullptr)
                         {
-                            quelle->updateWaveform(
+                            source->updateWaveform(
                                 m_waveform.data(),
                                 static_cast<int>(m_waveform.size()));
                         }
@@ -570,9 +570,9 @@ void VisualizerRenderThread::run()
                         m_specI.empty() ? nullptr : m_specI.data(), m_stereoBins,
                         m_waveI.empty() ? nullptr : m_waveI.data(), m_stereoFrames,
                         m_stereoChannels);
-                    if (quelle != nullptr)
+                    if (source != nullptr)
                     {
-                        quelle->updateAudioStereo(
+                        source->updateAudioStereo(
                             m_specI.empty() ? nullptr : m_specI.data(), m_stereoBins,
                             m_waveI.empty() ? nullptr : m_waveI.data(), m_stereoFrames,
                             m_stereoChannels);
@@ -580,19 +580,19 @@ void VisualizerRenderThread::run()
                     m_stereoDirty = false;
                 }
             }
-            schritt.restart();
-            if (quelle != nullptr)
+            step.restart();
+            if (source != nullptr)
             {
-                quelle->render(deltaTime);
+                source->render(deltaTime);
             }
             else
             {
                 m_current->render(deltaTime);
             }
-            if (schritt.elapsed() > kLangMs)
+            if (step.elapsed() > kLongMs)
             {
                 BasicLogger::logInfo("RenderThread: render " +
-                                     std::to_string(schritt.elapsed()) + " ms");
+                                     std::to_string(step.elapsed()) + " ms");
             }
         }
         else
@@ -605,11 +605,11 @@ void VisualizerRenderThread::run()
             }
         }
 
-        // Screenshot VOR dem Swap: der Standard-Framebuffer traegt hier genau
-        // das eben gerenderte Bild. Rezeptur wie im AvsStandalone (S44/S45):
-        // PHYSISCHE Pixel (sonst liest man bei DPI-Skalierung nur den linken
-        // unteren Ausschnitt), Zeile 0 kommt von UNTEN, und Alpha ist kein
-        // Bildinhalt — Alpha-0-Pixel erscheinen im Betrachter sonst weiss.
+        // Screenshot BEFORE the swap: here the default framebuffer carries exactly
+        // the image just rendered. Recipe as in AvsStandalone (S44/S45):
+        // PHYSICAL pixels (otherwise only the lower left part is read with DPI
+        // scaling), row 0 comes from the BOTTOM, and alpha is not
+        // image content — alpha 0 pixels otherwise appear white in the viewer.
         if (m_captureRequested.fetchAndStoreOrdered(0) != 0)
         {
             const qreal dpr = m_window.devicePixelRatio();
@@ -625,20 +625,20 @@ void VisualizerRenderThread::run()
                     QImage(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888)
                         .flipped(Qt::Vertical)
                         .convertToFormat(QImage::Format_RGB888);
-                // copy() loest das Bild vom lokalen Puffer — es reist per
-                // queued signal in den GUI-Thread.
+                // copy() detaches the image from the local buffer — it travels to the
+                // GUI thread via a queued signal.
                 Q_EMIT frameCaptured(shot.copy());
             }
         }
 
         // swapBuffers OUTSIDE the render mutex: the VSync wait must never
-        // block UI accessors (Entwurf §2.1)
-        schritt.restart();
+        // block UI accessors (design §2.1)
+        step.restart();
         m_context.swapBuffers(&m_window);
-        if (schritt.elapsed() > kLangMs)
+        if (step.elapsed() > kLongMs)
         {
             BasicLogger::logInfo("RenderThread: swapBuffers " +
-                                 std::to_string(schritt.elapsed()) + " ms");
+                                 std::to_string(step.elapsed()) + " ms");
         }
 
         // Pacing (Limited): sleep until the next slot of the absolute schedule
@@ -692,28 +692,28 @@ void VisualizerRenderThread::run()
         m_pendingRetire.reset();
     }
 
-    // Composer-Naht R3: wartende alte Bildquellen loeschen, die laufende nur
-    // aufraeumen (sie gehoert der Fassade).
-    for (auto& alt : m_pendingQuelleRetire)
+    // Composer seam R3: delete waiting old image sources, only clean up the
+    // running one (it belongs to the facade).
+    for (auto& old : m_pendingSourceRetire)
     {
-        if (m_quelle == alt.get())
+        if (m_source == old.get())
         {
-            m_quelle = nullptr;
+            m_source = nullptr;
         }
-        if (haveSurface && alt->isInitialized())
+        if (haveSurface && old->isInitialized())
         {
-            alt->cleanup();
+            old->cleanup();
         }
-        alt.reset();
+        old.reset();
     }
-    m_pendingQuelleRetire.clear();
-    if (m_quelle != nullptr)
+    m_pendingSourceRetire.clear();
+    if (m_source != nullptr)
     {
-        if (haveSurface && m_quelle->isInitialized())
+        if (haveSurface && m_source->isInitialized())
         {
-            m_quelle->cleanup();
+            m_source->cleanup();
         }
-        m_quelle = nullptr;
+        m_source = nullptr;
     }
 
     if (m_current != nullptr)

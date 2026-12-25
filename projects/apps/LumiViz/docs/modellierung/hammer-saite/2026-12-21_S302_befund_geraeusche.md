@@ -46,12 +46,12 @@ Einstellungen der SFZ: Loslassen `volume=-37`, `amp_veltrack=82`, `rt_decay=2`, 
 
 ## Passt das in eine Schicht?
 
-Gelesen in `loop/Instrument.hpp` (`Schicht`), `loop/Rechenkern.hpp` und `loop/Pedalplan.hpp`:
+Gelesen in `loop/Instrument.hpp` (`Layer`), `loop/ComputeCore.hpp` und `loop/PedalPlan.hpp`:
 
 | Bedarf | Heute | Fehlt |
 |---|---|---|
 | Je Taste eine eigene Aufnahme | Eine Sample-Schicht trägt genau ein Sample (`sample`) und stimmt es nach der Note um | Satz von Samples je Taste, ohne Umstimmen |
-| Beginn beim Loslassen | Eine Schicht setzt am Anschlag ein, versetzt um höchstens 1000 ms (`einsatzMs`) | Einsatz am Ende der gehaltenen Dauer |
+| Beginn beim Loslassen | Eine Schicht setzt am Anschlag ein, versetzt um höchstens 1000 ms (`onsetMs`) | Einsatz am Ende der gehaltenen Dauer |
 | Pedalgeräusch beim Treten und Loslassen | Ein Ton gehört zu einer Note | Klänge an den Wechseln der Sustain-Spur, ohne Note |
 
 - **Das Loslassen braucht keinen neuen Zeitpunkt in der Planung.** Die gehaltene Dauer steht schon im Namen des Tons
@@ -86,7 +86,7 @@ Dazu fehlt der Pegel in den Aufnahmen.
 - **c:** „Ohne Geräusche, wie der Kipppunkt sagt.“
 
 *Warum die Empfehlung:* Beide Geräusche entstehen dort, wo die Mechanik sich bewegt, an Taste und Pedal. Der Ort dafür ist die
-Tastatur, die auch die Pedale trägt, und die Planung kennt beide Zeitpunkte bereits (`notenMsAn`, die Sustain-Spur). Für b spricht,
+Tastatur, die auch die Pedale trägt, und die Planung kennt beide Zeitpunkte bereits (`noteMsAt`, die Sustain-Spur). Für b spricht,
 dass die Planung unberührt bleibt; es setzt das Geräusch unter Pedal aber an die falsche Stelle, und das Pedalgeräusch, das am
 einzelnen Stück am ehesten auffällt, fehlt. Für c spricht der Pegel: Die Geräusche liegen 36–50 dB unter einem ff-Ton, hörbar vor allem
 in leisen, freien Stellen. **Kippt auf c**, wenn eine Hörprobe (Nocturne oder Prélude Nr. 4, mit und ohne) den Unterschied nicht zeigt.

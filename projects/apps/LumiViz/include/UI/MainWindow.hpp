@@ -70,7 +70,7 @@ class DialogManager;
 class ScreenshotManager;
 class VisualizerWidget;
 class ServiceContainer;
-namespace lumi::sichttest { class Anbindung; }  // Composer-Naht N20
+namespace lumi::sichttest { class Connector; }  // Composer seam N20
 
 /**
  * @class MainWindow
@@ -163,13 +163,13 @@ public slots:
     void setFrameModeOnAllVisualizers(int mode, int targetFps);
 
     /**
-     * @brief Ein weiterer Start von LumiViz hat seine Datei abgegeben (S101).
+     * @brief Another start of LumiViz has handed over its file (S101).
      *
-     * Holt das Fenster nach vorn und oeffnet die Datei ueber den Ladeweg
-     * ihrer Endung — wie der Doppelklick im Effect Browser, mit dessen
-     * Rueckfragen. Leer = nur das Fenster nach vorn.
+     * Brings the window to the front and opens the file via the load path
+     * of its extension — like the double-click in the Effect Browser, with its
+     * confirmations. Empty = only bring the window to the front.
      */
-    void oeffneUebergebeneDatei(const QString& datei);
+    void openHandedOverFile(const QString& file);
 
     /**
      * @brief Toggles fullscreen mode.
@@ -283,43 +283,43 @@ private:
     void exitFullscreen();
 
     /**
-     * @brief Ein Problem melden — im Fenster als Dialog, im Vollbild als Datei.
-     * @param title    Herkunft, z. B. "Import AVS Preset"
-     * @param problems Die Meldungszeilen (leer = nichts zu melden)
+     * @brief Report a problem — in the window as a dialog, in fullscreen as a file.
+     * @param title    origin, e.g. "Import AVS Preset"
+     * @param problems the message lines (empty = nothing to report)
      *
-     * Vorgabe Patrik (Session 52): im Vollbild darf nichts aufpoppen. Dort
-     * landen die Zeilen in `fehler.log` des Screenshot-Ordners, und es wird
-     * zusaetzlich das Bild aufgenommen, bei dem es passierte. Im Fenster
-     * bleibt der bekannte Dialog — dort stoert er nicht und wird gesehen.
+     * Requirement Patrik (Session 52): nothing may pop up in fullscreen. There
+     * the lines go to `errorText.log` in the screenshot folder, and
+     * the image during which it happened is captured as well. In the window
+     * the familiar dialog remains — there it does not disturb and is seen.
      */
     void reportProblem(const QString& title, const QStringList& problems);
 
-    /// @brief Kurzform fuer eine einzelne Meldung.
+    /// @brief Short form for a single message.
     void reportProblem(const QString& title, const QString& problem);
 
     /**
-     * @brief Vor jedem Ersetzen der Effektkette und vor dem Schliessen (S89):
-     *        hat die Kette ungespeicherte Aenderungen, fragt ein Dialog —
-     *        Save (speichern, dann weiter), Discard (weiter), Cancel (zurueck).
-     * @return true = weiter; false = der Aufrufer bricht ab
+     * @brief Before every replacement of the effect chain and before closing (S89):
+     *        if the chain has unsaved changes, a dialog asks —
+     *        Save (save, then continue), Discard (continue), Cancel (go back).
+     * @return true = continue; false = the caller aborts
      *
-     * Im Vollbild wird ERST das Vollbild verlassen, dann gefragt (Entscheid
-     * Patrik S89): dort ein Preset weiterzugehen, waehrend etwas ungespeichert
-     * ist, ist hoechstwahrscheinlich ein Unfall. Ohne Aenderungen bleibt das
-     * Vollbild, und es wird nichts gefragt.
+     * In fullscreen, fullscreen is left FIRST, then the question is asked (decision
+     * Patrik S89): moving on to another preset there while something is unsaved
+     * is most probably an accident. Without changes, fullscreen
+     * stays and nothing is asked.
      */
-    [[nodiscard]] bool darfKetteErsetzen(const QString& title);
+    [[nodiscard]] bool mayReplaceChain(const QString& title);
 
     /**
-     * @brief Kette speichern. `saveAs` false = „Save" (ohne Dialog, wenn die
-     *        Regel in UI/PresetSpeichern.hpp es erlaubt), true = immer fragen.
-     * @return true = gespeichert; false = abgebrochen oder fehlgeschlagen
+     * @brief Save the chain. `saveAs` false = "Save" (without a dialog if the
+     *        rule in UI/PresetSaving.hpp allows it), true = always ask.
+     * @return true = saved; false = cancelled or failed
      */
-    bool speichereKette(bool saveAs);
+    bool saveChain(bool saveAs);
 
-    /// @brief Das laufende Preset (Datei) — SSOT bleibt der ScreenshotManager.
-    void setzeLaufendesPreset(const QString& absolutePath);
-    [[nodiscard]] QString laufendesPreset() const;
+    /// @brief The running preset (file) — the SSOT remains the ScreenshotManager.
+    void setRunningPreset(const QString& absolutePath);
+    [[nodiscard]] QString runningPreset() const;
 
     // =========================================================================
     // Private Members
@@ -330,8 +330,8 @@ private:
     std::unique_ptr<MenuManager> m_pMenuManager;
     std::unique_ptr<DialogManager> m_pDialogManager;
     std::unique_ptr<ScreenshotManager> m_pScreenshotManager;
-    /// Composer-Naht N20: die Sichttest-Steuerung — nur mit `--testing`, sonst leer
-    std::unique_ptr<lumi::sichttest::Anbindung> m_pSichttest;
+    /// Composer seam N20: the Sichttest control — only with `--testing`, otherwise empty
+    std::unique_ptr<lumi::sichttest::Connector> m_pSichttest;
     QLabel* m_pFpsLabel{nullptr};  // Owned by status bar (Qt parent-child)
     QTimer* m_pAudioUpdateTimer{nullptr};  // Owned by this (Qt parent-child)
     

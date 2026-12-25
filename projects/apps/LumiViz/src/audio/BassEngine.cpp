@@ -11,13 +11,13 @@
 
 #include "pch.h"
 #include "audio/BassEngine.hpp"
-#include "audio/Begrenzer.hpp"
+#include "audio/Limiter.hpp"
 
 #include <BasicLogger.h>
 
 // BASS Library
 #include <bass.h>
-#include <bassmix.h>  // Composer-Naht N12: mehrere Dateien in einem Stream
+#include <bassmix.h>  // Composer seam N12: several files in one stream
 // Note: basswasapi.h would be needed for loopback capture (future feature)
 
 #include <QDir>
@@ -52,25 +52,25 @@ struct BassEngine::Impl
     // Supported extensions (built-in + plugins)
     QStringList extensions = {"mp3", "wav", "ogg", "aiff"};
 
-    // --- Aufnahme (Loop, Stufe 11b) — der Rueckruf laeuft in einem Thread von BASS
-    std::mutex recMutex;                 ///< schuetzt `recData`
-    std::vector<float> recData;          ///< Stereo, links und rechts im Wechsel
-    std::size_t recMax = 0;              ///< so viele Werte hoechstens (`maxSeconds`)
-    /// Stufe 15k-1 (WV10-1 a): die Uhr der Wiedergabe und je Block eine Marke; beide unter `recMutex`.
-    std::function<std::int64_t()> recUhr;
-    std::vector<IAudioEngine::RecordClockMark> recMarken;
-    std::atomic<bool> recActive{false};  ///< der Rueckruf sammelt noch
-    std::atomic<float> recPeak{0.0f};    ///< der groesste Betrag seit `recordLevel`
+    // --- Recording (loop, stage 11b) — the callback runs in a thread of BASS
+    std::mutex recMutex;                 ///< protects `recData`
+    std::vector<float> recData;          ///< Stereo, left and right alternating
+    std::size_t recMax = 0;              ///< at most this many values (`maxSeconds`)
+    /// Stage 15k-1 (WV10-1 a): the clock of the playback and one marker per block; both under `recMutex`.
+    std::function<std::int64_t()> recClock;
+    std::vector<IAudioEngine::RecordClockMark> recMarkers;
+    std::atomic<bool> recActive{false};  ///< the callback is still collecting
+    std::atomic<float> recPeak{0.0f};    ///< the largest magnitude since `recordLevel`
     HRECORD recChannel = 0;
-    bool recOpen = false;                ///< `BASS_RecordInit` gelang und ist noch nicht freigegeben
+    bool recOpen = false;                ///< `BASS_RecordInit` succeeded and has not been released yet
 
-    // --- Limiter am Mixer (S126, L4 a): je Mixer der DSP und sein Begrenzer.
-    //     Der Begrenzer rechnet im Ton-Thread von BASS; angelegt und entfernt
-    //     wird hier, gelesen wird nur sein Zaehler (atomar).
+    // --- Limiter on the mixer (S126, L4 a): per mixer the DSP and its limiter.
+    //     The limiter computes in the audio thread of BASS; it is created and removed
+    //     here, only its counter is read (atomic).
     struct Limiter
     {
         HDSP dsp = 0;
-        std::unique_ptr<Begrenzer> begrenzer;
+        std::unique_ptr<MasterLimiter> limiter;
     };
     std::map<DWORD, Limiter> limiter;
 };
@@ -236,7 +236,7 @@ bool BassEngine::initialize(int deviceId, int sampleRate)
 
 void BassEngine::shutdown()
 {
-    // eine Aufnahme laeuft auch ohne Ausgabegeraet: zuerst den Eingang freigeben
+    // a recording also runs without an output device: release the input first
     (void)recordStop();
     if (!m_impl->initialized)
     {
@@ -254,7 +254,7 @@ void BassEngine::shutdown()
     
     // Free BASS
     BASS_Free();
-    m_impl->limiter.clear();  // mit BASS sind die Mixer und ihre DSPs fort
+    m_impl->limiter.clear();  // the mixers and their DSPs are gone together with BASS
 
     m_impl->initialized = false;
     m_impl->deviceId = -1;
@@ -402,7 +402,7 @@ void BassEngine::freeStream(AudioStreamHandle stream)
     if (stream != INVALID_STREAM)
     {
         BASS_StreamFree(static_cast<HSTREAM>(stream));
-        // mit dem Mixer geht sein DSP; der Begrenzer dazu erst danach
+        // the DSP goes with the mixer; its limiter only after that
         m_impl->limiter.erase(static_cast<DWORD>(stream));
     }
 }
@@ -484,8 +484,8 @@ int BassEngine::getDurationMs(AudioStreamHandle stream) const
 int BassEngine::probeDurationMs(const QString& filePath)
 {
     if (!m_impl->initialized) return 0;
-    // Nur dekodieren, nichts ausgeben, kein PRESCAN: die Playlist fragt das
-    // fuer jede Zeile — ein Durchlauf der ganzen Datei waere dafuer zu teuer.
+    // Decode only, no output, no PRESCAN: the playlist asks for this
+    // for every line — a pass over the whole file would be too expensive for that.
     const std::string path = filePath.toLocal8Bit().constData();
     const HSTREAM stream = BASS_StreamCreateFile(FALSE, path.c_str(), 0, 0, BASS_STREAM_DECODE);
     if (stream == 0) return 0;
@@ -496,45 +496,45 @@ int BassEngine::probeDurationMs(const QString& filePath)
     return seconds > 0.0 ? static_cast<int>(seconds * 1000.0) : 0;
 }
 
-std::vector<float> BassEngine::probePeaks(const QString& filePath, int msProWert,
-                                          const std::atomic<bool>* abbruch)
+std::vector<float> BassEngine::probePeaks(const QString& filePath, int msPerValue,
+                                          const std::atomic<bool>* cancel)
 {
     std::vector<float> out;
-    if (!m_impl->initialized || msProWert <= 0) return out;
-    // Eigener Dekodier-Kanal (kein Ton): unabhaengig vom spielenden Stream,
-    // deshalb auch aus einem Arbeits-Thread benutzbar.
+    if (!m_impl->initialized || msPerValue <= 0) return out;
+    // Own decoding channel (no sound): independent of the playing stream,
+    // hence also usable from a worker thread.
     const std::string path = filePath.toLocal8Bit().constData();
     const HSTREAM stream = BASS_StreamCreateFile(FALSE, path.c_str(), 0, 0,
                                                  BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT);
     if (stream == 0) return out;
     BASS_CHANNELINFO info{};
     BASS_ChannelGetInfo(stream, &info);
-    const int kanaele = std::max<int>(1, static_cast<int>(info.chans));
-    const int proWert = std::max<int>(1, static_cast<int>(info.freq) * msProWert / 1000);  // Frames
-    std::vector<float> puffer(static_cast<std::size_t>(proWert) * static_cast<std::size_t>(kanaele) * 64);
-    float spitze = 0.0f;
-    int imWert = 0;
-    while (abbruch == nullptr || !abbruch->load(std::memory_order_relaxed))
+    const int channels = std::max<int>(1, static_cast<int>(info.chans));
+    const int perValue = std::max<int>(1, static_cast<int>(info.freq) * msPerValue / 1000);  // Frames
+    std::vector<float> buffer(static_cast<std::size_t>(perValue) * static_cast<std::size_t>(channels) * 64);
+    float peak = 0.0f;
+    int inValue = 0;
+    while (cancel == nullptr || !cancel->load(std::memory_order_relaxed))
     {
-        const DWORD gelesen = BASS_ChannelGetData(
-            stream, puffer.data(),
-            static_cast<DWORD>(puffer.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        const std::size_t werte = gelesen / sizeof(float);
-        for (std::size_t i = 0; i + static_cast<std::size_t>(kanaele) <= werte;
-             i += static_cast<std::size_t>(kanaele))
+        const DWORD bytesRead = BASS_ChannelGetData(
+            stream, buffer.data(),
+            static_cast<DWORD>(buffer.size() * sizeof(float)) | BASS_DATA_FLOAT);
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        const std::size_t values = bytesRead / sizeof(float);
+        for (std::size_t i = 0; i + static_cast<std::size_t>(channels) <= values;
+             i += static_cast<std::size_t>(channels))
         {
-            for (int k = 0; k < kanaele; ++k)
-                spitze = std::max(spitze, std::abs(puffer[i + static_cast<std::size_t>(k)]));
-            if (++imWert >= proWert)
+            for (int k = 0; k < channels; ++k)
+                peak = std::max(peak, std::abs(buffer[i + static_cast<std::size_t>(k)]));
+            if (++inValue >= perValue)
             {
-                out.push_back(std::min(1.0f, spitze));
-                spitze = 0.0f;
-                imWert = 0;
+                out.push_back(std::min(1.0f, peak));
+                peak = 0.0f;
+                inValue = 0;
             }
         }
     }
-    if (imWert > 0) out.push_back(std::min(1.0f, spitze));
+    if (inValue > 0) out.push_back(std::min(1.0f, peak));
     BASS_StreamFree(stream);
     return out;
 }
@@ -552,76 +552,76 @@ bool BassEngine::setVolume(AudioStreamHandle stream, float volume)
 {
     if (stream == INVALID_STREAM) return false;
     
-    // ueber 1 verstaerkt BASS (S126: das Gain eines Ton-Clips im Composer, bis
-    // +24 dB = Faktor 16); vorher war hier bei 1 Schluss, und ein Gain ueber
-    // 0 dB kam nie an (belegt im Fall „Beleg G4" in test_ComposerNahtMixer)
-    volume = std::clamp(volume, 0.0f, kHoechsteLautstaerke);
+    // above 1 BASS amplifies (S126: the gain of an audio clip in the Composer, up to
+    // +24 dB = factor 16); before, this stopped at 1, and a gain above
+    // 0 dB never arrived (evidenced in the case "Evidence G4" in test_ComposerSeamMixer)
+    volume = std::clamp(volume, 0.0f, kMaxVolume);
     return BASS_ChannelSetAttribute(static_cast<HSTREAM>(stream), BASS_ATTRIB_VOL, volume) != 0;
 }
 
-bool BassEngine::setTempo(AudioStreamHandle stream, float faktor)
+bool BassEngine::setTempo(AudioStreamHandle stream, float factor)
 {
     if (stream == INVALID_STREAM) return false;
 
-    // Ueber die Abtastrate (Entscheid L6-4 a, ohne bass_fx): der Ton wird mit
-    // tiefer. Die Rate der Datei steht in der Kanal-Info und bleibt dort —
-    // deshalb rechnet BASS_ChannelBytes2Seconds weiter in Zeit des Titels.
+    // Via the sample rate (decision L6-4 a, without bass_fx): the pitch drops
+    // along with it. The rate of the file is in the channel info and stays there —
+    // so BASS_ChannelBytes2Seconds goes on computing in time of the title.
     BASS_CHANNELINFO info{};
     if (BASS_ChannelGetInfo(static_cast<HSTREAM>(stream), &info) == 0 || info.freq == 0)
         return false;
-    faktor = std::clamp(faktor, 0.25f, 2.0f);
+    factor = std::clamp(factor, 0.25f, 2.0f);
     return BASS_ChannelSetAttribute(static_cast<HSTREAM>(stream), BASS_ATTRIB_FREQ,
-                                    static_cast<float>(info.freq) * faktor) != 0;
+                                    static_cast<float>(info.freq) * factor) != 0;
 }
 
 // =============================================================================
-// Mixer (Composer-Naht N12, docs/ui/Composer_Konzept.md §4 und §12.2)
+// Mixer (Composer seam N12, docs/ui/Composer_Konzept.md §4 and §12.2)
 // =============================================================================
 
 namespace
 {
 
-/// Der DSP des Limiters: der Mixer rechnet in Fliesskomma, Stereo (`createMixer`).
-void CALLBACK begrenzeDsp(HDSP, DWORD, void* puffer, DWORD laenge, void* begrenzer)
+/// The DSP of the limiter: the mixer computes in floating point, stereo (`createMixer`).
+void CALLBACK limiterDsp(HDSP, DWORD, void* buffer, DWORD length, void* limiter)
 {
-    static_cast<Begrenzer*>(begrenzer)->verarbeite(static_cast<float*>(puffer), laenge / (2 * sizeof(float)));
+    static_cast<MasterLimiter*>(limiter)->process(static_cast<float*>(buffer), length / (2 * sizeof(float)));
 }
 
 }  // namespace
 
-bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool an)
+bool BassEngine::setMixerLimiter(AudioStreamHandle mixer, bool on)
 {
     if (mixer == INVALID_STREAM || !m_impl->initialized) return false;
     const auto handle = static_cast<DWORD>(mixer);
-    const auto da = m_impl->limiter.find(handle);
-    if (!an)
+    const auto present = m_impl->limiter.find(handle);
+    if (!on)
     {
-        if (da != m_impl->limiter.end())
+        if (present != m_impl->limiter.end())
         {
-            BASS_ChannelRemoveDSP(handle, da->second.dsp);  // danach ruft BASS ihn nicht mehr
-            m_impl->limiter.erase(da);
+            BASS_ChannelRemoveDSP(handle, present->second.dsp);  // after that BASS no longer calls it
+            m_impl->limiter.erase(present);
         }
         return true;
     }
-    if (da != m_impl->limiter.end()) return true;
-    Impl::Limiter neu;
-    neu.begrenzer = std::make_unique<Begrenzer>(m_impl->sampleRate);
-    neu.dsp = BASS_ChannelSetDSP(handle, &begrenzeDsp, neu.begrenzer.get(), 0);
-    if (neu.dsp == 0)
+    if (present != m_impl->limiter.end()) return true;
+    Impl::Limiter fresh;
+    fresh.limiter = std::make_unique<MasterLimiter>(m_impl->sampleRate);
+    fresh.dsp = BASS_ChannelSetDSP(handle, &limiterDsp, fresh.limiter.get(), 0);
+    if (fresh.dsp == 0)
     {
         m_impl->lastError = BASS_ErrorGetCode();
         m_impl->lastErrorMsg = bassErrorToString(m_impl->lastError);
         return false;
     }
-    m_impl->limiter.emplace(handle, std::move(neu));
+    m_impl->limiter.emplace(handle, std::move(fresh));
     return true;
 }
 
 long long BassEngine::mixerLimiterFrames(AudioStreamHandle mixer) const
 {
-    const auto da = m_impl->limiter.find(static_cast<DWORD>(mixer));
-    if (da == m_impl->limiter.end()) return -1;
-    return static_cast<long long>(da->second.begrenzer->begrenzteFrames());
+    const auto present = m_impl->limiter.find(static_cast<DWORD>(mixer));
+    if (present == m_impl->limiter.end()) return -1;
+    return static_cast<long long>(present->second.limiter->limitedFrames());
 }
 
 AudioStreamHandle BassEngine::createMixer()
@@ -631,8 +631,8 @@ AudioStreamHandle BassEngine::createMixer()
         m_impl->lastErrorMsg = "Engine not initialized";
         return INVALID_STREAM;
     }
-    // NONSTOP: ohne Quellen Stille statt Stillstand — eine Luecke zwischen zwei
-    // Songs haelt den Mixer nicht an.
+    // NONSTOP: without sources silence instead of a stall — a gap between two
+    // songs does not stop the mixer.
     const HSTREAM mixer = BASS_Mixer_StreamCreate(static_cast<DWORD>(m_impl->sampleRate), 2,
                                                   BASS_SAMPLE_FLOAT | BASS_MIXER_NONSTOP);
     if (mixer == 0)
@@ -642,9 +642,9 @@ AudioStreamHandle BassEngine::createMixer()
         BasicLogger::logError("Failed to create mixer: " + m_impl->lastErrorMsg.toStdString());
         return INVALID_STREAM;
     }
-    // Ohne Wiedergabe-Puffer: mit der Vorgabe (0,5 s) kaeme ein neuer Pegel
-    // einer Quelle erst nach etwa 460 ms am Ohr an, ohne nach etwa 30 ms
-    // (gemessen, test_ComposerBelegeTon.cpp).
+    // Without playback buffer: with the default (0.5 s) a new level
+    // of a source would reach the ear only after about 460 ms, without it after about 30 ms
+    // (measured, test_ComposerEvidenceAudio.cpp).
     BASS_ChannelSetAttribute(mixer, BASS_ATTRIB_BUFFER, 0.0f);
     return static_cast<AudioStreamHandle>(mixer);
 }
@@ -653,7 +653,7 @@ AudioStreamHandle BassEngine::mixerAddSource(AudioStreamHandle mixer, const QStr
 {
     if (!m_impl->initialized || mixer == INVALID_STREAM) return INVALID_STREAM;
 
-    // Eine Quelle wird dekodiert, nicht gespielt — den Ton gibt der Mixer aus.
+    // A source is decoded, not played — the mixer outputs the sound.
     const std::string path = filePath.toLocal8Bit().constData();
     const HSTREAM source = BASS_StreamCreateFile(
         FALSE, path.c_str(), 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_STREAM_PRESCAN);
@@ -685,8 +685,8 @@ void BassEngine::mixerRemoveSource(AudioStreamHandle source)
 int BassEngine::getSourcePositionMs(AudioStreamHandle source) const
 {
     if (source == INVALID_STREAM) return 0;
-    // Die Stelle im Mixer, nicht die des dekodierten Kanals: der liegt um das
-    // voraus, was der Mixer schon geholt hat.
+    // The position in the mixer, not that of the decoded channel: the latter is ahead by
+    // what the mixer has already fetched.
     const QWORD bytes = BASS_Mixer_ChannelGetPosition(static_cast<DWORD>(source), BASS_POS_BYTE);
     if (bytes == static_cast<QWORD>(-1)) return 0;
     return static_cast<int>(BASS_ChannelBytes2Seconds(static_cast<DWORD>(source), bytes) * 1000.0);
@@ -716,7 +716,7 @@ bool BassEngine::isSourcePlaying(AudioStreamHandle source) const
 namespace
 {
 
-/// Rueckruf einer selbst rechnenden Quelle — laeuft im Ton-Thread von BASS.
+/// Callback of a source that computes itself — runs in the audio thread of BASS.
 DWORD CALLBACK generatorProc(HSTREAM /*handle*/, void* buffer, DWORD length, void* user)
 {
     const int frames = static_cast<int>(length / (2 * sizeof(float)));
@@ -739,8 +739,8 @@ AudioStreamHandle BassEngine::mixerAddGenerator(AudioStreamHandle mixer, IAudioG
         BasicLogger::logError("Failed to create generator source: " + m_impl->lastErrorMsg.toStdString());
         return INVALID_STREAM;
     }
-    // NORAMPIN: der Mixer blendet den Anfang einer Quelle sonst ein — der
-    // erste Schlag verloere seinen Einsatz.
+    // NORAMPIN: otherwise the mixer fades in the start of a source — the
+    // first beat would lose its onset.
     if (BASS_Mixer_StreamAddChannel(static_cast<HSTREAM>(mixer), source,
                                     BASS_MIXER_CHAN_PAUSE | BASS_MIXER_CHAN_NORAMPIN) == 0)
     {
@@ -760,8 +760,8 @@ std::vector<float> BassEngine::decodeStereo(const QString& filePath, int sampleR
     const HSTREAM source = BASS_StreamCreateFile(
         FALSE, path.c_str(), 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_STREAM_PRESCAN);
     if (source == 0) return {};
-    // Ein dekodierender Mixer rechnet auf Stereo und auf die Abtastrate um;
-    // END: er endet mit seiner Quelle.
+    // A decoding mixer converts to stereo and to the sample rate;
+    // END: it ends with its source.
     const HSTREAM mixer = BASS_Mixer_StreamCreate(static_cast<DWORD>(sampleRate), 2,
                                                   BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_MIXER_END);
     if (mixer == 0 || BASS_Mixer_StreamAddChannel(mixer, source, BASS_MIXER_CHAN_NORAMPIN) == 0)
@@ -771,20 +771,20 @@ std::vector<float> BassEngine::decodeStereo(const QString& filePath, int sampleR
         return {};
     }
 
-    const auto hoechstens = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
-    std::vector<float> daten;
+    const auto maximum = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
+    std::vector<float> data;
     std::vector<float> block(16384);
-    while (daten.size() < hoechstens)
+    while (data.size() < maximum)
     {
-        const DWORD gelesen = BASS_ChannelGetData(
+        const DWORD bytesRead = BASS_ChannelGetData(
             mixer, block.data(), static_cast<DWORD>(block.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        daten.insert(daten.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(gelesen / sizeof(float)));
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        data.insert(data.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(bytesRead / sizeof(float)));
     }
-    if (daten.size() > hoechstens) daten.resize(hoechstens);
+    if (data.size() > maximum) data.resize(maximum);
     BASS_StreamFree(mixer);
     BASS_StreamFree(source);
-    return daten;
+    return data;
 }
 
 bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std::int64_t startMs,
@@ -792,22 +792,22 @@ bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std
 {
     if (!m_impl->initialized || sampleRate <= 0 || !take) return false;
 
-    // PRESCAN: damit der Sprung an den Anfang des Ausschnitts auch in einer
-    // MP3 mit wechselnder Bitrate genau sitzt
+    // PRESCAN: so that the jump to the start of the excerpt is exact even in an
+    // MP3 with variable bit rate
     const std::string path = filePath.toLocal8Bit().constData();
     const HSTREAM source = BASS_StreamCreateFile(
         FALSE, path.c_str(), 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_STREAM_PRESCAN);
     if (source == 0) return false;
     if (startMs > 0)
     {
-        const QWORD stelle = BASS_ChannelSeconds2Bytes(source, static_cast<double>(startMs) / 1000.0);
-        if (BASS_ChannelSetPosition(source, stelle, BASS_POS_BYTE) == 0)
+        const QWORD position = BASS_ChannelSeconds2Bytes(source, static_cast<double>(startMs) / 1000.0);
+        if (BASS_ChannelSetPosition(source, position, BASS_POS_BYTE) == 0)
         {
             BASS_StreamFree(source);
             return false;
         }
     }
-    // wie decodeStereo: ein dekodierender Mixer rechnet auf Stereo und die Rate um
+    // like decodeStereo: a decoding mixer converts to stereo and to the rate
     const HSTREAM mixer = BASS_Mixer_StreamCreate(static_cast<DWORD>(sampleRate), 2,
                                                   BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_MIXER_END);
     if (mixer == 0 || BASS_Mixer_StreamAddChannel(mixer, source, BASS_MIXER_CHAN_NORAMPIN) == 0)
@@ -817,35 +817,35 @@ bool BassEngine::decodeStereoChunks(const QString& filePath, int sampleRate, std
         return false;
     }
 
-    const std::uint64_t hoechstens =
+    const std::uint64_t maximum =
         lengthMs > 0 ? static_cast<std::uint64_t>(lengthMs) * static_cast<std::uint64_t>(sampleRate) / 1000u
                      : std::numeric_limits<std::uint64_t>::max();
-    std::uint64_t abgegeben = 0;
-    bool weiter = true;
+    std::uint64_t handedOver = 0;
+    bool advance = true;
     std::vector<float> block(16384);
-    while (weiter && abgegeben < hoechstens)
+    while (advance && handedOver < maximum)
     {
-        const DWORD gelesen = BASS_ChannelGetData(
+        const DWORD bytesRead = BASS_ChannelGetData(
             mixer, block.data(), static_cast<DWORD>(block.size() * sizeof(float)) | BASS_DATA_FLOAT);
-        if (gelesen == static_cast<DWORD>(-1) || gelesen == 0) break;
-        const auto frames = std::min<std::uint64_t>(gelesen / (2 * sizeof(float)), hoechstens - abgegeben);
-        weiter = take(block.data(), static_cast<std::size_t>(frames));
-        abgegeben += frames;
+        if (bytesRead == static_cast<DWORD>(-1) || bytesRead == 0) break;
+        const auto frames = std::min<std::uint64_t>(bytesRead / (2 * sizeof(float)), maximum - handedOver);
+        advance = take(block.data(), static_cast<std::size_t>(frames));
+        handedOver += frames;
     }
     BASS_StreamFree(mixer);
     BASS_StreamFree(source);
-    return weiter;
+    return advance;
 }
 
 // =============================================================================
-// Aufnahme (Loop, Stufe 11b) — Beleg: test_LoopBelegeAufnahme.cpp
+// Recording (loop, stage 11b) — evidence: test_LoopEvidenceRecording.cpp
 // =============================================================================
 
 namespace
 {
 
-/// So oft liefert BASS einen Block, in Millisekunden (Vorgabe von BASS: 100).
-/// Kuerzer, damit eine Pegelanzeige fluessig folgt.
+/// How often BASS delivers a block, in milliseconds (default of BASS: 100).
+/// Shorter, so that a level meter follows smoothly.
 constexpr DWORD kRecPeriodMs = 25;
 
 }  // namespace
@@ -872,7 +872,7 @@ std::vector<AudioDeviceInfo> BassEngine::getRecordDevices() const
 
 bool BassEngine::recordStart(int deviceId, int sampleRate, double maxSeconds)
 {
-    (void)recordStop();  // eine laufende Aufnahme wird verworfen
+    (void)recordStop();  // a running recording is discarded
     if (sampleRate <= 0 || maxSeconds <= 0.0) return false;
 
     if (BASS_RecordInit(deviceId) == 0)
@@ -886,33 +886,33 @@ bool BassEngine::recordStart(int deviceId, int sampleRate, double maxSeconds)
     {
         const std::lock_guard<std::mutex> lock(m_impl->recMutex);
         m_impl->recData.clear();
-        m_impl->recMarken.clear();
+        m_impl->recMarkers.clear();
         m_impl->recMax = static_cast<std::size_t>(maxSeconds * sampleRate) * 2;
     }
     m_impl->recPeak.store(0.0f);
     m_impl->recActive.store(true);
 
-    // der Rueckruf: anhaengen, bis `recMax` voll ist — dann endet die Aufnahme von selbst
+    // the callback: append until `recMax` is full — then the recording ends by itself
     RECORDPROC* proc = [](HRECORD, const void* buffer, DWORD length, void* user) -> BOOL {
         auto* impl = static_cast<Impl*>(user);
-        const auto* werte = static_cast<const float*>(buffer);
-        std::size_t zahl = length / sizeof(float);
-        zahl -= zahl % 2;
+        const auto* values = static_cast<const float*>(buffer);
+        std::size_t number = length / sizeof(float);
+        number -= number % 2;
         float peak = impl->recPeak.load();
-        for (std::size_t i = 0; i < zahl; ++i) peak = std::max(peak, std::abs(werte[i]));
+        for (std::size_t i = 0; i < number; ++i) peak = std::max(peak, std::abs(values[i]));
         impl->recPeak.store(peak);
         const std::lock_guard<std::mutex> lock(impl->recMutex);
         if (!impl->recActive.load()) return FALSE;
-        const std::size_t frei = impl->recMax > impl->recData.size() ? impl->recMax - impl->recData.size() : 0;
-        const std::size_t nimm = std::min(zahl, frei);
-        impl->recData.insert(impl->recData.end(), werte, werte + nimm);
-        // Stufe 15k-1 (WV10-1 a): wo die Uhr der Wiedergabe stand, als dieser Block ankam
-        if (impl->recUhr)
-            impl->recMarken.push_back({static_cast<std::int64_t>(impl->recData.size() / 2), impl->recUhr()});
-        if (nimm < zahl || impl->recData.size() >= impl->recMax)
+        const std::size_t free = impl->recMax > impl->recData.size() ? impl->recMax - impl->recData.size() : 0;
+        const std::size_t take = std::min(number, free);
+        impl->recData.insert(impl->recData.end(), values, values + take);
+        // Stage 15k-1 (WV10-1 a): where the clock of the playback was when this block arrived
+        if (impl->recClock)
+            impl->recMarkers.push_back({static_cast<std::int64_t>(impl->recData.size() / 2), impl->recClock()});
+        if (take < number || impl->recData.size() >= impl->recMax)
         {
             impl->recActive.store(false);
-            return FALSE;  // voll: BASS beendet die Aufnahme
+            return FALSE;  // full: BASS ends the recording
         }
         return TRUE;
     };
@@ -945,13 +945,13 @@ std::int64_t BassEngine::recordedFrames() const
 void BassEngine::setRecordClock(std::function<std::int64_t()> clock)
 {
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    m_impl->recUhr = std::move(clock);
+    m_impl->recClock = std::move(clock);
 }
 
 std::vector<IAudioEngine::RecordClockMark> BassEngine::recordClockMarks() const
 {
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    return m_impl->recMarken;
+    return m_impl->recMarkers;
 }
 
 float BassEngine::recordLevel()
@@ -963,19 +963,19 @@ std::vector<float> BassEngine::recordStop()
 {
     if (!m_impl->recOpen) return {};
     {
-        // ab hier nimmt der Rueckruf nichts mehr an
+        // from here on the callback accepts nothing more
         const std::lock_guard<std::mutex> lock(m_impl->recMutex);
         m_impl->recActive.store(false);
     }
-    // der Stop gibt den Kanal frei; nach einem Ende von selbst ist er es schon (dann schlaegt der Aufruf fehl — recht so)
+    // stop releases the channel; after an end by itself it is already released (then the call fails — fine)
     if (m_impl->recChannel != 0) BASS_ChannelStop(m_impl->recChannel);
     m_impl->recChannel = 0;
-    BASS_RecordFree();  // den Eingang freigeben: das Mikrofon-Zeichen von Windows geht aus
+    BASS_RecordFree();  // release the input: the microphone symbol of Windows disappears
     m_impl->recOpen = false;
     const std::lock_guard<std::mutex> lock(m_impl->recMutex);
-    std::vector<float> daten = std::move(m_impl->recData);
+    std::vector<float> data = std::move(m_impl->recData);
     m_impl->recData.clear();
-    return daten;
+    return data;
 }
 
 // =============================================================================
@@ -1166,24 +1166,24 @@ QString parseId3v2TextFrame(const char* data, int size)
  * - Header (10 bytes): "ID3" + version + flags + size
  * - Frames: Frame ID (4 bytes) + Size (4 bytes) + Flags (2 bytes) + Data
  */
-/// Ein Text aus einem ID3v2-Rahmen bis zu seinem Nullzeichen (S86). `enc` wie
-/// in parseId3v2TextFrame; `pos` rueckt hinter den Abschluss.
-QString id3Bis0(const char* data, int size, unsigned char enc, int& pos)
+/// A text from an ID3v2 frame up to its null character (S86). `enc` as
+/// in parseId3v2TextFrame; `pos` moves behind the terminator.
+QString id3ToNull(const char* data, int size, unsigned char enc, int& pos)
 {
     const int start = pos;
-    const bool breit = enc == 1 || enc == 2;
-    int ende = start;
-    if (breit)
+    const bool wide = enc == 1 || enc == 2;
+    int end = start;
+    if (wide)
     {
-        while (ende + 1 < size && !(data[ende] == 0 && data[ende + 1] == 0)) ende += 2;
-        pos = std::min(size, ende + 2);
+        while (end + 1 < size && !(data[end] == 0 && data[end + 1] == 0)) end += 2;
+        pos = std::min(size, end + 2);
     }
     else
     {
-        while (ende < size && data[ende] != 0) ++ende;
-        pos = std::min(size, ende + 1);
+        while (end < size && data[end] != 0) ++end;
+        pos = std::min(size, end + 1);
     }
-    const int n = std::max(0, std::min(ende, size) - start);
+    const int n = std::max(0, std::min(end, size) - start);
     if (n == 0) return QString();
     switch (enc)
     {
@@ -1192,9 +1192,9 @@ QString id3Bis0(const char* data, int size, unsigned char enc, int& pos)
         const auto b0 = static_cast<unsigned char>(data[start]);
         const auto b1 = n > 1 ? static_cast<unsigned char>(data[start + 1]) : 0;
         const bool be = b0 == 0xFE && b1 == 0xFF;
-        const int ab = (b0 == 0xFF && b1 == 0xFE) || be ? 2 : 0;
+        const int from = (b0 == 0xFF && b1 == 0xFE) || be ? 2 : 0;
         QString s;
-        for (int i = start + ab; i + 1 < start + n; i += 2)
+        for (int i = start + from; i + 1 < start + n; i += 2)
         {
             const auto lo = static_cast<unsigned char>(data[be ? i + 1 : i]);
             const auto hi = static_cast<unsigned char>(data[be ? i : i + 1]);
@@ -1218,62 +1218,62 @@ QString id3Bis0(const char* data, int size, unsigned char enc, int& pos)
     }
 }
 
-/// USLT (unsynchroner Songtext): Kodierung, Sprache (3), Beschreibung, Text.
+/// USLT (unsynchronised lyrics): encoding, language (3), description, text.
 QString parseId3v2Uslt(const char* data, int size)
 {
     if (size < 5) return QString();
     const auto enc = static_cast<unsigned char>(data[0]);
     int pos = 4;
-    id3Bis0(data, size, enc, pos);  // Beschreibung
-    QString text = id3Bis0(data, size, enc, pos);
+    id3ToNull(data, size, enc, pos);  // Description
+    QString text = id3ToNull(data, size, enc, pos);
     text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
     text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
     return text.trimmed();
 }
 
-/// SYLT (synchroner Songtext) -> LRC-Text. Kodierung, Sprache (3),
-/// Zeitformat (2 = Millisekunden), Inhaltsart, Beschreibung; dann je Eintrag
-/// Text + Abschluss + 4 Byte Zeit. Ein Eintrag, der mit einem Zeilenumbruch
-/// beginnt (oder der erste), eroeffnet eine Zeile; die uebrigen sind Worte
-/// derselben Zeile. Zeitformat 1 (MPEG-Frames) wird nicht gelesen.
+/// SYLT (synchronised lyrics) -> LRC text. Encoding, language (3),
+/// time format (2 = milliseconds), content type, description; then per entry
+/// text + terminator + 4 bytes of time. An entry that starts with a line
+/// break (or the first one) opens a line; the others are words
+/// of the same line. Time format 1 (MPEG frames) is not read.
 QString parseId3v2Sylt(const char* data, int size)
 {
     if (size < 7) return QString();
     const auto enc = static_cast<unsigned char>(data[0]);
     if (static_cast<unsigned char>(data[4]) != 2) return QString();
     int pos = 6;
-    id3Bis0(data, size, enc, pos);  // Beschreibung
-    const auto marke = [](quint32 ms) {
+    id3ToNull(data, size, enc, pos);  // Description
+    const auto marker = [](quint32 ms) {
         return QStringLiteral("%1:%2.%3")
             .arg(ms / 60000, 2, 10, QLatin1Char('0'))
             .arg((ms / 1000) % 60, 2, 10, QLatin1Char('0'))
             .arg((ms % 1000) / 10, 2, 10, QLatin1Char('0'));
     };
     QString lrc;
-    bool erste = true;
+    bool first = true;
     while (pos < size)
     {
-        QString text = id3Bis0(data, size, enc, pos);
+        QString text = id3ToNull(data, size, enc, pos);
         if (pos + 4 > size) break;
         const quint32 ms = (static_cast<quint32>(static_cast<unsigned char>(data[pos])) << 24) |
                            (static_cast<quint32>(static_cast<unsigned char>(data[pos + 1])) << 16) |
                            (static_cast<quint32>(static_cast<unsigned char>(data[pos + 2])) << 8) |
                            static_cast<quint32>(static_cast<unsigned char>(data[pos + 3]));
         pos += 4;
-        const bool neueZeile = erste || text.startsWith(QLatin1Char('\n')) ||
+        const bool newLine = first || text.startsWith(QLatin1Char('\n')) ||
                                text.startsWith(QLatin1Char('\r'));
         text.remove(QLatin1Char('\r'));
         text.remove(QLatin1Char('\n'));
-        if (neueZeile)
+        if (newLine)
         {
-            if (!erste) lrc += QLatin1Char('\n');
-            lrc += QLatin1Char('[') + marke(ms) + QLatin1Char(']') + text;
+            if (!first) lrc += QLatin1Char('\n');
+            lrc += QLatin1Char('[') + marker(ms) + QLatin1Char(']') + text;
         }
         else
         {
-            lrc += QLatin1Char('<') + marke(ms) + QLatin1Char('>') + text;
+            lrc += QLatin1Char('<') + marker(ms) + QLatin1Char('>') + text;
         }
-        erste = false;
+        first = false;
     }
     return lrc;
 }
@@ -1385,7 +1385,7 @@ bool parseId3v2Tags(const char* data, QString& title, QString& artist, QString& 
             album = parseId3v2TextFrame(frameData, frameSize);
             if (!album.isEmpty()) foundAny = true;
         }
-        // S86: Jahr (TYER v2.3, TDRC v2.4, TYE v2.2), Genre, Tracknummer
+        // S86: year (TYER v2.3, TDRC v2.4, TYE v2.2), genre, track number
         else if (year != nullptr &&
                  (frameIdStr == "TYER" || frameIdStr == "TDRC" || frameIdStr == "TYE"))
         {
@@ -1400,7 +1400,7 @@ bool parseId3v2Tags(const char* data, QString& title, QString& artist, QString& 
         {
             *track = parseId3v2TextFrame(frameData, frameSize);
         }
-        // S86: Songtexte — USLT unsynchron, SYLT synchron (v2.2: ULT/SLT)
+        // S86: lyrics — USLT unsynchronised, SYLT synchronised (v2.2: ULT/SLT)
         else if (uslt != nullptr && uslt->isEmpty() &&
                  (frameIdStr == "USLT" || frameIdStr == "ULT"))
         {
@@ -1567,10 +1567,10 @@ bool BassEngine::getMetadata(AudioStreamHandle stream,
     return false;
 }
 
-/// S86: eingebettete Songtexte. ID3v2 SYLT (synchron, als LRC-Text) und USLT;
-/// Vorbis/FLAC, APE und MP4 fuehren den Text unter LYRICS, UNSYNCEDLYRICS
-/// bzw. „©lyr". Ob ein solcher Text Zeitmarken traegt, entscheidet erst
-/// der Leser (`lyrics::leseLrc`) — hier wird nichts gedeutet.
+/// S86: embedded lyrics. ID3v2 SYLT (synchronised, as LRC text) and USLT;
+/// Vorbis/FLAC, APE and MP4 keep the text under LYRICS, UNSYNCEDLYRICS
+/// or "©lyr". Whether such a text carries time marks is decided only by
+/// the reader (`lyrics::readLrc`) — nothing is interpreted here.
 bool BassEngine::getLyrics(AudioStreamHandle stream, QString& syncedLrc, QString& plain)
 {
     syncedLrc.clear();
@@ -1582,9 +1582,9 @@ bool BassEngine::getLyrics(AudioStreamHandle stream, QString& syncedLrc, QString
     if (const char* id3v2 = BASS_ChannelGetTags(hStream, BASS_TAG_ID3V2))
         parseId3v2Tags(id3v2, t, a, al, nullptr, nullptr, nullptr, &plain, &syncedLrc);
 
-    for (const DWORD art : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
+    for (const DWORD kind : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
     {
-        const char* p = BASS_ChannelGetTags(hStream, art);
+        const char* p = BASS_ChannelGetTags(hStream, kind);
         while (plain.isEmpty() && p != nullptr && *p)
         {
             const QString tag = QString::fromUtf8(p);
@@ -1604,10 +1604,10 @@ bool BassEngine::getLyrics(AudioStreamHandle stream, QString& syncedLrc, QString
     return !syncedLrc.isEmpty() || !plain.isEmpty();
 }
 
-/// S86: Jahr, Genre, Tracknummer — dieselben Quellen wie getMetadata. Die Werte
-/// werden geputzt: Jahr = die ersten vier Ziffern ("2020-05-01" -> "2020"),
-/// Track ohne Gesamtzahl ("3/12" -> "3"), ID3-Genre ohne Nummernverweis
-/// ("(17)Rock" -> "Rock", ein reines "(17)" bleibt leer).
+/// S86: year, genre, track number — the same sources as getMetadata. The values
+/// are cleaned: year = the first four digits ("2020-05-01" -> "2020"),
+/// track without the total number ("3/12" -> "3"), ID3 genre without the numeric reference
+/// ("(17)Rock" -> "Rock", a plain "(17)" stays empty).
 bool BassEngine::getMetadataExtra(AudioStreamHandle stream, QString& year, QString& genre,
                                   QString& track)
 {
@@ -1625,15 +1625,15 @@ bool BassEngine::getMetadataExtra(AudioStreamHandle stream, QString& year, QStri
             BASS_ChannelGetTags(hStream, BASS_TAG_ID3)))
     {
         if (year.isEmpty()) year = QString::fromLatin1(id3v1->year, 4).trimmed();
-        // ID3v1.1: comment[28] == 0 und comment[29] = Tracknummer
+        // ID3v1.1: comment[28] == 0 and comment[29] = track number
         if (track.isEmpty() && id3v1->comment[28] == 0 && id3v1->comment[29] != 0)
             track = QString::number(static_cast<unsigned char>(id3v1->comment[29]));
     }
 
-    // Vorbis/FLAC, APE und MP4: Listen aus "KEY=wert", nullgetrennt
-    for (const DWORD art : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
+    // Vorbis/FLAC, APE and MP4: lists of "KEY=value", null-separated
+    for (const DWORD kind : {DWORD(BASS_TAG_OGG), DWORD(BASS_TAG_APE), DWORD(BASS_TAG_MP4)})
     {
-        const char* p = BASS_ChannelGetTags(hStream, art);
+        const char* p = BASS_ChannelGetTags(hStream, kind);
         while (p != nullptr && *p)
         {
             const QString tag = QString::fromUtf8(p);
@@ -1658,8 +1658,8 @@ bool BassEngine::getMetadataExtra(AudioStreamHandle stream, QString& year, QStri
         }
     }
 
-    static const QRegularExpression kJahr(QStringLiteral("(\\d{4})"));
-    const QRegularExpressionMatch m = kJahr.match(year);
+    static const QRegularExpression kYear(QStringLiteral("(\\d{4})"));
+    const QRegularExpressionMatch m = kYear.match(year);
     year = m.hasMatch() ? m.captured(1) : QString();
     track = track.section(QLatin1Char('/'), 0, 0).trimmed();
     static const QRegularExpression kGenreNr(QStringLiteral("^\\(\\d+\\)"));
@@ -1725,9 +1725,9 @@ int BassEngine::loadPlugins(const QString& pluginDir)
         {
             continue;
         }
-        // Composer-Naht N12: bassmix.dll ist ebenfalls kein Decoder-Plugin —
-        // BASS_PluginLoad lehnt sie ab (Fehler 41) und es stuende je Start eine
-        // Warnung im Log.
+        // Composer seam N12: bassmix.dll is not a decoder plugin either —
+        // BASS_PluginLoad rejects it (error 41) and there would be a
+        // warning in the log at every start.
         if (file.fileName().compare("bassmix.dll", Qt::CaseInsensitive) == 0)
         {
             continue;

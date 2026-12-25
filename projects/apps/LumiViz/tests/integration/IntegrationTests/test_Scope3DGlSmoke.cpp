@@ -1,14 +1,14 @@
 /**
  ****************************************************************************************
  * @file   test_Scope3DGlSmoke.cpp
- * @brief  GL-Smoke-Gates fuer 3D-Camera + SuperScope 3D (Lights-Etappe 1,
- *         S48): rendert die echte Chain offscreen und prueft die
- *         Entwurfs-Fixpunkte — Punkt auf der Kameraachse -> Bildmitte,
- *         Size-Attenuation ~1/Tiefe, Kamera-Beat-Slot verschiebt das Bild
- *         (dynamische Modulparameter + Frame-VOR-Beat-Ordnung)
+ * @brief  GL smoke gates for 3D-Camera + SuperScope 3D (lights stage 1,
+ *         S48): renders the real chain offscreen and checks the
+ *         fixed points of the design — point on the camera axis -> image center,
+ *         size attenuation ~1/depth, camera beat slot shifts the image
+ *         (dynamic module parameters + frame-BEFORE-beat order)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -52,7 +52,7 @@ double lumaSum(const QImage& img)
     return sum;
 }
 
-/// Spalte des hellsten Pixels (bei Gleichstand die erste).
+/// Column of the brightest pixel (the first one in case of a tie).
 int brightestColumn(const QImage& img)
 {
     int bestX = 0;
@@ -74,7 +74,7 @@ int brightestColumn(const QImage& img)
 
 }  // namespace
 
-TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
+TEST_CASE("Scope3DGlSmoke: fixed point; 1/z attenuation; camera beat slot")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -89,7 +89,7 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -102,7 +102,7 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     const int cx = kSize / 2;
     const int cy = kSize / 2;
 
-    // Chain: Clear -> SuperScope 3D (ein Punkt im Ursprung, Fallback-Kamera).
+    // Chain: Clear -> SuperScope 3D (one point at the origin, fallback camera).
     ChainNode root;
     root.params = ListParams{};
     ChainNode clear;
@@ -110,8 +110,8 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     ChainNode scope;
     SuperScope3DParams sp;
     sp.pointCount = 1;
-    sp.pointCode = "x=0;y=0;z=0";  // Ursprung = Kameraachse der Fallback-Kamera
-    sp.size = 0.3f;                // Welt-Einheiten; gross genug fuers Readback
+    sp.pointCode = "x=0;y=0;z=0";  // origin = camera axis of the fallback camera
+    sp.size = 0.3f;                // world units; large enough for the readback
     scope.params = sp;
     root.children.push_back(std::move(clear));
     root.children.push_back(std::move(scope));
@@ -126,34 +126,34 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     const QImage imgNear = vis.debugGrabRootSurface();
     REQUIRE(!imgNear.isNull());
 
-    // Gate 1 (Entwurf): Punkt auf der Kameraachse -> Bildmitte; Ecken schwarz.
+    // Gate 1 (design): point on the camera axis -> image center; corners black.
     CHECK(luma(imgNear, cx, cy) > 0.5);
     CHECK(luma(imgNear, 4, 4) < 0.005);
     CHECK(luma(imgNear, kSize - 5, kSize - 5) < 0.005);
     const double sumNear = lumaSum(imgNear);
     REQUIRE(sumNear > 0.0);
 
-    // Gate 2 (Entwurf): Size-Attenuation ~1/Tiefe. Punkt nach z=-2 (weiter weg
-    // von der Fallback-Kamera bei z=+3.73, Blick Richtung -z): Distanz
-    // 3.73 -> 5.73, projizierte Groesse x0.65, Energie (Flaeche) ~x0.42 —
-    // der Peak bleibt in der Bildmitte.
+    // Gate 2 (design): size attenuation ~1/depth. Point to z=-2 (further away
+    // from the fallback camera at z=+3.73, looking towards -z): distance
+    // 3.73 -> 5.73, projected size x0.65, energy (area) ~x0.42 —
+    // the peak stays at the image center.
     {
         auto& p = std::get<SuperScope3DParams>(vis.chain().children[1].params);
         p.pointCode = "x=0;y=0;z=-2";
     }
     vis.render(dt);
     const QImage imgFar = vis.debugGrabRootSurface();
-    CHECK(luma(imgFar, cx, cy) > 0.5);  // immer noch Bildmitte
+    CHECK(luma(imgFar, cx, cy) > 0.5);  // still the image center
     const double ratio = lumaSum(imgFar) / sumNear;
     CHECK(ratio > 0.2);
     CHECK(ratio < 0.7);
 
-    // Gate 3: Kamera-Knoten mit EEL-Beat-Slot — dynamische Modulparameter +
-    // Frame-VOR-Beat-Ordnung (S47): Frame setzt tx=0, der Beat (erzwungen via
-    // --beat-period 1) setzt tx=1 DANACH — die Kamera schwenkt nach rechts am
-    // Punkt vorbei, der Punkt wandert in die linke Bildhaelfte (Kamera bei +z,
-    // Blick -z: Schwenk nach +x schiebt die Szene nach links). Liefe Beat vor
-    // Frame, gewaenne tx=0 und der Punkt bliebe in der Mitte.
+    // Gate 3: camera node with an EEL beat slot — dynamic module parameters +
+    // frame-BEFORE-beat order (S47): frame sets tx=0, the beat (forced via
+    // --beat-period 1) sets tx=1 AFTERWARDS — the camera pans to the right past
+    // the point, the point moves into the left half of the image (camera at +z,
+    // looking -z: panning to +x pushes the scene to the left). If beat ran before
+    // frame, tx=0 would win and the point would stay in the center.
     ChainNode root2;
     root2.params = ListParams{};
     ChainNode clear2;
@@ -174,17 +174,17 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     root2.children.push_back(std::move(scope2));
 
     vis.setChain(std::move(root2));
-    vis.setBeatPeriodOverride(1);  // deterministischer Beat auf jedem Frame
+    vis.setBeatPeriodOverride(1);  // deterministic beat on every frame
     vis.render(dt);
     const QImage shifted = vis.debugGrabRootSurface();
-    CHECK(luma(shifted, cx, cy) < 0.05);       // Mitte verlassen (Beat gewann)
-    CHECK(brightestColumn(shifted) < cx - 5);  // Punkt in der linken Haelfte
+    CHECK(luma(shifted, cx, cy) < 0.05);       // left the center (beat won)
+    CHECK(brightestColumn(shifted) < cx - 5);  // point in the left half
 
     // ------------------------------------------------------------------
-    // Gate 4 (S48-Befund "fog scheint nicht zu funktionieren"): Kamera-Fog
-    // ueber PARAMS — fogStart=1/fogEnd=3 bei Punktdistanz 3,73 => fogF
-    // clampt auf 1, der additive Sprite ist KOMPLETT gedaempft (schwarz).
-    // Fog aus (0/0) => wieder hell. Prueft den Param-Pfad OHNE Skripte.
+    // Gate 4 (S48 finding "fog does not seem to work"): camera fog
+    // through PARAMS — fogStart=1/fogEnd=3 at point distance 3.73 => fogF
+    // clamps to 1, the additive sprite is COMPLETELY attenuated (black).
+    // Fog off (0/0) => bright again. Checks the param path WITHOUT scripts.
     // ------------------------------------------------------------------
     ChainNode root3;
     root3.params = ListParams{};
@@ -209,19 +209,19 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     vis.setChain(std::move(root3));
     vis.render(dt);
     const QImage fogged = vis.debugGrabRootSurface();
-    CHECK(luma(fogged, cx, cy) < 0.01);  // voll im Fog
+    CHECK(luma(fogged, cx, cy) < 0.01);  // fully in the fog
 
     {
         auto& p = std::get<Camera3DParams>(vis.chain().children[1].params);
         p.fogStart = 0.0f;
-        p.fogEnd = 0.0f;  // start >= end -> Fog aus
+        p.fogEnd = 0.0f;  // start >= end -> fog off
     }
     vis.render(dt);
     const QImage unfogged = vis.debugGrabRootSurface();
     CHECK(luma(unfogged, cx, cy) > 0.5);
 
-    // Gate 5: Fog per SKRIPT gesetzt (init: fogstart/fogend) — der Pfad der
-    // "Fly Forward (Fog)"-Vorlage. Punkt bei Distanz 3,73 wieder voll im Fog.
+    // Gate 5: fog set by SCRIPT (init: fogstart/fogend) — the path of the
+    // "Fly Forward (Fog)" template. Point at distance 3.73 fully in the fog again.
     {
         auto& p = std::get<Camera3DParams>(vis.chain().children[1].params);
         p.initCode = "fogstart=1;fogend=3";
@@ -234,7 +234,7 @@ TEST_CASE("Scope3DGlSmoke: Fixpunkt, 1/z-Attenuation, Kamera-Beat-Slot")
     ctx.doneCurrent();
 }
 
-TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
+TEST_CASE("Lights3DGlSmoke: terrain visible + orb occlusion (depth RT)")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -249,7 +249,7 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -262,7 +262,7 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
     const int cx = kSize / 2;
     const int cy = kSize / 2;
 
-    // --- Terrain: Gitterpunkte leuchten in der unteren Bildhaelfte -----------
+    // --- Terrain: grid points glow in the lower half of the image -----------
     {
         ChainNode root;
         root.params = ListParams{};
@@ -270,9 +270,9 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         clear.params = ClearParams{};
         ChainNode terrain;
         Terrain3DParams tp;
-        tp.ringAmp = 0.0f;  // ohne Audio deterministisch
+        tp.ringAmp = 0.0f;  // deterministic without audio
         tp.baseAmp = 0.3f;
-        tp.colorLow = 0x4080FF;  // beide Palettenenden hell genug fuers Readback
+        tp.colorLow = 0x4080FF;  // both palette ends bright enough for the readback
         tp.colorHigh = 0xFFFFFF;
         terrain.params = tp;
         root.children.push_back(std::move(clear));
@@ -287,8 +287,8 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         const QImage img = vis.debugGrabRootSurface();
         REQUIRE(!img.isNull());
 
-        // Unterhalb des Horizonts liegt Licht (Gitterpunkte), oben bleibt es
-        // schwarz (Terrain bei y=-0.8, Kamera blickt geradeaus).
+        // Below the horizon there is light (grid points), above it stays
+        // black (terrain at y=-0.8, camera looks straight ahead).
         double lower = 0.0;
         double upper = 0.0;
         for (int y = 0; y < kSize; ++y)
@@ -299,7 +299,7 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         vis.cleanup();
     }
 
-    // --- Orbs: vorderer Orb verdeckt den hinteren (gemeinsames Depth-RT) -----
+    // --- Orbs: the front orb covers the back one (shared depth RT) -----
     {
         ChainNode root;
         root.params = ListParams{};
@@ -309,9 +309,9 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         GlowOrbsParams gp;
         gp.orbCount = 2;
         gp.haloIntensity = 0.0f;  // reiner Mesh-Test
-        // Orb 0 (i=0): vorn bei z=0, REIN ROT — wird ZUERST gezeichnet.
-        // Orb 1 (i=1): dahinter bei z=-2, REIN GRUEN — danach gezeichnet.
-        // Ohne Depth-Test wuerde Gruen das Rot ueberschreiben.
+        // Orb 0 (i=0): in front at z=0, PURE RED — is drawn FIRST.
+        // Orb 1 (i=1): behind it at z=-2, PURE GREEN — drawn afterwards.
+        // Without a depth test green would overwrite the red.
         gp.pointCode = "x=0;y=0;z=-i*2;radius=0.5;"
                        "red=1-i;green=i;blue=0;red2=1-i;green2=i;blue2=0";
         orbs.params = gp;
@@ -328,13 +328,13 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         REQUIRE(!img.isNull());
 
         const QColor center = img.pixelColor(cx, cy);
-        CHECK(center.redF() > 0.5);    // vorderer roter Orb gewinnt
-        CHECK(center.greenF() < 0.2);  // hinterer gruener Orb ist verdeckt
+        CHECK(center.redF() > 0.5);    // front red orb wins
+        CHECK(center.greenF() < 0.2);  // back green orb is covered
         vis.cleanup();
     }
 
-    // --- Lights Demos v2 + v3: laden und rendern (validiert ALLE EEL-Slots —
-    // Slot-Ausfaelle waeren still und das Bild bliebe leer/dunkel) ------------
+    // --- Lights demos v2 + v3: load and render (validates ALL EEL slots —
+    // slot failures would be silent and the image would stay empty/dark) ------------
     for (const char* file : {"lights_demo2.lvfx", "lights_demo3.lvfx"})
     {
         const std::filesystem::path preset =
@@ -351,11 +351,11 @@ TEST_CASE("Lights3DGlSmoke: Terrain sichtbar + Orb-Verdeckung (Depth-RT)")
         vis.initialize();
         vis.resize(QSize(kSize, kSize));
         ctx.functions()->glViewport(0, 0, kSize, kSize);
-        vis.setBeatPeriodOverride(30);  // deterministische Beats (Orb-Flash)
+        vis.setBeatPeriodOverride(30);  // deterministic beats (orb flash)
         for (int frame = 0; frame < 6; ++frame) vis.render(dt);
         const QImage img = vis.debugGrabRootSurface();
         REQUIRE(!img.isNull());
-        // Szene lebt: Terrain-Dots/Orbs/Funken leuchten, Ecken nicht weiss.
+        // scene is alive: terrain dots/orbs/sparks glow, corners not white.
         CHECK_MESSAGE(lumaSum(img) > 5.0, file);
         CHECK_MESSAGE(luma(img, 2, 2) < 0.5, file);
         vis.cleanup();

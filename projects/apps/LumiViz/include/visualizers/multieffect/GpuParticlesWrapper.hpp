@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   GpuParticlesWrapper.hpp
- * @brief  Shader-Bausteine des GPU-Partikel-Nodes (Strang G2,
+ * @brief  Shader building blocks of the GPU particle node (strand G2,
  *         Regelwerk_und_Neue_Module_Plan §G — Session 69)
  *
  * @author LumiPulse Team
@@ -9,27 +9,27 @@
  * @version 1.0.0
  *
  * @details
- * Die „moderne Antwort" auf die searchlight-Klasse: zehntausende Partikel
- * statt 800×16-gmegabuf-Schleifen. Zustand (pos.xy + vel.xy) lebt als EIN
- * RGBA32F-Texel je Partikel in einem Ping-Pong-Texturpaar; ein Fragment-Pass
- * integriert je Frame (Schwerkraft + Drag + optionales Nutzer-Kraftfeld),
- * ein instanzierter Quad-Draw zeichnet (texelFetch im Vertex-Shader — VTF,
+ * The "modern answer" to the searchlight class: tens of thousands of particles
+ * instead of 800×16 gmegabuf loops. The state (pos.xy + vel.xy) lives as ONE
+ * RGBA32F texel per particle in a ping-pong pair of textures; a fragment pass
+ * integrates per frame (gravity + drag + optional user force field),
+ * an instanced quad draw draws (texelFetch in the vertex shader — VTF,
  * GL 3.3 core).
  *
- * ALTER OHNE SPEICHER (deterministisch): jedes Partikel hat eine feste,
- * hash-basierte Phase und Lebensdauer — `alter01 = fract((t+phase·leben)/
- * leben)`. Der Update-Pass erkennt den Zyklus-Wechsel über floor()-Vergleich
- * mit dem Vorframe und setzt das Partikel dann frisch an den Spawn (Richtung/
- * Streuung ebenfalls hash-basiert, je Zyklus neu). Kein rand(), keine CPU-
- * Arbeit pro Partikel — mit Sim-Uhr + festem dt voll reproduzierbar.
+ * AGE WITHOUT MEMORY (deterministic): every particle has a fixed,
+ * hash-based phase and lifetime — `alter01 = fract((t+phase·leben)/
+ * leben)`. The update pass detects the change of cycle by a floor() comparison
+ * with the previous frame and then places the particle afresh at the spawn (direction/
+ * spread hash-based too, new per cycle). No rand(), no CPU
+ * work per particle — fully reproducible with the sim clock + fixed dt.
  *
- * Nutzer-Kraftfeld (optional, Mesh-Warp-Muster): der Code definiert
+ * User force field (optional, mesh warp pattern): the code defines
  *     vec2 kraft(vec2 pos, vec2 vel, float alter)   // alter 0..1
- * und darf uTime/uDelta/uResolution + bass/mid/treb/vol/beat lesen; Prälude
- * endet mit `#line 1` (Treiberfehler tragen Nutzer-Zeilen). Leer = keine
- * Zusatzkraft.
+ * and may read uTime/uDelta/uResolution + bass/mid/treb/vol/beat; the prelude
+ * ends with `#line 1` (driver errors carry user lines). Empty = no
+ * additional force.
  *
- * Vertragsgrenze wie MeshWarpWrapper: Text → Text, kein GL, kein Qt.
+ * Contract boundary like MeshWarpWrapper: text → text, no GL, no Qt.
  ****************************************************************************************
  */
 
@@ -39,21 +39,21 @@
 
 namespace lumi::gpuparticles {
 
-/// Zustands-Textur: feste Breite, Höhe = ceil(count/kStateWidth).
+/// State texture: fixed width, height = ceil(count/kStateWidth).
 inline constexpr int kStateWidth = 256;
-/// Partikel-Klemmen (kStateWidth² = 65536 — „zehntausende", Plan §G2)
+/// Particle clamps (kStateWidth² = 65536 — "tens of thousands", plan §G2)
 inline constexpr int kMinCount = 1;
 inline constexpr int kMaxCount = kStateWidth * kStateWidth;
 
-/// Zeilen der Zustands-Textur für `count` Partikel (SSOT Renderer/Tests).
+/// Rows of the state texture for `count` particles (SSOT renderer/tests).
 [[nodiscard]] inline int stateRows(int count)
 {
     return (count + kStateWidth - 1) / kStateWidth;
 }
 
-/// Gemeinsames GLSL-Prälude von Update- und Render-Pass: Uniforms + Hash +
-/// Lebenslauf-Rechnung — BEIDE Pässe müssen dieselben Formeln sehen, sonst
-/// zeichnet der Render-Pass ein anderes Alter, als der Update-Pass springt.
+/// Shared GLSL prelude of the update and render pass: uniforms + hash +
+/// life cycle calculation — BOTH passes must see the same formulas, otherwise
+/// the render pass draws an age other than the one at which the update pass jumps.
 [[nodiscard]] inline const char* commonPrelude()
 {
     return R"(
@@ -100,8 +100,8 @@ float _lumiAlter01(uint i, float t, float leben)
 }
 
 /**
- * @brief Update-Pass (Fragment, Ziel = Zustands-Textur): Integration +
- *        zyklischer Respawn. `userForce` leer = keine Zusatzkraft.
+ * @brief Update pass (fragment, target = state texture): integration +
+ *        cyclic respawn. `userForce` empty = no additional force.
  */
 [[nodiscard]] inline std::string updateFragment(const std::string& userForce)
 {
@@ -168,9 +168,9 @@ void main()
 }
 
 /**
- * @brief Render-Vertex-Pass: instanzierter Quad (aPos -1..1 vom geteilten
- *        Fullscreen-VAO als Ecke), Zustand per texelFetch (VTF).
- * Groesse in Pixeln; Alter steuert Groessen-/Farbverlauf im Fragment.
+ * @brief Render vertex pass: instanced quad (aPos -1..1 from the shared
+ *        fullscreen VAO as the corner), state by texelFetch (VTF).
+ * Size in pixels; the age controls the size/color gradient in the fragment.
  */
 [[nodiscard]] inline std::string renderVertex()
 {
@@ -204,7 +204,7 @@ void main()
     return s;
 }
 
-/// Render-Fragment: weicher Kreis-Sprite, Farbverlauf + Ausblenden übers Alter.
+/// Render fragment: soft circle sprite, color gradient + fade-out over the age.
 [[nodiscard]] inline const char* renderFragment()
 {
     return R"(#version 330 core
@@ -224,8 +224,8 @@ void main()
 )";
 }
 
-/// Starter-Kraftfeld der Palette (sichtbar + audio-reaktiv): Bass-Auftrieb
-/// mit leichtem Wirbel um die Bildmitte.
+/// Starter force field of the palette (visible + audio-reactive): bass lift
+/// with a slight vortex around the image center.
 [[nodiscard]] inline const char* starterForce()
 {
     return R"(// GPU-Partikel: vec2 kraft(vec2 pos, vec2 vel, float alter) — Zusatz-

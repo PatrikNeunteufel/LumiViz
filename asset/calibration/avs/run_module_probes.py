@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Laeuft die Modul-Sonden (make_module_probes.py) gegen AvsRef.
+"""Runs the module probes (make_module_probes.py) against AvsRef.
 
-Urteil bewusst NICHT ueber dMean: duenne Vordergruende bewegen den Mittelwert
-nicht — in Session 50 meldete die Bisektionsleiter viermal "OK", waehrend wir
-sichtbar nichts zeichneten. Verglichen wird deshalb primaer, WAS gezeichnet
-wurde: Zahl der Pixel, die sich vom Hintergrund abheben, und deren
-Schwerpunkt. Beides ist flaechenunabhaengig und faellt sofort auf, wenn ein
-Modul gar nichts oder an der falschen Stelle zeichnet.
+Verdict deliberately NOT by dMean: thin foregrounds do not move the mean
+— in session 50 the bisection ladder reported "OK" four times while we
+visibly drew nothing. What is compared primarily is therefore WHAT was
+drawn: the number of pixels that stand out from the background, and their
+centroid. Both are independent of the area and show immediately when a
+module draws nothing at all or in the wrong place.
 
-Aufruf:
-  python run_module_probes.py [--frames N] [--size WxH] [unterordner ...]
+Usage:
+  python run_module_probes.py [--frames N] [--size WxH] [subfolder ...]
 """
 import argparse
 import sys
@@ -25,10 +25,10 @@ PROBES = ROOT / "probes"
 
 
 def drawn(img: np.ndarray) -> tuple[int, float, float]:
-    """(Pixelzahl, Schwerpunkt-Zeile, Schwerpunkt-Spalte) alles Nicht-Hintergrund.
+    """(pixel count, centroid row, centroid column) of everything not background.
 
-    Hintergrund = der haeufigste Farbwert des Bildes; alles, was um mehr als
-    8 Stufen abweicht, gilt als gezeichnet.
+    Background = the most frequent color value of the image; everything that deviates
+    by more than 8 steps counts as drawn.
     """
     grey = img.mean(axis=2) * 255.0
     vals, counts = np.unique(np.round(grey).astype(int), return_counts=True)
@@ -42,7 +42,7 @@ def drawn(img: np.ndarray) -> tuple[int, float, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("ordner", nargs="*", help="Unterordner von probes/ (Default: alle)")
+    ap.add_argument("folder", nargs="*", help="subfolders of probes/ (default: all)")
     ap.add_argument("--frames", type=int, default=60)
     ap.add_argument("--size", default="320x240")
     ap.add_argument("--beat-period", type=int, default=30)
@@ -50,10 +50,10 @@ def main() -> int:
     args = ap.parse_args()
 
     presets = []
-    for d in (args.ordner or [""]):
+    for d in (args.folder or [""]):
         presets += sorted((PROBES / d).rglob("*.avs"))
     if not presets:
-        print("FEHLER: keine Sonden gefunden — erst make_module_probes.py laufen lassen")
+        print("ERROR: no probes found — run make_module_probes.py first")
         return 2
 
     out: Path = args.out.resolve()
@@ -74,28 +74,28 @@ def main() -> int:
             d = ca.compare(ref, lumi)
             nr, yr, xr = drawn(ref)
             nl, yl, xl = drawn(lumi)
-            # Urteil: relative Abweichung der gezeichneten Menge (mit Sockel
-            # gegen Rauschen bei winzigen Figuren) UND Lage des Schwerpunkts.
-            menge = abs(nr - nl) / max(nr, nl, 50)
-            lage = 0.0 if nr == 0 or nl == 0 else max(abs(yr - yl), abs(xr - xl))
-            leer = (nr == 0) != (nl == 0)
-            urteil = ("LEER" if leer else
-                      "OK" if (menge <= 0.10 and lage <= 2.0 and d["mae"] <= 0.03)
+            # Verdict: relative deviation of the drawn amount (with a base offset
+            # against noise for tiny figures) AND position of the centroid.
+            amount = abs(nr - nl) / max(nr, nl, 50)
+            placement = 0.0 if nr == 0 or nl == 0 else max(abs(yr - yl), abs(xr - xl))
+            empty = (nr == 0) != (nl == 0)
+            verdict = ("LEER" if empty else
+                      "OK" if (amount <= 0.10 and placement <= 2.0 and d["mae"] <= 0.03)
                       else "PRUEFEN")
-            rows.append((rel, nr, nl, menge, lage, d["mae"], urteil))
-            print(f"  {urteil:7s} {rel:34s} px {nr:6d}/{nl:6d}  "
-                  f"Menge {menge:5.2f}  Lage {lage:5.1f}  MAE {d['mae']:.3f}")
-        except Exception as e:  # noqa: BLE001 — je Sonde weitermachen
+            rows.append((rel, nr, nl, amount, placement, d["mae"], verdict))
+            print(f"  {verdict:7s} {rel:34s} px {nr:6d}/{nl:6d}  "
+                  f"amount {amount:5.2f}  position {placement:5.1f}  MAE {d['mae']:.3f}")
+        except Exception as e:  # noqa: BLE001 — carry on per probe
             rows.append((rel, -1, -1, 0.0, 0.0, 0.0, "FEHLER"))
-            print(f"  FEHLER  {rel}: {e}")
+            print(f"  ERROR  {rel}: {e}")
 
     with (out / "report.md").open("w", encoding="utf-8") as f:
         f.write(f"# Modul-Sonden — {args.frames} Frames, {args.size}\n\n")
         f.write("| Sonde | px ref | px lumi | Menge | Lage | MAE | Urteil |\n")
         f.write("|---|---|---|---|---|---|---|\n")
-        for rel, nr, nl, menge, lage, mae, urteil in rows:
-            f.write(f"| {rel} | {nr} | {nl} | {menge:.2f} | {lage:.1f} | "
-                    f"{mae:.3f} | {urteil} |\n")
+        for rel, nr, nl, amount, placement, mae, verdict in rows:
+            f.write(f"| {rel} | {nr} | {nl} | {amount:.2f} | {placement:.1f} | "
+                    f"{mae:.3f} | {verdict} |\n")
 
     ok = sum(1 for r in rows if r[6] == "OK")
     print(f"\nReport: {out / 'report.md'}")

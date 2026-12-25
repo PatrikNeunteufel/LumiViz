@@ -1,6 +1,6 @@
 # MilkDrop-Messreihe vor/nach dem Halbtexel-Fix (S80)
 
-alt = MAE(LumiViz vorher, Referenz vorher) · neu = MAE(LumiViz nachher, DIESELBE Referenz) · neu (2. Ref) = gegen den zweiten Referenzlauf · Ref-Rauschen = MAE zwischen beiden Referenzlaeufen. Saatlos, Marken 10/30/120. Werkzeug: `compare_milkref.py --saaten 0`.
+alt = MAE(LumiViz vorher, Referenz vorher) · neu = MAE(LumiViz nachher, DIESELBE Referenz) · neu (2. Ref) = gegen den zweiten Referenzlauf · Ref-Rauschen = MAE zwischen beiden Referenzlaeufen. Saatlos, Marken 10/30/120. Werkzeug: `compare_milkref.py --seeds 0`.
 
 | Größe | Preset | Marke | alt | neu | Δ | neu (2. Ref) | Ref-Rauschen |
 |---|---|---|---|---|---|---|---|

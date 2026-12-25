@@ -15,11 +15,13 @@ set(_local_headers
     # (headers - *.h; *.hpp)
     "${CMAKE_CURRENT_LIST_DIR}/GpuInfo.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/GpuPreference.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/EinzelInstanz.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Mitgeliefert.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Suchordner.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/ZipArchiv.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Datensicherung.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SingleInstance.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Bundled.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SearchFolders.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ZipArchive.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/DataBackup.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SettingNames.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

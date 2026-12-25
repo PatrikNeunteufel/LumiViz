@@ -1005,9 +1005,9 @@ std::string ColorGradientModule::toJson() const
 
 bool ColorGradientModule::fromJson(const std::string& json)
 {
-    // Parst exakt das von toJson() erzeugte Format (bewusst KEIN generischer
-    // JSON-Parser — das Modul bleibt Qt-/Fremdbibliotheks-frei).
-    // Strong guarantee: bei Parse-Fehler bleibt der Modulzustand unveraendert.
+    // Parses exactly the format produced by toJson() (deliberately NOT a generic
+    // JSON parser — the module stays free of Qt and third-party libraries).
+    // Strong guarantee: on a parse error the module state stays unchanged.
     const size_t npos = std::string::npos;
 
     auto numberAfterKey = [&json](const char* key, size_t from, float& out) -> size_t {
@@ -1021,7 +1021,7 @@ bool ColorGradientModule::fromJson(const std::string& json)
         return static_cast<size_t>(end - json.c_str());
     };
 
-    // Liest alle Zahlen zwischen '[' und dem zugehoerigen ']' (nur flache Arrays!)
+    // Reads all numbers between '[' and the matching ']' (flat arrays only!)
     auto flatArrayAfterKey = [&json](const char* key, size_t from,
                                      std::vector<float>& out) -> size_t {
         size_t k = json.find(std::string("\"") + key + "\"", from);
@@ -1044,7 +1044,7 @@ bool ColorGradientModule::fromJson(const std::string& json)
         return close;
     };
 
-    // --- Pflichtfelder ---
+    // --- Mandatory fields ---
     float modeF = 0.0f;
     if (numberAfterKey("mode", 0, modeF) == npos) return false;
     const int modeI = static_cast<int>(modeF);
@@ -1056,7 +1056,7 @@ bool ColorGradientModule::fromJson(const std::string& json)
     std::vector<float> solid;
     if (flatArrayAfterKey("solidColor", 0, solid) == npos || solid.size() != 4) return false;
 
-    // --- Stops (Array von Objekten: je "position" + "color"[4]) ---
+    // --- Stops (array of objects: "position" + "color"[4] each) ---
     const size_t stopsBegin = json.find("\"stops\"");
     const size_t stopsEnd = json.find("\"midpoints\"");
     if (stopsBegin == npos || stopsEnd == npos || stopsEnd < stopsBegin) return false;
@@ -1081,11 +1081,11 @@ bool ColorGradientModule::fromJson(const std::string& json)
     }
     if (stops.empty()) return false;
 
-    // --- Midpoints (flaches Zahlen-Array, darf leer sein) ---
+    // --- Midpoints (flat array of numbers, may be empty) ---
     std::vector<float> mids;
     if (flatArrayAfterKey("midpoints", stopsEnd, mids) == npos) return false;
 
-    // --- Erst jetzt den Zustand uebernehmen ---
+    // --- Only now apply the state ---
     m_mode = static_cast<GradientMode>(modeI);
     m_angle = angle;
     m_solidColor = {solid[0], solid[1], solid[2], solid[3]};

@@ -1,18 +1,18 @@
 /**
  ****************************************************************************************
  * @file   TagViewPanel.hpp
- * @brief  Tags und Cover des laufenden Titels (nur Anzeige)
+ * @brief  Tags and cover of the running title (display only)
  *
  * @details
- * Session 86 (Wunsch Patrik): zeigt, was die App aus der laufenden Datei liest
- * — Titel, Interpret, Album, Jahr, Genre, Tracknummer, dazu Datei und Format —
- * und das Cover in groesserer Vorschau, seit S88 auch den Songtext. Dieselben Werte setzt der Text-Knoten
- * in seine Vorlagen ein (`TextTags.hpp`); das Panel ist damit auch das
- * Pruefwerkzeug dafuer.
+ * Session 86 (Patrik's request): shows what the app reads from the running file
+ * — title, artist, album, year, genre, track number, plus file and format —
+ * and the cover in a larger preview, since S88 also the lyrics. The text node
+ * inserts the same values into its templates (`TextTags.hpp`); the panel is
+ * thus also the checking tool for that.
  *
- * Quelle ist `TrackChangedEvent` bzw. beim Einblenden `IAudioPlayer::
- * currentTrack()`. Bearbeiten und Online-Suche sind Ideen
- * (`docs/Offene_Punkte.md`), hier nicht gebaut.
+ * The source is `TrackChangedEvent` or, when shown, `IAudioPlayer::
+ * currentTrack()`. Editing and online search are ideas
+ * (`docs/Offene_Punkte.md`), not built here.
  ****************************************************************************************
  */
 
@@ -35,19 +35,19 @@ public:
     explicit TagViewPanel(ServiceContainer& services, QWidget* parent = nullptr);
     ~TagViewPanel() override = default;
 
-    /// Groesste Kantenlaenge der Cover-Vorschau in Pixeln.
-    static constexpr int kCoverKante = 256;
+    /// Largest edge length of the cover preview in pixels.
+    static constexpr int kCoverEdge = 256;
 
     [[nodiscard]] int preferredArea() const override;
 
-    /// Zeigt die Tags von `track`; ein leerer `filePath` heisst „kein Titel".
-    void zeige(const TrackInfo& track);
+    /// Shows the tags of `track`; an empty `filePath` means "no title".
+    void showState(const TrackInfo& track);
 
-    /// S88: zeigt den Songtext, den der Lyrics-Knoten gerade fuehrt
-    /// (`MultiEffectVisualizer::songtext()`), mit seiner Quelle. Laeuft im
-    /// Betrieb zweimal je Sekunde — ein online geholter oder nachtraeglich
-    /// gewaehlter Text kommt spaeter als der Titelwechsel.
-    void zeigeSongtext();
+    /// S88: shows the lyrics the lyrics node currently carries
+    /// (`MultiEffectVisualizer::lyrics()`), with their source. Runs twice per
+    /// second in operation — a text fetched online or selected afterwards
+    /// arrives later than the title change.
+    void showLyrics();
 
 protected:
     void onActivate() override;
@@ -55,7 +55,7 @@ protected:
 
 private:
     void setupUI();
-    QLabel* zeile(const char* name, const QString& beschriftung);
+    QLabel* row(const char* name, const QString& label);
 
     QLabel* m_cover = nullptr;
     QLabel* m_title = nullptr;
@@ -68,6 +68,6 @@ private:
     QLabel* m_format = nullptr;
     QLabel* m_lyricsSource = nullptr;
     class QPlainTextEdit* m_lyrics = nullptr;
-    class QTimer* m_uhr = nullptr;  ///< haelt den Songtext aktuell (nur eingeblendet)
+    class QTimer* m_clock = nullptr;  ///< keeps the lyrics up to date (only while shown)
     class QFormLayout* m_form = nullptr;
 };

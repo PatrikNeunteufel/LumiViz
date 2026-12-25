@@ -1,12 +1,12 @@
 # Ziele aus Aufnahmen: Lautheit über den Umfang, Ausklang, Dynamik (Stufe 34k-4)
 
 > **Sitzung:** S195 (2026-11-12). **Zweck:** die Zielgrößen aus GZ2 a an echten Instrumenten messen, mit derselben
-> Lautheitsmessung wie der Wächter `Loop Pegel LP3 a` (Momentary-Maximum aus `AudioCore/Lautheit`), bevor 34k-6 das
+> Lautheitsmessung wie der Wächter `Loop Level LP3 a` (Momentary-Maximum aus `AudioCore/Lautheit`), bevor 34k-6 das
 > Modell daran misst. **Programm:** [proben/2026-11-12_S195_ziele_aufnahmen.cpp](proben/2026-11-12_S195_ziele_aufnahmen.cpp),
 > gebaut mit [proben/2026-11-12_S195_bau.bat](proben/2026-11-12_S195_bau.bat) (clang, gegen `AudioCore` aus dem Repo);
 > **Rohausgabe:** [proben/2026-11-12_S195_ziele_aufnahmen.txt](proben/2026-11-12_S195_ziele_aufnahmen.txt) (952 Zeilen,
 > je Ton eine). Nichts am Programm geändert.
-> **Aufnahmen** (Archiv `…\samples\Klasse 2 - Gezupfte Saite\`, Begleitdateien unter [aufnahmen/](aufnahmen)): VCSL
+> **Aufnahmen** (Archiv `…\samples\FieldClass 2 - Gezupfte String\`, Begleitdateien unter [aufnahmen/](aufnahmen)): VCSL
 > (CC0) — Konzertharfe 45 Töne, Volksharfe 58, fünf Cembali mit 233 Tönen *Sustains*; Iowa MIS Nylongitarre
 > (Raimundo 118, schalltot, 45 Läufe pp/mf/ff je Saite, 96 kHz).
 

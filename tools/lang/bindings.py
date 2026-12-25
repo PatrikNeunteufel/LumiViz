@@ -46,7 +46,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import lexer
-from code_diff import NameMap
+from code_diff import NameMap, is_text
 
 MACRO_FILE = Path(__file__).with_name("windows_macros.txt")
 PARTS = 24
@@ -81,6 +81,7 @@ KEYWORDS = frozenset("""alignas alignof and asm auto bool break case catch char 
     template this thread_local throw true try typedef typeid typename undef union unsigned using virtual void volatile
     wchar_t while once error""".split())
 CLASS_KINDS = (2, 4, 31, 32)                    # struct, class, class template, partial specialisation
+AGAIN_KINDS = (2, 3, 4, 5, 8, 9, 21, 22, 24, 25, 30, 31, 32)    # what can be declared in more than one place, also namespaces
 FIELD, METHOD, BASE = 6, 21, 44
 
 
@@ -230,6 +231,8 @@ class Reader:
             return {"source": source, "errors": [f"not parsed (code {code})"]}
         refs: dict[str, dict[int, str]] = defaultdict(dict)
         hides: set[tuple[str, int, str]] = set()
+        also: dict[str, dict[int, set[str]]] = defaultdict(lambda: defaultdict(set))
+        again: dict[str, str] = {}
         errors, shadows = [], set()
         for i in range(lib.clang_getNumDiagnostics(unit)):
             d = lib.clang_getDiagnostic(unit, i)
@@ -257,6 +260,10 @@ class Reader:
             # A type name can stand for the class and for its constructor: always keep the same one.
             found, known = self.declaration(target), refs[at[0]].get(at[1])
             refs[at[0]][at[1]] = min(found, known) if known else found
+            if known and known != found:
+                also[at[0]][at[1]] |= {found, known}
+            if c.kind in AGAIN_KINDS:
+                again[f"{at[0]}#{at[1]}"] = self.text(lib.clang_getCursorUSR(c))
             if c.kind in (FIELD, METHOD):
                 parent = lib.clang_getCursorSemanticParent(c)
                 bases: list[Cursor] = []
@@ -294,8 +301,8 @@ class Reader:
         lib.clang_disposeIndex(index)
         self.names.clear()
         self.members.clear()
-        return {"source": source, "errors": errors, "refs": {f: dict(r) for f, r in refs.items()},
-                "shadows": sorted(shadows), "hides": sorted(hides)}
+        return {"source": source, "errors": errors, "also": {f: dict(a) for f, a in also.items()}, "refs": {f: dict(r) for f, r in refs.items()},
+                "shadows": sorted(shadows), "hides": sorted(hides), "again": again}
 
 
 def plain(name: str) -> str:
@@ -334,6 +341,16 @@ _DROP = {"-c", "-MD", "-MMD", "/c"}
 _DROP_WITH_VALUE = {"-o", "-MT", "-MF", "-MQ", "-Xclang"}
 
 
+def system_folders(compiler: str) -> list[str]:
+    """Where the compiler finds the standard library. On Linux only its own driver knows, libclang does not."""
+    said = subprocess.run([compiler, "-E", "-x", "c++", "-v", os.devnull], capture_output=True, text=True, check=True).stderr
+    listed = said.partition("#include <...> search starts here:")[2].partition("End of search list.")[0].split("\n")
+    folders = [str(Path(f.strip()).resolve()) for f in listed if f.strip()]
+    if not folders:
+        raise SystemExit(f"{compiler} does not say where its headers are")
+    return ["-nostdinc", "-nostdinc++", *(word for f in folders for word in ("-isystem", f))]
+
+
 def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
     database = json.loads((build / "compile_commands.json").read_text("utf-8"))
     result, seen = [], set()
@@ -341,6 +358,7 @@ def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
     compiler = re.match(r'"[^"]+"|\S+', database[0]["command"]).group().strip('"')
     own = subprocess.run([compiler, "-print-resource-dir"], capture_output=True, text=True, check=True).stdout.strip()
     os.environ[BESIDE_COMPILER] = str(Path(compiler).parent)
+    system = [] if os.name == "nt" else system_folders(compiler)
     here = lexer.REPO.as_posix()
     for entry in database:
         file = Path(entry["file"]).as_posix()
@@ -366,7 +384,7 @@ def commands(build: Path, tree: Path, only: str) -> list[tuple[str, list[str]]]:
             else:
                 # Our own folders come from the tree that is read, generated files from the build.
                 args.append(re.sub(re.escape(here) + r"/(projects|tools)\b", tree.as_posix() + r"/\1", w))
-        result.append((rel, [*args, "-Wno-everything", "-Wshadow", "-ferror-limit=0", "-fsyntax-only"]))
+        result.append((rel, [*args, *system, "-Wno-everything", "-Wshadow", "-ferror-limit=0", "-fsyntax-only"]))
     return result
 
 
@@ -386,6 +404,8 @@ def take(tree: Path, build: Path, only: str, jobs: int) -> dict:
     # Which source brings a header in first must not depend on the number of processes.
     parts = [todo[i::PARTS] for i in range(PARTS)]
     facts = {"refs": defaultdict(dict), "shadows": set(), "hides": set(), "errors": [], "conflicts": 0}
+    also: dict[str, dict[int, set[str]]] = defaultdict(lambda: defaultdict(set))
+    again: dict[str, set[str]] = defaultdict(set)
     with ProcessPoolExecutor(jobs) as pool:
         for results in pool.map(_worker, [(str(tree), p) for p in parts if p]):
             for r in results:
@@ -396,10 +416,19 @@ def take(tree: Path, build: Path, only: str, jobs: int) -> dict:
                         if known != target:      # a header read in two ways: keep the smaller, always the same
                             facts["conflicts"] += 1
                             facts["refs"][file][number] = min(known, target)
+                            also[file][number] |= {known, target}
+                for file, numbers in r.get("also", {}).items():
+                    for number, targets in numbers.items():
+                        also[file][number] |= targets
+                for place, name in r.get("again", {}).items():
+                    again[name].add(place)
                 facts["shadows"] |= {tuple(s) for s in r.get("shadows", [])}
                 facts["hides"] |= {tuple(h) for h in r.get("hides", [])}
+    facts["again"] = sorted(sorted(places) for name, places in again.items() if name and len(places) > 1)
     facts["sources"] = [s for s, _ in todo]
     facts["refs"] = {f: {str(n): t for n, t in sorted(r.items())} for f, r in sorted(facts["refs"].items())}
+    # Which of several is the smallest depends on the names of the files: all of them are kept for the comparison.
+    facts["also"] = {f: {str(n): sorted(t) for n, t in sorted(a.items())} for f, a in sorted(also.items())}
     facts["shadows"], facts["hides"] = sorted(facts["shadows"]), sorted(facts["hides"])
     return facts
 
@@ -424,7 +453,32 @@ def fetch(path: Path) -> dict:
     return json.loads(gzip.decompress(path.read_bytes()))
 
 
+def first_places(groups: list[list[str]], moved) -> dict[str, str]:
+    """Each declaration of something that is declared several times -> the smallest place among them."""
+    return {moved(place): min(map(moved, group)) for group in groups for place in group}
+
+
+def by_rank(facts: dict) -> dict:
+    """The facts with "file@line" (declared by a macro of ours) as "file@1", "file@2" …: a comment above may have got longer."""
+    lines: dict[str, set[int]] = defaultdict(set)
+
+    def every():
+        for refs in facts["refs"].values():
+            yield from refs.values()
+        for refs in facts.get("also", {}).values():
+            for targets in refs.values():
+                yield from targets
+    for target in every():
+        if "@" in target and "#" not in target and not target.startswith("ext:"):
+            file, _, line = target.rpartition("@")
+            lines[file].add(int(line))
+    rank = {f"{file}@{line}": f"{file}@{i}" for file, found in lines.items() for i, line in enumerate(sorted(found), 1)}
+    return {**facts, "refs": {f: {n: rank.get(t, t) for n, t in r.items()} for f, r in facts["refs"].items()},
+            "also": {f: {n: [rank.get(t, t) for t in ts] for n, ts in a.items()} for f, a in facts.get("also", {}).items()}}
+
+
 def differences(before: dict, after: dict, names: NameMap) -> list[str]:
+    before, after = by_rank(before), by_rank(after)
     paths = names.paths
     # What could not be read is missing on both sides and would look the same.
     problems = [f"{side} has errors, take it again: {e}" for side, f in (("before", before), ("after", after)) for e in f["errors"][:3]]
@@ -434,6 +488,10 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
         if not mark:
             file, mark, rest = target.partition("@")
         return paths.get(file, file) + mark + rest if mark and not target.startswith("ext:") else target
+
+    # A namespace or a class that is declared in several headers has one of them as its first declaration, and which one
+    # depends on the names of the files. All its declarations count as one place: the smallest of them by its new path.
+    first_before, first_after = first_places(before.get("again", []), moved), first_places(after.get("again", []), str)
 
     def name_free(target: str) -> str:
         """Foreign templates carry our type names in their unique name: only its frame counts."""
@@ -448,12 +506,21 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
         if now is None:
             problems.append(f"{now_file}: no names found any more")
             continue
+        two_before, two_after = before["also"].get(file, {}), after["also"].get(now_file, {})
         for number, target in refs.items():
             count += 1
             other = now.get(number)
+            if other is not None and number in two_before:
+                # A name that stands for several things, such as a class and its constructor: all of them count. It may stand
+                # for fewer afterwards, as `image.image()` when only the function gets another name, but never for a different one.
+                left = {name_free(first_before.get(moved(t), moved(t))) for t in two_before[number]}
+                right = {name_free(first_after.get(t, t)) for t in two_after.get(number, [other])}
+                if not right <= left or (number in two_after and right != left):
+                    problems.append(f"{now_file}: token {number}: pointed to {two_before[number]}, now to {two_after.get(number, other)}")
+                continue
             if other is None:
                 problems.append(f"{now_file}: token {number}: pointed to {target}, now to nothing the compiler knows")
-            elif other != moved(target) and name_free(other) != name_free(moved(target)):
+            elif first_after.get(other, other) != first_before.get(moved(target), moved(target)) and name_free(other) != name_free(moved(target)):
                 problems.append(f"{now_file}: token {number}: pointed to {target}, now to {other}")
         for number in now.keys() - refs.keys():
             problems.append(f"{now_file}: token {number}: newly points to {now[number]}")
@@ -469,7 +536,7 @@ def differences(before: dict, after: dict, names: NameMap) -> list[str]:
 
 def macro_clashes(names: NameMap, macros: set[str]) -> list[str]:
     return [f"map: new name '{n}' (for '{old}') is a macro of the platform headers"
-            for old, new in names.entries() if old[0] != '"' for n in new if n in macros and n != old]
+            for old, new in names.entries() if not is_text(old) for n in new if n in macros and n != old]
 
 
 def macros() -> set[str]:

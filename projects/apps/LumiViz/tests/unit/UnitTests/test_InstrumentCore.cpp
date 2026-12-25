@@ -1,40 +1,40 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentCore.cpp
- * @brief  InstrumentCore, Stufe 34c: die Bibliothek der Rechenkerne gegen ihre Schnittstellen
+ * @brief  InstrumentCore, stage 34c: the library of the compute cores against its interfaces
  *         (docs/audio/Instrumente_IC_Konzept.md KN1 a, KN2 a, IK2-3 a, IK2-4 a, IK2-9, IK2-10 a, IK2-11 a)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Ohne Qt-Anwendung, ohne Ton, ohne Engine.
+ * Without a Qt application, without sound, without engine.
  *
- * - Fft: pocketfft gegen die direkte DFT (Pruefumsetzung aus IC), Name der Fassung.
- * - Eigenzerlegung: die IC-Fassung meldet Entartung und rechnet bis 32 × 32.
- * - Anschlagstufe, SHA-256 (Pruefwerte aus FIPS 180-2 Anhang B), Pool (jede Aufgabe einmal, Ausnahme).
- * - Kurve: Grenzen, Ersatz, Abweichung (bis 34d auch Bit fuer Bit gegen `Tastenkurve` der App).
- * - Modal: eine Mode gegen die geschlossene Impulsantwort, Nachklang.
- * - Tonauftrag: Spurwerte, Pruefung.
- * - Parametertafel: Pruefung der Tafel, Vorgaben, Richten mit Fehlern, Abdruck der gestimmten Werte, ungemessen.
- * - Fabrik und `normiere` an einem Pruefkern (gedaempfter Sinus).
+ * - Fft: pocketfft against the direct DFT (check implementation from IC), name of the version.
+ * - Eigendecomposition: the IC version reports degeneracy and computes up to 32 × 32.
+ * - Velocity level, SHA-256 (check values from FIPS 180-2 appendix B), pool (every task once, exception).
+ * - Curve: limits, fallback, deviation (up to 34d also bit for bit against the key curve of the app).
+ * - Modal: one mode against the closed-form impulse response, tail.
+ * - Tone job: lane values, check.
+ * - Parameter table: check of the table, defaults, sanitizing with errors, fingerprint of the tuned values, unmeasured.
+ * - Factory and `normalize` on a check core (damped sine).
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "InstrumentCore/Anschlag.hpp"
-#include "InstrumentCore/Eigenzerlegung.hpp"
+#include "InstrumentCore/Strike.hpp"
+#include "InstrumentCore/EigenDecomposition.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "InstrumentCore/Handweg.hpp"
-#include "InstrumentCore/Kurve.hpp"
+#include "InstrumentCore/HandPath.hpp"
+#include "InstrumentCore/Curve.hpp"
 #include "InstrumentCore/Modal.hpp"
-#include "InstrumentCore/Parametertafel.hpp"
+#include "InstrumentCore/ParameterTable.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentCore/Pruefsumme.hpp"
-#include "InstrumentCore/Tonauftrag.hpp"
-#include "InstrumentCore/Tonkern.hpp"
-#include "InstrumentCore/Umsetzer.hpp"
+#include "InstrumentCore/Checksum.hpp"
+#include "InstrumentCore/ToneJob.hpp"
+#include "InstrumentCore/ToneCore.hpp"
+#include "InstrumentCore/Resampler.hpp"
 
 
 #include <algorithm>
@@ -51,19 +51,19 @@
 #include <thread>
 #include <vector>
 
-using namespace lumi::kern;
+using namespace lumi::core_models;
 
 namespace
 {
 
-/// Zahlen in [−1, 1), auf jedem Rechner dieselben (SplitMix64).
-struct Zufall
+/// Numbers in [−1, 1), the same on every computer (SplitMix64).
+struct Random
 {
-    std::uint64_t samen;
+    std::uint64_t seed;
     double operator()()
     {
-        samen += 0x9E3779B97F4A7C15ull;
-        std::uint64_t z = samen;
+        seed += 0x9E3779B97F4A7C15ull;
+        std::uint64_t z = seed;
         z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
         z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
         z ^= z >> 31;
@@ -71,1001 +71,1006 @@ struct Zufall
     }
 };
 
-// --- der Pruefkern: ein gedaempfter Sinus je Note --------------------------------------------------------
+// --- the check core: a damped sine per note -------------------------------------------------------------
 
-/// Roh (vor dem Bezug) hat der Ton bei Stufe 0 die Amplitude 2 — `normiere` muss den Bezug 4 finden.
-constexpr double kRohAmplitude = 2.0;
+/// Raw (before the reference) the tone has amplitude 2 at velocity level 0 — `normalize` must find the reference 4.
+constexpr double kRawAmplitude = 2.0;
 
-class Sinuskern final : public Tonkern
+class SineCore final : public ToneCore
 {
 public:
-    explicit Sinuskern(const Werte& w) : m_t60(w.zahl("t60")), m_bezug(w.zahl("outputReference")) {}
+    explicit SineCore(const Values& w) : m_t60(w.number("t60")), m_reference(w.number("outputReference")) {}
 
-    [[nodiscard]] Frames nachklang(const Tonauftrag& auftrag, Frames hoechstens) const override
+    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override
     {
-        return std::min<Frames>(hoechstens, std::llround(m_t60 * auftrag.rate));
+        return std::min<Frames>(maximum, std::llround(m_t60 * job.rate));
     }
 
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere* innere) const override
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities) const override
     {
-        ton.assign(static_cast<std::size_t>(std::max<Frames>(0, auftrag.frames)), 0.0f);
-        const Spur* expression = findeSpur(auftrag, spur::kExpression);
-        std::vector<double> huelle(ton.size(), 0.0);
-        for (const KettenNote& n : auftrag.noten)
-            for (Frames f = n.beginn; f < auftrag.frames; ++f)
+        tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
+        const Lane* expression = findLane(job, lane::kExpression);
+        std::vector<double> envelope(tone.size(), 0.0);
+        for (const ChainNote& n : job.notes)
+            for (Frames f = n.start; f < job.frames; ++f)
             {
-                const double t = static_cast<double>(f - n.beginn) / auftrag.rate;
-                const double e = expression != nullptr ? spurWert(*expression, f, 1.0) : 1.0;
-                const double a = kRohAmplitude * anschlagFaktor(auftrag.stufe) * e * std::exp(-kLn1000 * t / m_t60);
-                huelle[static_cast<std::size_t>(f)] += a;
-                ton[static_cast<std::size_t>(f)] += static_cast<float>(a * std::sin(2.0 * std::numbers::pi * n.hz * t) / m_bezug);
+                const double t = static_cast<double>(f - n.start) / job.rate;
+                const double e = expression != nullptr ? laneValue(*expression, f, 1.0) : 1.0;
+                const double a = kRawAmplitude * velocityFactor(job.velocityLevel) * e * std::exp(-kLn1000 * t / m_t60);
+                envelope[static_cast<std::size_t>(f)] += a;
+                tone[static_cast<std::size_t>(f)] += static_cast<float>(a * std::sin(2.0 * std::numbers::pi * n.hz * t) / m_reference);
             }
-        if (innere != nullptr)
-            for (const std::string& g : innere->gewuenscht)
-                if (g == "envelope") innere->ergebnis.push_back(InnereGroesse{"envelope", "", huelle});
+        if (innerQuantities != nullptr)
+            for (const std::string& g : innerQuantities->requested)
+                if (g == "envelope") innerQuantities->result.push_back(InnerQuantity{"envelope", "", envelope});
     }
 
 private:
     double m_t60;
-    double m_bezug;
+    double m_reference;
 };
 
-ParameterAngabe zahlAngabe(std::string name, std::string gruppe, double von, double bis, double vorgabe, Belegkraft b = Belegkraft::Quelle)
+ParameterSpec numberSpec(std::string name, std::string group, double from, double to, double defaultValue, EvidenceLevel b = EvidenceLevel::Source)
 {
-    ParameterAngabe a;
+    ParameterSpec a;
     a.name = std::move(name);
-    a.titel = a.name;
-    a.gruppe = std::move(gruppe);
-    a.art = WertArt::Zahl;
-    a.darstellung = Darstellung::Regler;
-    a.von = von;
-    a.bis = bis;
-    a.vorgabe = vorgabe;
-    a.belegkraft = b;
-    a.herkunft = "test";
+    a.title = a.name;
+    a.group = std::move(group);
+    a.kind = ValueKind::Number;
+    a.rendering = Rendering::Control;
+    a.from = from;
+    a.to = to;
+    a.defaultValue = defaultValue;
+    a.evidenceLevel = b;
+    a.origin = "test";
     return a;
 }
 
-Parametertafel pruefTafel()
+ParameterTable checkTable()
 {
-    Parametertafel t;
-    t.kern = "testSine";
-    t.titel = "Test sine";
+    ParameterTable t;
+    t.core = "testSine";
+    t.title = "Test sine";
     t.noteMin = 36;
     t.noteMax = 96;
-    t.gruppen = {"Tone", "Voices", "Output"};
+    t.groups = {"Tone", "Voices", "Output"};
 
-    t.werte.push_back(zahlAngabe("t60", "Tone", 0.05, 10.0, 1.0));
-    t.werte.back().einheit = "s";
+    t.values.push_back(numberSpec("t60", "Tone", 0.05, 10.0, 1.0));
+    t.values.back().unit = "s";
 
-    ParameterAngabe form;
-    form.name = "waveform";
-    form.gruppe = "Tone";
-    form.art = WertArt::Wahl;
-    form.darstellung = Darstellung::Auswahl;
-    form.wahlen = {"sine", "square"};
-    form.vorgabe = std::string("sine");
-    form.klangbestimmend = false;
-    t.werte.push_back(form);
+    ParameterSpec shape;
+    shape.name = "waveform";
+    shape.group = "Tone";
+    shape.kind = ValueKind::Choice;
+    shape.rendering = Rendering::Selection;
+    shape.choices = {"sine", "square"};
+    shape.defaultValue = std::string("sine");
+    shape.definesSound = false;
+    t.values.push_back(shape);
 
-    ParameterAngabe hell;
-    hell.name = "bright";
-    hell.gruppe = "Tone";
-    hell.art = WertArt::Schalter;
-    hell.darstellung = Darstellung::Haken;
-    hell.vorgabe = false;
-    hell.klangbestimmend = false;
-    t.werte.push_back(hell);
+    ParameterSpec bright;
+    bright.name = "bright";
+    bright.group = "Tone";
+    bright.kind = ValueKind::Switch;
+    bright.rendering = Rendering::CheckBox;
+    bright.defaultValue = false;
+    bright.definesSound = false;
+    t.values.push_back(bright);
 
-    ParameterAngabe gewicht;
-    gewicht.name = "weight";
-    gewicht.gruppe = "Tone";
-    gewicht.art = WertArt::Kurve;
-    gewicht.darstellung = Darstellung::Kurve;
-    gewicht.skala = Skala::Logarithmisch;
-    gewicht.von = 0.1;
-    gewicht.bis = 10.0;
-    gewicht.vorgabe = kurveAusPunkten({{36, 1.0}, {96, 2.0}}, Belegkraft::Quelle, "test p. 1");
-    t.werte.push_back(gewicht);
+    ParameterSpec weight;
+    weight.name = "weight";
+    weight.group = "Tone";
+    weight.kind = ValueKind::Curve;
+    weight.rendering = Rendering::Curve;
+    weight.scale = Scale::Logarithmic;
+    weight.from = 0.1;
+    weight.to = 10.0;
+    weight.defaultValue = curveFromPoints({{36, 1.0}, {96, 2.0}}, EvidenceLevel::Source, "test p. 1");
+    t.values.push_back(weight);
 
-    ParameterAngabe chor;
-    chor.name = "chorus";
-    chor.gruppe = "Voices";
-    chor.art = WertArt::Liste;
-    chor.darstellung = Darstellung::Dialog;
-    chor.felder.push_back(zahlAngabe("detune", "", -50.0, 50.0, 0.0));
-    chor.eintraegeMin = 1;
-    chor.eintraegeMax = 3;
-    Werte stimme;
-    stimme.setze("detune", 0.0);
-    chor.vorgabe = Liste{{stimme}};
-    chor.klangbestimmend = false;
-    t.werte.push_back(chor);
+    ParameterSpec course;
+    course.name = "chorus";
+    course.group = "Voices";
+    course.kind = ValueKind::List;
+    course.rendering = Rendering::Dialog;
+    course.fields.push_back(numberSpec("detune", "", -50.0, 50.0, 0.0));
+    course.entriesMin = 1;
+    course.entriesMax = 3;
+    Values voice;
+    voice.set("detune", 0.0);
+    course.defaultValue = List{{voice}};
+    course.definesSound = false;
+    t.values.push_back(course);
 
-    ParameterAngabe laenge;
-    laenge.name = "lengthTuned";
-    laenge.gruppe = "Tone";
-    laenge.art = WertArt::Kurve;
-    laenge.darstellung = Darstellung::Kurve;
-    laenge.von = 0.5;
-    laenge.bis = 2.0;
-    laenge.vorgabe = kurveKonstant(1.0, Belegkraft::Rechnung, "tuned", 36, 96);
-    laenge.gestimmt = true;
-    laenge.abhaengigVon = {"t60"};
-    t.werte.push_back(laenge);
+    ParameterSpec length;
+    length.name = "lengthTuned";
+    length.group = "Tone";
+    length.kind = ValueKind::Curve;
+    length.rendering = Rendering::Curve;
+    length.from = 0.5;
+    length.to = 2.0;
+    length.defaultValue = constantCurve(1.0, EvidenceLevel::Calculation, "tuned", 36, 96);
+    length.tuned = true;
+    length.dependsOn = {"t60"};
+    t.values.push_back(length);
 
-    ParameterAngabe bezug = zahlAngabe("outputReference", "Output", 1e-6, 1e6, 1.0, Belegkraft::Rechnung);
-    bezug.klangbestimmend = false;
-    t.werte.push_back(bezug);
+    ParameterSpec reference = numberSpec("outputReference", "Output", 1e-6, 1e6, 1.0, EvidenceLevel::Calculation);
+    reference.definesSound = false;
+    t.values.push_back(reference);
     return t;
 }
 
-KernTyp pruefTyp()
+CoreType checkType()
 {
-    KernTyp typ;
-    typ.tafel = pruefTafel();
-    typ.auskunft.spuren = {std::string(spur::kExpression)};
-    typ.auskunft.innere = {"envelope"};
-    typ.erzeuge = [](const Werte& w) { return std::make_shared<const Sinuskern>(w); };
-    return typ;
+    CoreType type;
+    type.table = checkTable();
+    type.info.lanes = {std::string(lane::kExpression)};
+    type.info.innerQuantities = {"envelope"};
+    type.create = [](const Values& w) { return std::make_shared<const SineCore>(w); };
+    return type;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentCore 34c Fft gegen die direkte DFT")
+TEST_CASE("InstrumentCore 34c Fft against the direct DFT")
 {
-    const std::unique_ptr<Fft> direkt = direkteDft();
-    CHECK(direkt->name() == "direct");
+    const std::unique_ptr<Fft> direct = directDft();
+    CHECK(direct->name() == "direct");
     CHECK(fft().name() == "pocketfft 4d865cb");
-    REQUIRE(fftUmsetzungen().size() == 1);
+    REQUIRE(fftImplementations().size() == 1);
     for (const std::size_t n : {1u, 2u, 7u, 8u, 15u, 16u, 64u, 100u})
     {
         CAPTURE(n);
-        Zufall z{n};
+        Random z{n};
         std::vector<double> x(n);
         for (double& v : x) v = z();
         std::vector<std::complex<double>> a(n / 2 + 1), b(n / 2 + 1);
-        fft().vorwaerts(x, a);
-        direkt->vorwaerts(x, b);
+        fft().forward(x, a);
+        direct->forward(x, b);
         for (std::size_t k = 0; k < a.size(); ++k) CHECK(std::abs(a[k] - b[k]) < 1e-12 * static_cast<double>(n));
-        std::vector<double> zurueck(n);
-        direkt->rueckwaerts(b, zurueck);
-        for (std::size_t t = 0; t < n; ++t) CHECK(std::abs(zurueck[t] - x[t]) < 1e-12);
+        std::vector<double> back(n);
+        direct->backward(b, back);
+        for (std::size_t t = 0; t < n; ++t) CHECK(std::abs(back[t] - x[t]) < 1e-12);
     }
-    // ein zu kurzes Spektrum ist ein Fehler, nicht ein stiller Schreibzugriff
+    // a spectrum that is too short is an error, not a silent write access
     std::vector<double> x(8, 1.0);
-    std::vector<std::complex<double>> kurz(3);
-    CHECK_THROWS_AS(fft().vorwaerts(x, kurz), std::invalid_argument);
-    CHECK_THROWS_AS(direkt->vorwaerts(x, kurz), std::invalid_argument);
+    std::vector<std::complex<double>> brief(3);
+    CHECK_THROWS_AS(fft().forward(x, brief), std::invalid_argument);
+    CHECK_THROWS_AS(direct->forward(x, brief), std::invalid_argument);
 }
 
-TEST_CASE("InstrumentCore 34c Eigenzerlegung meldet Entartung, bis 32")
+TEST_CASE("InstrumentCore 34c Eigendecomposition reports degeneracy; up to 32")
 {
-    CHECK(kKleineMatrixMax == 32);
-    // diagonal mit zwei gleichen Werten: entartet, Abstand 0
-    KleineMatrix d(3);
+    CHECK(kSmallMatrixMax == 32);
+    // diagonal with two equal values: degenerate, distance 0
+    SmallMatrix d(3);
     d(0, 0) = 1.0;
     d(1, 1) = 1.0;
     d(2, 2) = 2.0;
-    const Eigenzerlegung zd = zerlegeKlein(d);
-    CHECK(zd.entartet);
-    CHECK(zd.kleinsterAbstand == 0.0);
-    // eine allgemeine 20 × 20 (ueber der alten Grenze 16): A·v = λ·v
+    const EigenDecomposition zd = decomposeSmall(d);
+    CHECK(zd.degenerate);
+    CHECK(zd.smallestDistance == 0.0);
+    // a general 20 × 20 (above the old limit 16): A·v = λ·v
     const int n = 20;
-    KleineMatrix a(n);
-    Zufall z{2026};
+    SmallMatrix a(n);
+    Random z{2026};
     for (int i = 0; i < n; ++i)
         for (int j = 0; j < n; ++j) a(i, j) = std::complex<double>(z(), z());
-    const Eigenzerlegung e = zerlegeKlein(a);
-    REQUIRE(e.werte.size() == static_cast<std::size_t>(n));
-    CHECK(e.vollstaendig);
-    CHECK_FALSE(e.entartet);
-    double groesse = 0.0;
-    for (const auto& w : a.werte) groesse += std::norm(w);
-    groesse = std::sqrt(groesse);
+    const EigenDecomposition e = decomposeSmall(a);
+    REQUIRE(e.values.size() == static_cast<std::size_t>(n));
+    CHECK(e.complete);
+    CHECK_FALSE(e.degenerate);
+    double size = 0.0;
+    for (const auto& w : a.values) size += std::norm(w);
+    size = std::sqrt(size);
     double rest = 0.0;
     for (int m = 0; m < n; ++m)
         for (int i = 0; i < n; ++i)
         {
             std::complex<double> av = 0.0;
-            for (int j = 0; j < n; ++j) av += a(i, j) * e.rechts(j, m);
-            rest = std::max(rest, std::abs(av - e.werte[static_cast<std::size_t>(m)] * e.rechts(i, m)));
+            for (int j = 0; j < n; ++j) av += a(i, j) * e.right(j, m);
+            rest = std::max(rest, std::abs(av - e.values[static_cast<std::size_t>(m)] * e.right(i, m)));
         }
-    CHECK(rest < 1e-10 * groesse);
+    CHECK(rest < 1e-10 * size);
 }
 
-TEST_CASE("InstrumentCore 34e zerlegeSymmetrisch: Tridiagonale gegen die geschlossene Loesung, A·v = λv, orthonormal")
+TEST_CASE("InstrumentCore 34e decomposeSymmetric: tridiagonal against the closed solution; A·v = λv; orthonormal")
 {
-    // ME2 a: der Jacobi-Loeser aus IC `gemeinsam/Balken`. Die Matrix mit 2 auf der Diagonale und 1 daneben hat die
-    // Eigenwerte 2 + 2·cos(kπ/(n + 1)), k = 1 … n, und die Vektoren sin(i·kπ/(n + 1)).
+    // ME2 a: the Jacobi solver from IC `gemeinsam/Balken`. The matrix with 2 on the diagonal and 1 next to it has the
+    // eigenvalues 2 + 2·cos(kπ/(n + 1)), k = 1 … n, and the vectors sin(i·kπ/(n + 1)).
     for (const int n : {1, 2, 8, 40})
     {
         CAPTURE(n);
         std::vector<double> a(static_cast<std::size_t>(n * n), 0.0);
-        const auto bei = [&](std::vector<double>& m, int z, int s) -> double& { return m[static_cast<std::size_t>(z * n + s)]; };
+        const auto at = [&](std::vector<double>& m, int z, int s) -> double& { return m[static_cast<std::size_t>(z * n + s)]; };
         for (int i = 0; i < n; ++i)
         {
-            bei(a, i, i) = 2.0;
-            if (i + 1 < n) bei(a, i, i + 1) = bei(a, i + 1, i) = 1.0;
+            at(a, i, i) = 2.0;
+            if (i + 1 < n) at(a, i, i + 1) = at(a, i + 1, i) = 1.0;
         }
-        const lumi::kern::SymmetrischeZerlegung z = lumi::kern::zerlegeSymmetrisch(n, a);
-        REQUIRE(z.vollstaendig);
-        REQUIRE(z.werte.size() == static_cast<std::size_t>(n));
-        std::vector<double> soll;
-        for (int k = 1; k <= n; ++k) soll.push_back(2.0 + 2.0 * std::cos(k * std::numbers::pi / (n + 1)));
-        std::sort(soll.begin(), soll.end());
+        const lumi::core_models::SymmetricDecomposition z = lumi::core_models::decomposeSymmetric(n, a);
+        REQUIRE(z.complete);
+        REQUIRE(z.values.size() == static_cast<std::size_t>(n));
+        std::vector<double> target;
+        for (int k = 1; k <= n; ++k) target.push_back(2.0 + 2.0 * std::cos(k * std::numbers::pi / (n + 1)));
+        std::sort(target.begin(), target.end());
         double rest = 0.0, ortho = 0.0;
         for (int j = 0; j < n; ++j)
         {
-            CHECK(z.werte[static_cast<std::size_t>(j)] == doctest::Approx(soll[static_cast<std::size_t>(j)]).epsilon(1e-12));
-            if (j > 0) CHECK(z.werte[static_cast<std::size_t>(j)] >= z.werte[static_cast<std::size_t>(j - 1)]);
+            CHECK(z.values[static_cast<std::size_t>(j)] == doctest::Approx(target[static_cast<std::size_t>(j)]).epsilon(1e-12));
+            if (j > 0) CHECK(z.values[static_cast<std::size_t>(j)] >= z.values[static_cast<std::size_t>(j - 1)]);
             for (int i = 0; i < n; ++i)
             {
                 double av = 0.0;
-                for (int k = 0; k < n; ++k) av += bei(a, i, k) * z.vektoren[static_cast<std::size_t>(k * n + j)];
-                rest = std::max(rest, std::abs(av - z.werte[static_cast<std::size_t>(j)] * z.vektoren[static_cast<std::size_t>(i * n + j)]));
+                for (int k = 0; k < n; ++k) av += at(a, i, k) * z.vectors[static_cast<std::size_t>(k * n + j)];
+                rest = std::max(rest, std::abs(av - z.values[static_cast<std::size_t>(j)] * z.vectors[static_cast<std::size_t>(i * n + j)]));
             }
             for (int m = 0; m < n; ++m)
             {
                 double s = 0.0;
-                for (int i = 0; i < n; ++i) s += z.vektoren[static_cast<std::size_t>(i * n + j)] * z.vektoren[static_cast<std::size_t>(i * n + m)];
+                for (int i = 0; i < n; ++i) s += z.vectors[static_cast<std::size_t>(i * n + j)] * z.vectors[static_cast<std::size_t>(i * n + m)];
                 ortho = std::max(ortho, std::abs(s - (j == m ? 1.0 : 0.0)));
             }
         }
         CHECK(rest < 1e-12);
         CHECK(ortho < 1e-12);
     }
-    // eine schon diagonale Matrix bleibt, wie sie ist (nur sortiert)
-    const lumi::kern::SymmetrischeZerlegung d = lumi::kern::zerlegeSymmetrisch(3, {3.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0});
-    REQUIRE(d.vollstaendig);
-    CHECK(d.werte == std::vector<double>{1.0, 2.0, 3.0});
-    CHECK(d.vektoren == std::vector<double>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0});
+    // a matrix that is already diagonal stays as it is (only sorted)
+    const lumi::core_models::SymmetricDecomposition d = lumi::core_models::decomposeSymmetric(3, {3.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0});
+    REQUIRE(d.complete);
+    CHECK(d.values == std::vector<double>{1.0, 2.0, 3.0});
+    CHECK(d.vectors == std::vector<double>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0});
 }
 
-TEST_CASE("InstrumentCore 34c Anschlagstufe")
+TEST_CASE("InstrumentCore 34c Velocity level")
 {
-    CHECK(anschlagStufe(1.0) == 0);
-    CHECK(anschlagStufe(0.5) == -6);
-    CHECK(anschlagStufe(0.0) == kAnschlagStufeMin);
-    CHECK(anschlagStufe(1e-4) == kAnschlagStufeMin);
-    CHECK(anschlagStufe(2.0) == 0);
-    CHECK(anschlagFaktor(0) == 1.0);
-    CHECK(anschlagFaktor(-20) == doctest::Approx(0.1).epsilon(1e-15));
-    CHECK(anschlagFaktor(-100) == anschlagFaktor(kAnschlagStufeMin));
-    for (const double laut : {0.9, 0.31, 0.07})
-        CHECK(anschlagRest(laut, anschlagStufe(laut)) * anschlagFaktor(anschlagStufe(laut)) == doctest::Approx(laut).epsilon(1e-14));
+    CHECK(velocityLevelOf(1.0) == 0);
+    CHECK(velocityLevelOf(0.5) == -6);
+    CHECK(velocityLevelOf(0.0) == kVelocityLevelMin);
+    CHECK(velocityLevelOf(1e-4) == kVelocityLevelMin);
+    CHECK(velocityLevelOf(2.0) == 0);
+    CHECK(velocityFactor(0) == 1.0);
+    CHECK(velocityFactor(-20) == doctest::Approx(0.1).epsilon(1e-15));
+    CHECK(velocityFactor(-100) == velocityFactor(kVelocityLevelMin));
+    for (const double loudness : {0.9, 0.31, 0.07})
+        CHECK(velocityRemainder(loudness, velocityLevelOf(loudness)) * velocityFactor(velocityLevelOf(loudness)) == doctest::Approx(loudness).epsilon(1e-14));
 }
 
 TEST_CASE("InstrumentCore 34c SHA-256")
 {
-    // FIPS 180-2 Anhang B.1 und B.2, dazu die leere Eingabe
+    // FIPS 180-2 appendix B.1 and B.2, plus the empty input
     CHECK(sha256(std::string_view("abc")) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     CHECK(sha256(std::string_view("")) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
     const std::string_view b2 = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
     CHECK(sha256(b2) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
-    // stueckweise wie am Stueck, ueber Blockgrenzen
-    std::string lang(1000, 'x');
-    for (std::size_t i = 0; i < lang.size(); ++i) lang[i] = static_cast<char>('a' + i % 26);
-    Sha256 stueck;
-    for (std::size_t ab = 0; ab < lang.size(); ab += 37) stueck.dazu(std::string_view(lang).substr(ab, 37));
-    CHECK(stueck.fertig() == sha256(std::string_view(lang)));
-    // der Abdruck eines Tons: die Bytes der floats in Little-Endian
-    const std::vector<float> ton{1.0f, -0.5f};
+    // piecewise the same as in one go, across block boundaries
+    std::string longLength(1000, 'x');
+    for (std::size_t i = 0; i < longLength.size(); ++i) longLength[i] = static_cast<char>('a' + i % 26);
+    Sha256 piece;
+    for (std::size_t from = 0; from < longLength.size(); from += 37) piece.add(std::string_view(longLength).substr(from, 37));
+    CHECK(piece.finish() == sha256(std::string_view(longLength)));
+    // the fingerprint of a tone: the bytes of the floats in little-endian
+    const std::vector<float> tone{1.0f, -0.5f};
     const std::uint8_t bytes[] = {0x00, 0x00, 0x80, 0x3f, 0x00, 0x00, 0x00, 0xbf};
-    CHECK(abdruck(ton) == sha256(std::span<const std::uint8_t>(bytes, 8)));
+    CHECK(fingerprint(tone) == sha256(std::span<const std::uint8_t>(bytes, 8)));
 }
 
 TEST_CASE("InstrumentCore 34c Pool")
 {
     CHECK(poolThreads() >= 1);
-    CHECK(poolThreads() <= kPoolHoechstens);
+    CHECK(poolThreads() <= kPoolMax);
     for (const unsigned threads : {0u, 1u, 3u, 16u})
     {
         CAPTURE(threads);
-        std::vector<std::atomic<int>> mal(97);
-        parallelJe(mal.size(), [&](std::size_t i) { ++mal[i]; }, threads);
-        CHECK(std::all_of(mal.begin(), mal.end(), [](const std::atomic<int>& m) { return m.load() == 1; }));
+        std::vector<std::atomic<int>> times(97);
+        parallelPer(times.size(), [&](std::size_t i) { ++times[i]; }, threads);
+        CHECK(std::all_of(times.begin(), times.end(), [](const std::atomic<int>& m) { return m.load() == 1; }));
     }
-    parallelJe(0, [](std::size_t) { FAIL("keine Aufgabe"); });
-    // eine Ausnahme kommt beim Rufer an, die uebrigen Aufgaben laufen zu Ende
-    std::atomic<int> fertig{0};
-    CHECK_THROWS_AS(parallelJe(
+    parallelPer(0, [](std::size_t) { FAIL("no task"); });
+    // an exception reaches the caller, the other tasks run to their end
+    std::atomic<int> done{0};
+    CHECK_THROWS_AS(parallelPer(
                         40,
                         [&](std::size_t i) {
-                            if (i == 7) throw std::runtime_error("sieben");
-                            ++fertig;
+                            if (i == 7) throw std::runtime_error("seven");
+                            ++done;
                         },
                         4),
                     std::runtime_error);
-    CHECK(fertig.load() == 39);
+    CHECK(done.load() == 39);
 
-    // 0.9.0 (S222): eine Grenze fuer den Prozess gilt ohne und mit Angabe; 0 hebt sie auf
-    CHECK(poolHoechstens() == kPoolHoechstens);
-    setzePoolHoechstens(2);
-    CHECK(poolHoechstens() == 2);
+    // 0.9.0 (S222): a limit for the process applies with and without a specified count; 0 lifts it
+    CHECK(poolMax() == kPoolMax);
+    setPoolMax(2);
+    CHECK(poolMax() == 2);
     CHECK(poolThreads() <= 2);
-    std::mutex schutz;
+    std::mutex guard;
     std::set<std::thread::id> threads;
-    parallelJe(64, [&](std::size_t) {
-        const std::lock_guard<std::mutex> sperre(schutz);
+    parallelPer(64, [&](std::size_t) {
+        const std::lock_guard<std::mutex> lock(guard);
         threads.insert(std::this_thread::get_id());
         std::this_thread::sleep_for(std::chrono::microseconds(200));
     }, 8);
     CHECK(threads.size() <= 2);
-    setzePoolHoechstens(99);  // hoechstens kPoolHoechstens
-    CHECK(poolHoechstens() == kPoolHoechstens);
-    setzePoolHoechstens(0);
-    CHECK(poolHoechstens() == kPoolHoechstens);
+    setPoolMax(99);  // at most kPoolMax
+    CHECK(poolMax() == kPoolMax);
+    setPoolMax(0);
+    CHECK(poolMax() == kPoolMax);
 }
 
-TEST_CASE("InstrumentCore 34c Kurve: Grenzen und Ersatz")
+TEST_CASE("InstrumentCore 34c Curve: limits and fallback")
 {
-    // bis 34d lief hier ein Vergleich Bit fuer Bit gegen `Tastenkurve` der App; seit 34d rechnet der Fluegel mit
-    // `Kurve` selbst, die Gleichheit belegt der Bezug der Hammer-Toene (test_LoopHammerTon, alle Toene Bit fuer Bit)
-    // Grenzen und Ersatz
-    Kurve leer;
-    richteKurve(leer, 0.0, 1.0, kurveKonstant(0.5, Belegkraft::Quelle, "Ersatz"), 36, 96);
-    CHECK(wertAn(leer, 60, Skala::Linear) == 0.5);
-    CHECK(leer.herkunft == "Ersatz");
-    Kurve weit = kurveAusPunkten({{0, -5.0}, {127, 5.0}});
-    richteKurve(weit, 0.0, 1.0, Kurve{}, 36, 96);
-    CHECK(weit.punkte.front().note == 36);
-    CHECK(weit.punkte.back().note == 96);
-    CHECK(weit.punkte.front().wert == 0.0);
-    CHECK(weit.punkte.back().wert == 1.0);
-    CHECK(kurveAlsText(kurveAusPunkten({{36, 1.0}, {96, 2.5}})) == "36:1 96:2.5");
+    // up to 34d a comparison bit for bit against the key curve of the app ran here; since 34d the grand piano computes with
+    // `Curve` itself, the equality is evidenced by the reference of the hammer tones (test_LoopHammerTone, all tones bit
+    // for bit) limits and fallback
+    Curve empty;
+    sanitizeCurve(empty, 0.0, 1.0, constantCurve(0.5, EvidenceLevel::Source, "Ersatz"), 36, 96);
+    CHECK(valueAtNote(empty, 60, Scale::Linear) == 0.5);
+    CHECK(empty.origin == "Ersatz");
+    Curve farEnd = curveFromPoints({{0, -5.0}, {127, 5.0}});
+    sanitizeCurve(farEnd, 0.0, 1.0, Curve{}, 36, 96);
+    CHECK(farEnd.points.front().note == 36);
+    CHECK(farEnd.points.back().note == 96);
+    CHECK(farEnd.points.front().value == 0.0);
+    CHECK(farEnd.points.back().value == 1.0);
+    CHECK(curveAsText(curveFromPoints({{36, 1.0}, {96, 2.5}})) == "36:1 96:2.5");
 }
 
-TEST_CASE("InstrumentCore 34c Modal: eine Mode")
+TEST_CASE("InstrumentCore 34c Modal: one mode")
 {
     const double rate = 48000.0;
     const double hz = 440.0;
     const double t60 = 0.5;
-    const double masse = 0.01;
-    const Mode m = modeAus(hz, t60, masse, 1.0, 1.0, 1.0);
-    const std::vector<double> h = impulsantwort({m}, rate, 4800);
+    const double mass = 0.01;
+    const Mode m = modeFrom(hz, t60, mass, 1.0, 1.0, 1.0);
+    const std::vector<double> h = impulseResponse({m}, rate, 4800);
     REQUIRE(h.size() == 4800);
-    // h(t) = 1/(m·ω_d) · e^(−σt) · sin(ω_d t), die Mode sieht den Stoss einen Schritt spaeter (Bank 2010 Gl. 10)
-    const double sigma = sigmaAusT60(t60);
+    // h(t) = 1/(m·ω_d) · e^(−σt) · sin(ω_d t), the mode sees the impulse one step later (Bank 2010 eq. 10)
+    const double sigma = sigmaFromT60(t60);
     const double omega = 2.0 * std::numbers::pi * hz;
-    double groesste = 0.0, fehler = 0.0;
+    double largest = 0.0, errorText = 0.0;
     for (std::size_t i = 1; i < h.size(); ++i)
     {
         const double t = static_cast<double>(i) / rate;
-        const double soll = std::exp(-sigma * t) * std::sin(omega * t) / (masse * omega);
-        groesste = std::max(groesste, std::abs(soll));
-        fehler = std::max(fehler, std::abs(h[i] - soll));
+        const double target = std::exp(-sigma * t) * std::sin(omega * t) / (mass * omega);
+        largest = std::max(largest, std::abs(target));
+        errorText = std::max(errorText, std::abs(h[i] - target));
     }
-    CHECK(fehler < 1e-9 * groesste);
-    // Nachklang bis −60 dB: T60 in Frames
-    CHECK(nachklangFrames({m}, rate, 60.0, 1'000'000) == doctest::Approx(t60 * rate).epsilon(1e-3));
-    CHECK(nachklangFrames({m}, rate, 60.0, 1000) == 1000);
+    CHECK(errorText < 1e-9 * largest);
+    // tail down to −60 dB: T60 in frames
+    CHECK(tailFrames({m}, rate, 60.0, 1'000'000) == doctest::Approx(t60 * rate).epsilon(1e-3));
+    CHECK(tailFrames({m}, rate, 60.0, 1000) == 1000);
 }
 
-TEST_CASE("InstrumentCore 34c Tonauftrag")
+TEST_CASE("InstrumentCore 34c Tone job")
 {
-    Spur s{std::string(spur::kExpression), {{100, 0.0}, {200, 1.0}}};
-    CHECK(spurWert(s, 0, 0.7) == 0.0);
-    CHECK(spurWert(s, 150, 0.7) == 0.5);
-    CHECK(spurWert(s, 1000, 0.7) == 1.0);
-    CHECK(spurWert(Spur{}, 5, 0.7) == 0.7);
+    Lane s{std::string(lane::kExpression), {{100, 0.0}, {200, 1.0}}};
+    CHECK(laneValue(s, 0, 0.7) == 0.0);
+    CHECK(laneValue(s, 150, 0.7) == 0.5);
+    CHECK(laneValue(s, 1000, 0.7) == 1.0);
+    CHECK(laneValue(Lane{}, 5, 0.7) == 0.7);
 
-    Tonauftrag a = einzelnote(60, 261.6, -6, 4800, 9600, 48000.0);
-    CHECK(pruefeAuftrag(a).empty());
-    a.spuren.push_back(s);
-    CHECK(findeSpur(a, spur::kExpression) != nullptr);
-    CHECK(findeSpur(a, spur::kPitch) == nullptr);
-    a.spuren.push_back(s);  // doppelt
-    a.stufe = 3;
-    a.noten.push_back(KettenNote{-10, -20, 200, 0.0, Bindung::Neu});
-    const std::vector<std::string> f = pruefeAuftrag(a);
-    CHECK(f.size() == 6);  // Stufe; Note 1: ende, note, hz, Reihenfolge; Spur doppelt
+    ToneJob a = singleNote(60, 261.6, -6, 4800, 9600, 48000.0);
+    CHECK(checkJob(a).empty());
+    a.lanes.push_back(s);
+    CHECK(findLane(a, lane::kExpression) != nullptr);
+    CHECK(findLane(a, lane::kPitch) == nullptr);
+    a.lanes.push_back(s);  // duplicate
+    a.velocityLevel = 3;
+    a.notes.push_back(ChainNote{-10, -20, 200, 0.0, Slur::New});
+    const std::vector<std::string> f = checkJob(a);
+    CHECK(f.size() == 6);  // velocity level; note 1: end, note, hz, order; lane duplicate
 }
 
-TEST_CASE("InstrumentCore 34c Parametertafel: Pruefung und Vorgaben")
+TEST_CASE("InstrumentCore 34c Parameter table: check and defaults")
 {
-    const Parametertafel t = pruefTafel();
-    CHECK(pruefeTafel(t).empty());
-    const Werte v = vorgaben(t);
-    REQUIRE(v.felder.size() == t.werte.size());
-    CHECK(v.zahl("t60") == 1.0);
-    CHECK(v.wahl("waveform") == "sine");
-    CHECK_FALSE(v.schalter("bright"));
-    CHECK(v.liste("chorus").eintraege.size() == 1);
-    CHECK_THROWS_AS((void)v.zahl("waveform"), std::out_of_range);
-    CHECK_THROWS_AS((void)v.zahl("fehlt"), std::out_of_range);
-    CHECK(darstellungZu(WertArt::Liste) == Darstellung::Dialog);
+    const ParameterTable t = checkTable();
+    CHECK(checkTable(t).empty());
+    const Values v = defaults(t);
+    REQUIRE(v.fields.size() == t.values.size());
+    CHECK(v.number("t60") == 1.0);
+    CHECK(v.choice("waveform") == "sine");
+    CHECK_FALSE(v.switchValue("bright"));
+    CHECK(v.list("chorus").entries.size() == 1);
+    CHECK_THROWS_AS((void)v.number("waveform"), std::out_of_range);
+    CHECK_THROWS_AS((void)v.number("fehlt"), std::out_of_range);
+    CHECK(renderingFor(ValueKind::List) == Rendering::Dialog);
 
-    Parametertafel falsch = t;
-    falsch.werte[0].gruppe = "Nirgends";             // Gruppe nicht gelistet
-    falsch.werte[1].vorgabe = std::string("saw");    // Wahl nicht unter den Wahlen
-    falsch.werte[2].darstellung = Darstellung::Regler;  // Schalter als Regler
-    falsch.werte[3].vorgabe = 1.0;                   // Kurve mit Zahl als Vorgabe
-    falsch.werte[5].abhaengigVon = {"gibtsNicht"};   // Abhaengigkeit fehlt
-    falsch.werte.push_back(falsch.werte[0]);         // Name doppelt (und Gruppe)
-    falsch.noteMin = 100;                            // Umfang verkehrt
-    const std::vector<std::string> f = pruefeTafel(falsch);
-    for (const char* teil : {"group not listed", "default not among the choices", "display does not fit", "default is not a curve",
+    ParameterTable wrong = t;
+    wrong.values[0].group = "Nirgends";             // group not listed
+    wrong.values[1].defaultValue = std::string("saw");    // choice not among the choices
+    wrong.values[2].rendering = Rendering::Control;  // switch as a slider
+    wrong.values[3].defaultValue = 1.0;                   // curve with a number as default
+    wrong.values[5].dependsOn = {"gibtsNicht"};   // dependency missing
+    wrong.values.push_back(wrong.values[0]);         // name duplicate (and group)
+    wrong.noteMin = 100;                            // key range reversed
+    const std::vector<std::string> f = checkTable(wrong);
+    for (const char* part : {"group not listed", "default not among the choices", "display does not fit", "default is not a curve",
                              "dependency unknown", "name twice", "key range invalid"})
     {
-        CAPTURE(teil);
-        CHECK(std::any_of(f.begin(), f.end(), [&](const std::string& s) { return s.find(teil) != std::string::npos; }));
+        CAPTURE(part);
+        CHECK(std::any_of(f.begin(), f.end(), [&](const std::string& s) { return s.find(part) != std::string::npos; }));
     }
 }
 
-TEST_CASE("InstrumentCore 34c Parametertafel: Werte richten")
+TEST_CASE("InstrumentCore 34c Parameter table: sanitize values")
 {
-    const Parametertafel t = pruefTafel();
-    Werte w = vorgaben(t);
-    w.setze("t60", 99.0);                                                     // geklemmt
-    w.setze("weight", kurveAusPunkten({{0, 50.0}, {127, 0.2}}, Belegkraft::Gemessen));  // Noten und Werte geklemmt
-    std::vector<std::string> f = richteWerte(t, w);
+    const ParameterTable t = checkTable();
+    Values w = defaults(t);
+    w.set("t60", 99.0);                                                     // clamped
+    w.set("weight", curveFromPoints({{0, 50.0}, {127, 0.2}}, EvidenceLevel::Measured));  // notes and values clamped
+    std::vector<std::string> f = sanitizeValues(t, w);
     CHECK(f.empty());
-    CHECK(w.zahl("t60") == 10.0);
-    CHECK(w.kurve("weight").punkte.front().note == 36);
-    CHECK(w.kurve("weight").punkte.front().wert == 10.0);
-    CHECK(w.kurve("weight").belegkraft == Belegkraft::Gemessen);
+    CHECK(w.number("t60") == 10.0);
+    CHECK(w.curve("weight").points.front().note == 36);
+    CHECK(w.curve("weight").points.front().value == 10.0);
+    CHECK(w.curve("weight").evidenceLevel == EvidenceLevel::Measured);
 
-    // fehlt, unbekannt, falsche Art, unbekannte Wahl, Liste zu lang, gestimmte Kurve leer
-    Werte schlecht = vorgaben(t);
-    schlecht.felder.erase(schlecht.felder.begin());  // t60 fehlt
-    schlecht.setze("extra", 1.0);
-    schlecht.setze("bright", 1.0);
-    schlecht.setze("waveform", std::string("saw"));
-    Werte stimme;
-    stimme.setze("detune", 0.0);
-    schlecht.setze("chorus", Liste{{stimme, stimme, stimme, stimme}});
-    schlecht.setze("lengthTuned", Kurve{});
-    f = richteWerte(t, schlecht);
-    for (const char* teil : {"t60: missing", "extra: unknown", "bright: is not a switch", "unknown choice saw", "4 entries",
+    // missing, unknown, wrong kind, unknown choice, list too long, tuned curve empty
+    Values bad = defaults(t);
+    bad.fields.erase(bad.fields.begin());  // t60 missing
+    bad.set("extra", 1.0);
+    bad.set("bright", 1.0);
+    bad.set("waveform", std::string("saw"));
+    Values voice;
+    voice.set("detune", 0.0);
+    bad.set("chorus", List{{voice, voice, voice, voice}});
+    bad.set("lengthTuned", Curve{});
+    f = sanitizeValues(t, bad);
+    for (const char* part : {"t60: missing", "extra: unknown", "bright: is not a switch", "unknown choice saw", "4 entries",
                              "lengthTuned: tuned value empty"})
     {
-        CAPTURE(teil);
-        CHECK(std::any_of(f.begin(), f.end(), [&](const std::string& s) { return s.find(teil) != std::string::npos; }));
+        CAPTURE(part);
+        CHECK(std::any_of(f.begin(), f.end(), [&](const std::string& s) { return s.find(part) != std::string::npos; }));
     }
     CHECK(f.size() == 6);
-    // ein Wert mit Fehler bleibt, wie er ist; ein unbekannter faellt weg; ein fehlender wird nicht ersetzt
-    CHECK(schlecht.wahl("waveform") == "saw");
-    CHECK(schlecht.finde("extra") == nullptr);
-    CHECK(schlecht.finde("t60") == nullptr);
-    // die Reihenfolge der Tafel
-    const Werte vorgabe = vorgaben(t);
-    Werte umgekehrt;
-    for (auto it = vorgabe.felder.rbegin(); it != vorgabe.felder.rend(); ++it) umgekehrt.setze(it->first, it->second);
-    CHECK(richteWerte(t, umgekehrt).empty());
-    CHECK(umgekehrt == vorgabe);
+    // a value with an error stays as it is; an unknown one is dropped; a missing one is not replaced
+    CHECK(bad.choice("waveform") == "saw");
+    CHECK(bad.find("extra") == nullptr);
+    CHECK(bad.find("t60") == nullptr);
+    // the order of the parameter table
+    const Values defaultValue = defaults(t);
+    Values reversed;
+    for (auto it = defaultValue.fields.rbegin(); it != defaultValue.fields.rend(); ++it) reversed.set(it->first, it->second);
+    CHECK(sanitizeValues(t, reversed).empty());
+    CHECK(reversed == defaultValue);
 }
 
-TEST_CASE("InstrumentCore 34c Parametertafel: gestimmte Werte und ungemessen")
+TEST_CASE("InstrumentCore 34c Parameter table: tuned values and unmeasured")
 {
-    const Parametertafel t = pruefTafel();
-    Werte w = vorgaben(t);
-    // ohne gemerkten Abdruck: veraltet
-    CHECK(veralteteGestimmte(t, w) == std::vector<std::string>{"lengthTuned"});
-    const std::string abdruck = eingabenAbdruck(t, w, "lengthTuned");
-    CHECK(abdruck.size() == 64);
-    CHECK(eingabenAbdruck(t, w, "t60").empty());  // kein gestimmter Wert
-    w.merkeAbdruck("lengthTuned", abdruck);
-    CHECK(veralteteGestimmte(t, w).empty());
-    // eine Aenderung ausserhalb der Abhaengigkeiten aendert nichts ...
-    w.setze("weight", kurveKonstant(3.0, Belegkraft::Quelle, "", 36, 96));
-    CHECK(veralteteGestimmte(t, w).empty());
-    // ... eine an `t60` macht ihn veraltet, auch im letzten Bit
-    w.setze("t60", std::nextafter(1.0, 2.0));
-    CHECK(veralteteGestimmte(t, w) == std::vector<std::string>{"lengthTuned"});
-    // eine neue Fassung der Rechnung ebenso
-    Parametertafel neu = t;
-    neu.rechenFassung = 2;
-    w.setze("t60", 1.0);
-    CHECK(eingabenAbdruck(neu, w, "lengthTuned") != abdruck);
-    CHECK(eingabenAbdruck(t, w, "lengthTuned") == abdruck);
+    const ParameterTable t = checkTable();
+    Values w = defaults(t);
+    // without a remembered fingerprint: outdated
+    CHECK(staleTunedValues(t, w) == std::vector<std::string>{"lengthTuned"});
+    const std::string fingerprint = inputsFingerprint(t, w, "lengthTuned");
+    CHECK(fingerprint.size() == 64);
+    CHECK(inputsFingerprint(t, w, "t60").empty());  // not a tuned value
+    w.rememberFingerprint("lengthTuned", fingerprint);
+    CHECK(staleTunedValues(t, w).empty());
+    // a change outside the dependencies changes nothing ...
+    w.set("weight", constantCurve(3.0, EvidenceLevel::Source, "", 36, 96));
+    CHECK(staleTunedValues(t, w).empty());
+    // ... one to `t60` makes it outdated, even in the last bit
+    w.set("t60", std::nextafter(1.0, 2.0));
+    CHECK(staleTunedValues(t, w) == std::vector<std::string>{"lengthTuned"});
+    // a new version of the calculation likewise
+    ParameterTable fresh = t;
+    fresh.algorithmVersion = 2;
+    w.set("t60", 1.0);
+    CHECK(inputsFingerprint(fresh, w, "lengthTuned") != fingerprint);
+    CHECK(inputsFingerprint(t, w, "lengthTuned") == fingerprint);
 
-    // ungemessen, bis jeder klangbestimmende Wert gemessen ist
-    CHECK(ungemessen(t, w));
-    Parametertafel gemessen = t;
-    for (ParameterAngabe& a : gemessen.werte) a.belegkraft = Belegkraft::Gemessen;
-    w.setze("weight", kurveKonstant(3.0, Belegkraft::Gemessen, "Messung", 36, 96));
-    CHECK(ungemessen(gemessen, w));  // die gestimmte Kurve traegt Rechnung
-    Kurve gestimmt = w.kurve("lengthTuned");
-    gestimmt.belegkraft = Belegkraft::Gemessen;
-    w.setze("lengthTuned", gestimmt);
-    CHECK_FALSE(ungemessen(gemessen, w));
+    // unmeasured until every value that determines the sound is measured
+    CHECK(isUnmeasured(t, w));
+    ParameterTable measured = t;
+    for (ParameterSpec& a : measured.values) a.evidenceLevel = EvidenceLevel::Measured;
+    w.set("weight", constantCurve(3.0, EvidenceLevel::Measured, "Messung", 36, 96));
+    CHECK(isUnmeasured(measured, w));  // the tuned curve carries a calculation
+    Curve tuned = w.curve("lengthTuned");
+    tuned.evidenceLevel = EvidenceLevel::Measured;
+    w.set("lengthTuned", tuned);
+    CHECK_FALSE(isUnmeasured(measured, w));
 
-    for (const Belegkraft b : {Belegkraft::Quelle, Belegkraft::Rechnung, Belegkraft::Gemessen, Belegkraft::Offen})
+    for (const EvidenceLevel b : {EvidenceLevel::Source, EvidenceLevel::Calculation, EvidenceLevel::Measured, EvidenceLevel::Open})
     {
-        Belegkraft zurueck = Belegkraft::Offen;
-        REQUIRE(belegkraftAusName(belegkraftName(b), zurueck));
-        CHECK(zurueck == b);
+        EvidenceLevel back = EvidenceLevel::Open;
+        REQUIRE(evidenceLevelFromName(evidenceLevelName(b), back));
+        CHECK(back == b);
     }
-    Belegkraft x = Belegkraft::Quelle;
-    CHECK_FALSE(belegkraftAusName("guessed", x));
-    CHECK(wertAlsText(1.0) == "d3ff0000000000000");
+    EvidenceLevel x = EvidenceLevel::Source;
+    CHECK_FALSE(evidenceLevelFromName("guessed", x));
+    CHECK(valueAsText(1.0) == "d3ff0000000000000");
 }
 
 namespace
 {
 
-ParameterAngabe tasteAngabe(std::string name, std::int64_t vorgabe)
+ParameterSpec keySpec(std::string name, std::int64_t defaultValue)
 {
-    ParameterAngabe a;
+    ParameterSpec a;
     a.name = std::move(name);
-    a.titel = a.name;
-    a.gruppe = "Keys";
-    a.art = WertArt::Ganzzahl;
-    a.darstellung = Darstellung::Regler;
-    a.einheit = "MIDI";
-    a.von = kNoteMin;
-    a.bis = kNoteMax;
-    a.vorgabe = vorgabe;
-    a.klangbestimmend = false;
+    a.title = a.name;
+    a.group = "Keys";
+    a.kind = ValueKind::Integer;
+    a.rendering = Rendering::Control;
+    a.unit = "MIDI";
+    a.from = kNoteMin;
+    a.to = kNoteMax;
+    a.defaultValue = defaultValue;
+    a.definesSound = false;
     return a;
 }
 
-/// Eine Tafel fuer viele Instrumente (KS1 a): moeglich 21–108, das Instrument traegt seinen Umfang.
-Parametertafel vieleTafel()
+/// One parameter table for many instruments (KS1 a): possible 21–108, the instrument carries its key range.
+ParameterTable manyTable()
 {
-    Parametertafel t;
-    t.kern = "testMany";
-    t.titel = "Test many";
+    ParameterTable t;
+    t.core = "testMany";
+    t.title = "Test many";
     t.noteMin = kNoteMin;
     t.noteMax = kNoteMax;
-    t.gruppen = {"Keys", "Tone"};
-    t.werte.push_back(tasteAngabe("noteMin", 48));
-    t.werte.push_back(tasteAngabe("noteMax", 72));
-    ParameterAngabe k;
+    t.groups = {"Keys", "Tone"};
+    t.values.push_back(keySpec("noteMin", 48));
+    t.values.push_back(keySpec("noteMax", 72));
+    ParameterSpec k;
     k.name = "weight";
-    k.titel = k.name;
-    k.gruppe = "Tone";
-    k.art = WertArt::Kurve;
-    k.darstellung = Darstellung::Kurve;
-    k.von = 0.1;
-    k.bis = 10.0;
-    k.vorgabe = kurveAusPunkten({{48, 1.0}, {72, 2.0}}, Belegkraft::Quelle, "test");
-    t.werte.push_back(k);
-    t.umfangVon = "noteMin";
-    t.umfangBis = "noteMax";
+    k.title = k.name;
+    k.group = "Tone";
+    k.kind = ValueKind::Curve;
+    k.rendering = Rendering::Curve;
+    k.from = 0.1;
+    k.to = 10.0;
+    k.defaultValue = curveFromPoints({{48, 1.0}, {72, 2.0}}, EvidenceLevel::Source, "test");
+    t.values.push_back(k);
+    t.keyRangeFrom = "noteMin";
+    t.keyRangeTo = "noteMax";
     return t;
 }
 
 }  // namespace
 
-TEST_CASE("InstrumentCore 34g Tastenumfang je Instrument (KS1 a)")
+TEST_CASE("InstrumentCore 34g Key range per instrument (KS1 a)")
 {
-    const Parametertafel t = vieleTafel();
-    CHECK(pruefeTafel(t).empty());
-    // ohne Namen gilt der Umfang der Tafel (der Fluegel bleibt, wie er ist)
-    CHECK(tastenumfang(pruefTafel(), vorgaben(pruefTafel())) == std::pair<int, int>{36, 96});
-    CHECK(tastenumfang(t, Werte{}) == std::pair<int, int>{kNoteMin, kNoteMax});
+    const ParameterTable t = manyTable();
+    CHECK(checkTable(t).empty());
+    // without names the key range of the table applies (the grand piano stays as it is)
+    CHECK(keyRangeOf(checkTable(), defaults(checkTable())) == std::pair<int, int>{36, 96});
+    CHECK(keyRangeOf(t, Values{}) == std::pair<int, int>{kNoteMin, kNoteMax});
 
-    Werte w = vorgaben(t);
-    CHECK(tastenumfang(t, w) == std::pair<int, int>{48, 72});
-    // KL4-1 a (S181): die Kurven richten sich nur nach dem Umfang der Tafel — der Umfang des Instruments verschiebt
-    // keine Stuetzpunkte, ein Wert in ihm bleibt Bit fuer Bit der der ungerichteten Kurve
-    w.setze("noteMin", std::int64_t{60});
-    const Kurve breit = kurveAusPunkten({{40, 1.0}, {50, 1.5}, {100, 3.0}}, Belegkraft::Quelle, "test");
-    w.setze("weight", breit);
-    CHECK(richteWerte(t, w).empty());
-    const Kurve& k = w.kurve("weight");
-    CHECK(k.punkte == breit.punkte);
-    for (int n = 60; n <= 72; ++n) CHECK(wertAn(k, n, Skala::Linear) == wertAn(breit, n, Skala::Linear));
-    // nur ausserhalb der Tafel geklemmt
-    w.setze("weight", kurveAusPunkten({{-5, 1.0}, {200, 3.0}}, Belegkraft::Quelle, "test"));
-    CHECK(richteWerte(t, w).empty());
-    CHECK(w.kurve("weight").punkte == std::vector<NotenWert>{{kNoteMin, 1.0}, {kNoteMax, 3.0}});
-    // eine leere Kurve bekommt die Vorgabe der Tafel, mit Herkunft und Quellen (34g); ein zweites Richten aendert nichts
-    Werte leer = w;
-    Kurve ohne;
-    leer.setze("weight", ohne);
-    REQUIRE(richteWerte(t, leer).empty());
-    CHECK(leer.kurve("weight").punkte == std::vector<NotenWert>{{48, 1.0}, {72, 2.0}});
-    CHECK(leer.kurve("weight").herkunft == "test");
-    const Werte einmal = leer;
-    CHECK(richteWerte(t, leer).empty());
-    CHECK(leer == einmal);
-    // die Probe des Bezugs an der Mitte des Instruments
-    const Tonauftrag p = bezugsProbe(t, w);
-    REQUIRE(p.noten.size() == 1);
-    CHECK(p.noten.front().note == 66);
-    CHECK(bezugsProbe(t).noten.front().note == (kNoteMin + kNoteMax) / 2);
-    // ausserhalb der Tafel geklemmt; verkehrt: Fehler, gerichtet auf den der Tafel
-    w.setze("noteMax", std::int64_t{200});
-    CHECK(tastenumfang(t, w) == std::pair<int, int>{60, kNoteMax});
-    w.setze("noteMin", std::int64_t{80});
-    w.setze("noteMax", std::int64_t{70});
-    CHECK(tastenumfang(t, w) == std::pair<int, int>{kNoteMin, kNoteMax});
-    const std::vector<std::string> f = richteWerte(t, w);
+    Values w = defaults(t);
+    CHECK(keyRangeOf(t, w) == std::pair<int, int>{48, 72});
+    // KL4-1 a (S181): the curves are sanitized only against the key range of the table — the key range of the instrument
+    // shifts no support points, a value within it stays bit for bit that of the unsanitized curve
+    w.set("noteMin", std::int64_t{60});
+    const Curve wide = curveFromPoints({{40, 1.0}, {50, 1.5}, {100, 3.0}}, EvidenceLevel::Source, "test");
+    w.set("weight", wide);
+    CHECK(sanitizeValues(t, w).empty());
+    const Curve& k = w.curve("weight");
+    CHECK(k.points == wide.points);
+    for (int n = 60; n <= 72; ++n) CHECK(valueAtNote(k, n, Scale::Linear) == valueAtNote(wide, n, Scale::Linear));
+    // clamped only outside the table
+    w.set("weight", curveFromPoints({{-5, 1.0}, {200, 3.0}}, EvidenceLevel::Source, "test"));
+    CHECK(sanitizeValues(t, w).empty());
+    CHECK(w.curve("weight").points == std::vector<NoteValue>{{kNoteMin, 1.0}, {kNoteMax, 3.0}});
+    // an empty curve gets the default of the table, with origin and sources (34g); sanitizing a second time changes nothing
+    Values empty = w;
+    Curve without;
+    empty.set("weight", without);
+    REQUIRE(sanitizeValues(t, empty).empty());
+    CHECK(empty.curve("weight").points == std::vector<NoteValue>{{48, 1.0}, {72, 2.0}});
+    CHECK(empty.curve("weight").origin == "test");
+    const Values once = empty;
+    CHECK(sanitizeValues(t, empty).empty());
+    CHECK(empty == once);
+    // the probe of the reference at the middle of the instrument
+    const ToneJob p = referenceProbe(t, w);
+    REQUIRE(p.notes.size() == 1);
+    CHECK(p.notes.front().note == 66);
+    CHECK(referenceProbe(t).notes.front().note == (kNoteMin + kNoteMax) / 2);
+    // clamped outside the table; reversed: an error, sanitized to that of the table
+    w.set("noteMax", std::int64_t{200});
+    CHECK(keyRangeOf(t, w) == std::pair<int, int>{60, kNoteMax});
+    w.set("noteMin", std::int64_t{80});
+    w.set("noteMax", std::int64_t{70});
+    CHECK(keyRangeOf(t, w) == std::pair<int, int>{kNoteMin, kNoteMax});
+    const std::vector<std::string> f = sanitizeValues(t, w);
     REQUIRE(f.size() == 1);
     CHECK(f.front().find("reversed") != std::string::npos);
 
-    // die Tafel prueft die Namen
-    Parametertafel einer = t;
-    einer.umfangBis.clear();
-    CHECK_FALSE(pruefeTafel(einer).empty());
-    Parametertafel keineGanzzahl = t;
-    keineGanzzahl.umfangVon = "weight";
-    CHECK_FALSE(pruefeTafel(keineGanzzahl).empty());
-    Parametertafel verkehrt = t;
-    verkehrt.werte[0].vorgabe = std::int64_t{80};
-    CHECK_FALSE(pruefeTafel(verkehrt).empty());
-    Parametertafel aussen = t;
-    aussen.noteMin = 50;
-    CHECK_FALSE(pruefeTafel(aussen).empty());
+    // the table checks the names
+    ParameterTable single = t;
+    single.keyRangeTo.clear();
+    CHECK_FALSE(checkTable(single).empty());
+    ParameterTable noInteger = t;
+    noInteger.keyRangeFrom = "weight";
+    CHECK_FALSE(checkTable(noInteger).empty());
+    ParameterTable inverted = t;
+    inverted.values[0].defaultValue = std::int64_t{80};
+    CHECK_FALSE(checkTable(inverted).empty());
+    ParameterTable outer = t;
+    outer.noteMin = 50;
+    CHECK_FALSE(checkTable(outer).empty());
 }
 
-TEST_CASE("InstrumentCore 34g gestimmte Werte in Reihenfolge (KS2 a)")
+TEST_CASE("InstrumentCore 34g Tuned values in order (KS2 a)")
 {
-    Parametertafel t = pruefTafel();
-    t.bezugWert = "outputReference";
-    // ein zweiter gestimmter Wert nach `lengthTuned`, ohne genannte Abhaengigkeiten: er haengt an allem davor
-    ParameterAngabe zweit = t.werte[5];
-    REQUIRE(zweit.name == "lengthTuned");
-    zweit.name = "windowTuned";
-    zweit.abhaengigVon.clear();
-    t.werte.insert(t.werte.begin() + 6, zweit);
-    CHECK(pruefeTafel(t).empty());
+    ParameterTable t = checkTable();
+    t.referenceValue = "outputReference";
+    // a second tuned value after `lengthTuned`, without named dependencies: it depends on everything before it
+    ParameterSpec second = t.values[5];
+    REQUIRE(second.name == "lengthTuned");
+    second.name = "windowTuned";
+    second.dependsOn.clear();
+    t.values.insert(t.values.begin() + 6, second);
+    CHECK(checkTable(t).empty());
 
-    Werte w = vorgaben(t);
-    const std::string a1 = eingabenAbdruck(t, w, "lengthTuned");
-    const std::string b1 = eingabenAbdruck(t, w, "windowTuned");
-    // aendert sich der fruehere gestimmte Wert, veraltet der spaetere mit — der fruehere nicht durch den spaeteren
-    w.setze("lengthTuned", kurveKonstant(1.5, Belegkraft::Rechnung, "tuned", 36, 96));
-    CHECK(eingabenAbdruck(t, w, "lengthTuned") == a1);
-    CHECK(eingabenAbdruck(t, w, "windowTuned") != b1);
-    const std::string b2 = eingabenAbdruck(t, w, "windowTuned");
-    w.setze("windowTuned", kurveKonstant(0.7, Belegkraft::Rechnung, "tuned", 36, 96));
-    CHECK(eingabenAbdruck(t, w, "lengthTuned") == a1);
-    CHECK(eingabenAbdruck(t, w, "windowTuned") == b2);
-    // der Bezug zaehlt weiter nicht
-    w.setze("outputReference", 3.0);
-    CHECK(eingabenAbdruck(t, w, "windowTuned") == b2);
+    Values w = defaults(t);
+    const std::string a1 = inputsFingerprint(t, w, "lengthTuned");
+    const std::string b1 = inputsFingerprint(t, w, "windowTuned");
+    // if the earlier tuned value changes, the later one becomes outdated with it — the earlier one not through the
+    // later one
+    w.set("lengthTuned", constantCurve(1.5, EvidenceLevel::Calculation, "tuned", 36, 96));
+    CHECK(inputsFingerprint(t, w, "lengthTuned") == a1);
+    CHECK(inputsFingerprint(t, w, "windowTuned") != b1);
+    const std::string b2 = inputsFingerprint(t, w, "windowTuned");
+    w.set("windowTuned", constantCurve(0.7, EvidenceLevel::Calculation, "tuned", 36, 96));
+    CHECK(inputsFingerprint(t, w, "lengthTuned") == a1);
+    CHECK(inputsFingerprint(t, w, "windowTuned") == b2);
+    // the reference still does not count
+    w.set("outputReference", 3.0);
+    CHECK(inputsFingerprint(t, w, "windowTuned") == b2);
 
-    // eine Abhaengigkeit auf einen gestimmten Wert nur, wenn er davor steht
-    Parametertafel genannt = t;
-    genannt.werte[6].abhaengigVon = {"lengthTuned", "t60"};
-    CHECK(pruefeTafel(genannt).empty());
-    Parametertafel spaeter = t;
-    spaeter.werte[5].abhaengigVon = {"windowTuned"};
-    CHECK_FALSE(pruefeTafel(spaeter).empty());
-    Parametertafel selbst = t;
-    selbst.werte[5].abhaengigVon = {"lengthTuned"};
-    CHECK_FALSE(pruefeTafel(selbst).empty());
+    // a dependency on a tuned value only if it stands before it
+    ParameterTable named = t;
+    named.values[6].dependsOn = {"lengthTuned", "t60"};
+    CHECK(checkTable(named).empty());
+    ParameterTable later = t;
+    later.values[5].dependsOn = {"windowTuned"};
+    CHECK_FALSE(checkTable(later).empty());
+    ParameterTable self = t;
+    self.values[5].dependsOn = {"lengthTuned"};
+    CHECK_FALSE(checkTable(self).empty());
 }
 
-TEST_CASE("InstrumentCore 34c Fabrik und normiere")
+TEST_CASE("InstrumentCore 34c Factory and normalize")
 {
-    // die eingebauten Kerne stehen in InstrumentModels (BK1 a, test_InstrumentModels.cpp)
-    Fabrik fabrik;
-    CHECK(fabrik.registriere(pruefTyp()).empty());
-    CHECK_FALSE(fabrik.registriere(pruefTyp()).empty());  // doppelt
-    KernTyp ohne = pruefTyp();
-    ohne.tafel.kern = "other";
-    ohne.erzeuge = nullptr;
-    CHECK_FALSE(fabrik.registriere(ohne).empty());
-    CHECK(fabrik.namen() == std::vector<std::string>{"testSine"});
-    REQUIRE(fabrik.typ("testSine") != nullptr);
-    CHECK(fabrik.typ("testSine")->auskunft.rechenweg == Rechenweg::Note);
+    // the built-in cores are in InstrumentModels (BK1 a, test_InstrumentModels.cpp)
+    Factory factory;
+    CHECK(factory.registerType(checkType()).empty());
+    CHECK_FALSE(factory.registerType(checkType()).empty());  // duplicate
+    CoreType without = checkType();
+    without.table.core = "other";
+    without.create = nullptr;
+    CHECK_FALSE(factory.registerType(without).empty());
+    CHECK(factory.names() == std::vector<std::string>{"testSine"});
+    REQUIRE(factory.type("testSine") != nullptr);
+    CHECK(factory.type("testSine")->info.computePath == ComputePath::Note);
 
-    std::vector<std::string> fehler;
-    CHECK(fabrik.erzeuge("nope", Werte{}, &fehler) == nullptr);
-    CHECK(fehler.size() == 1);
-    fehler.clear();
-    CHECK(fabrik.erzeuge("testSine", Werte{}, &fehler) == nullptr);  // jeder Wert fehlt
-    CHECK(fehler.size() == pruefTafel().werte.size());
+    std::vector<std::string> errorText;
+    CHECK(factory.create("nope", Values{}, &errorText) == nullptr);
+    CHECK(errorText.size() == 1);
+    errorText.clear();
+    CHECK(factory.create("testSine", Values{}, &errorText) == nullptr);  // every value missing
+    CHECK(errorText.size() == checkTable().values.size());
 
-    const Werte v = vorgaben(pruefTafel());
-    const std::shared_ptr<const Tonkern> k = fabrik.erzeuge("testSine", v);
+    const Values v = defaults(checkTable());
+    const std::shared_ptr<const ToneCore> k = factory.create("testSine", v);
     REQUIRE(k);
-    const Tonauftrag probe = einzelnote(66, 440.0, 0, 24000, 24000, 48000.0);
-    CHECK(k->nachklang(probe, 1'000'000) == 48000);
-    std::vector<float> ton;
-    Innere innere;
-    innere.gewuenscht = {"envelope", "unknown"};
-    k->rechne(probe, ton, &innere);
-    CHECK(ton.size() == 24000);
-    REQUIRE(innere.ergebnis.size() == 1);
-    CHECK(innere.ergebnis[0].werte.front() == doctest::Approx(kRohAmplitude));
+    const ToneJob probe = singleNote(66, 440.0, 0, 24000, 24000, 48000.0);
+    CHECK(k->tail(probe, 1'000'000) == 48000);
+    std::vector<float> tone;
+    InnerQuantities innerQuantities;
+    innerQuantities.requested = {"envelope", "unknown"};
+    k->compute(probe, tone, &innerQuantities);
+    CHECK(tone.size() == 24000);
+    REQUIRE(innerQuantities.result.size() == 1);
+    CHECK(innerQuantities.result[0].values.front() == doctest::Approx(kRawAmplitude));
 
-    // normiere findet den Bezug, mit dem die Spitze 0,5 ist (roh knapp unter 2: die erste Spitze liegt nach dem Abklingen
-    // eines Viertels einer Schwingung)
-    const double bezug = normiere(fabrik, "testSine", v, "outputReference", probe, 2);
-    CHECK(bezug == doctest::Approx(kRohAmplitude / kNormSpitze).epsilon(0.01));
-    Werte mit = v;
-    mit.setze("outputReference", bezug);
-    fabrik.erzeuge("testSine", mit)->rechne(probe, ton);
-    double spitze = 0.0;
-    for (const float x : ton) spitze = std::max(spitze, static_cast<double>(std::abs(x)));
-    CHECK(spitze == doctest::Approx(kNormSpitze).epsilon(1e-6));
-    fehler.clear();
-    CHECK(normiere(fabrik, "testSine", v, "waveform", probe, 1, &fehler) == 0.0);
-    CHECK(fehler.size() == 1);
+    // normalize finds the reference at which the peak is 0.5 (raw just below 2: the first peak lies after the decay
+    // of a quarter of an oscillation)
+    const double reference = normalize(factory, "testSine", v, "outputReference", probe, 2);
+    CHECK(reference == doctest::Approx(kRawAmplitude / kNormPeak).epsilon(0.01));
+    Values with = v;
+    with.set("outputReference", reference);
+    factory.create("testSine", with)->compute(probe, tone);
+    double peak = 0.0;
+    for (const float x : tone) peak = std::max(peak, static_cast<double>(std::abs(x)));
+    CHECK(peak == doctest::Approx(kNormPeak).epsilon(1e-6));
+    errorText.clear();
+    CHECK(normalize(factory, "testSine", v, "waveform", probe, 1, &errorText) == 0.0);
+    CHECK(errorText.size() == 1);
 }
 
-// --- 34k-7b: Saite und Bund, der Koerper am Steg, die Kraft je Stegpunkt ------------------------------------------------
+// --- 34k-7b: string and fret, the body at the bridge, the force per bridge point -----------------------------------------
 
 namespace
 {
-/// Ein kleiner Steg: drei Moden, zwei Stegpunkte, ein statistischer Teil.
-Steg pruefSteg()
+/// A small bridge: three modes, two bridge points, a statistical part.
+Bridge checkBridge()
 {
-    Steg s;
-    s.moden = {{100.0, 0.02, 0.0}, {250.0, 0.015, 30.0}, {400.0, 0.01, -90.0}};
-    s.punkte = {{40, {0.5, -0.2, 0.1}, 0.3}, {45, {0.4, 0.3, -0.05}, 0.25}};
-    s.dichte = {5000.0, 20000.0, 0.02, 1e-6};
+    Bridge s;
+    s.modes = {{100.0, 0.02, 0.0}, {250.0, 0.015, 30.0}, {400.0, 0.01, -90.0}};
+    s.points = {{40, {0.5, -0.2, 0.1}, 0.3}, {45, {0.4, 0.3, -0.05}, 0.25}};
+    s.density = {5000.0, 20000.0, 0.02, 1e-6};
     return s;
 }
 
-/// Ein Kern, der den Steg liest: je Note eine Kraft am Stegpunkt ihrer Taste, so gross wie der Formwert der ersten Mode.
-class Stegkern final : public Tonkern
+/// A core that reads the bridge: per note a force at the bridge point of its key, as large as the shape value of the
+/// first mode.
+class BridgeCore final : public ToneCore
 {
 public:
-    [[nodiscard]] Frames nachklang(const Tonauftrag&, Frames) const override { return 0; }
-    void rechne(const Tonauftrag& auftrag, std::vector<float>& ton, Innere*) const override
+    [[nodiscard]] Frames tail(const ToneJob&, Frames) const override { return 0; }
+    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities*) const override
     {
-        ton.assign(static_cast<std::size_t>(auftrag.frames), 0.0f);
+        tone.assign(static_cast<std::size_t>(job.frames), 0.0f);
     }
-    void rechneAmSteg(const Tonauftrag& auftrag, std::vector<Stegkraft>& kraefte, Innere*) const override
+    void computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities*) const override
     {
-        kraefte.clear();
-        for (const KettenNote& n : auftrag.noten)
+        forces.clear();
+        for (const ChainNote& n : job.notes)
         {
-            const Steg::Punkt* p = auftrag.steg ? auftrag.steg->punktZu(n.note) : nullptr;
+            const Bridge::Point* p = job.bridge ? job.bridge->pointFor(n.note) : nullptr;
             if (p == nullptr) continue;
-            kraefte.push_back(Stegkraft{p->taste, std::vector<float>(static_cast<std::size_t>(auftrag.frames),
-                                                                    static_cast<float>(p->form.front()))});
+            forces.push_back(BridgeForce{p->key, std::vector<float>(static_cast<std::size_t>(job.frames),
+                                                                    static_cast<float>(p->shape.front()))});
         }
     }
 };
 }  // namespace
 
-TEST_CASE("InstrumentCore 34k-7b Saite und Bund in der Note (ZK2 a)")
+TEST_CASE("InstrumentCore 34k-7b String and fret in the note (ZK2 a)")
 {
-    Tonauftrag a = einzelnote(52, 164.8, 0, 4800, 9600, 48000.0);
-    REQUIRE(a.noten.size() == 1);
-    CHECK(a.noten[0].saite == -1);  // ohne Angabe
-    CHECK(a.noten[0].bund == -1);
-    CHECK(a.steg == nullptr);
-    CHECK(pruefeAuftrag(a).empty());
+    ToneJob a = singleNote(52, 164.8, 0, 4800, 9600, 48000.0);
+    REQUIRE(a.notes.size() == 1);
+    CHECK(a.notes[0].stringIndex == -1);  // not specified
+    CHECK(a.notes[0].fret == -1);
+    CHECK(a.bridge == nullptr);
+    CHECK(checkJob(a).empty());
 
-    a.noten[0].saite = 4;
-    a.noten[0].bund = 0;  // leer
-    CHECK(pruefeAuftrag(a).empty());
-    a.noten[0].bund = 7;
-    CHECK(pruefeAuftrag(a).empty());
-    KettenNote b = a.noten[0];
-    CHECK(b == a.noten[0]);
-    b.bund = 8;
-    CHECK_FALSE(b == a.noten[0]);  // der Bund gehoert zum Vergleich
+    a.notes[0].stringIndex = 4;
+    a.notes[0].fret = 0;  // empty
+    CHECK(checkJob(a).empty());
+    a.notes[0].fret = 7;
+    CHECK(checkJob(a).empty());
+    ChainNote b = a.notes[0];
+    CHECK(b == a.notes[0]);
+    b.fret = 8;
+    CHECK_FALSE(b == a.notes[0]);  // the fret is part of the comparison
 
-    a.noten[0].saite = -1;  // Bund ohne Saite
-    CHECK(pruefeAuftrag(a).size() == 1);
-    a.noten[0].saite = -2;
-    a.noten[0].bund = -3;
-    CHECK(pruefeAuftrag(a).size() == 2);
+    a.notes[0].stringIndex = -1;  // fret without a string
+    CHECK(checkJob(a).size() == 1);
+    a.notes[0].stringIndex = -2;
+    a.notes[0].fret = -3;
+    CHECK(checkJob(a).size() == 2);
 }
 
-TEST_CASE("InstrumentCore 34k-8c Bindung der Note und Weg der Hand (ZG3 b)")
+TEST_CASE("InstrumentCore 34k-8c Slur of the note and path of the hand (ZG3 b)")
 {
-    // die Bindung: ohne Angabe neu; gebunden erst ab der zweiten Note
-    Tonauftrag a = einzelnote(64, 329.6, 0, 4800, 9600, 48000.0);
-    CHECK(a.noten[0].bindung == Bindung::Neu);
-    a.noten.push_back(KettenNote{4800, 9600, 66, 370.0, Bindung::Slide});
-    CHECK(pruefeAuftrag(a).empty());
-    a.noten[1].bindung = Bindung::Legato;
-    CHECK(pruefeAuftrag(a).empty());
-    a.noten[0].bindung = Bindung::Legato;  // die erste kann nicht gebunden sein
-    CHECK(pruefeAuftrag(a).size() == 1);
-    a.noten[0].bindung = Bindung::Neu;
-    a.noten[1].bindung = Bindung::Weich;  // seit 0.23.0 (34m-10h-2, BH1 a)
-    CHECK(pruefeAuftrag(a).empty());
-    a.noten[0].bindung = static_cast<Bindung>(4);  // unbekannt
-    CHECK(pruefeAuftrag(a).size() == 1);
-    CHECK(std::string(spur::kBend) == "bend");
-    // seit 0.22.0 (34m-10h-1) die eigene Stufe der Note: ohne Angabe die des Auftrags, sonst im Bereich der Anschlagstufe
-    a = einzelnote(64, 329.6, -6, 4800, 9600, 48000.0);
-    CHECK_FALSE(a.noten[0].stufe.has_value());
-    KettenNote lauter = a.noten[0];
-    lauter.stufe = 0;
-    CHECK_FALSE(lauter == a.noten[0]);
-    a.noten[0].stufe = -40;
-    CHECK(pruefeAuftrag(a).empty());
-    a.noten[0].stufe = 1;
-    CHECK(pruefeAuftrag(a).size() == 1);
-    a.noten[0].stufe = -41;
-    CHECK(pruefeAuftrag(a).size() == 1);
+    // the slur: new if not specified; slurred only from the second note on
+    ToneJob a = singleNote(64, 329.6, 0, 4800, 9600, 48000.0);
+    CHECK(a.notes[0].slur == Slur::New);
+    a.notes.push_back(ChainNote{4800, 9600, 66, 370.0, Slur::Slide});
+    CHECK(checkJob(a).empty());
+    a.notes[1].slur = Slur::Legato;
+    CHECK(checkJob(a).empty());
+    a.notes[0].slur = Slur::Legato;  // the first cannot be slurred
+    CHECK(checkJob(a).size() == 1);
+    a.notes[0].slur = Slur::New;
+    a.notes[1].slur = Slur::Soft;  // since 0.23.0 (34m-10h-2, BH1 a)
+    CHECK(checkJob(a).empty());
+    a.notes[0].slur = static_cast<Slur>(4);  // unknown
+    CHECK(checkJob(a).size() == 1);
+    CHECK(std::string(lane::kBend) == "bend");
+    // since 0.22.0 (34m-10h-1) the note's own velocity level: that of the job if not specified, otherwise within the
+    // range of the velocity level
+    a = singleNote(64, 329.6, -6, 4800, 9600, 48000.0);
+    CHECK_FALSE(a.notes[0].velocityLevel.has_value());
+    ChainNote louder = a.notes[0];
+    louder.velocityLevel = 0;
+    CHECK_FALSE(louder == a.notes[0]);
+    a.notes[0].velocityLevel = -40;
+    CHECK(checkJob(a).empty());
+    a.notes[0].velocityLevel = 1;
+    CHECK(checkJob(a).size() == 1);
+    a.notes[0].velocityLevel = -41;
+    CHECK(checkJob(a).size() == 1);
 
-    // der Weg der Hand (aus der App, Stufe 25c): Legato springt am Frame, Slide gleitet 20 ms je Halbton, mit Buenden stufig
+    // the path of the hand (from the app, stage 25c): Legato jumps at the frame, Slide glides 20 ms per semitone, in
+    // steps with frets
     const double rate = 48000.0;
-    const Handweg legato(rate, 60, {HandWechsel{4800, 62, false}}, {}, false, 20.0);
-    CHECK(legato.tonBei(4799) == 60.0);
-    CHECK(legato.tonBei(4800) == 62.0);
-    CHECK_FALSE(legato.fest());
-    const Handweg slide(rate, 60, {HandWechsel{4800, 62, true}}, {}, false, 20.0);
-    REQUIRE(slide.abschnitte().size() == 1);
-    CHECK(slide.abschnitte()[0].start == 4800 - 1920);  // 2 Halbtoene · 20 ms
-    CHECK(slide.tonBei(4800 - 1920 + 100) == 60.0);     // auf dem Bund gehalten (43 %)
-    CHECK(slide.tonBei(4800) == 62.0);
-    const Handweg glatt(rate, 60, {HandWechsel{4800, 62, true}}, {}, true, 20.0);
-    CHECK(glatt.tonBei(4800 - 960) == doctest::Approx(61.0));  // ohne Buende linear
-    CHECK(Handweg(rate, 60, {HandWechsel{9600, 62, true}}, {}, false, 1000.0).abschnitte()[0].start == 9600 - 2 * 2880);  // auf 60 ms
-    // Bend und Vibrato
-    Handweg bend(rate, 60, {}, {{0, 0.0}, {4800, 2.0}}, false, 20.0);
-    CHECK(bend.biegungBei(2400) == doctest::Approx(1.0));
-    CHECK(bend.halbtoeneBei(4800) == doctest::Approx(2.0));
-    CHECK(bend.verhaeltnis(4800) == doctest::Approx(std::exp2(2.0 / 12.0)));
-    bend.setzeSpuren(rate, {}, {{0, 50.0}}, 5.0, 0.0);
-    CHECK(bend.fuehrtVibrato());
-    CHECK(bend.spurBei(2400) == doctest::Approx(0.5 * std::sin(2.0 * std::numbers::pi * 5.0 * 2400.0 / rate)));
-    CHECK(Handweg(rate, 60, {}, {}, false, 20.0).fest());
+    const HandPath legato(rate, 60, {HandChange{4800, 62, false}}, {}, false, 20.0);
+    CHECK(legato.toneAt(4799) == 60.0);
+    CHECK(legato.toneAt(4800) == 62.0);
+    CHECK_FALSE(legato.isFixed());
+    const HandPath slide(rate, 60, {HandChange{4800, 62, true}}, {}, false, 20.0);
+    REQUIRE(slide.sections().size() == 1);
+    CHECK(slide.sections()[0].start == 4800 - 1920);  // 2 semitones · 20 ms
+    CHECK(slide.toneAt(4800 - 1920 + 100) == 60.0);     // held on the fret (43 %)
+    CHECK(slide.toneAt(4800) == 62.0);
+    const HandPath smooth(rate, 60, {HandChange{4800, 62, true}}, {}, true, 20.0);
+    CHECK(smooth.toneAt(4800 - 960) == doctest::Approx(61.0));  // linear without frets
+    CHECK(HandPath(rate, 60, {HandChange{9600, 62, true}}, {}, false, 1000.0).sections()[0].start == 9600 - 2 * 2880);  // to 60 ms
+    // bend and vibrato
+    HandPath bend(rate, 60, {}, {{0, 0.0}, {4800, 2.0}}, false, 20.0);
+    CHECK(bend.bendAt(2400) == doctest::Approx(1.0));
+    CHECK(bend.semitonesAt(4800) == doctest::Approx(2.0));
+    CHECK(bend.ratio(4800) == doctest::Approx(std::exp2(2.0 / 12.0)));
+    bend.setLanes(rate, {}, {{0, 50.0}}, 5.0, 0.0);
+    CHECK(bend.drivesVibrato());
+    CHECK(bend.laneAt(2400) == doctest::Approx(0.5 * std::sin(2.0 * std::numbers::pi * 5.0 * 2400.0 / rate)));
+    CHECK(HandPath(rate, 60, {}, {}, false, 20.0).isFixed());
 }
 
-TEST_CASE("InstrumentCore 34k-8b Spielweise der Note und Saitensatz des Kerns (ZG2 a)")
+TEST_CASE("InstrumentCore 34k-8b Articulation of the note and string set of the core (ZG2 a)")
 {
-    // ohne Angabe: Down, nicht gedaempft, gezupft, Teilton 1 — wie bis 0.11.0
-    Tonauftrag a = einzelnote(52, 164.8, 0, 4800, 9600, 48000.0);
-    REQUIRE(a.noten.size() == 1);
-    CHECK(a.noten[0].richtung == Anschlagrichtung::Ab);
-    CHECK_FALSE(a.noten[0].gedaempft);
-    CHECK_FALSE(a.noten[0].getippt);
-    CHECK(a.noten[0].teilton == 1);
-    CHECK(pruefeAuftrag(a).empty());
+    // not specified: Down, not damped, plucked, partial 1 — as up to 0.11.0
+    ToneJob a = singleNote(52, 164.8, 0, 4800, 9600, 48000.0);
+    REQUIRE(a.notes.size() == 1);
+    CHECK(a.notes[0].direction == StrokeDirection::Down);
+    CHECK_FALSE(a.notes[0].damped);
+    CHECK_FALSE(a.notes[0].tapped);
+    CHECK(a.notes[0].partial == 1);
+    CHECK(checkJob(a).empty());
 
-    // jedes Feld gehoert zum Vergleich
-    KettenNote b = a.noten[0];
-    b.richtung = Anschlagrichtung::Auf;
-    CHECK_FALSE(b == a.noten[0]);
-    b = a.noten[0];
-    b.gedaempft = true;
-    CHECK_FALSE(b == a.noten[0]);
-    b = a.noten[0];
-    b.getippt = true;
-    CHECK_FALSE(b == a.noten[0]);
-    b = a.noten[0];
-    b.teilton = 2;
-    CHECK_FALSE(b == a.noten[0]);
+    // every field is part of the comparison
+    ChainNote b = a.notes[0];
+    b.direction = StrokeDirection::Up;
+    CHECK_FALSE(b == a.notes[0]);
+    b = a.notes[0];
+    b.damped = true;
+    CHECK_FALSE(b == a.notes[0]);
+    b = a.notes[0];
+    b.tapped = true;
+    CHECK_FALSE(b == a.notes[0]);
+    b = a.notes[0];
+    b.partial = 2;
+    CHECK_FALSE(b == a.notes[0]);
 
-    // gueltig: Up, gedaempft, getippt, Teilton bis zur Grenze
-    a.noten[0].richtung = Anschlagrichtung::Auf;
-    a.noten[0].gedaempft = true;
-    a.noten[0].getippt = true;
-    a.noten[0].teilton = kFlageolettTeiltonMax;
-    CHECK(pruefeAuftrag(a).empty());
-    // ungueltig: Teilton unter 1 und ueber der Grenze, eine unbekannte Richtung
-    a.noten[0].teilton = 0;
-    CHECK(pruefeAuftrag(a).size() == 1);
-    a.noten[0].teilton = kFlageolettTeiltonMax + 1;
-    a.noten[0].richtung = static_cast<Anschlagrichtung>(2);
-    CHECK(pruefeAuftrag(a).size() == 2);
+    // valid: Up, damped, tapped, partial up to the limit
+    a.notes[0].direction = StrokeDirection::Up;
+    a.notes[0].damped = true;
+    a.notes[0].tapped = true;
+    a.notes[0].partial = kFlageoletPartialMax;
+    CHECK(checkJob(a).empty());
+    // invalid: partial below 1 and above the limit, an unknown direction
+    a.notes[0].partial = 0;
+    CHECK(checkJob(a).size() == 1);
+    a.notes[0].partial = kFlageoletPartialMax + 1;
+    a.notes[0].direction = static_cast<StrokeDirection>(2);
+    CHECK(checkJob(a).size() == 2);
 
-    // der Saitensatz: Auskunft und `saitensatzAus` gehoeren zusammen
-    CHECK_FALSE(KernSaitensatz{}.istSaitensatz());
-    KernTyp ohne = pruefTyp();
-    CHECK_FALSE(ohne.auskunft.saitensatz);
-    CHECK_FALSE(ohne.saitensatzAus);
-    KernTyp angekuendigt = pruefTyp();
-    angekuendigt.auskunft.saitensatz = true;  // ohne Funktion
-    CHECK(Fabrik{}.registriere(angekuendigt).size() == 1);
-    KernTyp stumm = pruefTyp();
-    stumm.saitensatzAus = [](const Werte&) { return KernSaitensatz{}; };  // Funktion ohne Auskunft
-    CHECK(Fabrik{}.registriere(stumm).size() == 1);
-    KernTyp mit = pruefTyp();
-    mit.auskunft.saitensatz = true;
-    mit.saitensatzAus = [](const Werte&) { return KernSaitensatz{{40, 45, 50}, 0.65, 19, false}; };
-    Fabrik fabrik;
-    REQUIRE(fabrik.registriere(mit).empty());
-    const KernSaitensatz s = fabrik.typ("testSine")->saitensatzAus(vorgaben(pruefTafel()));
-    CHECK(s.istSaitensatz());
-    CHECK(s.leer == std::vector<int>{40, 45, 50});
-    CHECK(s.mensur == 0.65);
-    CHECK(s.buende == 19);
-    CHECK_FALSE(s.bundlos);
+    // the string set: info and `stringSetFrom` belong together
+    CHECK_FALSE(CoreStringSet{}.isStringSet());
+    CoreType without = checkType();
+    CHECK_FALSE(without.info.stringSet);
+    CHECK_FALSE(without.stringSetFrom);
+    CoreType announced = checkType();
+    announced.info.stringSet = true;  // without a function
+    CHECK(Factory{}.registerType(announced).size() == 1);
+    CoreType muted = checkType();
+    muted.stringSetFrom = [](const Values&) { return CoreStringSet{}; };  // function without info
+    CHECK(Factory{}.registerType(muted).size() == 1);
+    CoreType with = checkType();
+    with.info.stringSet = true;
+    with.stringSetFrom = [](const Values&) { return CoreStringSet{{40, 45, 50}, 0.65, 19, false}; };
+    Factory factory;
+    REQUIRE(factory.registerType(with).empty());
+    const CoreStringSet s = factory.type("testSine")->stringSetFrom(defaults(checkTable()));
+    CHECK(s.isStringSet());
+    CHECK(s.openStrings == std::vector<int>{40, 45, 50});
+    CHECK(s.scaleLength == 0.65);
+    CHECK(s.frets == 19);
+    CHECK_FALSE(s.fretless);
 }
 
-TEST_CASE("InstrumentCore 34k-7b der Koerper am Steg")
+TEST_CASE("InstrumentCore 34k-7b The body at the bridge")
 {
-    const Steg s = pruefSteg();
-    CHECK(pruefeSteg(s).empty());
-    REQUIRE(s.punktZu(45) != nullptr);
-    CHECK(s.punktZu(45)->form[1] == 0.3);
-    CHECK(s.punktZu(44) == nullptr);  // genau gesucht, kein naechster Punkt (KQ22 a)
+    const Bridge s = checkBridge();
+    CHECK(checkBridge(s).empty());
+    REQUIRE(s.pointFor(45) != nullptr);
+    CHECK(s.pointFor(45)->shape[1] == 0.3);
+    CHECK(s.pointFor(44) == nullptr);  // looked up exactly, no nearest point (KQ22 a)
 
-    // die Dichte nur im Band
-    CHECK(s.dichte.bei(4999.0) == 0.0);
-    CHECK(s.dichte.bei(5000.0) == 0.02);
-    CHECK(s.dichte.bei(15000.0) == doctest::Approx(0.02 + 1e-6 * 10000.0));
-    CHECK(s.dichte.bei(20000.0) == 0.0);
-    CHECK(Steg::Dichte{}.bei(1000.0) == 0.0);  // keiner
+    // the density only within the band
+    CHECK(s.density.at(4999.0) == 0.0);
+    CHECK(s.density.at(5000.0) == 0.02);
+    CHECK(s.density.at(15000.0) == doctest::Approx(0.02 + 1e-6 * 10000.0));
+    CHECK(s.density.at(20000.0) == 0.0);
+    CHECK(Bridge::Density{}.at(1000.0) == 0.0);  // none
 
-    Steg falsch = s;
-    falsch.moden[0].hz = 0.0;              // Frequenz
-    falsch.moden[1].verlust = -0.1;        // Verlust
-    falsch.moden[2].winkelGrad = 91.0;     // Winkel
-    falsch.moden[2].hz = 90.0;             // nicht aufsteigend
-    falsch.punkte[1].taste = 40;           // doppelt
-    falsch.punkte[0].form.pop_back();      // zu wenige Formwerte
-    falsch.punkte[1].streuung = -1.0;      // Streuung
-    falsch.dichte.bisHz = 1000.0;          // Band leer
-    CHECK(pruefeSteg(falsch).size() == 8);
+    Bridge wrong = s;
+    wrong.modes[0].hz = 0.0;              // frequency
+    wrong.modes[1].loss = -0.1;        // loss
+    wrong.modes[2].angleDegrees = 91.0;     // angle
+    wrong.modes[2].hz = 90.0;             // not ascending
+    wrong.points[1].key = 40;           // duplicate
+    wrong.points[0].shape.pop_back();      // too few shape values
+    wrong.points[1].spread = -1.0;      // scattering
+    wrong.density.toHz = 1000.0;          // band empty
+    CHECK(checkBridge(wrong).size() == 8);
 
-    // S304 (RG1 a): dieselbe Taste auf einem zweiten Steg ist ein eigener Punkt; auf demselben Steg bleibt sie doppelt
-    Steg zwei = s;
-    zwei.punkte.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
-    CHECK(pruefeSteg(zwei).empty());
-    REQUIRE(zwei.punktZu(45, 1) != nullptr);
-    CHECK(zwei.punktZu(45, 1)->form[1] == 0.2);
-    CHECK(zwei.punktZu(45)->form[1] == 0.3);
-    CHECK(zwei.punktZu(40, 1) == nullptr);
-    zwei.punkte.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
-    CHECK(pruefeSteg(zwei).size() == 1);
+    // S304 (RG1 a): the same key on a second bridge is a point of its own; on the same bridge it stays a duplicate
+    Bridge two = s;
+    two.points.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
+    CHECK(checkBridge(two).empty());
+    REQUIRE(two.pointFor(45, 1) != nullptr);
+    CHECK(two.pointFor(45, 1)->shape[1] == 0.2);
+    CHECK(two.pointFor(45)->shape[1] == 0.3);
+    CHECK(two.pointFor(40, 1) == nullptr);
+    two.points.push_back({45, {0.1, 0.2, 0.3}, 0.2, 1});
+    CHECK(checkBridge(two).size() == 1);
 
-    // im Auftrag mit „steg: “ davor
-    Tonauftrag a = einzelnote(40, 82.4, 0, 4800, 9600, 48000.0);
-    a.steg = std::make_shared<const Steg>(s);
-    CHECK(pruefeAuftrag(a).empty());
-    a.steg = std::make_shared<const Steg>(falsch);
-    const std::vector<std::string> f = pruefeAuftrag(a);
+    // in the job with "bridge: " in front
+    ToneJob a = singleNote(40, 82.4, 0, 4800, 9600, 48000.0);
+    a.bridge = std::make_shared<const Bridge>(s);
+    CHECK(checkJob(a).empty());
+    a.bridge = std::make_shared<const Bridge>(wrong);
+    const std::vector<std::string> f = checkJob(a);
     REQUIRE(f.size() == 8);
-    for (const std::string& t : f) CHECK(t.rfind("steg: ", 0) == 0);
+    for (const std::string& t : f) CHECK(t.rfind("bridge: ", 0) == 0);
 }
 
-TEST_CASE("InstrumentCore 34k-7b Kraft je Stegpunkt")
+TEST_CASE("InstrumentCore 34k-7b Force per bridge point")
 {
-    // die Vorgabe: ein Kern ohne Steg gibt den fertigen Ton als eine Kraft ohne Stegpunkt, Bit fuer Bit wie `rechne`
-    Fabrik fabrik;
-    REQUIRE(fabrik.registriere(pruefTyp()).empty());
-    CHECK_FALSE(fabrik.typ("testSine")->auskunft.stegImAuftrag);
-    const std::shared_ptr<const Tonkern> k = fabrik.erzeuge("testSine", vorgaben(pruefTafel()));
+    // the default: a core without a bridge returns the finished tone as one force without a bridge point, bit for bit
+    // like `compute`
+    Factory factory;
+    REQUIRE(factory.registerType(checkType()).empty());
+    CHECK_FALSE(factory.type("testSine")->info.bridgeInJob);
+    const std::shared_ptr<const ToneCore> k = factory.create("testSine", defaults(checkTable()));
     REQUIRE(k);
-    Tonauftrag probe = einzelnote(66, 440.0, -6, 24000, 24000, 48000.0);
-    std::vector<float> ton;
-    k->rechne(probe, ton);
-    std::vector<Stegkraft> kraefte{Stegkraft{7, {1.0f}}, Stegkraft{}};  // wird ersetzt
-    Innere innere;
-    innere.gewuenscht = {"envelope"};
-    k->rechneAmSteg(probe, kraefte, &innere);
-    REQUIRE(kraefte.size() == 1);
-    CHECK(kraefte[0].taste == -1);
-    CHECK(kraefte[0].kraft == ton);
-    CHECK(innere.ergebnis.size() == 1);  // innere Groessen gehen durch
+    ToneJob probe = singleNote(66, 440.0, -6, 24000, 24000, 48000.0);
+    std::vector<float> tone;
+    k->compute(probe, tone);
+    std::vector<BridgeForce> forces{BridgeForce{7, {1.0f}}, BridgeForce{}};  // is replaced
+    InnerQuantities innerQuantities;
+    innerQuantities.requested = {"envelope"};
+    k->computeAtBridge(probe, forces, &innerQuantities);
+    REQUIRE(forces.size() == 1);
+    CHECK(forces[0].key == -1);
+    CHECK(forces[0].force == tone);
+    CHECK(innerQuantities.result.size() == 1);  // inner quantities pass through
 
-    // ein Steg im Auftrag aendert an einem Kern, der ihn nicht liest, nichts
-    probe.steg = std::make_shared<const Steg>(pruefSteg());
-    k->rechneAmSteg(probe, kraefte);
-    REQUIRE(kraefte.size() == 1);
-    CHECK(kraefte[0].kraft == ton);
+    // a bridge in the job changes nothing in a core that does not read it
+    probe.bridge = std::make_shared<const Bridge>(checkBridge());
+    k->computeAtBridge(probe, forces);
+    REQUIRE(forces.size() == 1);
+    CHECK(forces[0].force == tone);
 
-    // ein Kern mit Steg: je Note die Kraft an ihrem Stegpunkt; eine Taste ohne Punkt gibt keine
-    const Stegkern stegkern;
-    const Tonkern& sk = stegkern;  // ueber die Schnittstelle, wie die App ihn ruft
-    Tonauftrag zwei = einzelnote(40, 82.4, 0, 480, 960, 48000.0);
-    zwei.noten.push_back(KettenNote{0, 480, 45, 110.0, Bindung::Neu});
-    zwei.noten.push_back(KettenNote{0, 480, 50, 146.8, Bindung::Neu});
-    zwei.steg = std::make_shared<const Steg>(pruefSteg());
-    CHECK(pruefeAuftrag(zwei).empty());
-    sk.rechneAmSteg(zwei, kraefte);
-    REQUIRE(kraefte.size() == 2);
-    CHECK(kraefte[0].taste == 40);
-    CHECK(kraefte[1].taste == 45);
-    CHECK(kraefte[1].kraft.size() == 960);
-    CHECK(kraefte[1].kraft.front() == 0.4f);
+    // a core with a bridge: per note the force at its bridge point; a key without a point yields none
+    const BridgeCore bridgeCore;
+    const ToneCore& sk = bridgeCore;  // through the interface, the way the app calls it
+    ToneJob two = singleNote(40, 82.4, 0, 480, 960, 48000.0);
+    two.notes.push_back(ChainNote{0, 480, 45, 110.0, Slur::New});
+    two.notes.push_back(ChainNote{0, 480, 50, 146.8, Slur::New});
+    two.bridge = std::make_shared<const Bridge>(checkBridge());
+    CHECK(checkJob(two).empty());
+    sk.computeAtBridge(two, forces);
+    REQUIRE(forces.size() == 2);
+    CHECK(forces[0].key == 40);
+    CHECK(forces[1].key == 45);
+    CHECK(forces[1].force.size() == 960);
+    CHECK(forces[1].force.front() == 0.4f);
 }
 
-TEST_CASE("InstrumentCore 34k-7e Umsetzer der Rate (RU1 a)")
+TEST_CASE("InstrumentCore 34k-7e Resampler of the rate (RU1 a)")
 {
-    using lumi::kern::setzeUm;
-    using lumi::kern::umgesetzteFrames;
-    CHECK(umgesetzteFrames(48000, 48000, 44100) == 44100u);
-    CHECK(umgesetzteFrames(1, 48000, 44100) == 1u);
-    CHECK(umgesetzteFrames(0, 48000, 44100) == 0u);
-    CHECK(setzeUm(std::vector<float>{}, 2, 48000, 44100).empty());
-    const std::vector<float> gleich{0.5f, -0.25f, 0.125f, 1.0f};
-    CHECK(setzeUm(gleich, 2, 48000, 48000) == gleich);
-    CHECK_THROWS_AS(setzeUm(gleich, 0, 48000, 44100), std::invalid_argument);
-    CHECK_THROWS_AS(setzeUm(gleich, 3, 48000, 44100), std::invalid_argument);
-    CHECK_THROWS_AS(setzeUm(gleich, 2, 0, 44100), std::invalid_argument);
+    using lumi::core_models::resample;
+    using lumi::core_models::resampledFrames;
+    CHECK(resampledFrames(48000, 48000, 44100) == 44100u);
+    CHECK(resampledFrames(1, 48000, 44100) == 1u);
+    CHECK(resampledFrames(0, 48000, 44100) == 0u);
+    CHECK(resample(std::vector<float>{}, 2, 48000, 44100).empty());
+    const std::vector<float> same{0.5f, -0.25f, 0.125f, 1.0f};
+    CHECK(resample(same, 2, 48000, 48000) == same);
+    CHECK_THROWS_AS(resample(same, 0, 48000, 44100), std::invalid_argument);
+    CHECK_THROWS_AS(resample(same, 3, 48000, 44100), std::invalid_argument);
+    CHECK_THROWS_AS(resample(same, 2, 0, 44100), std::invalid_argument);
 
-    // ein Sinus kommt mit Betrag und Phase an derselben Zeit an; zwei Kanaele getrennt. Verglichen im eingeschwungenen Teil
+    // a sine arrives with magnitude and phase at the same time; two channels separately. Compared in the settled part
     constexpr double kPi2 = 2.0 * 3.14159265358979323846;
-    const auto sinus = [&](double hz, int rate, std::size_t n) {
+    const auto sine = [&](double hz, int rate, std::size_t n) {
         std::vector<float> x(2 * n);
         for (std::size_t i = 0; i < n; ++i)
         {
@@ -1074,91 +1079,91 @@ TEST_CASE("InstrumentCore 34k-7e Umsetzer der Rate (RU1 a)")
         }
         return x;
     };
-    const auto fehlerDb = [&](double hz, int von, int nach) {
-        const std::vector<float> y = setzeUm(sinus(hz, von, static_cast<std::size_t>(von)), 2, von, nach);
-        const std::vector<float> soll = sinus(hz, nach, static_cast<std::size_t>(nach));
-        REQUIRE(y.size() == soll.size());
+    const auto errorDb = [&](double hz, int from, int to) {
+        const std::vector<float> y = resample(sine(hz, from, static_cast<std::size_t>(from)), 2, from, to);
+        const std::vector<float> target = sine(hz, to, static_cast<std::size_t>(to));
+        REQUIRE(y.size() == target.size());
         double f = 0.0;
-        for (std::size_t i = static_cast<std::size_t>(nach) / 4; i < y.size() - static_cast<std::size_t>(nach) / 4; ++i)
-            f = std::max(f, std::abs(static_cast<double>(y[i]) - static_cast<double>(soll[i])));
+        for (std::size_t i = static_cast<std::size_t>(to) / 4; i < y.size() - static_cast<std::size_t>(to) / 4; ++i)
+            f = std::max(f, std::abs(static_cast<double>(y[i]) - static_cast<double>(target[i])));
         return 20.0 * std::log10(f / 0.5 + 1e-30);
     };
-    double schlimmst = -1e300;
+    double worst = -1e300;
     for (const double hz : {20.0, 997.0, 10000.0, 19900.0})
-        for (const auto& [von, nach] : {std::pair{48000, 44100}, std::pair{48000, 96000}, std::pair{48000, 192000}, std::pair{48000, 88200}})
+        for (const auto& [from, to] : {std::pair{48000, 44100}, std::pair{48000, 96000}, std::pair{48000, 192000}, std::pair{48000, 88200}})
         {
             CAPTURE(hz);
-            CAPTURE(nach);
-            const double db = fehlerDb(hz, von, nach);
+            CAPTURE(to);
+            const double db = errorDb(hz, from, to);
             CHECK(db <= -120.0);
-            schlimmst = std::max(schlimmst, db);
+            worst = std::max(worst, db);
         }
-    for (const double hz : {100.0, 9000.0}) CHECK(fehlerDb(hz, 48000, 22050) <= -120.0);
-    // ueber der Sperre kommt nichts an: 23 kHz spiegelte sich bei 44,1 kHz auf 21,1 kHz
+    for (const double hz : {100.0, 9000.0}) CHECK(errorDb(hz, 48000, 22050) <= -120.0);
+    // nothing arrives above the stop band: at 44.1 kHz, 23 kHz would be mirrored to 21.1 kHz
     double rest = 0.0;
-    const std::vector<float> oben = setzeUm(sinus(23000.0, 48000, 48000), 2, 48000, 44100);
-    for (std::size_t i = oben.size() / 4; i < 3 * oben.size() / 4; ++i) rest = std::max(rest, std::abs(static_cast<double>(oben[i])));
+    const std::vector<float> top = resample(sine(23000.0, 48000, 48000), 2, 48000, 44100);
+    for (std::size_t i = top.size() / 4; i < 3 * top.size() / 4; ++i) rest = std::max(rest, std::abs(static_cast<double>(top[i])));
     CHECK(20.0 * std::log10(rest / 0.5) <= -120.0);
-    MESSAGE("groesster Fehler im Durchlass " << schlimmst << " dB, Rest von 23 kHz " << 20.0 * std::log10(rest / 0.5) << " dB");
+    MESSAGE("largest error in the passband " << worst << " dB, remainder of 23 kHz " << 20.0 * std::log10(rest / 0.5) << " dB");
 }
 
-TEST_CASE("InstrumentCore 34k-7d gestimmte Liste (ZK1 a)")
+TEST_CASE("InstrumentCore 34k-7d Tuned list (ZK1 a)")
 {
-    // die Tafel des Umlauf-Filters ist eine Liste, die ein Werkzeug stimmt: hier ein Eintrag je Taste mit einer Zahl
-    Parametertafel t = pruefTafel();
-    ParameterAngabe tafel;
-    tafel.name = "loopTable";
-    tafel.titel = tafel.name;
-    tafel.gruppe = "Tone";
-    tafel.art = WertArt::Liste;
-    tafel.darstellung = Darstellung::Dialog;
-    tafel.felder.push_back(zahlAngabe("radius", "", 0.0, 1.0, 0.5));
-    tafel.eintraegeMin = 1;
-    tafel.eintraegeMax = 200;
-    tafel.vorgabe = Liste{};  // leer vorgegeben wie eine gestimmte Kurve
-    tafel.gestimmt = true;
-    tafel.abhaengigVon = {"t60"};
-    t.werte.push_back(tafel);
-    CHECK(pruefeTafel(t).empty());
+    // the table of the round-trip filter is a list that a tool tunes: here one entry per key with one number
+    ParameterTable t = checkTable();
+    ParameterSpec table;
+    table.name = "loopTable";
+    table.title = table.name;
+    table.group = "Tone";
+    table.kind = ValueKind::List;
+    table.rendering = Rendering::Dialog;
+    table.fields.push_back(numberSpec("radius", "", 0.0, 1.0, 0.5));
+    table.entriesMin = 1;
+    table.entriesMax = 200;
+    table.defaultValue = List{};  // empty by default like a tuned curve
+    table.tuned = true;
+    table.dependsOn = {"t60"};
+    t.values.push_back(table);
+    CHECK(checkTable(t).empty());
 
-    // leer ist beim Richten ein Fehler (IK2-11 a), ein Eintrag genuegt
-    Werte w = vorgaben(t);
-    std::vector<std::string> fehler = richteWerte(t, w);
-    REQUIRE(fehler.size() == 1);
-    CHECK(fehler.front() == "loopTable: tuned value empty");
-    Werte eintrag;
-    eintrag.setze("radius", 0.9);
-    w.setze("loopTable", Liste{{eintrag}});
-    CHECK(richteWerte(t, w).empty());
+    // empty is an error when sanitizing (IK2-11 a), one entry is enough
+    Values w = defaults(t);
+    std::vector<std::string> errorText = sanitizeValues(t, w);
+    REQUIRE(errorText.size() == 1);
+    CHECK(errorText.front() == "loopTable: tuned value empty");
+    Values entry;
+    entry.set("radius", 0.9);
+    w.set("loopTable", List{{entry}});
+    CHECK(sanitizeValues(t, w).empty());
 
-    // Abdruck und Waechter wie bei einer Kurve: veraltet bis gemerkt, dann wieder bei einer Eingabe
-    CHECK(veralteteGestimmte(t, w) == std::vector<std::string>{"lengthTuned", "loopTable"});
-    w.merkeAbdruck("lengthTuned", eingabenAbdruck(t, w, "lengthTuned"));
-    w.merkeAbdruck("loopTable", eingabenAbdruck(t, w, "loopTable"));
-    CHECK(eingabenAbdruck(t, w, "loopTable").size() == 64);
-    CHECK(veralteteGestimmte(t, w).empty());
-    w.setze("t60", 1.5);
-    CHECK(veralteteGestimmte(t, w) == std::vector<std::string>{"lengthTuned", "loopTable"});
-    // die Liste selbst zaehlt nicht zu ihrem Abdruck (sie ist das Ergebnis), wohl aber zum Text
-    const std::string vorher = eingabenAbdruck(t, w, "loopTable");
-    eintrag.setze("radius", 0.8);
-    w.setze("loopTable", Liste{{eintrag}});
-    CHECK(eingabenAbdruck(t, w, "loopTable") == vorher);
-    CHECK(wertAlsText(*w.finde("loopTable")) == "l1[{radius:d" + std::string("3fe999999999999a") + ";}]");
+    // fingerprint and guard as for a curve: outdated until remembered, then again on an input
+    CHECK(staleTunedValues(t, w) == std::vector<std::string>{"lengthTuned", "loopTable"});
+    w.rememberFingerprint("lengthTuned", inputsFingerprint(t, w, "lengthTuned"));
+    w.rememberFingerprint("loopTable", inputsFingerprint(t, w, "loopTable"));
+    CHECK(inputsFingerprint(t, w, "loopTable").size() == 64);
+    CHECK(staleTunedValues(t, w).empty());
+    w.set("t60", 1.5);
+    CHECK(staleTunedValues(t, w) == std::vector<std::string>{"lengthTuned", "loopTable"});
+    // the list itself does not count toward its fingerprint (it is the result), but it does count toward the text
+    const std::string previous = inputsFingerprint(t, w, "loopTable");
+    entry.set("radius", 0.8);
+    w.set("loopTable", List{{entry}});
+    CHECK(inputsFingerprint(t, w, "loopTable") == previous);
+    CHECK(valueAsText(*w.find("loopTable")) == "l1[{radius:d" + std::string("3fe999999999999a") + ";}]");
 
-    // eine gestimmte Liste darf auch eine Vorgabe tragen
-    Parametertafel mitVorgabe = t;
-    mitVorgabe.werte.back().vorgabe = Liste{{eintrag}};
-    CHECK(pruefeTafel(mitVorgabe).empty());
-    // in den Feldern einer Liste ist nichts gestimmt
-    Parametertafel innen = t;
-    innen.werte.back().felder.front().gestimmt = true;
-    const std::vector<std::string> fi = pruefeTafel(innen);
+    // a tuned list may also carry a default
+    ParameterTable withDefault = t;
+    withDefault.values.back().defaultValue = List{{entry}};
+    CHECK(checkTable(withDefault).empty());
+    // nothing is tuned in the fields of a list
+    ParameterTable inner = t;
+    inner.values.back().fields.front().tuned = true;
+    const std::vector<std::string> fi = checkTable(inner);
     CHECK(std::find(fi.begin(), fi.end(), "loopTable.radius: tuning inside a list") != fi.end());
-    // eine gestimmte Zahl bleibt ein Fehler
-    Parametertafel zahl = pruefTafel();
-    for (ParameterAngabe& a : zahl.werte)
-        if (a.name == "t60") a.gestimmt = true;
-    const std::vector<std::string> fz = pruefeTafel(zahl);
+    // a tuned number stays an error
+    ParameterTable number = checkTable();
+    for (ParameterSpec& a : number.values)
+        if (a.name == "t60") a.tuned = true;
+    const std::vector<std::string> fz = checkTable(number);
     CHECK(std::find(fz.begin(), fz.end(), "t60: a tuned value must be a curve or a list") != fz.end());
 }

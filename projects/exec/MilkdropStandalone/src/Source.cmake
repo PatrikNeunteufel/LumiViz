@@ -3,7 +3,7 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/MilkdropStandalone/src/Source.cmake
-# Target:   MilkdropStandalone — isolierter C1/C2-Renderpfad-Test (Session 41)
+# Target:   MilkdropStandalone — isolated C1/C2 render path test (Session 41)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -14,10 +14,10 @@ dbg(${DBG_OFTEN}
 # Local file lists for THIS directory
 # ==============================================================================
 
-# Die Milkdrop-Schliessung der App wird DIREKT mitkompiliert: die Executables-
-# Phase laeuft in CMakeCraft v0.8.0 VOR dem App-Container, LumiViz.Core existiert
-# als Target hier noch nicht (E101). Explizite Liste — waechst der Host, muss
-# sie mitwachsen (der Linker meldet es).
+# The app's Milkdrop closure is compiled in DIRECTLY: in CMakeCraft v0.8.0 the
+# executables phase runs BEFORE the app container, LumiViz.Core does not exist
+# as a target here yet (E101). Explicit list — if the host grows, this must
+# grow with it (the linker reports it).
 set(_myviz_src "${CMAKE_SOURCE_DIR}/projects/apps/LumiViz/src")
 
 set(_local_sources
@@ -29,8 +29,8 @@ set(_local_sources
     "${_myviz_src}/visualizers/ScopeRenderer.cpp"
     "${_myviz_src}/scripting/ScriptSlotHost.cpp"
     "${_myviz_src}/scripting/LuaScriptEngine.cpp"
-    # Gemeinsam mit AvsStandalone (S74): echte Musik als Audioquelle
-    "${CMAKE_SOURCE_DIR}/projects/exec/common/AudioDateiQuelle.cpp"
+    # Shared with AvsStandalone (S74): real music as audio source
+    "${CMAKE_SOURCE_DIR}/projects/exec/common/AudioFileSource.cpp"
 )
 
 set(_local_headers

@@ -66,21 +66,21 @@ bool FeedbackBuffer::ensure(int width, int height)
         return false;
     }
 
-    // Frisch alloziertes VRAM ist undefiniert (Treiber-Restinhalt) — beide
-    // Seiten starten definiert schwarz (S76-Befund: sichtbare Fremdbilder im
-    // ersten Frame; bei decay=1.0 blieben sie fuer immer). Der Resize-Blit
-    // unten ueberschreibt previous danach mit dem bewahrten Bild.
+    // Freshly allocated VRAM is undefined (leftover driver content) — both
+    // sides start defined as black (S76 finding: foreign images visible in the
+    // first frame; at decay=1.0 they stayed forever). The resize blit
+    // below then overwrites previous with the preserved image.
     {
         auto* f = QOpenGLContext::currentContext()->functions();
-        GLint vorher = 0;
-        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &vorher);
+        GLint previous = 0;
+        f->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
         for (QOpenGLFramebufferObject* fbo : {m_current.get(), m_previous.get()})
         {
             fbo->bind();
             f->glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             f->glClear(GL_COLOR_BUFFER_BIT);
         }
-        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(vorher));
+        f->glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
     }
 
     if (keep != nullptr && QOpenGLFramebufferObject::hasOpenGLFramebufferBlit())

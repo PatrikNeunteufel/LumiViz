@@ -10,16 +10,16 @@
  * @details
  * ## Qt6 Tutorial: Visualizer Interface
  *
- * Alle Visualizer implementieren dieses Interface:
- *   - Eindeutige ID und Name
- *   - OpenGL Lifecycle (initialize, render, resize)
- *   - Optional: Audio-Daten empfangen
- *   - Modul-Parameter für ConfigPanel
+ * All visualizers implement this interface:
+ *   - Unique ID and name
+ *   - OpenGL lifecycle (initialize, render, resize)
+ *   - Optional: receive audio data
+ *   - Module parameters for the ConfigPanel
  *
- * ### Wichtig
+ * ### Important
  *
- * Visualizer sind KEINE Panels! Sie rendern im zentralen VisualizerWidget.
- * Das VisualSelectPanel wechselt nur den aktiven Visualizer.
+ * Visualizers are NOT panels! They render in the central VisualizerWidget.
+ * The VisualSelectPanel only changes the active visualizer.
  ****************************************************************************************
  */
 
@@ -260,7 +260,7 @@ public:
     // Tap Points (Phase 4 — preview foundation)
     // =========================================================================
 
-    /// @brief How a tap point's data wants to be drawn (Schritt 6 — declared
+    /// @brief How a tap point's data wants to be drawn (step 6 — declared
     ///        by the visualizer, no panel heuristics)
     enum class TapDisplay
     {
@@ -277,7 +277,7 @@ public:
     struct TapPoint
     {
         std::string id;                            ///< e.g. "tap.audio", "tap.map"
-        std::string displayName;                   ///< e.g. "Analyse (Baender)"
+        std::string displayName;                   ///< e.g. "Analysis (bands)"
         lumi::modules::PipelineStage stage = lumi::modules::PipelineStage::None;
         std::function<std::vector<float>()> sample;  ///< copy of current data
         TapDisplay display = TapDisplay::Bars;     ///< how to draw the data

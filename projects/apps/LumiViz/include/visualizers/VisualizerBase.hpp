@@ -8,21 +8,21 @@
  * @version 1.0.0
  *
  * @details
- * ## Qt6 Tutorial: Visualizer-Basisklasse
+ * ## Qt6 tutorial: visualizer base class
  *
- * VisualizerBase bietet:
- *   - IVisualizer-Implementierung
- *   - Viewport-Verwaltung
- *   - Initialisierungs-Tracking
- *   - Thread-sichere Audio-Daten Puffer
+ * VisualizerBase provides:
+ *   - IVisualizer implementation
+ *   - viewport management
+ *   - initialization tracking
+ *   - thread-safe audio data buffers
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
  * class PulsingVisualizer : public VisualizerBase {
  * public:
  *     PulsingVisualizer()
- *         : VisualizerBase("pulsing", tr("Pulsing"), 
+ *         : VisualizerBase("pulsing", tr("Pulsing"),
  *                          tr("Simple pulsing effect"))
  *     {}
  *

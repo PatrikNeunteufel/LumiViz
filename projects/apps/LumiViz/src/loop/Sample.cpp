@@ -1,6 +1,6 @@
 /**
  * @file Sample.cpp
- * @brief Loop: eigene Samples (Stufe 11a)
+ * @brief Loop: user samples (stage 11a)
  */
 
 #include "loop/Sample.hpp"
@@ -25,235 +25,235 @@ namespace lumi::loop
 namespace
 {
 
-const char* const kKopieWahl = "loop/sampleCopyChoice";
+const char* const kCopyChoice = "loop/sampleCopyChoice";
 
-QString& sampleOrdnerImTest()
+QString& sampleFolderInTest()
 {
-    static QString ordner;
-    return ordner;
+    static QString folder;
+    return folder;
 }
 
-QString nameAus(const QString& nennung)
+QString nameFrom(const QString& soundRef)
 {
-    return nennung.mid(static_cast<int>(qstrlen(kSampleVorsatz)));
+    return soundRef.mid(static_cast<int>(qstrlen(kSamplePrefix)));
 }
 
-/// Der Inhalt einer Datei als Pruefsumme; leer = nicht lesbar.
-QByteArray pruefsumme(const QString& pfad)
+/// The content of a file as a checksum; empty = not readable.
+QByteArray checksum(const QString& filePath)
 {
-    QFile datei(pfad);
-    if (!datei.open(QIODevice::ReadOnly)) return {};
-    QCryptographicHash summe(QCryptographicHash::Sha1);
-    return summe.addData(&datei) ? summe.result() : QByteArray();
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash sum(QCryptographicHash::Sha1);
+    return sum.addData(&file) ? sum.result() : QByteArray();
 }
 
-/// Was gemerkt ist, und der Stand der Datei, als es gemerkt wurde.
-struct Eintrag
+/// What is remembered, and the status of the file when it was remembered.
+struct Entry
 {
-    std::shared_ptr<const SampleDaten> daten;
-    qint64 groesse = -1;  ///< -1 = es gab keine Datei
-    QDateTime geaendert;
+    std::shared_ptr<const SampleData> data;
+    qint64 size = -1;  ///< -1 = there was no file
+    QDateTime changed;
 };
 
-std::mutex& schloss()
+std::mutex& lockIcon()
 {
-    static std::mutex eines;
-    return eines;
+    static std::mutex singleMutex;
+    return singleMutex;
 }
 
-std::map<QString, Eintrag>& gemerkt()
+std::map<QString, Entry>& remembered()
 {
-    static std::map<QString, Eintrag> alle;
-    return alle;
+    static std::map<QString, Entry> all;
+    return all;
 }
 
-/// Der Schluessel im Speicher: die Datei, wenn es eine gibt — zwei Nennungen
-/// derselben Datei teilen sich die Daten —, sonst die Nennung.
-QString schluesselVon(const QString& nennung, qint64& groesse, QDateTime& geaendert)
+/// The key in the cache: the file, if there is one — two refs to
+/// the same file share the data —, otherwise the ref.
+QString keyOf(const QString& soundRef, qint64& size, QDateTime& changed)
 {
-    const QString datei = sampleDatei(nennung);
-    const QFileInfo info(datei);
-    if (datei.isEmpty() || !info.isFile())
+    const QString file = sampleFile(soundRef);
+    const QFileInfo info(file);
+    if (file.isEmpty() || !info.isFile())
     {
-        groesse = -1;
-        geaendert = {};
-        return nennung;
+        size = -1;
+        changed = {};
+        return soundRef;
     }
-    groesse = info.size();
-    geaendert = info.lastModified();
+    size = info.size();
+    changed = info.lastModified();
     return QDir::cleanPath(info.absoluteFilePath());
 }
 
 }  // namespace
 
-bool istEigenesSample(const QString& nennung)
+bool isOwnSample(const QString& soundRef)
 {
-    return nennung.startsWith(QLatin1String(kSampleVorsatz));
+    return soundRef.startsWith(QLatin1String(kSamplePrefix));
 }
 
-QString eigenerSampleOrdner()
+QString ownSampleFolder()
 {
-    if (!sampleOrdnerImTest().isEmpty()) return sampleOrdnerImTest();
+    if (!sampleFolderInTest().isEmpty()) return sampleFolderInTest();
     const QString basis = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return basis.isEmpty() ? QString() : QDir(basis).filePath(QStringLiteral("samples"));
 }
 
-void setzeEigenenSampleOrdnerFuerTests(const QString& ordner)
+void setOwnSampleFolderForTests(const QString& folder)
 {
-    sampleOrdnerImTest() = ordner;
+    sampleFolderInTest() = folder;
 }
 
-const QStringList& sampleEndungen()
+const QStringList& sampleExtensions()
 {
-    // was die Audio-Engine dekodiert (BASS mit BASSFLAC)
-    static const QStringList kEndungen = {QStringLiteral("wav"), QStringLiteral("flac"), QStringLiteral("mp3"),
+    // what the audio engine decodes (BASS with BASSFLAC)
+    static const QStringList kExtensions = {QStringLiteral("wav"), QStringLiteral("flac"), QStringLiteral("mp3"),
                                           QStringLiteral("ogg"), QStringLiteral("aiff"), QStringLiteral("aif")};
-    return kEndungen;
+    return kExtensions;
 }
 
-QString eigeneSampleDatei(const QString& name)
+QString ownSampleFile(const QString& name)
 {
-    const QString ordner = eigenerSampleOrdner();
-    if (ordner.isEmpty() || !istEigenerName(name)) return {};
-    for (const QString& endung : sampleEndungen())
+    const QString folder = ownSampleFolder();
+    if (folder.isEmpty() || !isOwnName(name)) return {};
+    for (const QString& extension : sampleExtensions())
     {
-        const QString pfad = QDir(ordner).filePath(name + QLatin1Char('.') + endung);
-        if (QFileInfo(pfad).isFile()) return pfad;
+        const QString filePath = QDir(folder).filePath(name + QLatin1Char('.') + extension);
+        if (QFileInfo(filePath).isFile()) return filePath;
     }
     return {};
 }
 
-QStringList eigeneSamples()
+QStringList ownSamples()
 {
-    QStringList alle;
-    const QString ordner = eigenerSampleOrdner();
-    if (ordner.isEmpty() || !QFileInfo(ordner).isDir()) return alle;
-    QStringList muster;
-    for (const QString& endung : sampleEndungen()) muster << QStringLiteral("*.") + endung;
-    for (const QString& datei : QDir(ordner).entryList(muster, QDir::Files, QDir::Name))
+    QStringList all;
+    const QString folder = ownSampleFolder();
+    if (folder.isEmpty() || !QFileInfo(folder).isDir()) return all;
+    QStringList pattern;
+    for (const QString& extension : sampleExtensions()) pattern << QStringLiteral("*.") + extension;
+    for (const QString& file : QDir(folder).entryList(pattern, QDir::Files, QDir::Name))
     {
-        const QString name = QFileInfo(datei).completeBaseName();
-        if (!istEigenerName(name)) continue;  // von Hand hineingelegt, mit einem Namen, den keine Schicht nennen kann
-        const QString nennung = QLatin1String(kSampleVorsatz) + name;
-        if (!alle.contains(nennung)) alle << nennung;  // derselbe Name mit zwei Endungen: einmal
+        const QString name = QFileInfo(file).completeBaseName();
+        if (!isOwnName(name)) continue;  // placed there by hand, with a name that no layer can use
+        const QString soundRef = QLatin1String(kSamplePrefix) + name;
+        if (!all.contains(soundRef)) all << soundRef;  // the same name with two extensions: once
     }
-    alle.sort();
-    return alle;
+    all.sort();
+    return all;
 }
 
-QString sampleDatei(const QString& nennung)
+QString sampleFile(const QString& soundRef)
 {
-    if (nennung.isEmpty()) return {};
-    // ein Klang des mitgelieferten Kits (Stufe 11c): aus einer Spur wird so ein Instrument, das ueberall klingt
-    // ein mitgeliefertes Sample (`lib:`, S123) ebenso
-    if (istMitgelieferterKlang(nennung)) return klangDatei(nennung);
-    return istEigenesSample(nennung) ? eigeneSampleDatei(nameAus(nennung)) : nennung;
+    if (soundRef.isEmpty()) return {};
+    // a sound of the bundled kit (stage 11c): this is how a track becomes an instrument that sounds anywhere
+    // a bundled sample (`lib:`, S123) likewise
+    if (isBundledSound(soundRef)) return soundFile(soundRef);
+    return isOwnSample(soundRef) ? ownSampleFile(nameFrom(soundRef)) : soundRef;
 }
 
-QString sampleTitel(const QString& nennung)
+QString sampleTitle(const QString& soundRef)
 {
-    if (nennung.isEmpty()) return {};
-    if (istMitgelieferterKlang(nennung)) return nennung.mid(4);  // ohne den Vorsatz „kit:" oder „lib:"
-    return istEigenesSample(nennung) ? nameAus(nennung) : QFileInfo(nennung).fileName();
+    if (soundRef.isEmpty()) return {};
+    if (isBundledSound(soundRef)) return soundRef.mid(4);  // without the prefix "kit:" or "lib:"
+    return isOwnSample(soundRef) ? nameFrom(soundRef) : QFileInfo(soundRef).fileName();
 }
 
-QString nimmZuEigenen(const QString& quelle)
+QString addToOwn(const QString& source)
 {
-    const QFileInfo info(quelle);
-    const QString ordner = eigenerSampleOrdner();
-    const QString endung = info.suffix().toLower();
-    const QString grund = eigenerName(info.completeBaseName());
-    if (!info.isFile() || ordner.isEmpty() || grund.isEmpty() || !sampleEndungen().contains(endung)) return {};
-    const QByteArray inhalt = pruefsumme(quelle);
-    if (inhalt.isEmpty() || !QDir().mkpath(ordner)) return {};
+    const QFileInfo info(source);
+    const QString folder = ownSampleFolder();
+    const QString extension = info.suffix().toLower();
+    const QString reason = ownName(info.completeBaseName());
+    if (!info.isFile() || folder.isEmpty() || reason.isEmpty() || !sampleExtensions().contains(extension)) return {};
+    const QByteArray content = checksum(source);
+    if (content.isEmpty() || !QDir().mkpath(folder)) return {};
 
-    for (int zahl = 1; zahl < 1000; ++zahl)
+    for (int number = 1; number < 1000; ++number)
     {
-        const QString name = zahl == 1 ? grund : grund.left(60) + QLatin1Char('_') + QString::number(zahl);
-        const QString da = eigeneSampleDatei(name);
-        if (da.isEmpty())
+        const QString name = number == 1 ? reason : reason.left(60) + QLatin1Char('_') + QString::number(number);
+        const QString present = ownSampleFile(name);
+        if (present.isEmpty())
         {
-            const QString ziel = QDir(ordner).filePath(name + QLatin1Char('.') + endung);
-            if (!QFile::copy(quelle, ziel)) return {};
-            zaehleInstrumentFassung();  // wer Toene gerechnet hat, rechnet neu
-            return QLatin1String(kSampleVorsatz) + name;
+            const QString target = QDir(folder).filePath(name + QLatin1Char('.') + extension);
+            if (!QFile::copy(source, target)) return {};
+            countInstrumentRevision();  // whoever has computed tones recomputes them
+            return QLatin1String(kSamplePrefix) + name;
         }
-        // dieselbe Datei liegt schon da (auch: sie wurde aus dem Ordner selbst gewaehlt)
-        if (pruefsumme(da) == inhalt) return QLatin1String(kSampleVorsatz) + name;
+        // the same file is already there (also: it was chosen from the folder itself)
+        if (checksum(present) == content) return QLatin1String(kSamplePrefix) + name;
     }
     return {};
 }
 
-bool loescheEigenesSample(const QString& name)
+bool deleteOwnSample(const QString& name)
 {
-    const QString pfad = eigeneSampleDatei(name);
-    if (pfad.isEmpty()) return false;
-    vergissSampleDaten(QLatin1String(kSampleVorsatz) + name);  // solange die Datei noch da ist: ihr Schluessel
-    if (!QFile::remove(pfad)) return false;
-    zaehleInstrumentFassung();
+    const QString filePath = ownSampleFile(name);
+    if (filePath.isEmpty()) return false;
+    forgetSampleData(QLatin1String(kSamplePrefix) + name);  // as long as the file is still there: its key
+    if (!QFile::remove(filePath)) return false;
+    countInstrumentRevision();
     return true;
 }
 
-SampleKopie sampleKopieWahl()
+SampleCopy sampleCopyChoice()
 {
-    const QString wahl = QSettings().value(QLatin1String(kKopieWahl)).toString();
-    if (wahl == QLatin1String("copy")) return SampleKopie::Kopieren;
-    if (wahl == QLatin1String("keep")) return SampleKopie::AmOrt;
-    return SampleKopie::Fragen;
+    const QString choice = QSettings().value(QLatin1String(kCopyChoice)).toString();
+    if (choice == QLatin1String("copy")) return SampleCopy::Copy;
+    if (choice == QLatin1String("keep")) return SampleCopy::InPlace;
+    return SampleCopy::Ask;
 }
 
-void setzeSampleKopieWahl(SampleKopie wahl)
+void setSampleCopyChoice(SampleCopy choice)
 {
-    QSettings einstellungen;
-    if (wahl == SampleKopie::Fragen)
-        einstellungen.remove(QLatin1String(kKopieWahl));
+    QSettings settings;
+    if (choice == SampleCopy::Ask)
+        settings.remove(QLatin1String(kCopyChoice));
     else
-        einstellungen.setValue(QLatin1String(kKopieWahl),
-                               wahl == SampleKopie::Kopieren ? QStringLiteral("copy") : QStringLiteral("keep"));
+        settings.setValue(QLatin1String(kCopyChoice),
+                               choice == SampleCopy::Copy ? QStringLiteral("copy") : QStringLiteral("keep"));
 }
 
-std::shared_ptr<const SampleDaten> sampleDaten(const QString& nennung)
+std::shared_ptr<const SampleData> sampleData(const QString& soundRef)
 {
-    if (nennung.isEmpty()) return nullptr;
-    qint64 groesse = -1;
-    QDateTime geaendert;
-    const QString schluessel = schluesselVon(nennung, groesse, geaendert);
-    const std::lock_guard<std::mutex> halte(schloss());
-    const auto ort = gemerkt().find(schluessel);
-    if (ort == gemerkt().end()) return nullptr;
-    if (ort->second.groesse != groesse || ort->second.geaendert != geaendert)
+    if (soundRef.isEmpty()) return nullptr;
+    qint64 size = -1;
+    QDateTime changed;
+    const QString key = keyOf(soundRef, size, changed);
+    const std::lock_guard<std::mutex> stop(lockIcon());
+    const auto place = remembered().find(key);
+    if (place == remembered().end()) return nullptr;
+    if (place->second.size != size || place->second.changed != changed)
     {
-        gemerkt().erase(ort);  // die Datei ist eine andere geworden
+        remembered().erase(place);  // the file has become a different one
         return nullptr;
     }
-    return ort->second.daten;
+    return place->second.data;
 }
 
-void merkeSampleDaten(const QString& nennung, int rate, std::vector<float> stereo)
+void rememberSampleData(const QString& soundRef, int rate, std::vector<float> stereo)
 {
-    if (nennung.isEmpty() || rate <= 0 || stereo.size() < 2) return;
-    Eintrag neu;
-    const QString schluessel = schluesselVon(nennung, neu.groesse, neu.geaendert);
-    auto daten = std::make_shared<SampleDaten>();
-    daten->rate = rate;
-    daten->klang.daten = std::move(stereo);
-    neu.daten = std::move(daten);
-    const std::lock_guard<std::mutex> halte(schloss());
-    gemerkt()[schluessel] = std::move(neu);
+    if (soundRef.isEmpty() || rate <= 0 || stereo.size() < 2) return;
+    Entry fresh;
+    const QString key = keyOf(soundRef, fresh.size, fresh.changed);
+    auto data = std::make_shared<SampleData>();
+    data->rate = rate;
+    data->sound.data = std::move(stereo);
+    fresh.data = std::move(data);
+    const std::lock_guard<std::mutex> stop(lockIcon());
+    remembered()[key] = std::move(fresh);
 }
 
-void vergissSampleDaten(const QString& nennung)
+void forgetSampleData(const QString& soundRef)
 {
-    qint64 groesse = -1;
-    QDateTime geaendert;
-    const QString schluessel = nennung.isEmpty() ? QString() : schluesselVon(nennung, groesse, geaendert);
-    const std::lock_guard<std::mutex> halte(schloss());
-    if (nennung.isEmpty())
-        gemerkt().clear();
+    qint64 size = -1;
+    QDateTime changed;
+    const QString key = soundRef.isEmpty() ? QString() : keyOf(soundRef, size, changed);
+    const std::lock_guard<std::mutex> stop(lockIcon());
+    if (soundRef.isEmpty())
+        remembered().clear();
     else
     {
-        gemerkt().erase(schluessel);
-        gemerkt().erase(nennung);  // falls gemerkt wurde, als es die Datei noch nicht gab
+        remembered().erase(key);
+        remembered().erase(soundRef);  // in case it was remembered when the file did not exist yet
     }
 }
 

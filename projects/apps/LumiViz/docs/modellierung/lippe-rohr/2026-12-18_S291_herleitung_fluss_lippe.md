@@ -9,7 +9,7 @@
 > **Befund davor:** [2026-12-18_S290_herleitung_blasdruck.md](2026-12-18_S290_herleitung_blasdruck.md) (BF1 a – BF3 a),
 > [2026-12-18_S288_herleitung_lippenwerte.md](2026-12-18_S288_herleitung_lippenwerte.md) (LW1 a),
 > [2026-12-18_S286_herleitung_lippe_biegung.md](2026-12-18_S286_herleitung_lippe_biegung.md) (LB1-1 a)  
-> **Proben:** Messfall `LUMIVIZ_34M10G2C_MESSUNG` (in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`), in S291
+> **Proben:** Messfall `LUMIVIZ_34M10G2C_MEASUREMENT` (in `tests/unit/UnitTests/test_InstrumentModelsBlech.cpp`), in S291
 > erweitert um sieben innere Größen je Punkt der Kennlinie und um die Schalter `…_VERH`, `…_GUETE2`, `…_ANSCHLAG`,
 > `…_FLAECHE`, `…_SCHWENK`, `…_QUERGESETZ`, `…_MASSEMAX`; Ergebnisse `proben/2026-12-18_S291_fluss_messfall_*.md`
 > (43 Läufe), Reichweite `proben/2026-12-18_S291_lippe_messfall_*_G1.md`; Auswerter
@@ -69,16 +69,16 @@
 Je Punkt der Kennlinie (Taste × Blasdruck), über ganze Perioden der letzten 0,6 s: Anteil der Periode mit offenem
 Spalt, größter und mittlerer Spalt, größter Kesseldruck durch den Blasdruck, Spitze des Flusses, und am Grundton die
 Phase von p₁ gegen u₁ (positiv: der Fluss eilt vor, die Last ist nachgiebig, der Ton liegt über der Spitze) und der
-Betrag p₁ / u₁. Dafür merkt der Kern mit `kesselMerken` auch den Spalt je Frame (`BlechInnen::spalt`).
+Betrag p₁ / u₁. Dafür merkt der Kern mit `rememberCup` auch den Spalt je Frame (`BrassInner::gap`).
 
 ### 2.2 Proben im Kern (alle abgeschaltet, kein Schritt anders; nach dem Entscheid bleibt nur „a₂ über der Lage“)
 
-| Probe | Feld in `BlechSpiel` | Was sie tut |
+| Probe | Feld in `BrassPerformance` | Was sie tut |
 |---|---|---|
 | Anschlag der Lippen | `lippeAnschlagSteife`, `lippeAnschlagGuete` | unter dem Spalt null eine Rückstellkraft Steife · ω_L² · (−h) und eine Dämpfung auf beide Schwingungen |
 | Fläche der Öffnung | `lippeFlaecheExponent` | A = b · H₀ · (h / H₀)^Exponent statt b · h |
 | Schwenkfluss | `lippeSchwenkM` | die nach außen schwingende Lippe verdrängt Luft im Kessel, u = b · ℓ · ẏ neben dem Fluss am Spalt |
-| a₂ über der Lage | `lippeQuerBeiHz`, `lippeQuerExponent`, `lippeQuerHoechstens` | a₂ · (f_L / Bezug)^Exponent, höchstens ein Wert; auch in der Analyse (`LippeLinear`) |
+| a₂ über der Lage | `lipTransverseAtHz`, `lipTransverseExponent`, `lipTransverseMax` | a₂ · (f_L / Bezug)^Exponent, höchstens ein Wert; auch in der Analyse (`LipLinear`) |
 | Grenze der Masse | `lippeMasseHoechstens` | die Masse nach dem Gesetz von LW1 a höchstens so groß; auch in der Analyse |
 
 Die Schwelle S rechnet die Analyse. Sie kennt Anschlag, Fläche und Schwenkfluss nicht; an der Schwelle ändern die
@@ -283,7 +283,7 @@ Kandidat **E** in §5. Darüber hinaus — f₂/f₁ 1,5 mit µ 10 — Kandidat 
 ### LQ1 — Die zweite Schwingung der Lippe in der tiefen Lage
 
 **Ort:** Konzept §6, LW1 a (S289: a₂ 1,1, f₂/f₁ 1,18, Q₂ = 1,2 · Q₁ für alle drei Instrumente), BF3 a (S290), LR21 a
-(Grenze 22 LU im Wächter LP3 a); Kern `BlechSpiel::lippeQuerStaerke`; Teilplan 34m-10g-2d, 34m-10g-3.
+(Grenze 22 LU im Wächter LP3 a); Kern `BrassPerformance::lipTransverseStrength`; Teilplan 34m-10g-2d, 34m-10g-3.
 
 **Heutiger Wortlaut (LW1 a):** „Ein Lippengesetz für Posaune, Trompete, Alphorn: Anker Cullen bei 210 Hz (µ 16,7 kg/m²,
 Ruhespalt 0,49 mm, Breite 12 mm), µ und Ruhespalt ∝ f_L^(−0,6), Güte 9,5, a₂ 1,1, f₂/f₁ 1,18, Q₂ = 1,2 · Q₁.“
@@ -403,5 +403,5 @@ Patrik, 2026-12-18, „Alle nach Empfehlung“:
 - BF1 a und BF2 a bleiben (§7).
 
 Nach dem Entscheid: Anschlag, Fläche, Schwenkfluss und Massengrenze aus Kern, Analyse und Messfall entfernt; das
-Gesetz bleibt als `BlechSpiel::lippeQuerBeiHz`, `lippeQuerExponent`, `lippeQuerHoechstens` und in `LippeLinear`,
+Gesetz bleibt als `BrassPerformance::lipTransverseAtHz`, `lipTransverseExponent`, `lipTransverseMax` und in `LipLinear`,
 abgeschaltet (0 Hz); `InstrumentModels` 0.55.0, `InstrumentMeasure` 0.28.0.

@@ -1,22 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Modul-Matrix (S47): je Builtin-Effekt ein .avs-Testpreset mit Material.
+"""Module matrix (S47): one .avs test preset with material per builtin effect.
 
-Ziel: flaechendeckender AvsRef-Vergleich ueber ALLE importierbaren Builtins,
-IMMER in zwei Groessen (320x240 + 740x460 — kleine Flaechen maskieren
-Groessen-Bugs, Merkregel S46). Lauf: run_matrix.py.
+Goal: comprehensive AvsRef comparison across ALL importable builtins,
+ALWAYS in two sizes (320x240 + 740x460 — small areas mask
+size bugs, rule S46). Run: run_matrix.py.
 
-Material (deterministisch, ohne rand):
-- MAT_STATIC: ClearScreen-Basis (ersetzt jeden Frame) + Farbverlaufs-Spirale
-  (per-Point-Farben: fangen Spiegel-/Kanal-Bugs) + Audio-Wave. Fuer Farb-/
-  Pixel-/Warp-Effekte — Urteil rein intra-frame.
-- MAT_TRAIL: dieselben Renderer OHNE Basis — Akkumulations-Effekte (Fadeout,
-  Blitter, Roto, Water ...) zeigen ihre Trails.
+Material (deterministic, without rand):
+- MAT_STATIC: ClearScreen base (replaces every frame) + color gradient spiral
+  (per-point colors: catch mirroring/channel bugs) + audio wave. For color/
+  pixel/warp effects — verdict purely intra-frame.
+- MAT_TRAIL: the same renderers WITHOUT a base — accumulation effects (Fadeout,
+  Blitter, Roto, Water ...) show their trails.
 
-Bewusst ausgelassen (README): 10 SVP (externe .svp-DLL), 21 Comment (No-op),
-28 Text (GDI- vs. QPainter-Rasterung, ◐), 32 AVI / 34 Picture (externe
-Dateien), 33 Custom BPM (zeit- statt frame-basiert).
-Erwartete Grob-Urteile trotz Korrektheit: 16 Scatter / 24 Grain / 27 Starfield
-/ 8 Moving Particle (rand()-basiert, zwischen Engines nicht bit-stabil).
+Deliberately omitted (README): 10 SVP (external .svp DLL), 21 Comment (no-op),
+28 Text (GDI vs. QPainter rasterization, ◐), 32 AVI / 34 Picture (external
+files), 33 Custom BPM (time-based instead of frame-based).
+Coarse verdicts expected despite correctness: 16 Scatter / 24 Grain / 27 Starfield
+/ 8 Moving Particle (rand()-based, not bit-stable between engines).
 """
 from pathlib import Path
 
@@ -57,12 +57,12 @@ def write(rel: str, data: bytes) -> None:
     print(f"  matrix/{rel} ({len(data)} B)")
 
 
-# ---------------------------------------------------------------- Die Matrix
-# (id, ordner, datei, preset-bytes) — ein Eintrag je Builtin-Variante.
+# ---------------------------------------------------------------- the matrix
+# (id, folder, file, preset bytes) — one entry per builtin variant.
 
-print("Erzeuge Modul-Matrix ->", OUT)
+print("Creating module matrix ->", OUT)
 
-# --- Render-Effekte (eigenes Bild, Root-Clear je Frame) -------------------------
+# --- Render effects (own image, root clear every frame) ------------------------
 write("00_simple/01_default.avs", preset(simple(), clear_every_frame=True))
 write("01_dot_plane/01_default.avs", preset(dot_plane(), clear_every_frame=True))
 write("02_osc_star/01_default.avs", preset(osc_star(), clear_every_frame=True))
@@ -80,19 +80,19 @@ write("36_superscope/01_spirale_pointfarben.avs",
       preset(SPIRAL, clear_every_frame=True))
 write("39_timescope/01_center.avs", preset(timescope()))
 
-# --- Farb-/Pixel-Effekte (statisches Material, Urteil intra-frame) --------------
+# --- Color/pixel effects (static material, verdict intra-frame) ----------------
 write("06_blur/01_normal.avs", preset(MAT_STATIC + blur()))
-# Der Blur RUNDET, und die Richtung sieht man erst ueber die Frames: AVS rechnet
-# in 8-Bit und schneidet jeden Teilterm ab, das Bild klingt also bei jeder
-# Anwendung ab; `roundmode` legt einen festen Ausgleich obendrauf (+4/+5/+3 je
-# Staerke). Auf statischem Material, das jeden Frame neu gezeichnet wird, ist der
-# Unterschied eine Stelle hinter der Anzeige — die Zeile 01 misst mit und ohne
-# Ausgleich dasselbe (MAE 0,003, S57 nachgemessen). Erst OHNE Basis
-# (`MAT_TRAIL`) akkumuliert die Rundung sichtbar.
+# The blur ROUNDS, and the direction only shows over the frames: AVS computes
+# in 8 bits and truncates every partial term, so the image decays with every
+# application; `roundmode` puts a fixed compensation on top (+4/+5/+3 per
+# strength). On static material that is redrawn every frame, the difference
+# is one digit beyond the display — line 01 measures the same with and without
+# compensation (MAE 0.003, re-measured in S57). Only WITHOUT a base
+# (`MAT_TRAIL`) does the rounding accumulate visibly.
 #
-# Diese zwei Zeilen sind der Grund, warum `roundUp` bis S57 unentdeckt blieb: die
-# Matrix hatte keinen Blur mit Trail, und das Feld wurde von KEINEM Renderer
-# gelesen. Jetzt bewachen sie beide Richtungen.
+# These two lines are the reason why `roundUp` went undetected until S57: the
+# matrix had no blur with a trail, and the field was read by NO renderer.
+# Now they guard both directions.
 write("06_blur/02_trail_rounddown.avs", preset(MAT_TRAIL + blur(roundmode=0)))
 write("06_blur/03_trail_roundup.avs", preset(MAT_TRAIL + blur(roundmode=1)))
 write("11_colorfade/01_default.avs", preset(MAT_STATIC + colorfade()))
@@ -108,7 +108,7 @@ write("44_fast_brightness/01_mal2.avs", preset(MAT_STATIC + fast_brightness()))
 write("45_color_modifier/01_invert_level.avs", preset(
     MAT_STATIC + color_modifier("red=1-red; green=1-green; blue=1-blue;")))
 
-# --- Warp-/Geometrie-Effekte (statisches Material) ------------------------------
+# --- Warp/geometry effects (static material) -----------------------------------
 write("15_movement/01_user_zoom.avs",
       preset(MAT_STATIC + movement_user("d=d*0.95")))
 write("16_scatter/01_default.avs", preset(MAT_STATIC + scatter()))
@@ -124,7 +124,7 @@ write("43_dynamic_movement/01_rect_zoom.avs", preset(
 write("29_bump/01_licht_fest.avs", preset(MAT_STATIC + bump()))
 write("29_bump/02_invert.avs", preset(MAT_STATIC + bump(invert=1)))
 
-# --- Akkumulations-Effekte (Trail-Material, Feedback ueber Frames) --------------
+# --- Accumulation effects (trail material, feedback across frames) -------------
 write("03_fadeout/01_len16.avs", preset(MAT_TRAIL + fadeout()))
 write("04_blitter_feedback/01_zoom_out.avs",
       preset(MAT_TRAIL + blitter_feedback(scale=100)))
@@ -136,14 +136,14 @@ write("09_roto_blitter/01_rotation.avs",
 write("20_water/01_default.avs", preset(MAT_TRAIL + water()))
 write("31_water_bump/01_fester_tropfen.avs", preset(MAT_TRAIL + water_bump()))
 
-# --- Struktur/Steuerung ---------------------------------------------------------
+# --- Structure/control ---------------------------------------------------------
 write("18_buffer_save/01_save_restore.avs", preset(
     MAT_STATIC
     + buffer_save(direction=0, which=0)          # Frame -> Buffer 1
-    + clear_screen(color=0x000000)               # Bild wegwerfen
+    + clear_screen(color=0x000000)               # discard the image
     + buffer_save(direction=1, which=0)))        # Buffer 1 -> Frame
 write("40_set_render_mode/01_breite5_additiv.avs", preset(
     BASE + set_render_mode(mode=1, width=5) + SPIRAL,
     clear_every_frame=False))
 
-print("Fertig.")
+print("Done.")

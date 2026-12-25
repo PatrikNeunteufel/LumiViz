@@ -15,6 +15,7 @@
 #include "services/MenuRegistry.hpp"
 #include "services/PanelRegistry.hpp"
 #include "services/ServiceContainer.hpp"
+#include "core/Language.hpp"
 
 #include <QMenuBar>
 #include <QMenu>
@@ -22,20 +23,22 @@
 #include <QActionGroup>
 #include <QKeySequence>
 
+using lumi::core::language::trTable;
+
 namespace
 {
 
-/// Menuetext eines Eintrags. Traegt er eine Hotkey-Aktion (§9.5, S129), steht
-/// deren aktuelle Taste hinter einem Tabulator — Qt zeigt sie dort wie ein
-/// Kuerzel an, ohne sie zu belegen; ausgeloest wird sie vom ShortcutManager.
+/// Menu text of an entry. If it carries a hotkey action (§9.5, S129),
+/// its current key follows after a tab — Qt shows it there like a
+/// shortcut without assigning it; it is triggered by the ShortcutManager.
 QString menuText(const MenuItemDesc& desc, const ShortcutManager* hotkeys)
 {
-    QString text = QString::fromStdString(desc.title);
+    QString text = trTable(desc.title);
     if (desc.hotkeyAction.empty()) return text;
     const QString id = QString::fromStdString(desc.hotkeyAction);
-    const QKeySequence taste =
+    const QKeySequence key =
         hotkeys != nullptr ? hotkeys->sequenceFor(id) : ShortcutManager::defaultSequenceFor(id);
-    if (!taste.isEmpty()) text += QLatin1Char('\t') + taste.toString(QKeySequence::NativeText);
+    if (!key.isEmpty()) text += QLatin1Char('\t') + key.toString(QKeySequence::NativeText);
     return text;
 }
 
@@ -49,10 +52,10 @@ MenuManager::MenuManager(ServiceContainer& services, QObject* parent)
     : QObject(parent)
     , m_services(services)
 {
-    // Eine umbelegte Taste erscheint sofort im Menue (§9.5)
+    // A reassigned key appears in the menu immediately (§9.5)
     if (auto* hotkeys = m_services.tryResolve<ShortcutManager>())
         connect(hotkeys, &ShortcutManager::sequenceChanged, this,
-                &MenuManager::hotkeyTexteAktualisieren);
+                &MenuManager::updateHotkeyTexts);
 }
 
 MenuManager::~MenuManager()
@@ -91,7 +94,7 @@ void MenuManager::buildMenuBar(QMenuBar* menuBar)
             if (desc != nullptr)
             {
                 QString menuId = QString::fromStdString(node.id);
-                QString title = QString::fromStdString(desc->title);
+                QString title = trTable(desc->title);
 
                 QMenu* menu = createMenu(menuId, title, menuBar);
                 menuBar->addMenu(menu);
@@ -256,7 +259,7 @@ void MenuManager::buildMenuRecursive(QMenu* parentMenu, const QString& parentId)
             const auto* desc = registry.container(node.id);
             if (desc != nullptr)
             {
-                QString title = QString::fromStdString(desc->title);
+                QString title = trTable(desc->title);
 
                 // Create submenu and recurse
                 // Note: "Panels" and "Perspectives" submenus are populated 
@@ -306,7 +309,7 @@ void MenuManager::buildPanelsMenu(QMenu* panelsMenu)
     for (const auto& desc : descriptors)
     {
         QString panelId = QString::fromStdString(desc.id);
-        QString title = QString::fromStdString(desc.title);
+        QString title = trTable(desc.title);
 
         auto* action = new QAction(title, panelsMenu);
         action->setObjectName("panel." + panelId);
@@ -350,8 +353,8 @@ QAction* MenuManager::createAction(const QString& actionId, QWidget* parent)
     auto* action = new QAction(menuText(*desc, m_services.tryResolve<ShortcutManager>()), parent);
     action->setObjectName(actionId);
 
-    // Shortcut — nur eine Taste, die allein das Menue kennt; eine Hotkey-
-    // Aktion steht schon im Text (menuText) und loest ueber den Filter aus
+    // Shortcut — only a key known to the menu alone; a hotkey
+    // action is already in the text (menuText) and triggers via the filter
     if (!desc->shortcut.empty())
     {
         action->setShortcut(QKeySequence(QString::fromStdString(desc->shortcut)));
@@ -376,7 +379,7 @@ QAction* MenuManager::createAction(const QString& actionId, QWidget* parent)
     return action;
 }
 
-void MenuManager::hotkeyTexteAktualisieren(const QString& hotkeyId)
+void MenuManager::updateHotkeyTexts(const QString& hotkeyId)
 {
     auto& registry = MenuRegistry::instance();
     const auto* hotkeys = m_services.tryResolve<ShortcutManager>();

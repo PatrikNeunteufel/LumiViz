@@ -32,7 +32,7 @@ namespace
 // Shader Sources
 // =============================================================================
 
-// Shader für Bars - verwendet Gradient
+// Shader for bars - uses gradient
 const char* BAR_VERTEX_SHADER = R"(
 #version 330 core
 
@@ -137,7 +137,7 @@ void main()
 }
 )";
 
-// Shader für Peaks/Particles - verwendet direkte Vertex-Farben
+// Shader for peaks/particles - uses direct vertex colors
 const char* PEAK_VERTEX_SHADER = R"(
 #version 330 core
 
@@ -169,7 +169,7 @@ void main()
 )";
 
 // =============================================================================
-// Legacy-Key-Migration (Phase 4 Schritt 5.1)
+// Legacy key migration (phase 4 step 5.1)
 // =============================================================================
 
 /**
@@ -242,8 +242,8 @@ void registerLegacyKeyAliases()
 
 EqualizerVisualizer::EqualizerVisualizer()
     : VisualizerBase(QStringLiteral("equalizer"),
-                     QObject::tr("Equalizer"),
-                     QObject::tr("Spectrum analyzer with bars and peak markers"))
+                     QStringLiteral("Equalizer"),
+                     QStringLiteral("Spectrum analyzer with bars and peak markers"))
 {
     // Idempotent on every construction — a magic static would not survive
     // clearKeyAliases() (tests) since the registration would never re-fire
@@ -913,7 +913,7 @@ bool EqualizerVisualizer::setParam(const std::string& id, const ParamValue& valu
     // Color parameters (handle "main")
     if (id == "color.main.domain")
     {
-        // float-für-int-Vertrag: JSON-geladene Presets liefern Zahlen als float
+        // float-for-int contract: presets loaded from JSON deliver numbers as float
         if (auto* v = std::get_if<int>(&value))
         {
             m_equalizer.setGradientDomain(static_cast<GradientDomain>(*v));

@@ -8,7 +8,7 @@
  * @version 1.1.0
  *
  * @details
- * MilkDrop-Import M3: the render-facing state of one preset — every scalar the
+ * MilkDrop import M3: the render-facing state of one preset — every scalar the
  * MD1 pipeline reads, pre-filled with the ORIGINAL defaults from CState::Default
  * (ref/MilkDrop3/code/vis_milk2/state.cpp:536-680, BSD) so that presets which
  * omit keys behave exactly like in MilkDrop. translate() maps a MilkParser
@@ -23,12 +23,12 @@
  * shader classification (MilkShaderClassifier) — Md1Default/Md1Plus shaders
  * render exactly via baked constants, Custom falls back to the live MD1 path.
  *
- * Strang R (S65): jeder Node deklariert sein Regelwerk — Legacy (Import-
- * Default, alle S64-D3D9-Emulationen aktiv), Modern (IEEE pur) oder
- * Benutzerdefiniert (Einzelschalter). Dazu PS-Version-Overrides je Stufe.
- * Bedeutung + Beweis je Schalter: MilkdropVisualizer.md §Fixklassen
- * (1.15.0-1.18.0). Wirksam werden die Schalter über effektiveSchalter() —
- * Renderer/Transpiler lesen NUR die abgeleiteten Werte, nie die Rohfelder.
+ * Strand R (S65): every node declares its ruleset — Legacy (import
+ * default, all S64 D3D9 emulations active), Modern (pure IEEE) or
+ * Custom (individual switches). Plus PS version overrides per stage.
+ * Meaning + proof per switch: MilkdropVisualizer.md §Fixklassen
+ * (1.15.0-1.18.0). The switches take effect through effectiveSwitches() —
+ * renderer/transpiler read ONLY the derived values, never the raw fields.
  ****************************************************************************************
  */
 
@@ -44,44 +44,44 @@
 namespace lumi::milkdrop {
 
 /**
- * @brief Betriebsart eines Milkdrop-Nodes (Strang R, S65)
+ * @brief Operating mode of a Milkdrop node (strand R, S65)
  *
- * Legacy = original-treu (alle vier D3D9-Emulationen AN — das heutige
- * Import-Verhalten, Baseline s64f). Modern = IEEE/GL pur (alle AUS, für
- * Neubauten). Benutzerdefiniert = die Einzelschalter des PresetState zählen.
+ * Legacy = faithful to the original (all four D3D9 emulations ON — today's
+ * import behavior, baseline s64f). Modern = pure IEEE/GL (all OFF, for
+ * new builds). Custom = the single switches of the PresetState count.
  */
-enum class Regelwerk
+enum class Ruleset
 {
     Legacy,
     Modern,
-    Benutzerdefiniert,
+    Custom,
 };
 
 /**
- * @brief Pixel-Shader-Override je Stufe (warp/comp)
+ * @brief Pixel shader override per stage (warp/comp)
  *
- * Auto folgt den PSVERSION-Feldern der .milk; PS2/PS3 erzwingen die Stufe;
- * MD1erzwingen verwirft die Custom-Shader-Texte komplett und rendert den
- * exakten MD1-Pfad (die S64-Strip-Bisektion als App-Feature).
+ * Auto follows the PSVERSION fields of the .milk; PS2/PS3 force the stage;
+ * forcing MD1 discards the custom shader texts completely and renders the
+ * exact MD1 path (the S64 strip bisection as an app feature).
  */
 enum class PsOverride
 {
     Auto,
     PS2,
     PS3,
-    MD1erzwingen,
+    ForceMD1,
 };
 
 /**
- * @brief Die vier D3D9-Emulationen als WIRKSAME Werte (aus der Betriebsart
- *        abgeleitet — Renderer/Transpiler lesen ausschliesslich diese Struktur)
+ * @brief The four D3D9 emulations as EFFECTIVE values (derived from the operating
+ *        mode — renderer/transpiler read this structure exclusively)
  */
-struct RegelwerkSchalter
+struct RulesetSwitches
 {
-    bool divVertragD3d9 = true;   ///< Transpiler emittiert _div statt rohem /
-    bool unormTrunkierung = true; ///< Feedback-Pfad trunkiert wie D3D9 statt zu runden
-    bool qGarbageEpsilon = true;  ///< Init-lose Presets starten mit q≈1e-6 statt exakt 0
-    bool uvSanitize = true;       ///< NaN→0 + Double-Wrap für Riesen-UVs
+    bool divContractD3d9 = true;   ///< Transpiler emits _div instead of a raw /
+    bool unormTruncation = true; ///< Feedback path truncates like D3D9 instead of rounding
+    bool qGarbageEpsilon = true;  ///< Presets without init start with q≈1e-6 instead of exactly 0
+    bool uvSanitize = true;       ///< NaN→0 + double wrap for giant UVs
 };
 
 /**
@@ -129,31 +129,31 @@ struct ShapeState
 };
 
 /**
- * @brief One preset sprite ([SPRITEn_BEGIN] — MilkDrop2077-Erweiterung)
+ * @brief One preset sprite ([SPRITEn_BEGIN] — MilkDrop2077 extension)
  *
- * Das eingebettete Format traegt die klassischen milk_img.ini-Sprites
- * (texmgr-Variablenmodell, milkdropfs.cpp:3432 DrawUserSprites) direkt im
- * Preset: die Sprite*-Keys sind STARTWERTE der Laufzeitvariablen, `code`
- * laeuft je Frame (EEL; x/y/sx/sy/rot/flipx/flipy/repeatx/repeaty/blendmode/
- * r/g/b/a/done/burn persistieren zwischen den Frames).
- * PORT: SpriteSpeed skaliert die sprite-lokale `time` (2077 ohne Quelle —
- * Annahme); SpriteLayer ist reiner Zeichenreihenfolge-Schluessel.
+ * The embedded format carries the classic milk_img.ini sprites
+ * (texmgr variable model, milkdropfs.cpp:3432 DrawUserSprites) directly in the
+ * preset: the Sprite* keys are START VALUES of the runtime variables, `code`
+ * runs per frame (EEL; x/y/sx/sy/rot/flipx/flipy/repeatx/repeaty/blendmode/
+ * r/g/b/a/done/burn persist between the frames).
+ * PORT: SpriteSpeed scales the sprite-local `time` (2077 without source —
+ * assumption); SpriteLayer is purely a drawing order key.
  */
 struct SpriteState
 {
     int index = 0;
-    bool enabled = true;            ///< LumiViz-Erweiterung (kein 2077-Key):
-                                    ///< Sprite abschaltbar wie Waves/Shapes
-    std::string imageName;          ///< SpriteName (relativ zum Preset-Ordner)
+    bool enabled = true;            ///< LumiViz extension (not a 2077 key):
+                                    ///< sprite can be switched off like waves/shapes
+    std::string imageName;          ///< SpriteName (relative to the preset folder)
     unsigned int colorKey = 0;      ///< SpriteColorKey (0xRRGGBB → Alpha 0)
-    int layer = 0;                  ///< SpriteLayer (Sortierung, klein zuerst)
-    int blendMode = 0;              ///< SpriteBlend, geklemmt 0..4 (Referenz)
-    double alpha = 1.0;             ///< SpriteAlpha  (Startwert von `a`)
-    double burn = 0.0;              ///< SpriteBurn   (Startwert von `burn`)
+    int layer = 0;                  ///< SpriteLayer (sorting, small first)
+    int blendMode = 0;              ///< SpriteBlend, clamped 0..4 (reference)
+    double alpha = 1.0;             ///< SpriteAlpha  (start value of `a`)
+    double burn = 0.0;              ///< SpriteBurn   (start value of `burn`)
     double x = 0.5, y = 0.5;        ///< SpriteX/Y
-    double sx = 1.0, sy = 1.0;      ///< SpriteSX/SY (negativ = gespiegelt)
+    double sx = 1.0, sy = 1.0;      ///< SpriteSX/SY (negative = mirrored)
     double rot = 0.0;               ///< SpriteRot (rad)
-    double speed = 1.0;             ///< SpriteSpeed (PORT: time-Skalierung)
+    double speed = 1.0;             ///< SpriteSpeed (PORT: time scaling)
     double repeatX = 1.0, repeatY = 1.0;
     std::string code;               ///< per-Frame-EEL (code_N)
 };
@@ -178,9 +178,9 @@ struct PresetState
     bool invert = false;
 
     // --- basic waveform ----------------------------------------------------------------
-    bool basicWaveEnabled = true;   ///< LumiViz-Erweiterung: Basis-Welle abschaltbar
-                                    ///< (MilkDrop kennt nur alpha=0; Default an =
-                                    ///< .milk-Importe und Bestand unveraendert)
+    bool basicWaveEnabled = true;   ///< LumiViz extension: base wave can be switched off
+                                    ///< (MilkDrop only knows alpha=0; default on =
+                                    ///< .milk imports and existing content unchanged)
     int waveMode = 0;               ///< 0..7 (renderer applies % 8)
     bool additiveWaves = false;
     bool waveDots = false;
@@ -250,87 +250,87 @@ struct PresetState
     std::vector<WaveState> waves;
     std::vector<ShapeState> shapes;
 
-    // --- preset sprites (MilkDrop2077 [SPRITEn]-Sektionen) ---------------------------------
+    // --- preset sprites (MilkDrop2077 [SPRITEn] sections) ----------------------------------
     std::vector<SpriteState> sprites;
 
-    // --- Regelwerk (Strang R, S65) ---------------------------------------------------------
-    // Default Legacy = heutiges Import-Verhalten (Baseline s64f bleibt gültig).
-    // Die vier Schalter sind NUR bei Benutzerdefiniert wirksam — Zugriff immer
-    // über effektiveSchalter(), nie direkt.
-    Regelwerk regelwerk = Regelwerk::Legacy;
-    bool divVertragD3d9 = true;
-    bool unormTrunkierung = true;
+    // --- Ruleset (strand R, S65) -----------------------------------------------------------
+    // Default Legacy = today's import behavior (baseline s64f stays valid).
+    // The four switches take effect ONLY with Custom — always access them
+    // through effectiveSwitches(), never directly.
+    Ruleset ruleset = Ruleset::Legacy;
+    bool divContractD3d9 = true;
+    bool unormTruncation = true;
     bool qGarbageEpsilon = true;
     bool uvSanitize = true;
     PsOverride psWarp = PsOverride::Auto;
     PsOverride psComp = PsOverride::Auto;
-    /// Skript-Zufall (S80): true = Original ns-eel2 (Mersenne-Twister,
-    /// Startwert 0x4141f00d, Kommazahl — NseelZufall.hpp), false = LumiViz
-    /// bisher (ganze Zahlen aus dem AVS-Strom, der Look bis S80). Standard
-    /// Original, auch fuer gespeicherte Ketten ohne das Feld (Entscheid Patrik
-    /// a, S80) — belegt durch die Gitter-Sonde (Korrelation +0,98 gegen ≈0).
+    /// Script random (S80): true = original ns-eel2 (Mersenne Twister,
+    /// start value 0x4141f00d, decimal number — NseelRandom.hpp), false = LumiViz
+    /// as before (integers from the AVS stream, the look up to S80). Default is
+    /// original, also for saved chains without the field (decision Patrik
+    /// a, S80) — proven by the lattice probe (correlation +0.98 against ≈0).
     bool eelRandOriginal = true;
-    /// Audio (S80): true = wie MilkDrop 2 — eigene Aufbereitung aus der
-    /// 8-bit-Wellenform (MilkdropAudio.hpp: FFT, AlignWaves, Bandenergien) fuer
-    /// Custom-Waves (Faktoren 0.15/0.004, milkdropfs.cpp:2555) UND bass/mid/treb;
-    /// false = LumiViz bisher (App-Spektrum, geschaetzte Faktoren S39/S43).
-    /// Standard Original, auch fuer gespeicherte Ketten ohne das Feld
-    /// (Entscheid Patrik a, S80 — Messreihe: mitgelieferte Presets f10
-    /// 0,087 → 0,055, f120 0,144 → 0,118).
+    /// Audio (S80): true = like MilkDrop 2 — own processing from the
+    /// 8-bit waveform (MilkdropAudio.hpp: FFT, AlignWaves, band energies) for
+    /// custom waves (factors 0.15/0.004, milkdropfs.cpp:2555) AND bass/mid/treb;
+    /// false = LumiViz as before (app spectrum, estimated factors S39/S43).
+    /// Default is original, also for saved chains without the field
+    /// (decision Patrik a, S80 — measurement series: bundled presets f10
+    /// 0.087 → 0.055, f120 0.144 → 0.118).
     bool audioOriginal = true;
-    /// Seitenverhaeltnis der Custom-Waves (S81): true = wie das Original —
-    /// x/y um 1/aspect gestreckt (`milkdropfs.cpp:2612`, m_fInvAspectX/Y), bei
-    /// 4:3 y um 4/3, bei 16:9 um 16/9 um die Bildmitte; false = LumiViz bisher
-    /// (bildschirmfuellend, x/y = Bildschirm-Anteile 0..1, Stand S39–S80).
-    /// Standard Original, auch fuer gespeicherte Ketten ohne das Feld
-    /// (Entscheid Patrik a, S81 — Spektrum-Wave-Sonde 640x480: Hoehe 0,021
-    /// Original gegen 0,100 bisher, 0,023 mit Streckung; quadratisch 0,003).
-    bool aspektOriginal = true;
-    /// Y-Richtung im Warp-Shader (S130): true = wie das Original — `uv`,
-    /// `uv_orig`, damit `ang`, und jedes Lesen einer Textur mit y nach unten;
-    /// false = LumiViz bisher (y nach oben: Werte aus uv.y und jeder Versatz
-    /// gespiegelt, der Look bis S129). Standard Original, auch fuer gespeicherte
-    /// Ketten ohne das Feld (Entscheide Patrik WP1 a, WP1-R a, WP2 b — Sonden
+    /// Aspect ratio of the custom waves (S81): true = like the original —
+    /// x/y stretched by 1/aspect (`milkdropfs.cpp:2612`, m_fInvAspectX/Y), at
+    /// 4:3 y by 4/3, at 16:9 by 16/9 about the image center; false = LumiViz as before
+    /// (filling the screen, x/y = screen shares 0..1, state of S39–S80).
+    /// Default is original, also for saved chains without the field
+    /// (decision Patrik a, S81 — spectrum wave probe 640x480: height 0.021
+    /// original against 0.100 before, 0.023 with stretching; square 0.003).
+    bool aspectOriginal = true;
+    /// Y direction in the warp shader (S130): true = like the original — `uv`,
+    /// `uv_orig`, hence `ang`, and every texture read with y pointing down;
+    /// false = LumiViz as before (y up: values from uv.y and every offset
+    /// mirrored, the look up to S129). Default is original, also for saved
+    /// chains without the field (decisions Patrik WP1 a, WP1-R a, WP2 b — probes
     /// `asset/calibration/milkdrop/ysonde/`).
-    /// Seit S131 (Entscheid Patrik S1 a) heisst das Feld im Panel *Warp shader
-    /// input* und schaltet alle Eingaenge des Warp-Shaders, die von der Referenz
-    /// abwichen: dazu `rad`/`ang` wie die Vertex-Attribute der Referenz (rad
-    /// doppelt so gross, ang mit y nach oben) und `sampler_main` immer mit Wrap
-    /// (bisher folgte es bTexWrap). false bleibt bitgleich der Look bis S129.
-    /// Seit S131 (S2 a) heisst die Combo *Warp shader* und baut dazu quadratische
-    /// Matrizen zeilenweise wie HLSL (`TranspileOptions::quadratMatrixZeilenweise`).
+    /// Since S131 (decision Patrik S1 a) the field is called *Warp shader
+    /// input* in the panel and switches all inputs of the warp shader that deviated
+    /// from the reference: additionally `rad`/`ang` like the vertex attributes of the reference (rad
+    /// twice as large, ang with y up) and `sampler_main` always with wrap
+    /// (before, it followed bTexWrap). false stays bit-identical to the look up to S129.
+    /// Since S131 (S2 a) the combo is called *Warp shader* and additionally builds square
+    /// matrices row by row like HLSL (`TranspileOptions::squareMatrixRowWise`).
     bool warpYOriginal = true;
-    /// Y-Richtung im Comp-Shader (S130): true = wie das Original — jedes Lesen
-    /// einer Textur (Puffer, Blur, Bilder) mit y nach unten; false = LumiViz
-    /// bisher (`uv` richtig seit S75, gelesen wurde aber auf dem Kopf). Standard
-    /// Original, wie `warpYOriginal` (WP2 b: je Pass ein Schalter).
-    /// Seit S131 (S1 a) *Comp shader input*: dazu `rad`/`ang` wie `UvToMathSpace`
-    /// der Referenz (rad an den Ecken 1, ang in 0..2pi) und `sampler_main` mit Wrap.
-    /// Seit S131 (S2 a) *Comp shader*: dazu quadratische Matrizen wie HLSL.
+    /// Y direction in the comp shader (S130): true = like the original — every
+    /// texture read (buffers, blur, images) with y pointing down; false = LumiViz
+    /// as before (`uv` correct since S75, but the reading was upside down). Default is
+    /// original, like `warpYOriginal` (WP2 b: one switch per pass).
+    /// Since S131 (S1 a) *Comp shader input*: additionally `rad`/`ang` like `UvToMathSpace`
+    /// of the reference (rad 1 at the corners, ang in 0..2pi) and `sampler_main` with wrap.
+    /// Since S131 (S2 a) *Comp shader*: additionally square matrices like HLSL.
     bool compYOriginal = true;
 
-    // --- Kaltstart (S76; Grundstein der S75-Idee "Preset-Seed") ---------------------------
-    bool kaltstartSaat = true;      ///< Rausch-Saat beim Kaltstart (heutiges
-                                    ///< Verhalten, startabhaengige Presets
-                                    ///< brauchen sie); aus = definiert
-                                    ///< schwarzer Start (blanke Pipeline)
+    // --- Cold start (S76; foundation of the S75 idea "preset seed") -----------------------
+    bool coldStartSeed = true;      ///< Noise seed at the cold start (today's
+                                    ///< behavior, start-dependent presets
+                                    ///< need it); off = defined
+                                    ///< black start (bare pipeline)
 
-    // --- Gestaltung (S80) — KEIN Original-Verhalten ------------------------------------------
-    // Linear-Drift, Radial-Drift und Weichzeichnen je Frame im Warp-Abgriff
-    // (MilkdropGestaltung.hpp). Je Werkzeug ein Schalter; die Werte bleiben beim
-    // Ausschalten stehen. Default aus = original-treu. Winkel hier in GRAD (Panel);
-    // im per_frame-Skript heissen sie drift_dir/drift_ang und sind Bogenmass.
-    // „Weicher Sog ↖" = Linear 0,7071 px bei 135° + Weich 1 = Stand vor S80.
-    bool gestaltLinAn = false;          ///< Linear-Drift wirkt
-    double gestaltLinStaerke = 0.0;     ///< Pixel je Frame (0..4)
-    double gestaltLinRichtung = 0.0;    ///< Grad, 0 = rechts, 90 = oben
-    bool gestaltRadAn = false;          ///< Radial-Drift wirkt
-    double gestaltRadStaerke = 0.0;     ///< Pixel je Frame (0..4)
-    double gestaltRadWinkel = 0.0;      ///< Grad, 0 = aussen, 90 = Wirbel ↺, 180 = innen
-    double gestaltRadCx = 0.5;          ///< Zentrum 0..1, 0 = links
-    double gestaltRadCy = 0.5;          ///< Zentrum 0..1, 0 = unten
-    bool gestaltWeichAn = false;        ///< Weichzeichnen wirkt
-    double gestaltWeich = 0.0;          ///< 0..1, 1 = volles Halbpixel-Pendel
+    // --- Layout (S80) — NOT original behavior ------------------------------------------------
+    // Linear drift, radial drift and softening per frame in the warp tap
+    // (MilkdropLayout.hpp). One switch per tool; the values stay in place when
+    // switched off. Default off = faithful to the original. Angles here in DEGREES (panel);
+    // in the per_frame script they are called drift_dir/drift_ang and are in radians.
+    // "Soft pull ↖" = linear 0.7071 px at 135° + softening 1 = state before S80.
+    bool layoutLinOn = false;          ///< Linear drift takes effect
+    double layoutLinStrength = 0.0;     ///< Pixel je Frame (0..4)
+    double layoutLinDirection = 0.0;    ///< Degrees, 0 = right, 90 = up
+    bool layoutRadOn = false;          ///< Radial drift takes effect
+    double layoutRadStrength = 0.0;     ///< Pixel je Frame (0..4)
+    double layoutRadAngle = 0.0;      ///< Degrees, 0 = outward, 90 = vortex ↺, 180 = inward
+    double layoutRadCx = 0.5;          ///< Center 0..1, 0 = left
+    double layoutRadCy = 0.5;          ///< Center 0..1, 0 = bottom
+    bool layoutSmoothOn = false;        ///< Softening takes effect
+    double layoutSmooth = 0.0;          ///< 0..1, 1 = full half-pixel swing
 
     // --- meta ------------------------------------------------------------------------------
     int generation = 1;             ///< 1/2/3 (MilkParser)
@@ -339,18 +339,18 @@ struct PresetState
 };
 
 /**
- * @brief Ableitung Betriebsart → wirksame Schalter (Legacy = alle AN,
- *        Modern = alle AUS, Benutzerdefiniert = die Rohfelder des Presets)
+ * @brief Derives the effective switches from the operating mode (Legacy = all ON,
+ *        Modern = all OFF, Custom = the raw fields of the preset)
  */
-[[nodiscard]] inline RegelwerkSchalter effektiveSchalter(const PresetState& s)
+[[nodiscard]] inline RulesetSwitches effectiveSwitches(const PresetState& s)
 {
-    switch (s.regelwerk)
+    switch (s.ruleset)
     {
-    case Regelwerk::Modern:
+    case Ruleset::Modern:
         return {false, false, false, false};
-    case Regelwerk::Benutzerdefiniert:
-        return {s.divVertragD3d9, s.unormTrunkierung, s.qGarbageEpsilon, s.uvSanitize};
-    case Regelwerk::Legacy:
+    case Ruleset::Custom:
+        return {s.divContractD3d9, s.unormTruncation, s.qGarbageEpsilon, s.uvSanitize};
+    case Ruleset::Legacy:
         break;
     }
     return {true, true, true, true};
@@ -516,7 +516,7 @@ struct PresetState
         st.colorKey = static_cast<unsigned int>(
             lumi::milk::paramInt(sp.params, "SpriteColorKey", 0));
         st.layer = lumi::milk::paramInt(sp.params, "SpriteLayer", st.layer);
-        // Referenz klemmt blendmode hart auf 0..4 (milkdropfs.cpp:3552)
+        // The reference clamps blendmode hard to 0..4 (milkdropfs.cpp:3552)
         st.blendMode = std::clamp(
             lumi::milk::paramInt(sp.params, "SpriteBlend", st.blendMode), 0, 4);
         st.alpha = lumi::milk::paramDouble(sp.params, "SpriteAlpha", st.alpha);
@@ -532,7 +532,7 @@ struct PresetState
         st.code = sp.code;
         s.sprites.push_back(std::move(st));
     }
-    // Zeichenreihenfolge: Layer aufsteigend, dann Dateireihenfolge (stable)
+    // Drawing order: layer ascending, then file order (stable)
     std::stable_sort(s.sprites.begin(), s.sprites.end(),
                      [](const SpriteState& a, const SpriteState& b) {
                          return a.layer < b.layer;

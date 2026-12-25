@@ -1,21 +1,21 @@
-"""Erzeugt die mitgelieferten Instrumente aus den mitgelieferten Samples (S123; Entscheide
-Patrik 1 a und 2 a — die Samples liegen unter `asset/loop/samples`, im Loop `lib:<name>`).
+"""Creates the bundled instruments from the bundled samples (S123; decisions
+Patrik 1 a and 2 a — the samples are under `asset/loop/samples`, in the loop `lib:<name>`).
 
     python asset/loop/make_sample_instruments.py
 
-Schreibt nach `asset/loop/instruments/*.lvinst`, Fassung 8 (Pan und Signal path). Kein
-Zufall: zwei Laeufe ergeben dieselben Dateien.
+Writes to `asset/loop/instruments/*.lvinst`, version 8 (Pan and Signal path). No
+randomness: two runs give the same files.
 
-- **Grundton und Fine tune** sind gemessen (`samples/make_samples.py` gibt sie aus; bei Harfe
-  und Hackbrett nach dem Spektrum, die Messung im Zeitbereich griff dort daneben). Fine tune
-  ist, wie weit die Aufnahme ueber dem Grundton liegt.
-- **Die Schleife** (Sustain loop) gehaltener Klaenge liegt im ruhigen Mittelteil; ihre Raender
-  sind auf aufsteigende Nulldurchgaenge gelegt, die dem gewuenschten Wert am naechsten sind
-  — gegen ein Knacken an der Naht. Gehoert hat sie niemand.
-- **Die Drums aus Samples** sind fuer die Note C2 gebaut wie die gerechneten (Grundton 36):
-  auf C2 klingt die Aufnahme, wie sie ist.
+- **Root note and Fine tune** are measured (`samples/make_samples.py` prints them; for harp
+  and hammered dulcimer from the spectrum, the measurement in the time domain missed there). Fine tune
+  is how far the recording lies above the root note.
+- **The loop** (Sustain loop) of held sounds lies in the quiet middle part; its edges
+  are placed on rising zero crossings that are nearest to the desired value
+  — against a click at the seam. Nobody has listened to it.
+- **The drums from samples** are built for the note C2 like the computed ones (root note 36):
+  on C2 the recording sounds as it is.
 
-Alles nach Rechnung und Messung eingestellt, nicht nach Gehoer.
+Everything is set by calculation and measurement, not by ear.
 """
 
 from pathlib import Path
@@ -23,88 +23,88 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
-from make_examples import als_text, schicht
+from make_examples import as_text, layer
 
-HIER = Path(__file__).resolve().parent
-SAMPLES = HIER / "samples"
-HUELLE = {"type": "envelope"}
+HERE = Path(__file__).resolve().parent
+SAMPLES = HERE / "samples"
+ENVELOPE = {"type": "envelope"}
 
 
-def filt(art, cutoff, envelope=0.0, resonance=0.0):
-    return {"type": "filter", "filterType": art, "cutoff": cutoff, "envelope": envelope, "resonance": resonance}
+def filt(kind, cutoff, envelope=0.0, resonance=0.0):
+    return {"type": "filter", "filterType": kind, "cutoff": cutoff, "envelope": envelope, "resonance": resonance}
 
 
 def drive(amount):
     return {"type": "drive", "amount": amount}
 
 
-def lage(name, waveform, reihe=None, pan=0.0, pitch=None, **werte):
-    s = schicht(name, waveform, **werte)
-    for feld in ("drive", "filterCutoff", "filterEnvelope"):
-        del s[feld]
+def placement(name, waveform, series=None, pan=0.0, pitch=None, **value_list):
+    s = layer(name, waveform, **value_list)
+    for field in ("drive", "filterCutoff", "filterEnvelope"):
+        del s[field]
     s.update({"pan": pan, "pitchStart": pitch[0] if pitch else 0, "pitchTime": pitch[1] if pitch else 100,
-              "path": list(reihe or [HUELLE])})
+              "path": list(series or [ENVELOPE])})
     return s
 
 
-def nulldurchgang(daten, ms):
-    """Der aufsteigende Nulldurchgang, der `ms` am naechsten liegt, in Millisekunden (auf 0,01 ms)."""
-    stellen = np.nonzero((daten[:-1] < 0) & (daten[1:] >= 0))[0]
-    ziel = ms * 44.1
-    i = stellen[np.argmin(np.abs(stellen - ziel))]
-    # zwischen den beiden Werten linear: wo die Linie die Null schneidet
-    genau = i + daten[i] / (daten[i] - daten[i + 1])
-    return round(float(genau) / 44.1, 2)
+def zero_crossing(data, ms):
+    """The rising zero crossing nearest to `ms`, in milliseconds (to 0.01 ms)."""
+    positions = np.nonzero((data[:-1] < 0) & (data[1:] >= 0))[0]
+    target_path = ms * 44.1
+    i = positions[np.argmin(np.abs(positions - target_path))]
+    # linear between the two values: where the line crosses zero
+    precision = i + data[i] / (data[i] - data[i + 1])
+    return round(float(precision) / 44.1, 2)
 
 
-def probe(name, sample, grundton, fein=0, schleife=None, start=0, **werte):
-    """Eine Sample-Schicht; `schleife` = (von_ms, bis_ms) als Wunsch, auf Nulldurchgaenge gelegt."""
-    s = lage(name, "sample", **werte)
-    von = bis = 0
-    if schleife:
-        _, roh = wavfile.read(SAMPLES / (sample + ".wav"))
-        daten = roh.astype(np.float64) / 32768.0
-        von, bis = nulldurchgang(daten, schleife[0]), nulldurchgang(daten, schleife[1])
-    s.update({"sample": "lib:" + sample, "rootNote": grundton, "fineTune": fein, "sampleStart": start,
-              "sustainLoop": bool(schleife), "loopFrom": von, "loopTo": bis})
+def probe(name, sample, root_note, fine=0, loop=None, start=0, **value_list):
+    """A sample layer; `loop` = (from_ms, to_ms) as a request, placed on zero crossings."""
+    s = placement(name, "sample", **value_list)
+    from_ = to = 0
+    if loop:
+        _, raw = wavfile.read(SAMPLES / (sample + ".wav"))
+        data = raw.astype(np.float64) / 32768.0
+        from_, to = zero_crossing(data, loop[0]), zero_crossing(data, loop[1])
+    s.update({"sample": "lib:" + sample, "rootNote": root_note, "fineTune": fine, "sampleStart": start,
+              "sustainLoop": bool(loop), "loopFrom": from_, "loopTo": to})
     return s
 
 
-def instrument(titel, level, *schichten):
-    return {"format": "lumiviz-instrument", "version": 8, "title": titel, "level": level, "layers": list(schichten)}
+def instrument(title, level, *layers):
+    return {"format": "lumiviz-instrument", "version": 8, "title": title, "level": level, "layers": list(layers)}
 
 
-INSTRUMENTE = {
-    # --- Stimmen
+INSTRUMENTS = {
+    # --- Voices
     "female_choir": instrument(
         "Female Choir", 0.8,
         probe("Aah", "voice_female_aah", 60, -14, (700, 2400), attack=220, decay=400, sustain=0.9, release=650, pan=-0.2),
         probe("Oo", "voice_female_oo", 60, 5, (900, 3600), attack=380, decay=400, sustain=0.9, release=750, level=0.75,
               pan=0.2)),
-    # Ein Maennerchor fehlt mit Absicht: voice_male_aah und voice_male_oo gleiten in 1,5 s um rund
-    # fuenfzehn Halbtoene nach unten, voice_male_la schwankt um +-0,7 — gemessen (S123), fuer einen
-    # gehaltenen Ton taugt keine. Sie bleiben Samples fuer Effekte.
-    # Die Stimmen schleifen in den Ton (Hum 300 ms, Ha 250 ms Atem): Sample start dahinter.
+    # A male choir is missing on purpose: voice_male_aah and voice_male_oo glide down by about
+    # fifteen semitones in 1.5 s, voice_male_la fluctuates by +-0.7 — measured (S123), none is fit for a
+    # held tone. They stay samples for effects.
+    # The voices scoop into the tone (Hum 300 ms, Ha 250 ms of breath): Sample start after that.
     "hum_pad": instrument(
         "Hum Pad", 0.85,
         probe("Hum", "voice_female_hum", 72, -38, (1500, 5000), start=300, attack=500, decay=600, sustain=0.95,
               release=1100),
         probe("Uh", "voice_female_uh", 72, -13, (800, 2800), transpose=-12, attack=700, decay=600, sustain=0.9,
               release=1100, level=0.45),
-        lage("Sub", "sine", transpose=-12, attack=600, decay=600, sustain=1.0, release=1000, level=0.2)),
+        placement("Sub", "sine", transpose=-12, attack=600, decay=600, sustain=1.0, release=1000, level=0.2)),
     "vocal_lead": instrument(
         "Vocal Lead", 0.85,
         probe("Ha", "voice_female_ha", 72, -33, (1500, 6000), start=260, attack=40, decay=300, sustain=0.9, release=350),
-        lage("Edge", "saw", [filt("lowpass", 3.0), HUELLE], attack=40, decay=300, sustain=0.8, release=300, level=0.12)),
+        placement("Edge", "saw", [filt("lowpass", 3.0), ENVELOPE], attack=40, decay=300, sustain=0.8, release=300, level=0.12)),
     "vocal_chop": instrument(
         "Vocal Chop", 0.9,
         probe("Ah", "voice_female_ah", 66, -30, attack=2, decay=260, sustain=0, release=120),
         probe("Aah", "voice_female_aah", 60, -14, transpose=12, attack=2, decay=180, sustain=0, release=100, level=0.3)),
-    # --- Gezupft und geschlagen
+    # --- Plucked and struck
     "harp": instrument(
         "Harp", 0.85,
         probe("Harp", "harp", 69, -5, attack=1, decay=2000, sustain=0, release=900),
-        lage("Body", "sine", attack=1, decay=600, sustain=0, release=400, level=0.15)),
+        placement("Body", "sine", attack=1, decay=600, sustain=0, release=400, level=0.15)),
     "koto": instrument(
         "Koto", 0.8,
         probe("Koto", "koto", 62, 14, attack=1, decay=3000, sustain=0, release=800)),
@@ -114,13 +114,13 @@ INSTRUMENTE = {
     "thumb_piano": instrument(
         "Thumb Piano", 0.8,
         probe("Tine", "thumb_piano", 57, 37, attack=1, decay=2600, sustain=0, release=700),
-        lage("Tick", "sine", transpose=24, attack=1, decay=40, sustain=0, release=30, level=0.15)),
-    # --- Blaeser
+        placement("Tick", "sine", transpose=24, attack=1, decay=40, sustain=0, release=30, level=0.15)),
+    # --- Winds
     "shakuhachi": instrument(
         "Shakuhachi", 0.85,
-        # die ersten 150 ms blaest es kurz in die Oktave: Sample start dahinter
+        # for the first 150 ms it briefly blows into the octave: Sample start after that
         probe("Bamboo", "shakuhachi", 69, 32, (300, 1000), start=200, attack=70, decay=300, sustain=0.9, release=220),
-        lage("Breath", "noise", [filt("bandpass", 1.2, resonance=0.3), HUELLE], transpose=12, attack=40, decay=160,
+        placement("Breath", "noise", [filt("bandpass", 1.2, resonance=0.3), ENVELOPE], transpose=12, attack=40, decay=160,
              sustain=0.2, release=150, level=0.1)),
     "alto_sax": instrument(
         "Alto Sax", 0.85,
@@ -128,7 +128,7 @@ INSTRUMENTE = {
     "alto_flute": instrument(
         "Alto Flute", 0.85,
         probe("Flute", "flute_alto", 60, 10, (900, 2600), attack=60, decay=300, sustain=0.9, release=220)),
-    # --- Zwei Aufnahmen, die zusammen passen
+    # --- Two recordings that go together
     "angel_harp": instrument(
         "Angel Harp", 0.75,
         probe("Harp", "harp", 69, -5, attack=1, decay=2000, sustain=0, release=900),
@@ -139,29 +139,29 @@ INSTRUMENTE = {
         probe("Flute", "flute_alto", 60, 10, (900, 2600), attack=400, decay=500, sustain=0.9, release=900, pan=-0.25),
         probe("Hum", "voice_female_hum", 72, -38, (1500, 5000), attack=600, decay=500, sustain=0.9, release=1100,
               level=0.6, pan=0.25)),
-    # --- Schlagwerk aus Aufnahmen (S128, Entscheide Patrik C2 a und C2-G a): ersetzen die
-    # gerechneten aus make_genres.py. Der Grundton liegt auf der Note der Loops, nicht auf der
-    # gemessenen Tonhoehe — auf ihm klingt die Aufnahme, wie sie ist: Cowbell 81 (Afrobeat
-    # spielt 81 und 84, Reggaeton 79 und 84), Clave 84 (Bossa). Sustain 1, damit die Huelle den
-    # Schlag nicht kuerzt; nach der Note blendet er in 400 ms aus. Level nach der Messung gegen
-    # die gerechneten (gleiche Summe im Kanal), nicht nach Gehoer.
+    # --- Percussion from recordings (S128, decisions Patrik C2 a and C2-G a): replaces the
+    # computed ones from make_genres.py. The root note lies on the note of the loops, not on the
+    # measured pitch — on it the recording sounds as it is: cowbell 81 (Afrobeat
+    # plays 81 and 84, Reggaeton 79 and 84), clave 84 (Bossa). Sustain 1 so that the envelope does not
+    # shorten the strike; after the note it fades out in 400 ms. Level by measurement against
+    # the computed ones (same sum in the channel), not by ear.
     "cowbell": instrument(
         "Cowbell", 0.64,
         probe("Bell", "cowbell", 81, attack=0, decay=1, sustain=1.0, release=400)),
     "clave": instrument(
         "Clave", 0.49,
         probe("Wood", "clave", 84, attack=0, decay=1, sustain=1.0, release=400)),
-    # --- Drums aus Samples, geschichtet (fuer C2 gebaut)
+    # --- Drums from samples, layered (built for C2)
     "drum_kick_punch": instrument(
         "Punch Kick", 0.6,
         probe("Click", "kick_909", 36, attack=0, decay=400, sustain=0, release=300),
-        lage("Sub", "sine", transpose=-7, pitch=(12, 60), attack=0, decay=450, sustain=0, release=400, level=0.6,
-             reihe=[HUELLE, drive(0.15)])),
+        placement("Sub", "sine", transpose=-7, pitch=(12, 60), attack=0, decay=450, sustain=0, release=400, level=0.6,
+             series=[ENVELOPE, drive(0.15)])),
     "drum_snare_fat": instrument(
         "Fat Snare", 0.65,
         probe("Snare", "snare_909", 36, attack=0, decay=300, sustain=0, release=200),
         probe("Clap", "clap_707", 36, startOffset=8, attack=0, decay=200, sustain=0, release=150, level=0.6),
-        lage("Tail", "noise", [filt("highpass", 6.0), HUELLE], transpose=24, attack=0, decay=280, sustain=0, release=250,
+        placement("Tail", "noise", [filt("highpass", 6.0), ENVELOPE], transpose=24, attack=0, decay=280, sustain=0, release=250,
              level=0.25)),
     "drum_clap_stack": instrument(
         "Clap Stack", 0.85,
@@ -176,17 +176,17 @@ INSTRUMENTE = {
     "drum_beatbox_kick": instrument(
         "Beatbox Kick", 0.6,
         probe("Mouth", "beatbox_kick", 36, attack=0, decay=500, sustain=0, release=300),
-        lage("Sub", "sine", transpose=-10, pitch=(10, 70), attack=0, decay=320, sustain=0, release=300, level=0.45)),
+        placement("Sub", "sine", transpose=-10, pitch=(10, 70), attack=0, decay=320, sustain=0, release=300, level=0.45)),
 }
 
 
 def main():
-    from instrument_katalog import ergaenze, genres_aus_loops
-    genres = genres_aus_loops()
-    for name, daten in INSTRUMENTE.items():
-        (HIER / "instruments" / (name + ".lvinst")).write_text(als_text(ergaenze(name, daten, genres)),
+    from instrument_catalog import complete, genres_from_loops
+    genres = genres_from_loops()
+    for name, data in INSTRUMENTS.items():
+        (HERE / "instruments" / (name + ".lvinst")).write_text(as_text(complete(name, data, genres)),
                                                                encoding="utf-8", newline="\n")
-    print(len(INSTRUMENTE), "Instrumente aus Samples")
+    print(len(INSTRUMENTS), "instruments from samples")
 
 
 if __name__ == "__main__":

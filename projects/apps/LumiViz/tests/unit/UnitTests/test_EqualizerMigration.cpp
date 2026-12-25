@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   test_EqualizerMigration.cpp
- * @brief  Unit-Tests fuer die Equalizer-Key-Migration (Phase 4 Schritt 5.1):
- *         Alias-Map alt->neu, formatVersion-Gate, Roundtrip Alt-Preset ->
- *         Soll-Keys -> Save/Load im neuen Schema (Parameter_Key_Migration.md §6/§9)
+ * @brief  Unit tests for the equalizer key migration (phase 4 step 5.1):
+ *         alias map old->new, formatVersion gate, round trip old preset ->
+ *         target keys -> save/load in the new schema (Parameter_Key_Migration.md §6/§9)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -29,14 +29,14 @@ using lumi::modules::PipelineStage;
 namespace
 {
 
-/// Alt-Schema-Preset (formatVersion 1) mit Vertretern aller Key-Familien aus §6
+/// Old-schema preset (formatVersion 1) with representatives of all key families from §6
 VisualizerPreset makeLegacyPreset()
 {
     VisualizerPreset p;
     p.name = "LegacyEq";
     p.visualizerId = "equalizer";
     p.formatVersion = 1;
-    p.parameters["audio.gain"] = 1.5f;              // Stufe 1, unveraendert (E1!)
+    p.parameters["audio.gain"] = 1.5f;              // stage 1, unchanged (E1!)
     p.parameters["eq.bands"] = 32;                  // -> map.bands (E2)
     p.parameters["eq.orientation"] = 1;             // -> map.orientation
     p.parameters["eq.barGap"] = 5.0f;               // -> render.barGap
@@ -45,8 +45,8 @@ VisualizerPreset makeLegacyPreset()
     p.parameters["thickness.base"] = 7.0f;          // -> peak.thickness.base
     p.parameters["spring.enabled"] = true;          // -> peak.spring.enabled
     p.parameters["spring.k"] = 80.0f;               // -> peak.spring.k
-    p.parameters["peak.holdDelay"] = 300.0f;        // unveraendert (Identitaet)
-    p.parameters["particle.maxPerBand"] = 16;       // unveraendert (Identitaet)
+    p.parameters["peak.holdDelay"] = 300.0f;        // unchanged (identity)
+    p.parameters["particle.maxPerBand"] = 16;       // unchanged (identity)
     p.parameters["peakColor.auto"] = false;         // -> peak.color.auto
     p.parameters["peakColor.fixed"] =
         lumi::modules::makeColorValue(Color4f{0.1f, 0.2f, 0.3f, 0.4f});
@@ -55,14 +55,14 @@ VisualizerPreset makeLegacyPreset()
 
 } // namespace
 
-TEST_CASE("Equalizer 5.1: Alias-Map wird bei Instanziierung registriert")
+TEST_CASE("Equalizer 5.1: alias map is registered on instantiation")
 {
-    EqualizerVisualizer viz;  // Konstruktor registriert die Alias-Map (einmalig)
+    EqualizerVisualizer viz;  // the constructor registers the alias map (once)
 
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "eq.bands")
           == "map.bands");
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "audio.bands")
-          == "map.bands");  // E2: beide Alt-Keys -> map.bands
+          == "map.bands");  // E2: both old keys -> map.bands
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "eq.barGap")
           == "render.barGap");
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "color.domain")
@@ -75,14 +75,14 @@ TEST_CASE("Equalizer 5.1: Alias-Map wird bei Instanziierung registriert")
           == "peak.spring.useDelay");
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "peakColor.fixed")
           == "peak.color.fixed");
-    // Identitaets-Eintraege: unveraenderte Keys bleiben
+    // Identity entries: unchanged keys stay
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "audio.gain")
           == "audio.gain");
     CHECK(VisualizerPresetManager::translateLegacyKey("equalizer", "peak.enabled")
           == "peak.enabled");
 }
 
-TEST_CASE("Equalizer 5.1: paramDescs nur Soll-Keys, jede Stufe gesetzt")
+TEST_CASE("Equalizer 5.1: paramDescs only target keys and every stage set")
 {
     EqualizerVisualizer viz;
 
@@ -91,24 +91,24 @@ TEST_CASE("Equalizer 5.1: paramDescs nur Soll-Keys, jede Stufe gesetzt")
     for (const auto& desc : viz.paramDescs())
     {
         CAPTURE(desc.id);
-        // Kein Parameter mehr im Alt-Schema
+        // No parameter left in the old schema
         CHECK(desc.id.rfind("eq.", 0) != 0);
         CHECK(desc.id.rfind("thickness.", 0) != 0);
         CHECK(desc.id.rfind("spring.", 0) != 0);
         CHECK(desc.id.rfind("peakColor.", 0) != 0);
         CHECK(desc.id != "color.domain");
         CHECK(desc.id != "audio.bands");
-        // Migriert = jede Stufe explizit (ConfigPanel sortiert nach Stage)
+        // Migrated = every stage explicit (ConfigPanel sorts by stage)
         CHECK(desc.stage != PipelineStage::None);
 
         sawMapBands |= (desc.id == "map.bands");
         sawHeightScale |= (desc.id == "render.heightScale");
     }
     CHECK(sawMapBands);
-    CHECK(sawHeightScale);  // E1: neuer Parameter ohne Alt-Key
+    CHECK(sawHeightScale);  // E1: new parameter without an old key
 }
 
-TEST_CASE("Equalizer 5.1: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
+TEST_CASE("Equalizer 5.1: old preset (formatVersion 1) lands on target keys")
 {
     EqualizerVisualizer viz;
     VisualizerPresetManager mgr;
@@ -144,12 +144,12 @@ TEST_CASE("Equalizer 5.1: Alt-Preset (formatVersion 1) landet auf Soll-Keys")
     REQUIRE(lumi::modules::holdsColor(v));
     CHECK(lumi::modules::getColor(v)[2] == doctest::Approx(0.3f));
 
-    // map.bands treibt BEIDE Module (Puffer-Resize-Kopplung §7.2)
+    // map.bands drives BOTH modules (buffer resize coupling §7.2)
     CHECK(viz.audioSource()->bandCount() == 32);
     CHECK(viz.equalizerModule().bandCount() == 32);
 }
 
-TEST_CASE("Equalizer 5.1: eq.bands gewinnt gegen widerspruechliches audio.bands (§7.1)")
+TEST_CASE("Equalizer 5.1: eq.bands wins against contradicting audio.bands (§7.1)")
 {
     EqualizerVisualizer viz;
     VisualizerPresetManager mgr;
@@ -159,13 +159,13 @@ TEST_CASE("Equalizer 5.1: eq.bands gewinnt gegen widerspruechliches audio.bands 
     preset.visualizerId = "equalizer";
     preset.formatVersion = 1;
     preset.parameters["audio.bands"] = 16;
-    preset.parameters["eq.bands"] = 48;  // wirksamer UI-Key -> gewinnt
+    preset.parameters["eq.bands"] = 48;  // effective UI key -> wins
 
     REQUIRE(mgr.applyPreset(&viz, preset));
     CHECK(viz.equalizerModule().bandCount() == 48);
 }
 
-TEST_CASE("Equalizer 5.1: render.heightScale wirkt und ist persistierbar (E1)")
+TEST_CASE("Equalizer 5.1: render.heightScale takes effect and can be persisted (E1)")
 {
     EqualizerVisualizer viz;
 
@@ -177,7 +177,7 @@ TEST_CASE("Equalizer 5.1: render.heightScale wirkt und ist persistierbar (E1)")
     CHECK(viz.equalizerModule().heightScale() == doctest::Approx(2.5f));
 }
 
-TEST_CASE("Equalizer 5.1: Capture/Save/Load-Roundtrip nur im neuen Schema")
+TEST_CASE("Equalizer 5.1: capture/save/load round trip only in the new schema")
 {
     QTemporaryDir tmp;
     REQUIRE(tmp.isValid());
@@ -186,11 +186,11 @@ TEST_CASE("Equalizer 5.1: Capture/Save/Load-Roundtrip nur im neuen Schema")
     VisualizerPresetManager mgr;
     mgr.setPresetsDirectory(tmp.path());
 
-    // Alt-Preset einspielen, dann Zustand einfangen
+    // Apply the old preset, then capture the state
     REQUIRE(mgr.applyPreset(&viz, makeLegacyPreset()));
     VisualizerPreset captured = mgr.capturePreset(&viz, "Migriert");
 
-    // Gespeichert wird ausschliesslich im neuen Schema (kein Dual-Write, §9)
+    // Saving happens exclusively in the new schema (no dual write, §9)
     for (const auto& [key, value] : captured.parameters)
     {
         CAPTURE(key);
@@ -205,7 +205,7 @@ TEST_CASE("Equalizer 5.1: Capture/Save/Load-Roundtrip nur im neuen Schema")
     auto loaded = mgr.loadPreset("equalizer", "Migriert");
     REQUIRE(loaded.has_value());
 
-    // Neu geladen: aktuelles Format -> keine Uebersetzung mehr noetig
+    // Freshly loaded: current format -> no translation needed any more
     CHECK(loaded->formatVersion == VisualizerPresetManager::CURRENT_FORMAT_VERSION);
     REQUIRE(mgr.applyPreset(&viz, *loaded));
 

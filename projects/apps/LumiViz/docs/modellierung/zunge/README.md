@@ -10,7 +10,7 @@
 Ein Kern für alle Zungeninstrumente: je Zunge ein Schwinger, der den Spalt zur Platte öffnet und schließt (Strömung durch
 den Spalt nach Bernoulli, Kanzelle als Luftvolumen, Kanal und Ventil dazwischen), angeregt vom Wind über die ganze Note;
 mehrere Chöre je Taste, auf der Bass-Seite eigene. Die Größen je Taste sind Kurven der Tafel mit Quelle und Belegkraft
-(Rechenfassung 2, ZV4 a ff.). Die Herleitung steht im Kopf von `InstrumentModels/zunge/Zunge.hpp` und in
+(Rechenfassung 2, ZV4 a ff.). Die Herleitung steht im Kopf von `InstrumentModels/reed/Reed.hpp` und in
 [2026-11-11_S190_vorgaben_je_taste.md](2026-11-11_S190_vorgaben_je_taste.md).
 
 | Datei | Instrument | Umfang | Besonderes | Art |
@@ -25,7 +25,7 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
 ## Wind, Stärke und Spielweisen
 
 - **Der Wind ist die Expression** (ZV3 a, SK4 a): `windMin` bei Expression 0, `windMax` bei 1, geometrisch dazwischen;
-  die App gibt einem Kern mit dauernder Anregung (`KernAuskunft::anregungDauernd`) Expression, Pitch und Vibrato der Note
+  die App gibt einem Kern mit dauernder Anregung (`CoreInfo::continuousExcitation`) Expression, Pitch und Vibrato der Note
   als Spuren über die Zeit — ein Crescendo am gehaltenen Ton wird lauter und heller, die Tonhöhe fällt mit dem Druck
   (ZV5 a, bis −24 Cent bei ff).
 - **Stärke je Stufe** (ZV10 a): je Taste gestimmt, bei welcher Stärke der Ton 2, 4 … 20 dB leiser klingt; unter der Dynamik
@@ -41,7 +41,7 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
 
 ## Loops
 
-- `modelled_instruments/free_reeds_demo.lvloop` (`make_zungen_loops.py`; Folk, 104 bpm, 8 Takte): Akkordeon mit Melodie
+- `modelled_instruments/free_reeds_demo.lvloop` (`make_reed_loops.py`; Folk, 104 bpm, 8 Takte): Akkordeon mit Melodie
   und Bass-Seite, das Harmonium mit dem Crescendo über die Expression am Clip (0,3 → 1 über sechs Takte), danach Melodica
   und Mundharmonika.
 - Je Instrument ein Loop der Nuancen (`make_modelled_loops.py`): Lage, Stärke, Länge, Expression; *Vibrato* und an
@@ -51,17 +51,17 @@ Alle vier sind **ungemessen** (Z2 a). Genre *Folk* (aus `free_reeds_demo`).
 
 - **Bezug:** `tests/common/TestSupport/werte/zunge_ic.txt` — bis 34j-5 die Abdrücke aus IC (Beleg
   [`abdruck_zunge.bat`](../anbindung-ic/abdruck_zunge.bat), MSVC `/MD`), seit Rechenfassung 2 vom Kern geschrieben
-  (`LUMIVIZ_ZUNGE_BEZUG_SCHREIBEN=1`, Vermerk J70): Abdrücke je Instrument tief/mitte/hoch, Spuren, Stufe; die gestimmten
+  (`LUMIVIZ_REED_REFERENCE_WRITE=1`, Vermerk J70): Abdrücke je Instrument tief/mitte/hoch, Spuren, Stufe; die gestimmten
   Kurven und die Bezüge. Geprüft im Kern (`test_InstrumentModelsZunge`) und an den mitgelieferten Dateien
   (`test_LoopZunge`), unter Release-clang und Testing-MSVC Bit für Bit gleich; **`clang-cl` braucht
   `/clang:-ffp-contract=off`**.
 - **Wächter:** jede Taste spricht im Windbereich an (benannte Ausnahme F1 bei 200 Pa), der Bend erreicht seine Grenze, die
   Stärke je Stufe am Ton auf 1,8 LU (Akkordeon, Melodica) bzw. 0,3 LU nachgemessen, nach dem Nachklang jede Haltedauer
-  still; `Loop Pegel LP3 a` ohne Ausnahme (über den Umfang 4,3 / 3,7 / 4,2 / 0,9 LU).
-- **Messfälle:** `LUMIVIZ_34J_MESSUNG=<datei.md>` (Tonhöhe, Lautheit, Einschwingen, Amplitude je Taste und Wind; zuletzt
-  [proben/2026-11-12_S192_messung_34j7.md](proben/2026-11-12_S192_messung_34j7.md)), `LUMIVIZ_ZV12_MESSUNG=<datei.md>`
+  still; `Loop Level LP3 a` ohne Ausnahme (über den Umfang 4,3 / 3,7 / 4,2 / 0,9 LU).
+- **Messfälle:** `LUMIVIZ_34J_MEASUREMENT=<datei.md>` (Tonhöhe, Lautheit, Einschwingen, Amplitude je Taste und Wind; zuletzt
+  [proben/2026-11-12_S192_messung_34j7.md](proben/2026-11-12_S192_messung_34j7.md)), `LUMIVIZ_ZV12_MEASUREMENT=<datei.md>`
   (Klangfarbe über dem Druck, [proben/2026-11-12_S192_messung_zv12.md](proben/2026-11-12_S192_messung_zv12.md)), alle vier
-  stimmen mit `LUMIVIZ_34J_STIMMEN=1` (rund 41 s).
+  stimmen mit `LUMIVIZ_34J_TUNE=1` (rund 41 s).
 - **Hörliste** `hoertest/listen/zunge_34j` (`LUMIVIZ_34J_WAV`, Hörort `…\cmake\hoerproben\LumiViz\zunge_34j`):
   53 Klänge, 51 Punkte — je Instrument tief / mitte / hoch bei −18 / −9 / 0, Crescendo, Vibrato, Balgwechsel, Bass-Seite,
   Musette gegen einen Chor, die Befunde ZV14 a; löst IC `10_zunge` ab. **Ungehört.**
@@ -90,7 +90,7 @@ nicht gültig für RZ1-1 a): ff, 2 s gehalten, das Beste aus drei Läufen.
 | Akkordeon F1 | 1,25 % |
 | Harmonium, Melodica, Mundharmonika an der Mitte | 0,63–0,64 % |
 
-Die Grenze 4,6 % wird nach dem Tausch der Kühlung dreimal allein nach der Taktprobe nachgeprüft (`*34j-9 Rechenzeit*`).
+Die Grenze 4,6 % wird nach dem Tausch der Kühlung dreimal allein nach der Taktprobe nachgeprüft (`*34j-9 ComputeTime*`).
 
 ## Eigene Berichte
 

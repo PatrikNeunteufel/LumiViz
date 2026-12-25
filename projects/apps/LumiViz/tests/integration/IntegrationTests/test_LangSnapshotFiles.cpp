@@ -15,31 +15,31 @@
 
 #include <doctest.h>
 
-#include "InstrumentModels/Kerne.hpp"
+#include "InstrumentModels/Cores.hpp"
 #include "LangSnapshot.hpp"
-#include "PaketBestand.hpp"
+#include "PackageInventory.hpp"
 #include "audio/Playlist.hpp"
 #include "composer/FormPresets.hpp"
-#include "composer/Komposition.hpp"
+#include "composer/Composition.hpp"
 #include "composer/Mute.hpp"
-#include "core/Datensicherung.hpp"
-#include "core/ZipArchiv.hpp"
-#include "loop/Akkord.hpp"
-#include "loop/Austausch.hpp"
+#include "core/DataBackup.hpp"
+#include "core/ZipArchive.hpp"
+#include "loop/Chord.hpp"
+#include "loop/Exchange.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
-#include "loop/Koerper.hpp"
-#include "loop/KoerperBauplan.hpp"
+#include "loop/Body.hpp"
+#include "loop/BodyBuildPlan.hpp"
 #include "loop/Loop.hpp"
-#include "paket/Packen.hpp"
-#include "paket/Sammler.hpp"
+#include "package/Packing.hpp"
+#include "package/Collector.hpp"
 #include "services/DialogRegistry.hpp"
 #include "services/EventBus.hpp"
 #include "services/MenuRegistry.hpp"
 #include "services/PanelRegistry.hpp"
 #include "services/ShortcutRegistry.hpp"
 #include "services/VisualizerRegistry.hpp"
-#include "shape/Kontur.hpp"
+#include "shape/Contour.hpp"
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/milkdrop/MilkdropSerializer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
@@ -121,15 +121,15 @@ bool moved(bool saved, const QString& path, const QString& to) { return saved &&
 
 const std::map<QString, RoundTrip>& roundTrips()
 {
-    using lumi::composer::FormArt;
-    static const auto curve = [](FormArt kind)
+    using lumi::composer::ShapeKind;
+    static const auto curve = [](ShapeKind kind)
     {
         return [kind](const QString& from, const QString& to, QStringList&)
         {
-            lumi::composer::Pegelform form;
+            lumi::composer::LevelShape shape;
             QString path;
-            return lumi::composer::formpresets::lade(from, kind, form) &&
-                   moved(lumi::composer::formpresets::speichere(QStringLiteral("snapshot"), form, &path), path, to);
+            return lumi::composer::formpresets::load(from, kind, shape) &&
+                   moved(lumi::composer::formpresets::save(QStringLiteral("snapshot"), shape, &path), path, to);
         };
     };
     static const std::map<QString, RoundTrip> all = {
@@ -137,53 +137,53 @@ const std::map<QString, RoundTrip>& roundTrips()
          [](const QString& from, const QString& to, QStringList& report)
          {
              lp::Loop loop;
-             return lp::ladeLoop(from, loop, &report) && lp::speichereLoop(loop, to);
+             return lp::loadLoop(from, loop, &report) && lp::saveLoop(loop, to);
          }},
         {QStringLiteral("lvinst"),
          [](const QString& from, const QString& to, QStringList& report)
          {
              lp::Instrument instrument;
              bool tooNew = false;
-             if (!lp::ladeInstrument(from, instrument, &tooNew)) return false;
+             if (!lp::loadInstrument(from, instrument, &tooNew)) return false;
              if (tooNew) report << QStringLiteral("too new");
-             return lp::speichereInstrument(instrument, to);
+             return lp::saveInstrument(instrument, to);
          }},
-        {QStringLiteral("lvkit"), pathFirst<lp::DrumKit, lp::ladeKit, lp::speichereKit>},
-        {QStringLiteral("lvchord"), pathFirst<lp::Akkord, lp::ladeAkkord, lp::speichereAkkord>},
+        {QStringLiteral("lvkit"), pathFirst<lp::DrumKit, lp::loadKit, lp::saveKit>},
+        {QStringLiteral("lvchord"), pathFirst<lp::Chord, lp::loadChord, lp::saveChord>},
         {QStringLiteral("lvcontour"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::shape::Zeichnung drawing;
-             return lumi::shape::ladeZeichnung(from, drawing) && lumi::shape::speichereZeichnung(drawing, to);
+             lumi::shape::Drawing drawing;
+             return lumi::shape::loadDrawing(from, drawing) && lumi::shape::saveDrawing(drawing, to);
          }},
         {QStringLiteral("lvinstbody"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::koerper::Koerper body;
-             return lp::ladeKoerper(from, body) && lp::speichereKoerper(body, to);
+             lumi::body::Body body;
+             return lp::loadBody(from, body) && lp::saveBody(body, to);
          }},
         {QStringLiteral("lvinstbodyplan"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::koerper::Bauplan plan;
-             return lp::ladeBauplan(from, plan) && lp::speichereBauplan(plan, to);
+             lumi::body::BuildPlan plan;
+             return lp::loadBuildPlan(from, plan) && lp::saveBuildPlan(plan, to);
          }},
         {QStringLiteral("lvcomp"),
          [](const QString& from, const QString& to, QStringList& report)
          {
-             lumi::composer::Komposition composition;
-             return lumi::composer::ladeKomposition(from, composition, &report) &&
-                    lumi::composer::speichereKomposition(composition, to);
+             lumi::composer::Composition composition;
+             return lumi::composer::loadComposition(from, composition, &report) &&
+                    lumi::composer::saveComposition(composition, to);
          }},
-        {QStringLiteral("lvfade"), curve(FormArt::Blende)},
-        {QStringLiteral("lvshape"), curve(FormArt::Stueck)},
+        {QStringLiteral("lvfade"), curve(ShapeKind::Fade)},
+        {QStringLiteral("lvshape"), curve(ShapeKind::Piece)},
         {QStringLiteral("lvmute"),
          [](const QString& from, const QString& to, QStringList&)
          {
-             lumi::composer::MuteProfil profile;
+             lumi::composer::MuteProfile profile;
              QString path;
-             return lumi::composer::muteprofile::lade(from, profile) &&
-                    moved(lumi::composer::muteprofile::speichere(QStringLiteral("snapshot"), profile, &path), path, to);
+             return lumi::composer::muteprofile::load(from, profile) &&
+                    moved(lumi::composer::muteprofile::save(QStringLiteral("snapshot"), profile, &path), path, to);
          }},
         {QStringLiteral("lvtrail"),
          [](const QString& from, const QString& to, QStringList& report)
@@ -197,7 +197,7 @@ const std::map<QString, RoundTrip>& roundTrips()
          [](const QString& from, const QString& to, QStringList& report)
          {
              MultiEffectVisualizer visualizer;
-             return visualizer.ladeKaraokeDatei(from, &report) && visualizer.speichereKaraokeDatei(to);
+             return visualizer.loadKaraokeFile(from, &report) && visualizer.saveKaraokeFile(to);
          }},
         {QStringLiteral("lvfx"), chain},
         {QStringLiteral("lvfx2"), chain},
@@ -232,12 +232,12 @@ QStringList listedFiles()
 /// The entries of an archive: names and content, not the packed bytes (they hold the time).
 void writeArchive(Writer& writer, const QString& key, const QString& path)
 {
-    std::vector<lumi::core::ZipEintrag> entries;
+    std::vector<lumi::core::ZipEntry> entries;
     QString error;
-    REQUIRE_MESSAGE(lumi::core::leseZip(path, entries, &error), error.toStdString());
-    for (const lumi::core::ZipEintrag& entry : entries)
+    REQUIRE_MESSAGE(lumi::core::readZip(path, entries, &error), error.toStdString());
+    for (const lumi::core::ZipEntry& entry : entries)
     {
-        QByteArray content = entry.daten;
+        QByteArray content = entry.data;
         if (entry.name.endsWith(QStringLiteral("manifest.json")))
         {
             QJsonObject manifest = QJsonDocument::fromJson(content).object();
@@ -253,18 +253,18 @@ void writeArchive(Writer& writer, const QString& key, const QString& path)
 
 QString text(const std::string& s) { return QString::fromStdString(s); }
 
-void writeParameter(Writer& writer, const QString& key, const lumi::kern::ParameterAngabe& value)
+void writeParameter(Writer& writer, const QString& key, const lumi::core_models::ParameterSpec& value)
 {
     const QString at = key + QLatin1Char('/') + text(value.name);
     QStringList choices, depends;
-    for (const std::string& c : value.wahlen) choices << text(c);
-    for (const std::string& d : value.abhaengigVon) depends << text(d);
-    writer.line(at, QStringList{text(value.titel), text(value.gruppe), text(value.einheit),
-                                QString::number(value.von, 'g', 17), QString::number(value.bis, 'g', 17),
-                                choices.join(QLatin1Char(',')), depends.join(QLatin1Char(',')), text(value.herkunft),
-                                value.gestimmt ? QStringLiteral("tuned") : QString()}
+    for (const std::string& c : value.choices) choices << text(c);
+    for (const std::string& d : value.dependsOn) depends << text(d);
+    writer.line(at, QStringList{text(value.title), text(value.group), text(value.unit),
+                                QString::number(value.from, 'g', 17), QString::number(value.to, 'g', 17),
+                                choices.join(QLatin1Char(',')), depends.join(QLatin1Char(',')), text(value.origin),
+                                value.tuned ? QStringLiteral("tuned") : QString()}
                         .join(QStringLiteral(" | ")));
-    for (const lumi::kern::ParameterAngabe& field : value.felder) writeParameter(writer, at, field);
+    for (const lumi::core_models::ParameterSpec& field : value.fields) writeParameter(writer, at, field);
 }
 
 template <std::size_t... I> void writeNodes(Writer& writer, std::index_sequence<I...>)
@@ -321,7 +321,7 @@ TEST_SUITE("Lang snapshot")
             CHECK_MESSAGE(written[QString::fromLatin1(suffix)] > 0, suffix);
     }
 
-    TEST_CASE("Lang snapshot V2: playlist, package and data export")
+    TEST_CASE("Lang snapshot V2: playlist and package and data export")
     {
         if (!langsnapshot::wanted()) return;
         const Program program("Packages");
@@ -349,21 +349,21 @@ TEST_SUITE("Lang snapshot")
             }
         }
         {
-            const Bestand stock;
+            const Inventory stock;
             writer.hide(stock.tmp.path(), QStringLiteral("<stock>"));
-            writeArchive(writer, QStringLiteral("package"), packeTitan(stock));
+            writeArchive(writer, QStringLiteral("package"), packTitan(stock));
         }
         {
             // One file in each area of the user folder.
             const QString user = temp.filePath(QStringLiteral("user"));
-            lumi::core::datensicherung::ExportWahl choice;
-            for (const auto& area : lumi::core::datensicherung::bereiche())
+            lumi::core::databackup::ExportSelection choice;
+            for (const auto& area : lumi::core::databackup::areas())
             {
-                choice.bereiche << area.id;
+                choice.areas << area.id;
                 writer.line(QStringLiteral("area ") + area.id,
-                            area.titel + QStringLiteral(" | ") + area.ordner.join(QLatin1Char(',')) +
-                                QStringLiteral(" | ") + area.ohne.join(QLatin1Char(',')));
-                for (const QString& folder : area.ordner)
+                            area.title + QStringLiteral(" | ") + area.folder.join(QLatin1Char(',')) +
+                                QStringLiteral(" | ") + area.without.join(QLatin1Char(',')));
+                for (const QString& folder : area.folder)
                 {
                     REQUIRE(QDir().mkpath(user + QLatin1Char('/') + folder));
                     QFile file(user + QLatin1Char('/') + folder + QStringLiteral("/one.txt"));
@@ -371,11 +371,11 @@ TEST_SUITE("Lang snapshot")
                     file.write(area.id.toUtf8());
                 }
             }
-            choice.einstellungen = true;
+            choice.settings = true;
             const QString to = temp.filePath(QStringLiteral("all.lvdata"));
-            const auto result = lumi::core::datensicherung::exportiere(
+            const auto result = lumi::core::databackup::exportData(
                 user, choice, QJsonObject{{QStringLiteral("lyrics/onlineSearch"), true}}, to, QStringLiteral("1.2.3"));
-            REQUIRE_MESSAGE(result.ok, result.fehler.toStdString());
+            REQUIRE_MESSAGE(result.ok, result.errorText.toStdString());
             writeArchive(writer, QStringLiteral("export"), to);
         }
         CHECK(writer.lines() > 20);
@@ -408,16 +408,16 @@ TEST_SUITE("Lang snapshot")
                 QString::fromUtf8(a.label.data(), static_cast<qsizetype>(a.label.size())) + QStringLiteral(" | ") +
                     QString::fromUtf8(a.defaultSequence.data(), static_cast<qsizetype>(a.defaultSequence.size())));
         writeNodes(writer, std::make_index_sequence<std::variant_size_v<me::EffectParams>>{});
-        for (const std::string& name : lumi::kern::kerne().namen())
+        for (const std::string& name : lumi::core_models::cores().names())
         {
-            const lumi::kern::KernTyp* type = lumi::kern::kerne().typ(name);
+            const lumi::core_models::CoreType* type = lumi::core_models::cores().type(name);
             REQUIRE(type != nullptr);
             const QString key = QStringLiteral("core ") + text(name);
             writer.line(key,
-                        text(type->tafel.titel) + QStringLiteral(" | ") + QString::number(type->tafel.rechenFassung));
-            for (const std::string& track : type->auskunft.spuren)
+                        text(type->table.title) + QStringLiteral(" | ") + QString::number(type->table.algorithmVersion));
+            for (const std::string& track : type->info.lanes)
                 writer.line(key + QStringLiteral(" track"), text(track));
-            for (const lumi::kern::ParameterAngabe& value : type->tafel.werte) writeParameter(writer, key, value);
+            for (const lumi::core_models::ParameterSpec& value : type->table.values) writeParameter(writer, key, value);
         }
         CHECK(writer.lines() > 1000);
     }
@@ -434,8 +434,8 @@ TEST_SUITE("Lang snapshot")
             if (!file.endsWith(QStringLiteral(".lvloop")) || file.contains(QStringLiteral("/full/"))) continue;
             CAPTURE(file.toStdString());
             lp::Loop loop;
-            if (!lp::ladeLoop(langsnapshot::repository() + QLatin1Char('/') + file, loop)) continue;
-            QStringList names = loop.klangNamen(lp::instrumentAuskunft());
+            if (!lp::loadLoop(langsnapshot::repository() + QLatin1Char('/') + file, loop)) continue;
+            QStringList names = loop.soundNames(lp::instrumentInfo());
             names.sort();
             writer.line(file, QString::number(names.size()) + QLatin1Char(' ') +
                                   sha256(names.join(QLatin1Char('\n')).toUtf8()));

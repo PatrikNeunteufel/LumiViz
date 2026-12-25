@@ -1,34 +1,34 @@
 # -*- coding: utf-8 -*-
-"""Reichert das Feld-Inventar (inventory.json) um Bedien- und Dokuwissen an.
+"""Enriches the field inventory (inventory.json) with operating and documentation knowledge.
 
-Das Inventar selbst kommt aus dem C++-Gate (`test_FieldInventory.cpp`) und weiss,
-WELCHE Felder es gibt und was ihre Vorgabe ist. Fuer Strang E fehlen zwei Dinge,
-die nur im Quelltext stehen:
+The inventory itself comes from the C++ gate (`test_FieldInventory.cpp`) and knows
+WHICH fields exist and what their default is. For strand E two things are missing
+that are only in the source code:
 
-  1. **Wertebereich** — der Generator braucht einen Gegenwert, der wirkt UND
-     zulaessig ist. Der Header nennt Bereiche nur 13-mal; die Panel-Zeilen
-     (`addInt`/`addDouble`/`addRefDouble`) nennen lo/hi bei JEDER Zahl.
-  2. **Beschreibung + schreibbare Skriptvariablen** — stehen als Doxygen an den
-     Struct-Feldern in `EffectChain.hpp`. Fuer Strang F (§10) ist das die
-     Tooltip-Quelle, fuer Strang E die Formel-Quelle: steht im Kommentar
-     "Parameter script (Strang D): `strength` + `b`/`w`/`h`" (bis S83
-     deutsch "Parameter-Skript"), dann ist
-     `strength = <gegenwert>` eine Formel, deren Wirkung man SIEHT.
+  1. **Value range** — the generator needs a counter value that has an effect AND
+     is permissible. The header names ranges only 13 times; the panel lines
+     (`addInt`/`addDouble`/`addRefDouble`) name lo/hi for EVERY number.
+  2. **Description + writable script variables** — are given as Doxygen on the
+     struct fields in `EffectChain.hpp`. For strand F (§10) this is the
+     tooltip source, for strand E the formula source: if the comment says
+     "Parameter script (Strang D): `strength` + `b`/`w`/`h`" (in German
+     "Parameter-Skript" until S83), then
+     `strength = <counter value>` is a formula whose effect can be SEEN.
 
-Zuordnung Feld -> Panel-Zeile bewusst ueber den **Setter**, nicht ueber das
-Label: `[](ChainNode& n, int v) { std::get<BlurParams>(n.params).strength = v; }`
-nennt Struct und Feld eindeutig, waehrend das Label ("Level") frei uebersetzt ist.
+The mapping field -> panel line deliberately goes through the **setter**, not the
+label: `[](ChainNode& n, int v) { std::get<BlurParams>(n.params).strength = v; }`
+names struct and field unambiguously, while the label ("Level") is freely translated.
 
-Beide Ernten isolieren erst den Klammerbereich und suchen DANN darin — ein `.*?`
-ueber Funktionsgrenzen hinweg hat in Session 53 Bloecke in fremde Funktionen
-geschrieben.
+Both harvests first isolate the bracket range and THEN search inside it — a `.*?`
+across function boundaries wrote blocks into foreign functions in
+session 53.
 
-Ausgabe:
-  inventory_docs.json  je Feld: doc, lo/hi, panel-Art, Skriptvariablen
-  Konsole              die zwei Luecken: Feld ohne Panel-Zeile (nicht bedienbar)
-                       und Feld ohne Beschreibung (§10 kann es nicht erklaeren)
+Output:
+  inventory_docs.json  per field: doc, lo/hi, panel kind, script variables
+  console              the two gaps: field without a panel line (not operable)
+                       and field without a description (§10 cannot explain it)
 
-Aufruf:  python harvest_field_docs.py [--quiet]
+Usage:  python harvest_field_docs.py [--quiet]
 """
 from __future__ import annotations
 
@@ -43,69 +43,69 @@ HEADER = ROOT / "projects/apps/LumiViz/include/visualizers/multieffect/EffectCha
 PANEL = ROOT / "projects/apps/LumiViz/src/UI/panels/MultiEffectPanel.cpp"
 SERIALIZER = ROOT / "projects/apps/LumiViz/src/visualizers/ChainSerializer.cpp"
 VISUALIZER = ROOT / "projects/apps/LumiViz/src/visualizers/MultiEffectVisualizer.cpp"
-# Die Skript-Traeger, an die Renderer ihre Slots abgeben. Ihre `number("…")`
-# sind die Variablen, die der Effekt aus dem Skript herausliest — und nur die
-# koennen wirken (s. harvest_script_vars, dritter Mechanismus).
-MODUL_QUELLEN = {
+# The script carriers to which renderers hand over their slots. Their `number("…")`
+# are the variables the effect reads back out of the script — and only those
+# can have an effect (see harvest_script_vars, third mechanism).
+MODULE_SOURCES = {
     "ScriptGridModule": ROOT / "projects/apps/LumiViz/src/visualizers/modules/ScriptGridModule.cpp",
     "ScriptLutModule": ROOT / "projects/apps/LumiViz/src/visualizers/modules/ScriptLutModule.cpp",
     "SuperscopeModule": ROOT / "projects/apps/LumiViz/src/visualizers/modules/SuperscopeModule.cpp",
 }
 INVENTORY = Path(__file__).parent / "inventory.json"
 OUT = Path(__file__).parent / "inventory_docs.json"
-# Die Tooltip-Tabelle des Panels (§10) — erzeugt, nicht von Hand gepflegt.
+# The tooltip table of the panel (§10) — generated, not maintained by hand.
 FIELDDOCS_CPP = ROOT / "projects/apps/LumiViz/src/UI/panels/FieldDocs.cpp"
 
-# Kennzeichen eines Kommentars, der schreibbare Skriptvariablen aufzaehlt:
+# Mark of a comment that lists writable script variables:
 # "Parameter script (Strang D):", "Script (Block B, S79):", "Script variables:"
-# (bis S83 deutsch: "Parameter-Skript …", "Skript-Variablen:").
-SKRIPT_MUSTER = re.compile(
+# (in German until S83: "Parameter-Skript …", "Skript-Variablen:").
+SCRIPT_PATTERN = re.compile(
     r"\bs[ck]ript(?:[-\s]*variab\w*)?\s*(?:\([^)]*\))?\s*:", re.IGNORECASE)
 
-# Panel-Helfer, die einen Wertebereich tragen (Argument 3 und 4 sind lo/hi).
+# Panel helpers that carry a value range (arguments 3 and 4 are lo/hi).
 RANGED = {"addInt": "int", "addDouble": "double", "addRefDouble": "double"}
-# Panel-Helfer ohne Bereich — belegen nur, DASS das Feld bedienbar ist.
+# Panel helpers without a range — they only prove THAT the field is operable.
 PLAIN = {"addBool": "bool", "addColor": "farbe", "addEnum": "enum",
          "addColorTable": "farbtafel", "addScript": "skript", "addText": "text",
          "addGradient": "gradient", "addLine": "text", "addKernelGrid": "kernel",
          "addImageRow": "bild", "addGradientStops": "stuetzstellen"}
 
-# Sammelwidgets (S53, Weg 3 in harvest_panel): Member-Funktionen, die ihre
-# Felder als Referenz bekommen — im Aufruf steht `p->filename`, nicht
-# `std::get<PictureParams>(…)`. Belegt an den Aufrufstellen in
+# Collective widgets (S53, way 3 in harvest_panel): member functions that receive
+# their fields by reference — the call says `p->filename`, not
+# `std::get<PictureParams>(…)`. Evidenced at the call sites in
 # MultiEffectPanel.cpp (addGradientStops 2949, addKernelGrid 3016,
 # addImageRow 3138/3151/3165/3184).
-# Felder, die bewusst KEINE generische Panel-Zeile haben — geprueft S54, damit
-# der Lueckenbericht sie nicht jedes Mal erneut als Befund vorlegt:
-#   milkdrop.*     der Knoten hat die eigene Sektionsansicht (MultiEffectPanel
-#                  zweigt vor der Feldliste ab: `milkSection`/`milkElem`)
-#   passthrough.*  Platzhalter fuer nicht implementierte Effekte, read-only
+# Fields that deliberately have NO generic panel line — checked in S54, so that
+# the gap report does not present them as a finding again every time:
+#   milkdrop.*     the node has its own section view (MultiEffectPanel
+#                  branches off before the field list: `milkSection`/`milkElem`)
+#   passthrough.*  placeholder for effects not implemented, read-only
 #                  (MultiEffectPanel.cpp:4695)
-#   importNotes.*  Import-Bericht, read-only (MultiEffectPanel.cpp:4683)
-OHNE_PANEL_ERKLAERT = {
+#   importNotes.*  import report, read-only (MultiEffectPanel.cpp:4683)
+EXPLAINED_WITHOUT_PANEL = {
     "milkdrop.debugGrid", "milkdrop.debugMotionVectors", "milkdrop.meshX",
     "milkdrop.meshY", "milkdrop.preset", "milkdrop.presetDir",
     "passthrough.note", "passthrough.sourceId", "importNotes.text",
 }
 
-SAMMELWIDGETS = [
+COLLECTIVE_WIDGETS = [
     ("ColorMapParams", ["stopPos", "stopColor"], "stuetzstellen"),
     ("ConvolutionParams", ["kernel"], "kernel"),
     ("PictureParams", ["filename", "imageData"], "bild"),
     ("PictureIIParams", ["filename", "imageData"], "bild"),
     ("TexerParams", ["filename", "imageData"], "bild"),
     ("TexerIIParams", ["filename", "imageData"], "bild"),
-    # S82: Quell-Block der Host-Gruppe — Checkbox „Presetverweis", Pfadzeile
-    # mit Oeffnen/Neu laden bzw. Quelle + „Aus Quelle neu laden"
+    # S82: source block of the host group — checkbox "Presetverweis", path row
+    # with open/reload or source + "Aus Quelle neu laden"
     ("HostGroupParams", ["sourceFile", "verweis"], "quelle"),
 ]
 
 
 def balanced(src: str, open_pos: int) -> str:
-    """Inhalt der Klammer, die bei `open_pos` ('(') beginnt — mit Zaehlung.
+    """Content of the bracket that starts at `open_pos` ('(') — with counting.
 
-    Zeichen- und Zeichenketten-Literale werden uebersprungen, sonst kippt ein
-    `'('` im Text die Bilanz.
+    Character and string literals are skipped, otherwise a
+    `'('` in the text upsets the balance.
     """
     depth, i, n = 0, open_pos, len(src)
     while i < n:
@@ -125,7 +125,7 @@ def balanced(src: str, open_pos: int) -> str:
 
 
 def split_args(body: str) -> list[str]:
-    """Argumente auf oberster Ebene trennen (Klammern/Klammern/Literale achten)."""
+    """Separate arguments at the top level (mind parentheses/brackets/literals)."""
     out, depth, cur, i, n = [], 0, [], 0, len(body)
     while i < n:
         c = body[i]
@@ -152,19 +152,19 @@ def split_args(body: str) -> list[str]:
 
 
 def harvest_panel() -> dict[tuple[str, str], dict]:
-    """(StructName, feld) -> {art, lo, hi} aus den Panel-Zeilen.
+    """(StructName, field) -> {kind, lo, hi} from the panel lines.
 
-    Drei Wege, absichtlich in dieser Reihenfolge:
-      1. `addXxx(...)`-Lambda mit `std::get<X>(n.params).feld` im Setter — nur
-         hier gibt es auch lo/hi.
-      2. irgendein anderes `std::get<X>(n.params).feld` im Panel — so werden
-         Bitfelder bedient (`mirror.mode` verteilt sich auf vier Kaestchen,
-         also gibt es keinen Ein-Feld-Setter).
-      3. die Sammelwidgets (`addImageRow`, `addKernelGrid`, `addGradientStops`)
-         sind Member-Funktionen und bekommen ihre Felder als REFERENZ
-         (`addImageRow(form, path, p->filename, p->imageData, …)`) — dort steht
-         kein `std::get`, das Feld ist trotzdem bedienbar. Diese Zuordnung ist
-         die einzige von Hand gepflegte Stelle; sie ist unten begruendet.
+    Three ways, deliberately in this order:
+      1. `addXxx(...)` lambda with `std::get<X>(n.params).field` in the setter — only
+         here are lo/hi available too.
+      2. any other `std::get<X>(n.params).field` in the panel — this is how
+         bit fields are operated (`mirror.mode` is spread over four check boxes,
+         so there is no single-field setter).
+      3. the collective widgets (`addImageRow`, `addKernelGrid`, `addGradientStops`)
+         are member functions and receive their fields by REFERENCE
+         (`addImageRow(form, path, p->filename, p->imageData, …)`) — there is
+         no `std::get` there, yet the field is operable. This mapping is
+         the only place maintained by hand; the reasons are given below.
     """
     src = PANEL.read_text(encoding="utf-8")
     found: dict[tuple[str, str], dict] = {}
@@ -176,61 +176,61 @@ def harvest_panel() -> dict[tuple[str, str], dict]:
         body = balanced(src, m.end() - 1)
         if not body:
             continue
-        # Das Ziel steht im Setter: std::get<XParams>(n.params).feld
+        # The target is in the setter: std::get<XParams>(n.params).field
         tgt = re.search(r"std::get<\s*(\w+Params)\s*>\s*\(\s*\w+\.params\s*\)\s*\.\s*(\w+)", body)
         if not tgt:
             continue
         key = (tgt.group(1), tgt.group(2))
         entry = {"panel": helpers[name], "helfer": name}
         if name == "addEnum":
-            # Die Auswahl-Liste IST der Wertebereich: ohne sie waehlt der
-            # Generator "Vorgabe mal drei" und landet ausserhalb, wo der
-            # Renderer auf die Vorgabe zurueckklemmt — die Sonde misst dann
-            # zwei gleiche Bilder (Befund timescope.channel, S54).
-            liste = re.search(r"\{([^{}]*)\}", body)
-            if liste:
-                entry["enumWerte"] = len(re.findall(r'"[^"]*"', liste.group(1)))
-            # Manche Zeilen zeigen einen VERSATZ: `addEnum(…, p->strength - 1,
-            # {"Light","Normal","Heavy"}, … strength = v + 1)`. Der Auswahl-Index
-            # ist dann nicht der Feldwert. Ohne diesen Versatz erzeugt der
-            # Generator `strength = 2`, wo er „Heavy" (3) meint (Befund S54).
-            versatz = re.search(r"->\s*" + re.escape(tgt.group(2)) + r"\s*-\s*(\d+)", body)
-            if versatz:
-                entry["enumVersatz"] = int(versatz.group(1))
+            # The selection list IS the value range: without it the generator
+            # picks "default times three" and ends up outside, where the
+            # renderer clamps back to the default — the probe then measures
+            # two identical images (finding timescope.channel, S54).
+            list_ = re.search(r"\{([^{}]*)\}", body)
+            if list_:
+                entry["enumWerte"] = len(re.findall(r'"[^"]*"', list_.group(1)))
+            # Some lines show an OFFSET: `addEnum(…, p->strength - 1,
+            # {"Light","Normal","Heavy"}, … strength = v + 1)`. The selection index
+            # is then not the field value. Without this offset the generator
+            # creates `strength = 2` where it means "Heavy" (3) (finding S54).
+            offset = re.search(r"->\s*" + re.escape(tgt.group(2)) + r"\s*-\s*(\d+)", body)
+            if offset:
+                entry["enumVersatz"] = int(offset.group(1))
         if name in RANGED:
-            # Seit S56 ist Argument 0 der FELDNAME (§10), lo/hi stehen also an
-            # Position 3 und 4 statt 2 und 3. Bis das nachgezogen war, fand der
-            # Ernter GAR KEINEN Bereich mehr — jede Zahl fiel auf die Regel
-            # "0 -> 1, sonst das Dreifache", und die Gegenwerte wurden still
-            # schlechter (aufgefallen an `text.normSpeed`).
+            # Since S56 argument 0 is the FIELD NAME (§10), so lo/hi are at
+            # positions 3 and 4 instead of 2 and 3. Until that was followed up, the
+            # harvester found NO range AT ALL any more — every number fell to the rule
+            # "0 -> 1, otherwise triple", and the counter values silently got
+            # worse (noticed with `text.normSpeed`).
             args = split_args(body)
             if len(args) >= 5:
                 lo, hi = args[3], args[4]
                 if re.fullmatch(r"-?[\d.]+f?", lo) and re.fullmatch(r"-?[\d.]+f?", hi):
                     entry["lo"] = float(lo.rstrip("f"))
                     entry["hi"] = float(hi.rstrip("f"))
-        # Erste Zeile gewinnt: ein Feld kann in mehreren Zweigen auftauchen,
-        # der erste Treffer ist der des eigenen Knotentyps.
+        # The first line wins: a field can appear in several branches,
+        # the first match is that of its own node type.
         found.setdefault(key, entry)
 
-    # (2) alles Uebrige, das irgendwo im Panel geschrieben wird
+    # (2) everything else that is written somewhere in the panel
     for sm in re.finditer(r"std::get<\s*(\w+Params)\s*>\s*\(\s*\w+\.params\s*\)\s*\.\s*(\w+)", src):
         found.setdefault((sm.group(1), sm.group(2)), {"panel": "sonderzeile"})
 
-    # (3) Sammelwidgets, die ihr Feld als Referenz bekommen
-    for struct, fields, widget in SAMMELWIDGETS:
+    # (3) collective widgets that receive their field by reference
+    for struct, fields, widget in COLLECTIVE_WIDGETS:
         for f in fields:
             found.setdefault((struct, f), {"panel": widget})
     return found
 
 
 def cpp_literal(text: str) -> str:
-    """Ein C++-Zeichenkettenliteral, das auf JEDEM Compiler dasselbe bedeutet.
+    """A C++ string literal that means the same on EVERY compiler.
 
-    Nicht-ASCII wird als OKTAL-Escape der UTF-8-Bytes geschrieben, nicht als
-    `\\x`: ein Hex-Escape in C++ frisst beliebig viele Ziffern weiter, `"\\xE4z"`
-    waere also ein einziges (viel zu grosses) Zeichen. Oktal endet nach drei
-    Ziffern. So braucht die Datei weder /utf-8 noch eine BOM.
+    Non-ASCII is written as an OCTAL escape of the UTF-8 bytes, not as
+    `\\x`: a hex escape in C++ keeps eating any number of digits, so `"\\xE4z"`
+    would be one single (far too large) character. Octal ends after three
+    digits. This way the file needs neither /utf-8 nor a BOM.
     """
     out = []
     for b in text.encode("utf-8"):
@@ -246,26 +246,27 @@ def cpp_literal(text: str) -> str:
     return '"' + "".join(out) + '"'
 
 
-def schreibe_fielddocs(typen_out: list[dict]) -> int:
-    """Die Tooltip-Tabelle als C++ erzeugen (Knoten-Parameter-Konzept §10).
+def write_fielddocs(types_out: list[dict]) -> int:
+    """Generate the tooltip table as C++ (node parameter concept §10).
 
-    Erzeugt, nicht von Hand gepflegt: die Quelle ist der Doxygen-Kommentar am
-    Struct-Feld. Waere der Text im Panel abgeschrieben, wuerden Kommentar und
-    Tooltip auseinanderdriften — genau das soll die Tabelle verhindern.
+    Generated, not maintained by hand: the source is the Doxygen comment on the
+    struct field. If the text were copied into the panel, comment and tooltip
+    would drift apart — exactly what the table is meant to prevent.
     """
-    eintraege = sorted((f"{t['typkey']}.{f['name']}", f["doc"])
-                       for t in typen_out for f in t["felder"] if f.get("doc"))
-    zeilen = "".join(f"    {{{cpp_literal(k)},\n     {cpp_literal(v)}}},\n"
-                     for k, v in eintraege)
+    entries = sorted((f"{t['typkey']}.{f['name']}", f["doc"])
+                       for t in types_out for f in t["felder"] if f.get("doc"))
+    rows = "".join(f"    {{{cpp_literal(k)},\n     {cpp_literal(v)}}},\n"
+                     for k, v in entries)
     FIELDDOCS_CPP.write_text(
-        "// ERZEUGT von asset/calibration/fields/harvest_field_docs.py — nicht\n"
-        "// von Hand aendern. Quelle sind die Doxygen-Kommentare an den Feldern\n"
-        "// der `…Params`-Structs in EffectChain.hpp; wer einen Text aendern\n"
-        "// will, aendert ihn dort und laesst den Ernter neu laufen.\n"
+        "// GENERATED by asset/calibration/fields/harvest_field_docs.py — do not\n"
+        "// edit by hand. The source is the Doxygen comments at the fields\n"
+        "// of the `…Params` structs in EffectChain.hpp; to change a text,\n"
+        "// change it there and run the harvester again.\n"
         "//\n"
-        "// Knoten-Parameter-Konzept §10 — Tooltip an jedem Feld.\n"
+        "// Knoten-Parameter-Konzept §10 — tooltip at every field.\n"
         "\n"
         '#include "UI/panels/FieldDocs.hpp"\n'
+        '#include "core/Language.hpp"\n'
         "\n"
         "#include <algorithm>\n"
         "#include <array>\n"
@@ -276,11 +277,11 @@ def schreibe_fielddocs(typen_out: list[dict]) -> int:
         "{\n"
         "namespace\n"
         "{\n"
-        "// Nach Schluessel sortiert — die Suche unten setzt das voraus.\n"
+        "// Sorted by key — the search below relies on that.\n"
         "constexpr std::array<std::pair<std::string_view, std::string_view>,\n"
-        f"                     {len(eintraege)}>\n"
+        f"                     {len(entries)}>\n"
         "    kDocs{{\n"
-        f"{zeilen}"
+        f"{rows}"
         "}};\n"
         "}  // namespace\n"
         "\n"
@@ -292,8 +293,8 @@ def schreibe_fielddocs(typen_out: list[dict]) -> int:
         "        kDocs.begin(), kDocs.end(), needle,\n"
         "        [](const auto& e, std::string_view n) { return e.first < n; });\n"
         "    if (it == kDocs.end() || it->first != needle) return {};\n"
-        "    return QString::fromUtf8(it->second.data(),\n"
-        "                             static_cast<int>(it->second.size()));\n"
+        "    return lumi::core::language::trTable(\n"
+        "        QString::fromUtf8(it->second.data(), static_cast<int>(it->second.size())));\n"
         "}\n"
         "\n"
         "QStringList documentedKeys()\n"
@@ -307,60 +308,60 @@ def schreibe_fielddocs(typen_out: list[dict]) -> int:
         "\n"
         "}  // namespace lumi::multieffect::fielddocs\n",
         encoding="utf-8", newline="")
-    return len(eintraege)
+    return len(entries)
 
 
-# --- Block F, Stufe F1: Feldtabelle (docs/visuals/Feldsteuerung_Konzept.md) -----
+# --- Block F, stage F1: field table (docs/visuals/Feldsteuerung_Konzept.md) -----
 #
-# Welche Felder bei einer Aenderung teure Arbeit ausloesen (Bestandsaufnahme
-# S84, Belege im Konzept §2). Vorgabe fuer alle anderen: live. Schluessel sind
-# die JSON-Namen wie im Inventar. Ein unbekannter Schluessel ist ein Fehler —
-# sonst verwaiste die Liste still, wenn ein Feld umbenannt wird.
-KLASSEN = {
-    # Puffer, Mesh, FBO, Tabellen neu anlegen
-    "movement.rectCoords": "Struktur", "movement.wrap": "Struktur",
-    "movement.subpixel": "Struktur",
-    "dynamicMovement.xres": "Struktur", "dynamicMovement.yres": "Struktur",
-    "terrain3d.resolution": "Struktur",
-    "meshWarp.gridX": "Struktur", "meshWarp.gridY": "Struktur",
-    "isfFilter.geometrie": "Struktur", "isfFilter.gridX": "Struktur",
-    "isfFilter.gridY": "Struktur",
-    "gpuParticles.count": "Struktur",
-    "bloom.downsample": "Struktur",
-    "videoDelay.delay": "Struktur", "videoDelay.useBeats": "Struktur",
-    "starfield.maxStars": "Struktur",
-    "videoSource.source": "Struktur", "videoSource.streaming": "Struktur",
-    # wird vor dem Frame aus der Kette gelesen und baut die Puffer um (S86)
-    "renderScale.divisor": "Struktur",
-    # Text wird bei jeder dieser Aenderungen neu gerastert
-    "text.color": "Struktur", "text.fontHeight": "Struktur",
-    "text.fontWeight": "Struktur", "text.italic": "Struktur",
-    "text.underline": "Struktur", "text.hAlign": "Struktur",
-    "text.vAlign": "Struktur", "text.xShift": "Struktur", "text.yShift": "Struktur",
-    "text.outline": "Struktur", "text.outlineColor": "Struktur",
-    "text.outlineSize": "Struktur", "text.shadow": "Struktur",
-    "text.randomPos": "Struktur",
-    # Lyrics: seit S90 (B2 a, Wort-Masken auf der Grafikkarte) kosten Groesse,
-    # Lage und Farben kein Rastern mehr und folgen dem Skript aus jedem Feld.
-    # Neu gerastert wird nur noch, was die Masken selbst aendert:
-    "lyrics.fontWeight": "Struktur", "lyrics.italic": "Struktur",
-    "lyrics.outlineSize": "Struktur", "lyrics.previewWeight": "Struktur",
-    # S92: der Wortabstand steckt in der Schrift, mit der die Masken gerastert werden
-    "lyrics.wordSpacing": "Struktur",
-    # Lyrics Trail (S87): dieselbe Regel
-    "lyricsTrail.color": "Struktur", "lyricsTrail.useOwnColor": "Struktur",
-    "lyricsTrail.xShift": "Struktur", "lyricsTrail.yShift": "Struktur",
-    # Startwert: billig, setzt aber Laufzeitzustand neu
-    "interferences.rotation": "Zustand",
-    "dotPlane.startRotation": "Zustand", "dotFountain.startRotation": "Zustand",
-    "channelShift.mode": "Zustand", "movement.sourceMapped": "Zustand",
-    "hostSwitcher.startIndex": "Zustand",  # nur beim Start gelesen (S86)
+# Which fields trigger expensive work when changed (stocktaking
+# S84, evidence in the concept §2). Default for all others: live. The keys are
+# the JSON names as in the inventory. An unknown key is an error —
+# otherwise the list would silently be orphaned when a field is renamed.
+CLASSES = {
+    # create buffer, mesh, FBO, tables anew
+    "movement.rectCoords": "Structure", "movement.wrap": "Structure",
+    "movement.subpixel": "Structure",
+    "dynamicMovement.xres": "Structure", "dynamicMovement.yres": "Structure",
+    "terrain3d.resolution": "Structure",
+    "meshWarp.gridX": "Structure", "meshWarp.gridY": "Structure",
+    "isfFilter.geometrie": "Structure", "isfFilter.gridX": "Structure",
+    "isfFilter.gridY": "Structure",
+    "gpuParticles.count": "Structure",
+    "bloom.downsample": "Structure",
+    "videoDelay.delay": "Structure", "videoDelay.useBeats": "Structure",
+    "starfield.maxStars": "Structure",
+    "videoSource.source": "Structure", "videoSource.streaming": "Structure",
+    # is read from the chain before the frame and rebuilds the buffers (S86)
+    "renderScale.divisor": "Structure",
+    # the text is rasterized anew on each of these changes
+    "text.color": "Structure", "text.fontHeight": "Structure",
+    "text.fontWeight": "Structure", "text.italic": "Structure",
+    "text.underline": "Structure", "text.hAlign": "Structure",
+    "text.vAlign": "Structure", "text.xShift": "Structure", "text.yShift": "Structure",
+    "text.outline": "Structure", "text.outlineColor": "Structure",
+    "text.outlineSize": "Structure", "text.shadow": "Structure",
+    "text.randomPos": "Structure",
+    # Lyrics: since S90 (B2 a, word masks on the graphics card) size,
+    # position and colors no longer cost any rasterizing and follow the script from every field.
+    # Only what changes the masks themselves is still rasterized anew:
+    "lyrics.fontWeight": "Structure", "lyrics.italic": "Structure",
+    "lyrics.outlineSize": "Structure", "lyrics.previewWeight": "Structure",
+    # S92: the word spacing is part of the font with which the masks are rasterized
+    "lyrics.wordSpacing": "Structure",
+    # Lyrics Trail (S87): the same rule
+    "lyricsTrail.color": "Structure", "lyricsTrail.useOwnColor": "Structure",
+    "lyricsTrail.xShift": "Structure", "lyricsTrail.yShift": "Structure",
+    # initial value: cheap, but resets runtime state
+    "interferences.rotation": "State",
+    "dotPlane.startRotation": "State", "dotFountain.startRotation": "State",
+    "channelShift.mode": "State", "movement.sourceMapped": "State",
+    "hostSwitcher.startIndex": "State",  # only read at the start (S86)
 }
 
-# Bisherige Skriptnamen, die NICHT dem Schema "JSON-Name klein" folgen und in
-# Presets im Umlauf sind (Entscheid E2a: bleiben gueltig). Wert: (alias, skala)
-# mit Skriptwert = Feldwert * skala.
-ALIASSE = {
+# Previous script names that do NOT follow the scheme "JSON name in lower case" and are
+# in circulation in presets (decision E2a: they stay valid). Value: (alias, scale)
+# with script value = field value * scale.
+ALIASES = {
     "fractal2D.centerX": ("cx", 1.0), "fractal2D.centerY": ("cy", 1.0),
     "fractal2D.rotation": ("rot", 1.0),
     "fractal2D.juliaX": ("jx", 1.0), "fractal2D.juliaY": ("jy", 1.0),
@@ -380,22 +381,22 @@ ALIASSE = {
     "list.outAdjustAlpha": ("alphaout", 1.0 / 255.0),
 }
 
-# Skalare Felder, die im Editor in einer Sonderzeile stehen (keine eigene
-# Panel-Art) — trotzdem skriptbar: (Art, lo, hi).
-ZUSATZ_FELDER = {
-    "mirror.mode": ("Ganzzahl", 0, 15),  # Richtungs-Bits (4 Haekchen im Editor)
-    # S121: die Kennung einer Kontur (Liste aus der Datei, kein addEnum); 0 = alle
-    "shape.contour": ("Ganzzahl", 0, 4096),
+# Scalar fields that sit in a special row in the editor (no panel kind of
+# their own) — scriptable nevertheless: (kind, lo, hi).
+EXTRA_FIELDS = {
+    "mirror.mode": ("Integer", 0, 15),  # direction bits (4 check boxes in the editor)
+    # S121: the id of a contour (list from the file, no addEnum); 0 = all
+    "shape.contour": ("Integer", 0, 4096),
 }
 
-# Panel-Art -> Art der Tabelle (nur skalare Felder).
-PANEL_ART = {"int": "Ganzzahl", "double": "Kommazahl", "bool": "Schalter",
-             "enum": "Aufzaehlung", "farbe": "Farbe"}
+# Panel kind -> kind of the table (scalar fields only).
+PANEL_KIND = {"int": "Integer", "double": "Decimal", "bool": "Switch",
+             "enum": "Enumeration", "farbe": "Color"}
 FIELDBINDINGS_CPP = ROOT / "projects/apps/LumiViz/src/visualizers/FieldBindings.cpp"
 
 
-def geschweift(src: str, open_pos: int) -> str:
-    """Inhalt der `{`-Klammer bei `open_pos` (Literale und Kommentare uebersprungen)."""
+def braced_block(src: str, open_pos: int) -> str:
+    """Content of the `{` bracket at `open_pos` (literals and comments skipped)."""
     depth, i, n = 0, open_pos, len(src)
     while i < n:
         c = src[i]
@@ -421,93 +422,93 @@ def geschweift(src: str, open_pos: int) -> str:
     return ""
 
 
-def harvest_traeger() -> dict[str, str]:
-    """Struct -> Traeger: wer faehrt heute das Parameter-Skript des Knotens?"""
+def harvest_carriers() -> dict[str, str]:
+    """Struct -> carrier: who runs the node's parameter script today?"""
     src = VISUALIZER.read_text(encoding="utf-8")
     out: dict[str, str] = {}
-    # renderList/renderHostGroup (S86): Effect List und Host-Gruppe binden ihre
-    # Felder im Listen-Host bzw. ueber das Parameter-Skript der Gruppe
+    # renderList/renderHostGroup (S86): Effect List and host group bind their
+    # fields in the list host and via the parameter script of the group, respectively
     for m in re.finditer(
             r"void\s+MultiEffectVisualizer::(?:run\w+|renderList|renderHostGroup)"
             r"\s*\(([^)]*)\)\s*\{", src):
         sm = re.search(r"const\s+(\w+Params)\s*&", m.group(1))
         if not sm:
             continue
-        body = geschweift(src, m.end() - 1)
+        body = braced_block(src, m.end() - 1)
         if "runParamScript(" in body:
-            art = "ParamSkript"
+            kind = "ParamScript"
         elif ("setNumber(" in body or "ScriptSlotHost" in body or "paramHost" in body
-              or "feldHostVor(" in body):
-            art = "EigenerHost"
+              or "fieldHostBefore(" in body):
+            kind = "OwnHost"
         else:
-            art = "Keiner"
-        # Mehrere run*-Funktionen je Struct: die staerkste Aussage gewinnt.
-        rang = {"ParamSkript": 2, "EigenerHost": 1, "Keiner": 0}
-        if rang[art] >= rang.get(out.get(sm.group(1), "Keiner"), 0):
-            out[sm.group(1)] = art
-    # Der Host Switcher laeuft vorab in runHostSwitchers() (ohne Params-Argument)
-    # und bindet seine Felder dort an den eigenen Host (S86).
-    out["HostSwitcherParams"] = "EigenerHost"
+            kind = "None"
+        # Several run* functions per struct: the strongest statement wins.
+        rank = {"ParamScript": 2, "OwnHost": 1, "None": 0}
+        if rank[kind] >= rank.get(out.get(sm.group(1), "None"), 0):
+            out[sm.group(1)] = kind
+    # The Host Switcher runs beforehand in runHostSwitchers() (without a Params argument)
+    # and binds its fields to its own host there (S86).
+    out["HostSwitcherParams"] = "OwnHost"
     return out
 
 
-def zahl_cpp(x) -> str:
+def number_cpp(x) -> str:
     if x is None:
         return "kNaN"
     return repr(float(x))
 
 
-def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
-    """Die Feldtabelle als C++ erzeugen (Block F, F1). -> (Typen, Felder, Fehler)."""
-    traeger = harvest_traeger()
-    fehler: list[str] = []
-    bekannt = {f"{t['typkey']}.{f['name']}" for t in typen_out for f in t["felder"]}
-    for k in list(KLASSEN) + list(ALIASSE) + list(ZUSATZ_FELDER):
-        if k not in bekannt:
-            fehler.append(f"Klassen-/Alias-Liste nennt unbekanntes Feld {k}")
+def write_fieldbindings(types_out: list[dict]) -> tuple[int, int, list[str]]:
+    """Generate the field table as C++ (block F, F1). -> (types, fields, errors)."""
+    carrier = harvest_carriers()
+    error_text: list[str] = []
+    known = {f"{t['typkey']}.{f['name']}" for t in types_out for f in t["felder"]}
+    for k in list(CLASSES) + list(ALIASES) + list(EXTRA_FIELDS):
+        if k not in known:
+            error_text.append(f"Klassen-/Alias-Liste nennt unbekanntes Feld {k}")
 
-    bloecke, n_felder = [], 0
-    for t in sorted(typen_out, key=lambda t: t["typkey"]):
+    blocks, n_fields = [], 0
+    for t in sorted(types_out, key=lambda t: t["typkey"]):
         struct = t["struct"]
         if not struct:
             continue
-        zeilen = []
+        rows = []
         for f in sorted(t["felder"], key=lambda f: f["name"]):
-            voll = f"{t['typkey']}.{f['name']}"
-            art = PANEL_ART.get(f.get("panel"))
-            zusatz = ZUSATZ_FELDER.get(voll)
-            if zusatz:
-                art = zusatz[0]
-            if art is None or f.get("art") not in ("zahl", "bool"):
+            filled = f"{t['typkey']}.{f['name']}"
+            kind = PANEL_KIND.get(f.get("panel"))
+            extra_part = EXTRA_FIELDS.get(filled)
+            if extra_part:
+                kind = extra_part[0]
+            if kind is None or f.get("art") not in ("zahl", "bool"):
                 continue
-            if zusatz:
-                lo, hi = zusatz[1], zusatz[2]
-            elif art == "Aufzaehlung":
+            if extra_part:
+                lo, hi = extra_part[1], extra_part[2]
+            elif kind == "Enumeration":
                 lo = f.get("enumVersatz", 0)
                 hi = lo + max(1, f.get("enumWerte", 1)) - 1
-            elif art == "Schalter":
+            elif kind == "Switch":
                 lo, hi = 0, 1
-            elif art == "Farbe":
+            elif kind == "Color":
                 lo = hi = None
             else:
                 lo, hi = f.get("lo"), f.get("hi")
-            alias, skala = ALIASSE.get(voll, ("", 1.0))
-            zeilen.append(
-                f"        LV_FELD({struct}, {f.get('feld', f['name'])}, "
+            alias, scale = ALIASES.get(filled, ("", 1.0))
+            rows.append(
+                f"        LV_FIELD({struct}, {f.get('feld', f['name'])}, "
                 f"{cpp_literal(f['name'])}, {cpp_literal(f['name'].lower())}, "
-                f"{cpp_literal(alias)}, {skala!r}, {art}, "
-                f"{KLASSEN.get(voll, 'Live')}, {zahl_cpp(lo)}, {zahl_cpp(hi)}),\n")
-        if not zeilen:
+                f"{cpp_literal(alias)}, {scale!r}, {kind}, "
+                f"{CLASSES.get(filled, 'Live')}, {number_cpp(lo)}, {number_cpp(hi)}),\n")
+        if not rows:
             continue
-        n_felder += len(zeilen)
-        bloecke.append(
-            f"    out.push_back({{ix<{struct}>(), Typ{{{cpp_literal(t['typkey'])}, "
-            f"Traeger::{traeger.get(struct, 'Keiner')}, {{\n" + "".join(zeilen) + "    }}});\n")
+        n_fields += len(rows)
+        blocks.append(
+            f"    out.push_back({{ix<{struct}>(), Type{{{cpp_literal(t['typkey'])}, "
+            f"Carrier::{carrier.get(struct, 'None')}, {{\n" + "".join(rows) + "    }}});\n")
 
     FIELDBINDINGS_CPP.write_text(
-        "// ERZEUGT von asset/calibration/fields/harvest_field_docs.py — nicht\n"
-        "// von Hand aendern. Quelle: Inventar (Felder), Panel (Art, Bereich),\n"
-        "// KLASSEN/ALIASSE im Ernter. Block F, Stufe F1\n"
+        "// GENERATED by asset/calibration/fields/harvest_field_docs.py — do not\n"
+        "// change by hand. Source: inventory (fields), panel (kind, range),\n"
+        "// CLASSES/ALIASES in the harvester. Block F, stage F1\n"
         "// (docs/visuals/Feldsteuerung_Konzept.md).\n"
         "\n"
         '#include "visualizers/multieffect/FieldBindings.hpp"\n'
@@ -516,17 +517,17 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "#include <utility>\n"
         "#include <variant>\n"
         "\n"
-        "namespace lumi::multieffect::feldtabelle\n"
+        "namespace lumi::multieffect::fieldtable\n"
         "{\n"
         "namespace\n"
         "{\n"
         "constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();\n"
         "\n"
-        "// Zugriff ueber std::get<T>(p).member: ein umbenanntes Feld bricht den Build.\n"
-        "#define LV_FELD(T, member, json, name, alias, skala, art, klasse, lo, hi)      \\\n"
-        "    Feld{json, name, alias, skala, Art::art, Klasse::klasse, lo, hi,           \\\n"
-        "         [](const EffectParams& p) { return lese(std::get<T>(p).member); },   \\\n"
-        "         [](EffectParams& p, double v) { setze(std::get<T>(p).member, v); }}\n"
+        "// Access via std::get<T>(p).member: a renamed field breaks the build.\n"
+        "#define LV_FIELD(T, member, json, name, alias, scale, kind, fieldClass, lo, hi)      \\\n"
+        "    Field{json, name, alias, scale, Kind::kind, FieldClass::fieldClass, lo, hi,           \\\n"
+        "         [](const EffectParams& p) { return read(std::get<T>(p).member); },   \\\n"
+        "         [](EffectParams& p, double v) { set(std::get<T>(p).member, v); }}\n"
         "\n"
         "template <typename T>\n"
         "std::size_t ix()\n"
@@ -534,31 +535,31 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "    return EffectParams(std::in_place_type<T>).index();\n"
         "}\n"
         "\n"
-        "std::vector<std::pair<std::size_t, Typ>> baue()\n"
+        "std::vector<std::pair<std::size_t, Type>> build()\n"
         "{\n"
-        "    std::vector<std::pair<std::size_t, Typ>> out;\n"
-        + "".join(bloecke) +
+        "    std::vector<std::pair<std::size_t, Type>> out;\n"
+        + "".join(blocks) +
         "    return out;\n"
         "}\n"
-        "#undef LV_FELD\n"
+        "#undef LV_FIELD\n"
         "\n"
-        "struct Tabelle\n"
+        "struct Table\n"
         "{\n"
-        "    std::vector<std::pair<std::size_t, Typ>> daten;\n"
-        "    std::vector<const Typ*> nachIndex;\n"
-        "    std::vector<const Typ*> alle;\n"
+        "    std::vector<std::pair<std::size_t, Type>> data;\n"
+        "    std::vector<const Type*> byIndex;\n"
+        "    std::vector<const Type*> all;\n"
         "};\n"
         "\n"
-        "const Tabelle& tabelle()\n"
+        "const Table& table()\n"
         "{\n"
-        "    static const Tabelle t = [] {\n"
-        "        Tabelle x;\n"
-        "        x.daten = baue();\n"
-        "        x.nachIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n"
-        "        for (const auto& [index, typ] : x.daten)\n"
+        "    static const Table t = [] {\n"
+        "        Table x;\n"
+        "        x.data = build();\n"
+        "        x.byIndex.assign(std::variant_size_v<EffectParams>, nullptr);\n"
+        "        for (const auto& [index, type] : x.data)\n"
         "        {\n"
-        "            x.nachIndex[index] = &typ;\n"
-        "            x.alle.push_back(&typ);\n"
+        "            x.byIndex[index] = &type;\n"
+        "            x.all.push_back(&type);\n"
         "        }\n"
         "        return x;\n"
         "    }();\n"
@@ -566,132 +567,132 @@ def schreibe_fieldbindings(typen_out: list[dict]) -> tuple[int, int, list[str]]:
         "}\n"
         "}  // namespace\n"
         "\n"
-        "const Typ* typ(std::size_t index)\n"
+        "const Type* type(std::size_t index)\n"
         "{\n"
-        "    const auto& t = tabelle().nachIndex;\n"
+        "    const auto& t = table().byIndex;\n"
         "    return index < t.size() ? t[index] : nullptr;\n"
         "}\n"
         "\n"
-        "const std::vector<const Typ*>& alle()\n"
+        "const std::vector<const Type*>& all()\n"
         "{\n"
-        "    return tabelle().alle;\n"
+        "    return table().all;\n"
         "}\n"
         "\n"
-        "}  // namespace lumi::multieffect::feldtabelle\n",
+        "}  // namespace lumi::multieffect::fieldtable\n",
         encoding="utf-8", newline="")
-    return len(bloecke), n_felder, fehler
+    return len(blocks), n_fields, error_text
 
 
-def pruefe_vorgabe_literale() -> list[str]:
-    """Vorgabe-Literale im Deserialisierer — die abgeschaffte zweite Quelle.
+def check_default_literals() -> list[str]:
+    """Default literals in the deserializer — the abolished second source.
 
-    Bis S56 stand jede Vorgabe doppelt: als Initialisierer im `…Params`-Struct
-    und als dritter Parameter im Leser (`getInt(o, "x", 5)`). Liefen sie
-    auseinander, hing der Wert davon ab, WOHER der Knoten kam — ein frisch
-    eingefuegter trug den Struct-Wert, ein geladener den des Lesers. Genau daran
-    hing der Kleinian-Befund: die Struct-Vorgabe war korrigiert und gebaut, die
-    Sonden sahen es trotzdem nicht, weil sie aus einem Preset laden.
+    Until S56 every default existed twice: as an initializer in the `…Params` struct
+    and as the third parameter in the reader (`getInt(o, "x", 5)`). If they
+    diverged, the value depended on WHERE the node came from — a freshly
+    inserted one carried the struct value, a loaded one that of the reader. Exactly
+    this was behind the Kleinian finding: the struct default was corrected and built, the
+    probes still did not see it, because they load from a preset.
 
-    Seit dem Umbau bezieht der Leser die Vorgabe aus dem Ziel selbst
-    (`getInt(o, "x", p.x)`). Diese Pruefung haelt das fest: ein Literal an
-    dieser Stelle ist eine neue zweite Quelle.
+    Since the rework the reader takes the default from the target itself
+    (`getInt(o, "x", p.x)`). This check enforces that: a literal in
+    this place is a new second source.
 
-    ERLAUBT bleibt, wo der Wert bewusst fuer ALTE DATEIEN steht und nicht die
-    Vorgabe des Knotens ist — dann traegt die Zeile ihre Begruendung im Code.
+    Still ALLOWED where the value deliberately stands for OLD FILES and is not the
+    default of the node — then the line carries its reason in the code.
     """
-    erlaubt = {("StarfieldParams", "blend")}  # legacy files rendered additively
+    allowed = {("StarfieldParams", "blend")}  # legacy files rendered additively
     src = SERIALIZER.read_text(encoding="utf-8")
-    grenzen = [(m.group(1), m.start())
+    limits = [(m.group(1), m.start())
                for m in re.finditer(r"\b(\w+Params)\s+p;", src)]
-    grenzen.append((None, len(src)))
-    # Der Vorgabewert wird NACH dem Treffer geprueft, nicht per Lookahead: ein
-    #  kann null Leerzeichen nehmen, und dann steht das Leerzeichen noch vor
-    # dem  — der Lookahead griff daneben und meldete jede umgestellte Zeile.
-    muster = re.compile(r'p(?:\.\w+)+\s*=\s*(?:static_cast<[^>]+>\s*\(\s*)?'
+    limits.append((None, len(src)))
+    # The default value is checked AFTER the match, not by lookahead: a
+    #  can take zero spaces, and then the space still stands before
+    # the  — the lookahead missed and reported every converted line.
+    pattern = re.compile(r'p(?:\.\w+)+\s*=\s*(?:static_cast<[^>]+>\s*\(\s*)?'
                         r'get(?:Int|Double|Bool|Color|Str)\s*\(\s*o\s*,\s*'
                         r'"(\w+)"\s*,\s*([^),]+)\)')
     out: list[str] = []
-    for (struct, a), (_, b) in zip(grenzen, grenzen[1:]):
-        for m in muster.finditer(src[a:b]):
-            wert = m.group(2).strip()
-            # Bezieht die Vorgabe aus dem Struct — richtig so. Der Cast davor
-            # ist beliebig (`static_cast<double>(p.spinStep)`).
-            if re.match(r"^(?:static_cast<[^>]+>\s*\(\s*)?p\.", wert):
+    for (struct, a), (_, b) in zip(limits, limits[1:]):
+        for m in pattern.finditer(src[a:b]):
+            number_value = m.group(2).strip()
+            # Takes the default from the struct — that is correct. The cast before it
+            # is arbitrary (`static_cast<double>(p.spinStep)`).
+            if re.match(r"^(?:static_cast<[^>]+>\s*\(\s*)?p\.", number_value):
                 continue
-            if (struct, m.group(1)) in erlaubt:
+            if (struct, m.group(1)) in allowed:
                 continue
-            zeile = src[:a + m.start()].count("\n") + 1
+            row = src[:a + m.start()].count("\n") + 1
             out.append(f"{struct}.{m.group(1)} = {m.group(2).strip()} "
-                       f"(ChainSerializer.cpp:{zeile})")
+                       f"(ChainSerializer.cpp:{row})")
     return out
 
 
-def pruefe_panel_schluessel(felder_je_struct: dict[str, set[str]]) -> list[str]:
-    """Panel-Zeilen, deren Feldschluessel auf KEIN Feld zeigt (§10).
+def check_panel_keys(fields_per_struct: dict[str, set[str]]) -> list[str]:
+    """Panel lines whose field key points to NO field (§10).
 
-    Jede `add*`-Zeile nennt seit S56 ihren Feldnamen als erstes Argument; er ist
-    der Schluessel in die Tooltip-Tabelle. Ein falscher Schluessel faellt sonst
-    NIRGENDS auf — das Panel zeigt einfach keinen Hinweis, und der Wachhund in
-    C++ prueft nur die Tabelle gegen `fieldNames()`, nicht die Zeilen.
+    Since S56 every `add*` line names its field name as the first argument; it is
+    the key into the tooltip table. Otherwise a wrong key is noticed
+    NOWHERE — the panel simply shows no hint, and the watchdog in
+    C++ checks only the table against `fieldNames()`, not the lines.
 
-    Gesehen ist das an den fuenf Feldern, deren JSON-Name vom Feldnamen
-    abweicht (`o["ftype"] = p.type`, `o["overrideBlend"] = p.enabled`): der
-    maschinell eingesetzte Schluessel war der Struct-Name und traf ins Leere.
+    This was seen on the five fields whose JSON name deviates from the field
+    name (`o["ftype"] = p.type`, `o["overrideBlend"] = p.enabled`): the
+    key inserted by machine was the struct name and hit nothing.
 
-    Geprueft wird nur, was sich einem Struct zuordnen laesst — die
-    Milkdrop-Preset- und Sprite-Zeilen schreiben in Unterstrukturen und haben
-    im Feld-Inventar zu Recht keinen Eintrag.
+    Only what can be assigned to a struct is checked — the
+    Milkdrop preset and sprite lines write into substructures and rightly
+    have no entry in the field inventory.
     """
     src = PANEL.read_text(encoding="utf-8")
-    helfer = "|".join(("addInt", "addDouble", "addRefDouble", "addBool", "addColor",
+    helper_names = "|".join(("addInt", "addDouble", "addRefDouble", "addBool", "addColor",
                        "addEnum", "addColorTable", "addScript", "addGradient",
                        "addText"))
-    schlecht: list[str] = []
-    for m in re.finditer(r"\b(?:" + helfer + r")\s*\(\s*\"(\w+)\"", src):
+    worst: list[str] = []
+    for m in re.finditer(r"\b(?:" + helper_names + r")\s*\(\s*\"(\w+)\"", src):
         body = balanced(src, src.index("(", m.start()))
         tgt = re.search(r"std::get<\s*(\w+Params)\s*>\s*\(\s*\w+\.params\s*\)", body)
         if not tgt:
             continue
         struct, key = tgt.group(1), m.group(1)
-        bekannt = felder_je_struct.get(struct)
-        if bekannt and key not in bekannt:
-            zeile = src[:m.start()].count("\n") + 1
-            schlecht.append(f"{struct}.{key} (MultiEffectPanel.cpp:{zeile})")
-    return schlecht
+        known = fields_per_struct.get(struct)
+        if known and key not in known:
+            row = src[:m.start()].count("\n") + 1
+            worst.append(f"{struct}.{key} (MultiEffectPanel.cpp:{row})")
+    return worst
 
 
 def join_declarations(body: str) -> list[str]:
-    """Zeilen eines Struct-Koerpers, mehrzeilige Deklarationen zusammengefasst.
+    """Lines of a struct body, multi-line declarations joined.
 
-    Die Feldsuche unten arbeitet ZEILENWEISE. Eine Deklaration, die sich ueber
-    mehrere Zeilen zieht — `std::array<int, 49> kernel = {0, 0, …};` steht in
-    vier — wurde damit ueberhaupt nicht als Feld erkannt: kein Bereich, keine
-    Beschreibung, und der Lueckenbericht meldete sie als „ohne Kommentar",
-    obwohl direkt daneben einer stand (Befund S56).
+    The field search below works LINE BY LINE. A declaration that extends over
+    several lines — `std::array<int, 49> kernel = {0, 0, …};` takes
+    four — was therefore not recognized as a field at all: no range, no
+    description, and the gap report listed it as "without a comment",
+    although there was one right next to it (finding S56).
 
-    Zusammengefasst wird bis zum `;` auf oberster Ebene; Kommentarzeilen bleiben
-    fuer sich, damit `pending` weiter funktioniert.
+    Lines are joined up to the `;` at the top level; comment lines stay
+    separate, so that `pending` keeps working.
     """
     out: list[str] = []
-    puffer, tiefe = "", 0
+    buffer, nesting = "", 0
     for line in body.splitlines():
         s = line.strip()
-        if not puffer and (not s or s.startswith("//") or s.startswith("/*")
+        if not buffer and (not s or s.startswith("//") or s.startswith("/*")
                            or s.startswith("*")):
             out.append(line)
             continue
-        puffer = f"{puffer} {s}" if puffer else s
-        tiefe += s.count("{") + s.count("(") - s.count("}") - s.count(")")
-        if tiefe <= 0 and ";" in s:
-            out.append(puffer)
-            puffer, tiefe = "", 0
-    if puffer:
-        out.append(puffer)
+        buffer = f"{buffer} {s}" if buffer else s
+        nesting += s.count("{") + s.count("(") - s.count("}") - s.count(")")
+        if nesting <= 0 and ";" in s:
+            out.append(buffer)
+            buffer, nesting = "", 0
+    if buffer:
+        out.append(buffer)
     return out
 
 
 def harvest_header() -> dict[tuple[str, str], dict]:
-    """(StructName, feld) -> {doc, skriptvars} aus den Doxygen-Kommentaren."""
+    """(StructName, field) -> {doc, scriptvars} from the Doxygen comments."""
     src = HEADER.read_text(encoding="utf-8")
     out: dict[tuple[str, str], dict] = {}
 
@@ -704,54 +705,54 @@ def harvest_header() -> dict[tuple[str, str], dict]:
             elif src[i] == "}":
                 depth -= 1
             i += 1
-        body = src[sm.end():i - 1]           # <- erst isolieren, dann suchen
+        body = src[sm.end():i - 1]           # <- isolate first, then search
 
-        pending: list[str] = []              # `///`-Zeilen VOR dem Feld
-        im_block = False                     # in einem /** … */ ueber dem Feld
+        pending: list[str] = []              # `///` lines BEFORE the field
+        in_block = False                     # inside a Doxygen block comment above the field
         for line in join_declarations(body):
             s = line.strip()
             if s.startswith("///<"):
-                continue                     # gehoert zur Feldzeile, unten geholt
+                continue                     # belongs to the field line, fetched below
             if s.startswith("///"):
                 pending.append(s.lstrip("/").strip())
                 continue
-            # Ein `/** … */`-Block ueber dem Feld zaehlt genauso — er stand hier
-            # bis S56 im selben Topf wie jeder andere Kommentar und wurde
-            # verworfen, obwohl er oft die AUSFUEHRLICHSTE Beschreibung traegt
-            # (`timescope.useChannel` erklaert dort auf zehn Zeilen, warum der
-            # Regler im Original tot ist). Uebernommen wird der erste Absatz:
-            # der Rest ist Begruendung fuer den Leser des Codes, kein Tooltip.
+            # A Doxygen block comment above the field counts just as much — until S56 it was
+            # lumped together with every other comment here and was
+            # discarded, although it often carries the MOST DETAILED description
+            # (`timescope.useChannel` explains there in ten lines why the
+            # control is dead in the original). The first paragraph is taken over:
+            # the rest is reasoning for the reader of the code, not a tooltip.
             if s.startswith("/**"):
-                im_block, pending = True, []
+                in_block, pending = True, []
                 s = s[3:].strip()
                 if s and not s.startswith("*/"):
                     pending.append(s)
                 continue
-            if im_block:
+            if in_block:
                 if s.startswith("*/"):
-                    im_block = False
+                    in_block = False
                     continue
-                rein = s.lstrip("*").strip()
-                if rein.startswith("@"):     # @brief/@param … gehoert nicht ins Panel
+                cleaned = s.lstrip("*").strip()
+                if cleaned.startswith("@"):     # @brief/@param … does not belong in the panel
                     continue
-                if not rein:                 # Absatzende — der erste reicht
+                if not cleaned:                 # End of paragraph — the first one is enough
                     if pending:
-                        im_block = False
+                        in_block = False
                     continue
-                pending.append(rein)
+                pending.append(cleaned)
                 continue
             if s.startswith("//") or s.startswith("/*") or s.startswith("*"):
                 continue
-            # Der Vorbelegungsteil darf ALLES enthalten, auch ein `;` — das steht
-            # in `std::string pointCode = "x=(i*2)-1; y=0;";` mitten in der
-            # Zeichenkette und liess die Zeile bis S56 durchfallen. Und ein Feld
-            # darf eine Feldlaenge tragen (`uint32_t colors[5]`), sonst fehlen
-            # die Farbtafeln von Dot Plane, Dot Grid, Osc Ring/Star … Die
-            # Kommentargruppe hinten ist entfallen; `trail` sucht ohnehin selbst.
-            # Auch die Klammer-Vorbelegung ohne `=` gehoert dazu
-            # (`std::vector<uint32_t> colors{0xFFFFFF};` — so stehen die
-            # Farbtafeln von Dot Grid, Osc Ring/Star, Rotating Stars,
-            # Simple Scope da).
+            # The initializer part may contain ANYTHING, even a `;` — in
+            # `std::string pointCode = "x=(i*2)-1; y=0;";` it is in the middle of the
+            # string and made the line fail until S56. And a field
+            # may carry a field length (`uint32_t colors[5]`), otherwise the
+            # color tables of Dot Plane, Dot Grid, Osc Ring/Star … are missing. The
+            # comment group at the end has been dropped; `trail` does its own search anyway.
+            # The brace initializer without `=` belongs here too
+            # (`std::vector<uint32_t> colors{0xFFFFFF};` — that is how the
+            # color tables of Dot Grid, Osc Ring/Star, Rotating Stars,
+            # Simple Scope are written).
             fm = re.match(r"^[\w:<>,\s\*&]+?\b(\w+)\s*(?:\[[^\]]*\])?"
                           r"\s*(?:\{[^;]*\})?\s*(?:=.*)?;", s)
             if not fm:
@@ -764,36 +765,36 @@ def harvest_header() -> dict[tuple[str, str], dict]:
             entry: dict = {}
             if doc:
                 entry["doc"] = doc
-            # Schreibbare Variablen des Strang-D-Kommentars: "…: `a`, `b` + `w`/`h`"
-            # Seit S84 englisch ("Parameter script (Strang D): …", Entscheid 1a);
-            # "Skript" bleibt erkannt, falls ein alter Kommentar stehen blieb.
-            # Nur die MUSTER-Form "script (…):" / "Script variables:" zaehlt —
-            # ein beilaeufiges "the script's alpha" nannte sonst Flags als
-            # Skriptvariablen (dynamicMovement.blend, S84).
+            # Writable variables of the strand D comment: "…: `a`, `b` + `w`/`h`"
+            # English since S84 ("Parameter script (Strang D): …", decision 1a);
+            # "Skript" is still recognized in case an old comment was left behind.
+            # Only the PATTERN form "script (…):" / "Script variables:" counts —
+            # otherwise a casual "the script's alpha" listed flags as
+            # script variables (dynamicMovement.blend, S84).
             vars_ = re.findall(r"`(\w+)`", doc)
-            if vars_ and SKRIPT_MUSTER.search(doc):
+            if vars_ and SCRIPT_PATTERN.search(doc):
                 entry["skriptvars"] = [v for v in vars_ if v not in ("b", "w", "h")]
             if entry:
                 out[(struct, field)] = entry
-            # Ein `///`-Block ueber MEHREREN Feldern gilt fuer alle: der
-            # Strang-D-Kommentar steht einmal ueber `initCode` und meint
-            # `frameCode`/`beatCode` mit. Wuerde `pending` hier geleert, faenden
-            # zwei Drittel der 141 Skriptfelder keine Beschreibung.
+            # A `///` block above SEVERAL fields applies to all of them: the
+            # strand D comment is written once above `initCode` and covers
+            # `frameCode`/`beatCode` as well. If `pending` were cleared here,
+            # two thirds of the 141 script fields would find no description.
             if not (doc and field.endswith("Code") and pending):
                 pending = []
     return out
 
 
 def harvest_script_vars() -> dict[str, dict]:
-    """Struct -> {"vars": [...], "tot": [...]} aus den `runParamScript`-Aufrufen.
+    """Struct -> {"vars": [...], "tot": [...]} from the `runParamScript` calls.
 
-    Die schreibbaren Variablen heissen NICHT wie die Felder: `fadeLen` ist im
-    Skript `fadelen`, `faderR` ist `faderr` — AVS-Kleinschreibung. Der
-    Doxygen-Kommentar nennt mal die eine, mal die andere Schreibweise; die
-    einzige verbindliche Quelle ist die ParamVar-Liste im Aufruf selbst.
+    The writable variables are NOT named like the fields: `fadeLen` is
+    `fadelen` in the script, `faderR` is `faderr` — AVS lower case. The
+    Doxygen comment names now one, now the other spelling; the
+    only binding source is the ParamVar list in the call itself.
 
-    "tot" sind die Variablen, deren Frame-Kopie nach dem Aufruf NIE gelesen
-    wird — das Skript darf sie beschreiben, es aendert nur nichts mehr.
+    "tot" are the variables whose frame copy is NEVER read after the call
+    — the script may write to them, it just no longer changes anything.
     """
     src = VISUALIZER.read_text(encoding="utf-8")
     out: dict[str, dict] = {}
@@ -809,7 +810,7 @@ def harvest_script_vars() -> dict[str, dict]:
             elif src[i] == "}":
                 depth -= 1
             i += 1
-        body = src[m.end():i - 1]  # <- erst isolieren, dann suchen
+        body = src[m.end():i - 1]  # <- isolate first, then search
 
         call = re.search(r"runParamScript\s*\(", body)
         if not call:
@@ -824,19 +825,19 @@ def harvest_script_vars() -> dict[str, dict]:
                     break
             j += 1
         args, rest = body[call.end():j], body[j:]
-        paare = re.findall(r'\{\s*"(\w+)"\s*,\s*&(\w+)\s*\}', args)
-        if not paare:
+        pairs = re.findall(r'\{\s*"(\w+)"\s*,\s*&(\w+)\s*\}', args)
+        if not pairs:
             continue
         out[sm.group(1)] = {
-            "vars": [n for n, _ in paare],
-            "tot": [n for n, v in paare if not re.search(r"\b" + re.escape(v) + r"\b", rest)],
+            "vars": [n for n, _ in pairs],
+            "tot": [n for n, v in pairs if not re.search(r"\b" + re.escape(v) + r"\b", rest)],
         }
 
-    # Zweiter Mechanismus: Knoten mit eigenem ScriptSlotHost (Fractal 2D/3D,
-    # Flame, Domain Warp …) rufen kein `runParamScript`, sondern setzen ihre
-    # Groessen direkt — `e.setNumber("cx", cx)` … `e.number("cx")`. Dieselbe
-    # Semantik, andere Schreibweise; ohne sie blieben 104 Skriptfelder ohne
-    # erzeugbare Sonde (S54).
+    # Second mechanism: nodes with their own ScriptSlotHost (Fractal 2D/3D,
+    # Flame, Domain Warp …) do not call `runParamScript` but set their
+    # quantities directly — `e.setNumber("cx", cx)` … `e.number("cx")`. The same
+    # semantics, different notation; without it 104 script fields would have no
+    # probe that can be generated (S54).
     for m in re.finditer(r"\bvoid\s+MultiEffectVisualizer::\w+\s*\(([^)]*)\)\s*\{", src, re.S):
         sm = re.search(r"const\s+(\w+Params)\s*&", m.group(1))
         if not sm or sm.group(1) in out:
@@ -849,53 +850,53 @@ def harvest_script_vars() -> dict[str, dict]:
                 depth -= 1
             i += 1
         body = src[m.end():i - 1]
-        gesetzt = re.findall(r'\.setNumber\s*\(\s*"(\w+)"', body)
-        # `w`/`h` und der Audio-Satz sind EINGABEN des Hosts, keine Ziele.
-        # `b` ist ZWEIDEUTIG: in den AVS-Hosts das Beat-Flag (Eingabe), beim
-        # Attraktor aber der De-Jong-/Clifford-PARAMETER — der Renderer liest
-        # ihn nach dem Slot-Lauf zurueck. Die pauschale Ausnahme hat genau
-        # dieses `b` verschluckt (S62-Befund ueber den Chain-Lint: die
-        # Beispiel-Vorlage morphte `b` per Audio, der Vertrag kannte es nicht).
-        # Eingabe ist `b` nur, wenn der Host es selbst mit dem Beat-Flag
-        # belegt.
-        eingaben = {"w", "h", "bass", "mid", "treb", "vol", "beat", "time"}
+        is_set = re.findall(r'\.setNumber\s*\(\s*"(\w+)"', body)
+        # `w`/`h` and the audio set are INPUTS from the host, not targets.
+        # `b` is AMBIGUOUS: in the AVS hosts the beat flag (input), but in the
+        # Attractor the De Jong/Clifford PARAMETER — the renderer reads
+        # it back after the slot run. The blanket exception swallowed exactly
+        # this `b` (S62 finding via the chain lint: the
+        # example template morphed `b` by audio, the contract did not know it).
+        # `b` is an input only if the host itself assigns the beat flag to
+        # it.
+        inputs = {"w", "h", "bass", "mid", "treb", "vol", "beat", "time"}
         if re.search(r'setNumber\s*\(\s*"b"\s*,\s*m_frameBeat', body):
-            eingaben.add("b")
-        # Die Wahrheit ist, was der Effekt nach dem Slot-Lauf AUSLIEST (gleiche
-        # Regel wie Mechanismus 3). Nur auf die Seeds zu schauen verschluckt
-        # Nur-Lese-Ziele: Texer II liest `x`/`y` je Punkt heraus, ohne sie je
-        # zu setzen — der Vertrag kannte sie deshalb nicht (S62-Befund des
-        # Chain-Lints, Fehlalarm auf alien alloy).
-        gelesen = set(re.findall(r'\.number\s*\(\s*"(\w+)"', body))
-        gelesen |= set(re.findall(r'->number\s*\(\s*"(\w+)"', body))
-        vars_ = [v for v in dict.fromkeys(gesetzt + sorted(gelesen - set(gesetzt)))
-                 if v not in eingaben]
+            inputs.add("b")
+        # The truth is what the effect READS OUT after the slot run (same
+        # rule as mechanism 3). Looking only at the seeds swallows
+        # read-only targets: Texer II reads out `x`/`y` per point without ever
+        # setting them — so the contract did not know them (S62 finding of the
+        # chain lint, false alarm on alien alloy).
+        loaded = set(re.findall(r'\.number\s*\(\s*"(\w+)"', body))
+        loaded |= set(re.findall(r'->number\s*\(\s*"(\w+)"', body))
+        vars_ = [v for v in dict.fromkeys(is_set + sorted(loaded - set(is_set)))
+                 if v not in inputs]
         if not vars_:
             continue
         out[sm.group(1)] = {
             "vars": vars_,
-            "tot": [v for v in vars_ if v not in gelesen],
+            "tot": [v for v in vars_ if v not in loaded],
         }
 
-    # Dritter Mechanismus (S55): EFFEKT-Skripte. Superscope, Color Modifier,
-    # Dynamic Movement & Co. rechnen nicht ihre Felder aus, sondern den Effekt
-    # selbst — je Punkt, je Gitterpunkt, je Tabelleneintrag. Sie SETZEN im
-    # Skript die Eingaben (i, v, n …) und LESEN danach das Ergebnis heraus.
-    # Deshalb greifen die beiden Mechanismen oben nicht: sie gehen von
-    # `setNumber` aus, hier steht die Wahrheit aber im Lesen.
+    # Third mechanism (S55): EFFECT scripts. Superscope, Color Modifier,
+    # Dynamic Movement & co. do not compute their fields but the effect
+    # itself — per point, per grid point, per table entry. They SET the
+    # inputs (i, v, n …) in the script and then READ the result out.
+    # That is why the two mechanisms above do not apply: they start from
+    # `setNumber`, but here the truth lies in the reading.
     #
-    # Die Regel ist dieselbe wie beim S54-Befund „43 tote Frame-Kopien":
-    #   Eine Variable wirkt genau dann, wenn der Effekt sie nach dem Slot-Lauf
-    #   AUSLIEST.
-    # Also ist `number("…")` die Quelle — im Renderer selbst (eigener
-    # ScriptSlotHost) und, wo er die Arbeit an ein Modul abgibt, in dessen
-    # Quelle. Ohne das blieben die Slots der groessten Knoten ohne Sonde und
-    # muessten von Hand in HANDWERK gepflegt werden (39 Felder, S55).
-    modul_vars: dict[str, list[str]] = {}
-    for modul, datei in MODUL_QUELLEN.items():
-        if datei.exists():
-            modul_vars[modul] = sorted(set(
-                re.findall(r'number\s*\(\s*"(\w+)"', datei.read_text(encoding="utf-8"))))
+    # The rule is the same as in the S54 finding "43 dead frame copies":
+    #   A variable has an effect exactly when the effect READS IT OUT
+    #   after the slot run.
+    # So `number("…")` is the source — in the renderer itself (its own
+    # ScriptSlotHost) and, where it hands the work over to a module, in that
+    # module's source. Without this the slots of the largest nodes would have no probe
+    # and would have to be maintained by hand in HANDCRAFTED (39 fields, S55).
+    module_vars: dict[str, list[str]] = {}
+    for module, file in MODULE_SOURCES.items():
+        if file.exists():
+            module_vars[module] = sorted(set(
+                re.findall(r'number\s*\(\s*"(\w+)"', file.read_text(encoding="utf-8"))))
 
     for m in re.finditer(r"\bvoid\s+MultiEffectVisualizer::\w+\s*\(([^)]*)\)\s*\{", src, re.S):
         sm = re.search(r"const\s+(\w+Params)\s*&", m.group(1))
@@ -908,31 +909,31 @@ def harvest_script_vars() -> dict[str, dict]:
             elif src[i] == "}":
                 depth -= 1
             i += 1
-        body = src[m.end():i - 1]  # <- erst isolieren, dann suchen
+        body = src[m.end():i - 1]  # <- isolate first, then search
 
-        gelesen = set(re.findall(r'->number\s*\(\s*"(\w+)"', body))
-        gelesen |= set(re.findall(r'\.number\s*\(\s*"(\w+)"', body))
-        for modul, vars_ in modul_vars.items():
-            if re.search(r"\b" + re.escape(modul) + r"\b", body):
-                gelesen |= set(vars_)
-        # Der Audio-Satz und die Bildmasse kommen VOM Host, ein Skript kann sie
-        # nicht sinnvoll setzen.
-        gelesen -= {"b", "w", "h", "bass", "mid", "treb", "vol", "beat", "time",
+        loaded = set(re.findall(r'->number\s*\(\s*"(\w+)"', body))
+        loaded |= set(re.findall(r'\.number\s*\(\s*"(\w+)"', body))
+        for module, vars_ in module_vars.items():
+            if re.search(r"\b" + re.escape(module) + r"\b", body):
+                loaded |= set(vars_)
+        # The audio set and the image dimensions come FROM the host, a script cannot
+        # set them meaningfully.
+        loaded -= {"b", "w", "h", "bass", "mid", "treb", "vol", "beat", "time",
                     "sw", "sh", "i", "v"}
-        if not gelesen:
+        if not loaded:
             continue
-        # Kein "tot": diese Menge IST die der gelesenen Variablen.
-        out[sm.group(1)] = {"vars": sorted(gelesen), "tot": []}
+        # No "tot": this set IS that of the variables read.
+        out[sm.group(1)] = {"vars": sorted(loaded), "tot": []}
     return out
 
 
 def harvest_aliases() -> dict[tuple[str, str], str]:
-    """(Struct, JSON-Name) -> Struct-Feldname, aus dem WriteVisitor.
+    """(Struct, JSON name) -> struct field name, from the WriteVisitor.
 
-    Der JSON-Name ist NICHT immer der Feldname: `o["ftype"] = p.type` (der
-    Knotentyp belegt `type` bereits), `o["overrideBlend"] = p.enabled`. Ohne
-    diese Tabelle meldet die Ernte solche Felder als unbedienbar, obwohl sie
-    eine Panel-Zeile haben — fuenf Phantom-Befunde in der ersten Fassung.
+    The JSON name is NOT always the field name: `o["ftype"] = p.type` (the
+    node type already occupies `type`), `o["overrideBlend"] = p.enabled`. Without
+    this table the harvest reports such fields as not operable although they
+    have a panel line — five phantom findings in the first version.
     """
     src = SERIALIZER.read_text(encoding="utf-8")
     out: dict[tuple[str, str], str] = {}
@@ -948,7 +949,7 @@ def harvest_aliases() -> dict[tuple[str, str], str]:
             elif src[i] == "}":
                 depth -= 1
             i += 1
-        body = src[brace + 1:i - 1]  # <- erst isolieren, dann suchen
+        body = src[brace + 1:i - 1]  # <- isolate first, then search
         for am in re.finditer(r'o\s*\[\s*"(\w+)"\s*\]\s*=\s*' + re.escape(var) + r"\.(\w+)", body):
             if am.group(1) != am.group(2):
                 out[(struct, am.group(1))] = am.group(2)
@@ -956,12 +957,12 @@ def harvest_aliases() -> dict[tuple[str, str], str]:
 
 
 def struct_by_typekey() -> dict[str, str]:
-    """typkey -> Struct-Name, geerntet aus der `effectTypeKey`-Tabelle.
+    """typkey -> struct name, harvested from the `effectTypeKey` table.
 
-    Nicht aus dem Anzeigenamen geraten: "AVI" heisst `AviParams`, "Camera 3D"
-    heisst `Camera3DParams`, "Global Variables" heisst `JherikoGlobalParams` —
-    15 der 85 Typen brechen jede Namensregel. Die Visitor-Tabelle im
-    ChainSerializer ist die einzige Stelle, die beides sicher verbindet.
+    Not guessed from the display name: "AVI" is called `AviParams`, "Camera 3D"
+    is called `Camera3DParams`, "Global Variables" is called `JherikoGlobalParams` —
+    15 of the 85 types break any naming rule. The visitor table in the
+    ChainSerializer is the only place that connects both reliably.
     """
     src = SERIALIZER.read_text(encoding="utf-8")
     m = re.search(r"QString\s+effectTypeKey\s*\([^)]*\)\s*\{", src)
@@ -974,7 +975,7 @@ def struct_by_typekey() -> dict[str, str]:
         elif src[i] == "}":
             depth -= 1
         i += 1
-    body = src[m.end():i - 1]  # <- erst isolieren, dann suchen
+    body = src[m.end():i - 1]  # <- isolate first, then search
     return {key: struct for struct, key in
             re.findall(r"operator\(\)\s*\(\s*const\s+(\w+Params)\s*&[^)]*\)\s*const\s*"
                        r"\{\s*return\s+\"([^\"]+)\"", body)}
@@ -982,12 +983,12 @@ def struct_by_typekey() -> dict[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--quiet", action="store_true", help="nur die Bilanz ausgeben")
+    ap.add_argument("--quiet", action="store_true", help="only print the summary")
     args = ap.parse_args()
 
     if not INVENTORY.exists():
-        print("FEHLER: inventory.json fehlt — erst LumiViz.UnitTests mit "
-              "LUMIVIZ_UPDATE_FIELD_INVENTORY=1 laufen lassen")
+        print("ERROR: inventory.json is missing — run LumiViz.UnitTests with "
+              "LUMIVIZ_UPDATE_FIELD_INVENTORY=1 first")
         return 2
 
     inv = json.loads(INVENTORY.read_text(encoding="utf-8"))
@@ -995,20 +996,20 @@ def main() -> int:
     header = harvest_header()
     structs = struct_by_typekey()
     aliases = harvest_aliases()
-    skript = harvest_script_vars()
+    script = harvest_script_vars()
 
-    ohne_panel: list[str] = []
-    ohne_doc: list[str] = []
-    ohne_struct: list[str] = []
-    typen_out = []
+    without_panel: list[str] = []
+    without_doc: list[str] = []
+    without_struct: list[str] = []
+    types_out = []
 
     for t in inv["typen"]:
         struct = structs.get(t["typkey"], "")
         if not struct:
-            ohne_struct.append(t["typkey"])
-        felder = []
+            without_struct.append(t["typkey"])
+        field_list = []
         for f in t["felder"]:
-            # JSON-Name zuerst, dann der Struct-Feldname hinter dem Alias.
+            # JSON name first, then the struct field name behind the alias.
             key = (struct, f["name"])
             alias = aliases.get(key)
             keys = [key] + ([(struct, alias)] if alias else [])
@@ -1018,75 +1019,75 @@ def main() -> int:
             for k in keys:
                 e.update(panel.get(k, {}))
                 e.update(header.get(k, {}))
-            # Skript-Slots bekommen die ECHTEN Variablennamen (Kleinschreibung
-            # im AVS-Stil) — der Doxygen-Name traegt sie nur ungefaehr.
-            # S55: auch die Punkt-/Kurven-Slots. Sie sind derselbe Fall — nur
-            # laufen sie je Punkt statt je Frame, und ihre Variablen stehen im
-            # dritten Erntemechanismus (was der Effekt herausliest).
-            # "code" ist das EINE Skriptfeld von Movement (AVS-Erbe: der
-            # Ausdruck heisst dort schlicht `code`) — fehlte in dieser Liste,
-            # und movement.code stand mit leerem Vertrag da (S62-Befund des
-            # Chain-Lints: ein gelintetes `y` galt faelschlich als stumm).
+            # Script slots get the REAL variable names (lower case
+            # in AVS style) — the Doxygen name carries them only approximately.
+            # S55: the point/curve slots too. They are the same case — they just
+            # run per point instead of per frame, and their variables are found by the
+            # third harvest mechanism (what the effect reads out).
+            # "code" is the ONE script field of Movement (AVS heritage: the
+            # expression is simply called `code` there) — it was missing from this list,
+            # and movement.code had an empty contract (S62 finding of the
+            # chain lint: a linted `y` was wrongly considered mute).
             if (f["name"] in ("initCode", "frameCode", "beatCode", "pointCode",
                               "levelCode", "pixelCode", "code")
-                    and struct in skript):
-                e["skriptvars"] = skript[struct]["vars"]
-                if skript[struct]["tot"]:
-                    e["skriptvars_wirkungslos"] = skript[struct]["tot"]
-            voll = f"{t['typkey']}.{f['name']}"
-            if "panel" not in e and voll not in OHNE_PANEL_ERKLAERT:
-                ohne_panel.append(voll)
+                    and struct in script):
+                e["skriptvars"] = script[struct]["vars"]
+                if script[struct]["tot"]:
+                    e["skriptvars_wirkungslos"] = script[struct]["tot"]
+            filled = f"{t['typkey']}.{f['name']}"
+            if "panel" not in e and filled not in EXPLAINED_WITHOUT_PANEL:
+                without_panel.append(filled)
             if "doc" not in e:
-                ohne_doc.append(f"{t['typkey']}.{f['name']}")
-            felder.append(e)
-        typen_out.append({"typkey": t["typkey"], "name": t["name"],
-                          "struct": struct, "felder": felder})
+                without_doc.append(f"{t['typkey']}.{f['name']}")
+            field_list.append(e)
+        types_out.append({"typkey": t["typkey"], "name": t["name"],
+                          "struct": struct, "felder": field_list})
 
     doc = {"schema": 1,
            "quelle": {"inventar": "inventory.json (C++-Gate)",
                       "bereiche": "MultiEffectPanel.cpp (Setter-Zuordnung)",
                       "beschreibung": "EffectChain.hpp (Doxygen)"},
-           "summe": {"typen": len(typen_out),
-                     "felder": sum(len(t["felder"]) for t in typen_out),
-                     "ohne_panel": len(ohne_panel),
-                     "ohne_doc": len(ohne_doc)},
-           "typen": typen_out}
+           "summe": {"typen": len(types_out),
+                     "felder": sum(len(t["felder"]) for t in types_out),
+                     "ohne_panel": len(without_panel),
+                     "ohne_doc": len(without_doc)},
+           "typen": types_out}
     OUT.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    n_cpp = schreibe_fielddocs(typen_out)
-    n_bind_typen, n_bind_felder, bind_fehler = schreibe_fieldbindings(typen_out)
-    felder_je_struct = {t["struct"]: {f["name"] for f in t["felder"]}
-                        for t in typen_out if t["struct"]}
-    falsche_schluessel = pruefe_panel_schluessel(felder_je_struct)
-    literale = pruefe_vorgabe_literale()
+    n_cpp = write_fielddocs(types_out)
+    n_bind_types, n_bind_fields, bind_errors = write_fieldbindings(types_out)
+    fields_per_struct = {t["struct"]: {f["name"] for f in t["felder"]}
+                        for t in types_out if t["struct"]}
+    wrong_keys = check_panel_keys(fields_per_struct)
+    literals = check_default_literals()
 
-    print(f"Inventar angereichert: {doc['summe']['typen']} Typen, "
-          f"{doc['summe']['felder']} Felder -> {OUT.name}")
-    print(f"  Tooltip-Tabelle: {n_cpp} Eintraege -> {FIELDDOCS_CPP.name}")
-    print(f"  Feldtabelle (Block F): {n_bind_felder} Felder in {n_bind_typen} Typen "
+    print(f"Inventory enriched: {doc['summe']['typen']} types, "
+          f"{doc['summe']['felder']} fields -> {OUT.name}")
+    print(f"  Tooltip table: {n_cpp} entries -> {FIELDDOCS_CPP.name}")
+    print(f"  Field table (block F): {n_bind_fields} fields in {n_bind_types} types "
           f"-> {FIELDBINDINGS_CPP.name}")
-    for x in bind_fehler:
-        print(f"    FEHLER: {x}")
-    print(f"  ohne Panel-Zeile (nicht bedienbar): {len(ohne_panel)}")
-    print(f"  ohne Beschreibung (§10-Luecke):     {len(ohne_doc)}")
-    print(f"  Panel-Schluessel ohne Feld:         {len(falsche_schluessel)}")
-    print(f"  Vorgabe-Literale im Leser:          {len(literale)}")
-    for x in literale:
-        print(f"    ZWEITE QUELLE: {x}")
-    for x in falsche_schluessel:
-        print(f"    FALSCH: {x}")
-    if ohne_struct:
-        print(f"  Typ ohne Struct-Zuordnung ({len(ohne_struct)}): "
-              f"{', '.join(ohne_struct[:8])}")
+    for x in bind_errors:
+        print(f"    ERROR: {x}")
+    print(f"  without panel row (not operable):   {len(without_panel)}")
+    print(f"  without description (§10 gap):      {len(without_doc)}")
+    print(f"  panel keys without field:           {len(wrong_keys)}")
+    print(f"  default literals in the reader:     {len(literals)}")
+    for x in literals:
+        print(f"    SECOND SOURCE: {x}")
+    for x in wrong_keys:
+        print(f"    WRONG: {x}")
+    if without_struct:
+        print(f"  type without struct assignment ({len(without_struct)}): "
+              f"{', '.join(without_struct[:8])}")
     if not args.quiet:
-        if ohne_panel:
-            print("\n-- ohne Panel-Zeile --")
-            for x in ohne_panel:
+        if without_panel:
+            print("\n-- without panel row --")
+            for x in without_panel:
                 print("   ", x)
-        if ohne_doc:
-            print("\n-- ohne Beschreibung --")
-            for x in ohne_doc:
+        if without_doc:
+            print("\n-- without description --")
+            for x in without_doc:
                 print("   ", x)
-    return 1 if bind_fehler else 0
+    return 1 if bind_errors else 0
 
 
 if __name__ == "__main__":

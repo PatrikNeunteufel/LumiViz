@@ -51,11 +51,11 @@ Klang des Kits. Gegen das Kit gemessen, nicht gehört (Konzept §4h).
 Seit S114 stehen die übrigen neunundvierzig in **Fassung 3**, und alle tragen `category`
 (eine von neun Arten), `genres` und `description` — für das Fenster
 „Instruments" (Konzept §4h, Entscheid F3 b). Die drei Angaben pflegt
-**`instrument_katalog.py`**: Art und Beschreibung stehen dort in einer Tabelle
+**`instrument_catalog.py`**: Art und Beschreibung stehen dort in einer Tabelle
 (nach Titel und Aufbau gesetzt, nicht nach Gehör), die Genres zählt es aus den
 mitgelieferten Loops — ein Instrument trägt das Genre jedes Loops, in dem es
 steht (Guitar und Violin stehen in keinem). Wer ein Instrument dazulegt, trägt
-es dort ein und ruft `python asset/loop/instrument_katalog.py`;
+es dort ein und ruft `python asset/loop/instrument_catalog.py`;
 `make_examples.py`, `make_genres.py` und `make_drums.py` rufen es von selbst. Eigene
 Instrumente gehören nicht hierher: sie liegen im Benutzerordner der App unter
 `instruments` und heißen im Loop `user:<name>` (Entscheid P2 a).
@@ -75,10 +75,10 @@ wenn eine Pflichtquelle in `CREDITS.md` fehlt.
 Seit S180 (QM1 a, `.lvinst` Fassung 23) tragen auch die Werte ohne Kurve ihre Quellen,
 im Block `coreSources` neben `coreParams` (je Name die Schlüssel, immer geschrieben).
 Die Quellen je mitgeliefertem Instrument stehen im Code bei den Vorlagen
-(`InstrumentModels`, `quellenDerTrommel`, `quellenDesStabs`; der Flügel aus der Tafel).
+(`InstrumentModels`, `sourcesOfDrum`, `sourcesOfToneBar`; der Flügel aus der Tafel).
 Ändern sie sich, ohne dass ein Wert sich ändert — **ohne neu zu stimmen**:
 
-    LUMIVIZ_KERN_QUELLEN_SCHREIBEN=1 LumiViz.UnitTests --test-case="*Instrument Quellen QM1 a: die Kern*"
+    LUMIVIZ_CORE_SOURCES_WRITE=1 LumiViz.UnitTests --test-case="Instrument sources QM1 a: the*"
     python asset/loop/instrument_katalog.py
     python asset/loop/make_instrument_credits.py
 
@@ -97,23 +97,23 @@ Fenster des Bogens, der Bezug) — Abschnitt „S178, Stufe 34g“ unten.
 
 **Pegel (S139, Stufe 27c):** jedes mitgelieferte Instrument außer den Drums misst mit der
 Standardprobe gleich laut (−13,4 LUFS, Loop_Konzept §4n). Das `level` dafür steht in
-**`instrument_pegel.py`** (`PEGEL`, je Instrument alt und neu); `instrument_katalog.ergaenze`
+**`instrument_levels.py`** (`LEVELS`, je Instrument alt und neu); `instrument_katalog.ergaenze`
 setzt es, auch wenn ein Skript das Instrument neu schreibt; die Datei behält ihre Fassung. Wer ein
-Instrument im Klang ändert: messen (`LUMIVIZ_PEGEL_DATEI=<datei.tsv>`, Fall „Loop Pegel:
-Messung“ in `test_LoopPegel.cpp`), dann `python asset/loop/instrument_pegel.py --messung
+Instrument im Klang ändert: messen (`LUMIVIZ_LEVEL_FILE=<datei.tsv>`, Fall „Loop Pegel:
+Messung“ in `test_LoopLevel.cpp`), dann `python asset/loop/instrument_pegel.py --messung
 <datei.tsv>`. Ein Loop-Skript, das neu läuft, schreibt seine Loops mit den alten
-Muster-Lautstärken (Fassung unter 11) — danach `python asset/loop/instrument_pegel.py --loops`:
+Muster-Lautstärken (Fassung unter 11) — danach `python asset/loop/instrument_levels.py --loops`:
 es zieht sie nach (Muster mal alt/neu, der Überschuss in den Fader des Kanals) und setzt
 Fassung 11.
 
 **Lautstärke der Loops mit Kern (S185, LV1 a):** kein mitgelieferter Loop kommt über −1 dBFS
-(Wächter `Loop Spitze LV1 a` in `test_LoopWerte.cpp`, über zwei Durchläufe; Ausnahme
+(Wächter `Loop Peak LV1 a` in `test_LoopValues.cpp`, über zwei Durchläufe; Ausnahme
 `full/nocturne_demo` nach NP2 a; `full/impromptu_op86_demo` setzt seine Lautstärke im Schreiber) — der Begrenzer am Ausgang arbeitet bei keinem. Die Loops unter
 `modelled_instruments/` (ohne `full/`) bekommen die höchste Lautstärke bis 1, bei der das gilt; sie
-steht als gemessene Tafel in **`loop_lautstaerke.py`** (`LAUT`), die fünf Skripte der Loops mit Kern
+steht als gemessene Tafel in **`loop_volume.py`** (`VOLUMES`), die fünf Skripte der Loops mit Kern
 lesen sie. Nach einer Klangänderung an einem Instrument mit Kern: messen
-(`LUMIVIZ_LOOP_SPITZEN_DATEI=<datei.tsv>`, Fall `Loop Spitze LV1 a*`), dann
-`python asset/loop/loop_lautstaerke.py --messung <datei.tsv>` (setzt nur das Feld `volume` der
+(`LUMIVIZ_LOOP_PEAKS_FILE=<datei.tsv>`, Fall `Loop Peak LV1 a*`), dann
+`python asset/loop/loop_volume.py --measurement <datei.tsv>` (setzt nur das Feld `volume` der
 Loops), dann `loop_werte.txt` nur in den geänderten Zeilen.
 
 | Datei | Titel | Wie gerechnet |
@@ -209,7 +209,7 @@ Schlagzeug mit einer Triole. Erzeugt ohne Zufall mit
 python asset/loop/midi/make_band_demo.py
 ```
 
-Nach Rechnung gesetzt, der Pegel der Stimmen gemessen, **nicht gehört**. `test_LoopMidiFenster.cpp`
+Nach Rechnung gesetzt, der Pegel der Stimmen gemessen, **nicht gehört**. `test_LoopMidiWindow.cpp`
 liest die Datei und prüft, was daraus im Loop wird (Konzept §4r).
 
 ## drums_demo.lvloop
@@ -220,8 +220,8 @@ Ein Beispiel mit allen sechs Klängen des Kits, 120 BPM, 16 Takte (32 s):
 - Kanal **Percussion:** das Muster Claps (Clap und Tom) ab Takt 9, zweimal.
 
 Lautstärke des Loops 0,35: die Summe erreicht damit höchstens 0,84.
-`test_LoopKern.cpp` liest die Datei und prüft, dass jeder ihrer Klänge im
-Kit liegt; `test_LoopWiedergabe.cpp` rechnet einen Durchlauf und prüft, dass
+`test_LoopCore.cpp` liest die Datei und prüft, dass jeder ihrer Klänge im
+Kit liegt; `test_LoopPlayback.cpp` rechnet einen Durchlauf und prüft, dass
 die Summe unter 1 bleibt.
 
 ## house_demo.lvloop
@@ -258,7 +258,7 @@ Von Hand aus `house_demo.lvloop` abgeleitet, nicht aus einem der
 Erzeuger-Skripte. Die Werte sind **nach Rechnung gesetzt, nicht gehört**. Die
 Summe erreicht höchstens 0,52 (`test_LoopInstrument.cpp` rechnet einen
 Durchlauf durch den Klangerzeuger; die ersten vier Takte sind auf den Wert
-gleich wie ohne Effekte). `LUMIVIZ_INSTRUMENT_WAV=<Ordner>` legt
+gleich wie ohne Effekte). `LUMIVIZ_INSTRUMENT_WAV=<Folder>` legt
 `effects_demo.wav` ab.
 
 ## Fünf Beispiele mit den Instrumenten aus Schichten (S111)
@@ -266,7 +266,7 @@ gleich wie ohne Effekte). `LUMIVIZ_INSTRUMENT_WAV=<Ordner>` legt
 Erzeugt mit `make_examples.py` (Python 3, ohne weitere Pakete); je 16 Takte.
 `test_LoopInstrument.cpp` lädt jede Datei, rechnet einen Durchlauf, prüft,
 dass die Summe unter 1 bleibt, und dass jedes der sechzehn Instrumente in
-einem der Beispiele vorkommt. Mit `LUMIVIZ_INSTRUMENT_WAV=<Ordner>` legt der
+einem der Beispiele vorkommt. Mit `LUMIVIZ_INSTRUMENT_WAV=<Folder>` legt der
 Fall je Beispiel eine Hörprobe ab.
 
 | Datei | Titel | BPM | Was spielt |
@@ -319,8 +319,8 @@ und Clave sind deshalb Instrumente.
 Je 16 Takte, außer Sunrise (32) und dem Blues (12). `test_LoopInstrument.cpp`
 lädt jede `.lvloop` des Ordners, rechnet einen Durchlauf und prüft, dass die
 Summe zwischen 0,3 und 0,9 bleibt (gerechnet: 0,35 bis 0,58); mit
-`LUMIVIZ_INSTRUMENT_WAV=<Ordner>` legt der Fall je Beispiel eine Hörprobe
-unter `<Ordner>/genres` ab.
+`LUMIVIZ_INSTRUMENT_WAV=<Folder>` legt der Fall je Beispiel eine Hörprobe
+unter `<Folder>/genres` ab.
 
 ```
 python asset/loop/make_genres.py
@@ -338,7 +338,7 @@ Ein Beispiel mit Instrument-Mustern (Konzept §4f, seit S110), 100 BPM,
 
 Die Töne sind gerechnet (`loop/Instrument.hpp`), in der Datei stehen nur die
 Noten. `test_LoopInstrument.cpp` lädt die Datei, rechnet einen Durchlauf und
-prüft, dass die Summe unter 1 bleibt; mit `LUMIVIZ_INSTRUMENT_WAV=<Ordner>`
+prüft, dass die Summe unter 1 bleibt; mit `LUMIVIZ_INSTRUMENT_WAV=<Folder>`
 legt der Fall Hörproben ab — das Beispiel und je Instrument eine Tonleiter
 mit Akkord.
 
@@ -350,7 +350,7 @@ Der Dateiname ist der Name im Loop: `909_house.lvkit` ist das Kit
 `909_house`. Je Rolle ein Klang (`kit:`, `lib:` oder ein Instrument `drum_*`
 auf C2) mit Volume und Pan; was in welchem Kit steckt, steht im Konzept §4l.
 Erzeugt mit `kits/make_kits.py`; **Volume ist gemessen** — der Pegel jedes
-Klangs steht im Skript (`PEGEL_DB`), gemessen mit `LUMIVIZ_KIT_PEGEL=1` in
+Klangs steht im Skript (`LEVELS_DB`), gemessen mit `LUMIVIZ_KIT_PEGEL=1` in
 `test_LoopKits.cpp`. Wer einen Klang tauscht, misst neu. Die Rock-Kits und
 Jazz Brushes kommen in Stufe 21d.
 
@@ -375,7 +375,7 @@ Rändern weg, Spitze 0,89.
 - **`samples/CREDITS.md`** nennt je Datei Urheber, Eintrag und Datei im ZIP —
   sie geht mit neben die Exe (`asset/Asset.cmake`), die Lizenz verlangt es.
   `THIRD_PARTY_NOTICES.md` führt die Samples.
-- **`samples/make_samples.py <Ordner der Originale> <Clave_son_2-3.wav>`**
+- **`samples/make_samples.py <Folder der Originale> <Clave_son_2-3.wav>`**
   schreibt alle neu und gibt die gemessene Tonhöhe aus. Die Originale liegen
   **nicht** im Repo (seit S155 auf der Wechselplatte unter `E:\samples\OLPC` und
   `E:\samples\CommonsClave`, vorher `…\Visuals_Project\cmake\…`); ihre Adressen
@@ -422,24 +422,24 @@ mitgelieferten Instrumente, die nicht auf beiden Seiten gleich klingen.
 
 Drum-Spuren nennen ein Sample (`lib:`), einen Klang des Kits oder ein
 Instrument der Art Drums (Note C2). Nach Rechnung gesetzt, nicht gehört.
-Hörproben: `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Ordner>` mit
-`LUMIVIZ_LOOP_WAV_ZIEL=<Ordner>` (`test_LoopWerte.cpp`).
+Hörproben: `LUMIVIZ_LOOP_WAV=<datei.lvloop oder Folder>` mit
+`LUMIVIZ_LOOP_WAV_TARGET=<Folder>` (`test_LoopValues.cpp`).
 
 ## S124, Stufe 21d: akustische Drums, Besen, vier Kits, Brush Swing
 
 ### samples/noises/ — die Mechanik eines Flügels aus Salamander (CC BY 3.0)
 
-`samples/make_noises.py <Ordner von SalamanderGrandPianoV3_48khz24bit>` schreibt 92 Geräusche: das Loslassen jeder Taste
+`samples/make_noises.py <Folder von SalamanderGrandPianoV3_48khz24bit>` schreibt 92 Geräusche: das Loslassen jeder Taste
 (`grand_rel_021` … `108`), Treten und Loslassen des Sustain-Pedals (je zwei). Im Programm heißen sie `noise:<name>`, stehen
 in keiner Auswahl und klingen an Instrumenten mit `"noises": "grand"` im Block `keyboard`. Die Originale liegen **nicht** im
 Repo (`docs/archiv/Index_samples.md`). Nennung in `samples/CREDITS.md`, Abschnitt *Salamander Grand Piano*.
 
 ### samples/ — siebenunddreißig Anschläge aus DrumGizmo (CC BY 4.0)
 
-`samples/make_drumgizmo.py <ordner>` in drei Schritten: `verzeichnis` liest das
+`samples/make_drumgizmo.py <ordner>` in drei Schritten: `directory` liest das
 Inhaltsverzeichnis der beiden ZIPs (DRSKit 2.1, 2,80 GB; CrocellKit 1.1,
-5,65 GB) über Teil-Abrufe, dazu die XMLs der Instrumente; `holen` lädt nur die
-gewählten Anschläge (`WAHL`, 310,5 MB, Entscheide D1 a, D1b, D4 a); `schreiben`
+5,65 GB) über Teil-Abrufe, dazu die XMLs der Instrumente; `fetch_job` lädt nur die
+gewählten Anschläge (`SELECTION`, 310,5 MB, Entscheide D1 a, D1b, D4 a); `write`
 mischt sie zu Stereo (D2 a) und lässt sie ganz — nur die Stille vorn fällt weg (D6 a). Die Originale liegen
 nicht im Repo (S124: `…\Visuals_Project\cmake\DrumGizmo`, seit S155
 `E:\samples\DrumGizmo`). Nennung in
@@ -459,7 +459,7 @@ Drei gerechnete Besen (`make_drums.py`): `drum_brush_tap`, `drum_brush_slap`,
 
 Rock'n'Roll und Hardrock aus dem DRSKit (mittel bzw. voll), Heavy Metal aus dem
 CrocellKit, Jazz Brushes mit den Besen und leisem DRSKit. Volume gemessen wie
-in S123 (`make_kits.py`, `PEGEL_DB`); Hats und Becken der Stereo-Samples auf
+in S123 (`make_kits.py`, `LEVELS_DB`); Hats und Becken der Stereo-Samples auf
 Pan 0 — sie tragen ihr Bild aus den Overheads.
 
 ### genres/brush_swing.lvloop
@@ -473,15 +473,15 @@ mit Rollen an den Spuren; Upright Bass als Walking Bass über Dm7 G7 Cmaj7 A7.
 
 Die Hammer-Saite (modal, Stufe 31) als mitgeliefertes Instrument, Titel *Grand
 Piano*, Art `keys`, Fassung 19: eine Schicht „Hammer string“ mit allen Kurven
-der Vorgabe aus `baueVorgabe()` (`src/loop/HammerSaite.cpp`), dem Boden
+der Vorgabe aus `buildDefaults()` (`src/loop/HammerSaite.cpp`), dem Boden
 `lib:steinway_d` und der Tastatur der Vorgabe (A0–C8, `undampedFrom` 89,
 Pedale Una corda, Sostenuto, Sustain). **Geschrieben vom Programm, nicht von
 Hand und nicht von einem Skript:** aus dem Projekt-Root
-`LUMIVIZ_GRAND_PIANO_SCHREIBEN=1 LumiViz.UnitTests --test-case="*31d-8 grand_piano*"`,
-danach `python asset/loop/instrument_katalog.py` (Art, Genres, Beschreibung,
+`LUMIVIZ_GRAND_PIANO_WRITE=1 LumiViz.UnitTests --test-case="*31d-8 grand_piano*"`,
+danach `python asset/loop/instrument_catalog.py` (Art, Genres, Beschreibung,
 Pegel). Der Fall ohne die Variable ist der Wächter: weicht die Datei von der
 Vorgabe ab, meldet er „veraltet“ — nach jeder neuen Vorgabe neu schreiben.
-Pegel gemessen wie die anderen (`instrument_pegel.py`, Level 4,1788, rund
+Pegel gemessen wie die anderen (`instrument_levels.py`, Level 4,1788, rund
 +12,4 dB). Gerechnet und an *Salamander* (Yamaha C5, CC BY 3.0) gemessen,
 nichts davon mitgeliefert: an fremden Rechten hängt nur die Messung.
 
@@ -491,14 +491,14 @@ Klassik, 72 BPM, acht Takte, selbst gesetzt: linke Hand gebrochene Akkorde
 (C, Am, F, G, C, Am, G, zum Schluss C gehalten), rechte Hand eine Melodie aus
 Vierteln und Halben — beide Hände in **einem** Muster *Piano*, ein Kanal, Pan 0
 (ein Flügel hat ein Pedal für alle Saiten, HD1 a). Erzeugt mit
-`make_fluegel_loops.py`, danach `instrument_pegel.py --loops`. Kein Pedal
+`make_grand_piano_loops.py`, danach `instrument_levels.py --loops`. Kein Pedal
 (Mitschwingen kommt mit 31e).
 
 ### modelled_instruments/half_pedal_demo.lvloop (S306)
 
 Das halbe Pedal am Flügel (HP7-2 a, HP7-3 a), 60 BPM, zehn Takte: fünfmal G3, dann fünfmal
 der Dreiklang C3 G3 E4, je eine Sekunde gehalten, mit *Sustain* 0, 0,25, 0,5, 0,75 und 1.
-Erzeugt mit `make_fluegel_loops.py` (Fassung 14).
+Erzeugt mit `make_grand_piano_loops.py` (Fassung 14).
 
 ## S158, Stufe 31d-9: Nocturne Op. 9 Nr. 2
 
@@ -510,7 +510,7 @@ Frédéric Chopin, Nocturne Es-Dur Op. 9 Nr. 2, ganz: Auftakt und 34 Takte, 12/8
 Band IV, Plate C. IV. 2; IMSLP #113996), Takt für Takt, jede unsichere Stelle
 gegen die **Erstausgabe Kistner 1833** (Plate 995; IMSLP #86550) geprüft. Beide
 gemeinfrei; Nennung in `CREDITS.md`. Die Daten stehen in `nocturne_op9_2.py`
-(je Takt mit `unsicher` und `anm`), `make_fluegel_loops.py` schreibt daraus den
+(je Takt mit `unsicher` und `anm`), `make_grand_piano_loops.py` schreibt daraus den
 Loop (Fassung 14). Ein Muster *Piano* mit beiden Händen, Stimmen *Right hand*
 und *Left hand* nach dem System der Partitur (N5 a), ein Kanal, Pan 0.
 
@@ -578,20 +578,20 @@ Pegel: der Fader des Kanals hebt um `NOCTURNE_GAIN_DB` (9.5); `instrument_pegel.
 Gabriel Fauré, *Impromptu* op. 86 für Harfe, ganz: 207 Takte (3/4, ab Takt 186 4/4), 3755
 Noten (3753 nach dem Richten), auf `concert_harp`. Übertragen aus **Durand & Fils 1904**
 (Plate D. & F. 6428; Scan Internet Archive `impromptupourlah01faur`), gemeinfrei; Nennung in
-`CREDITS.md`. Gelesen mit Audiveris 5.11.0 (`musicxml_takte.py`), Takt für Takt am Scan
-berichtigt und mit `pruefbild_takte.py` gegen das Notenbild geprüft (GS11 a); unsicher Gelesenes
+`CREDITS.md`. Gelesen mit Audiveris 5.11.0 (`musicxml_bars.py`), Takt für Takt am Scan
+berichtigt und mit `check_image_bars.py` gegen das Notenbild geprüft (GS11 a); unsicher Gelesenes
 steht je Takt in `faure_impromptu_op86.py` unter `anm`. Geschrieben von
-`make_ganze_stuecke.py` mit dem Schreiber `ganzes_stueck.py`:
+`make_whole_pieces.py` mit dem Schreiber `whole_piece.py`:
 
     python asset/loop/make_ganze_stuecke.py
 
 Ein Muster *Harp* mit beiden Händen, Stimmen *Right hand* und *Left hand* nach dem System der
 Partitur, ein Kanal, Pan 0. **12 Schläge je Loop-Takt** (vier 3/4-Takte, 54 Loop-Takte), weil
-ein Muster höchstens 64 Takte hat (`kTakteMax`); die 4/4-Takte ab 186 tragen 16 Schritte.
+ein Muster höchstens 64 Takte hat (`kBarsMax`); die 4/4-Takte ab 186 tragen 16 Schritte.
 
 **Pedale (GS12 a, GS12-1 a).** Sieben Schalter-Spuren `pedalC` … `pedalB`: am Anfang Des-Dur,
 die 78 gedruckten Wechsel der Ausgabe und 111 ergänzte (in 74 Takten), die sie nicht druckt,
-die aber die Noten verlangen — in den Daten unter `ERGAENZT` mit Vermerk. Der Schreiber prüft,
+die aber die Noten verlangen — in den Daten unter `ADDED` mit Vermerk. Der Schreiber prüft,
 dass jede Note unter der Spur spielbar ist.
 
 **Klingdauer (GS14 a).** Die Ausgabe trägt kein Dämpfzeichen (GS-5-6): jede Note trägt *Let
@@ -615,8 +615,8 @@ als *cresc.* je Takt.
 
 **Nicht umgesetzt:** die Tempoangaben (bis zur Tempo-Spur), Bögen, *espressivo*.
 
-Pegel nach LV1 a: Lautstärke `FAURE_LAUTSTAERKE` 0,44 (Spitze −1,17 dBFS über zwei
-Durchläufe), Fader 0 dB, Begrenzer an, aber ohne Arbeit. `loop_lautstaerke.py` lässt `full/`
+Pegel nach LV1 a: Lautstärke `FAURE_VOLUME` 0,44 (Spitze −1,17 dBFS über zwei
+Durchläufe), Fader 0 dB, Begrenzer an, aber ohne Arbeit. `loop_volume.py` lässt `full/`
 aus.
 
 ### modelled_instruments/full/touchiat_remel_maia_demo.lvloop
@@ -625,9 +625,9 @@ aus.
 de musique arabe et maure* Nr. 23 (Algier, ohne Jahr), gemeinfrei; Nennung in `CREDITS.md`. Auf
 `oud`: die rechte Hand (GS7-2 a) eine Oktave tiefer (geschrieben E4–D6, gespielt E3–D5; die Oud
 reicht seit GS7-3-1 a bis E5), der Bass entfällt; 165 Takte 4/8, mit den Wiederholungen nach
-`FOLGE` 221 Takte, 1491 Töne. Gelesen am Scan, gegen die Köpfe der Erkennung (Audiveris 5.11.0,
+`SEQUENCE` 221 Takte, 1491 Töne. Gelesen am Scan, gegen die Köpfe der Erkennung (Audiveris 5.11.0,
 aus der `.omr`) abgeglichen; Lesungen nach der Taktsumme stehen je Takt unter `anm` in
-`touchiat_remel_maia.py`. Geschrieben von `make_ganze_stuecke.py`. **8 Schläge je Loop-Takt**
+`touchiat_remel_maia.py`. Geschrieben von `make_whole_pieces.py`. **8 Schläge je Loop-Takt**
 (vier 4/8-Takte, 57 Loop-Takte); der freie Schlusstakt (*rall. e senza tempo*, 25 Achtel) trägt
 50 Schritte.
 
@@ -646,7 +646,7 @@ Takt 157, *rall. e senza tempo* im Schlusstakt.
 **Nicht umgesetzt:** die Tempoangaben (bis zur Tempo-Spur), die Risha (die Oud zupft mit dem
 Finger), Bögen.
 
-Pegel nach LV1 a: Lautstärke `TOUCHIA_LAUTSTAERKE` 0,41 (bei 0,5 Spitze 1,064, also −1,18 dBFS),
+Pegel nach LV1 a: Lautstärke `TOUCHIA_VOLUME` 0,41 (bei 0,5 Spitze 1,064, also −1,18 dBFS),
 Fader 0 dB, Begrenzer an.
 
 ### modelled_instruments/full/nihavend_pesrev_demo.lvloop
@@ -655,9 +655,9 @@ Tanburi Büyük Osmân Bey, *Nihâvend Peşrev*, Usûl Devr-i kebîr, nach der T
 Ottomanicae (CMO1-I/11.54) — **unter CC BY-SA 4.0 wie die Vorlage** (GS8 a); Nennung in `CREDITS.md` und
 `THIRD_PARTY_NOTICES.md`. Auf `oud`, eine Oktave tiefer als geschrieben (die Ausgabe notiert eine Oktave über dem
 Klang). Gelesen aus den Zeichen der Notenschrift im PDF (Tonhöhen exakt aus der Lage), die Dauern am Seitenbild
-(S263); 68 Takte in eigener Zählung, mit den Wiederholungen nach `FOLGE` (vier Hâne zu drei Umläufen und dem Teslîm,
+(S263); 68 Takte in eigener Zählung, mit den Wiederholungen nach `SEQUENCE` (vier Hâne zu drei Umläufen und dem Teslîm,
 je wiederholt mit erstem und zweitem Schluss) 128 Partiturtakte, 1118 Töne. Daten `nihavend_pesrev.py`, geschrieben von
-`make_ganze_stuecke.py`. **Ein Loop-Takt = ein Umlauf des Usûl:** 14 Halbe, 8 Sechzehntel je Halbe, 32 Loop-Takte.
+`make_whole_pieces.py`. **Ein Loop-Takt = ein Umlauf des Usûl:** 14 Halbe, 8 Sechzehntel je Halbe, 32 Loop-Takte.
 
 **Vorzeichen (GS7 a).** Die Zeichen der Ausgabe für Kommas werden gleichstufig gelesen (Kreuz mit einem oder zwei
 Strichen ♯, Be ♭, Be mit Schrägstrich vor B = B, Segâh, einzig in Takt 44); ein Zeichen gilt bis zum Taktende.
@@ -674,16 +674,16 @@ der der Ausgabe.
 
 **Nicht umgesetzt:** die Kommas der Vorzeichen (gleichstufig), die Risha, Verzierungen über die Ausgabe hinaus.
 
-Pegel nach LV1 a: Lautstärke `PESREV_LAUTSTAERKE` 0,5069 (bei 0,5 Spitze −1,170 dBFS), Fader 0 dB, Begrenzer an.
+Pegel nach LV1 a: Lautstärke `PESREV_VOLUME` 0,5069 (bei 0,5 Spitze −1,170 dBFS), Fader 0 dB, Begrenzer an.
 
 ### modelled_instruments/full/maple_leaf_rag_demo.lvloop, entertainer_demo.lvloop
 
 Scott Joplin, *Maple Leaf Rag* (1899) und *The Entertainer* (1902), gemeinfrei; Nennung in `CREDITS.md`. Auf
 `honky_tonk_piano` (GS1 a / b), rechte und linke Hand als zwei Stimmen. Tonhöhen und Dauern aus den MIDIs der
-Mutopia-Sätze (`midi_takte.py`), Takt für Takt gegen die Erstausgaben (Stark 1899 / 1902, IMSLP #270188 / #02607)
+Mutopia-Sätze (`midi_bars.py`), Takt für Takt gegen die Erstausgaben (Stark 1899 / 1902, IMSLP #270188 / #02607)
 geprüft: es weichen nur Schreibweisen ab (Befund GS-3 im Spielweisen-Konzept). Daten `maple_leaf_rag.py`
 (145 Takte mit Achtel-Auftakt, 2566 Töne) und `the_entertainer.py` (152 Takte ohne Auftakt, 2621 Töne),
-Wiederholungen ausgeschrieben; geschrieben von `make_ganze_stuecke.py` (`rag_demo`). **8 Schläge je Loop-Takt**
+Wiederholungen ausgeschrieben; geschrieben von `make_whole_pieces.py` (`rag_demo`). **8 Schläge je Loop-Takt**
 (vier 2/4-Takte, 36 und 38 Loop-Takte).
 
 **Dynamik.** Aus den Erstausgaben nach der Tafel des Flügels (DY2 a): Gabeln nach DY1 a, Akzente der Ausgabe (^, v,
@@ -710,7 +710,7 @@ Francisco Tárrega, *Capricho árabe*, gemeinfrei; Nennung in `CREDITS.md`. Auf 
 Saite in D, „6.ª en ré“, GS-4-1 a); Stimmen Melodie, Mittelstimme, Bass. Von Hand am Scan der Erstausgabe (Antich y
 Tena, A. y T. 357; vier Notenseiten) gelesen, die Lage der Köpfe gegen die Erkennung (Audiveris 5.11.0, aus der
 `.omr`) Zeile für Zeile abgeglichen; Lesungen und Unsicheres stehen je Takt unter `anm` in `capricho_arabe.py`.
-73 Takte ohne Wiederholung, 1066 Töne, geschrieben von `make_ganze_stuecke.py` (`capricho_arabe_demo`).
+73 Takte ohne Wiederholung, 1066 Töne, geschrieben von `make_whole_pieces.py` (`capricho_arabe_demo`).
 **8 Schläge je Loop-Takt, 16 Schritte je Schlag** (zwei 4/4-Takte, 36 Loop-Takte): Vorschläge liegen auf eigenen
 Schritten, sonst fasst die Planung sie mit der Hauptnote zu einem Anschlag zusammen und die Bindung fällt weg. Die
 Einleitung (Takte 1–12) im 3/4, der freie Lauf in Takt 11 über vier Viertel.
@@ -739,7 +739,7 @@ rechte und linke Hand. Gelesen am Scan der Gesamtausgabe (Breitkopf & Härtel 18
 Seite von einem Agenten (ET1 a, S264), zusammengeführt und gegengelesen in der Hauptsitzung (Reprise Takte 51–56
 gegen 1–6, strittige Akkorde am Bild). Lesungen und Unsicheres stehen je Takt unter `anm` / `unsicher` in
 `etude_op10_4.py` (50 Takte mit Vermerk). 82 Takte und ein Viertel Auftakt, 2218 Töne, geschrieben von
-`make_ganze_stuecke.py` (`etude_op10_4_demo`). 8 Schläge je Loop-Takt (zwei 4/4-Takte).
+`make_whole_pieces.py` (`etude_op10_4_demo`). 8 Schläge je Loop-Takt (zwei 4/4-Takte).
 
 **Tempo (CH2 a).** Presto, 𝅗𝅥 = 88 nach der Ausgabe, also ♩ = 176; kein Tempowechsel.
 
@@ -761,7 +761,7 @@ Frédéric Chopin, Préludes Op. 28 Nr. 4 (e-Moll, Largo) und Nr. 15 (Des-Dur, S
 Stück ein Agent (ZA1 a, S264), jeden Takt gegen die Erstausgabe Breitkopf & Härtel 1839 (IMSLP #85374) gehalten;
 Abweichungen der Erstausgabe stehen als „EA:“ unter `anm`, es gilt die Gesamtausgabe. Lesungen und Unsicheres je Takt
 unter `anm` / `unsicher` in `chopin_preludes.py`. Nr. 4: 25 Takte und ein Viertel Auftakt, 601 Töne; Nr. 15: 89 Takte,
-1524 Töne. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt (zwei Takte).
+1524 Töne. Geschrieben von `make_whole_pieces.py`; 8 Schläge je Loop-Takt (zwei Takte).
 
 **Auswahl (CH5 a).** Beide gehen im Tempo durch: *stretto* (Nr. 4, Takt 16), *smorz.*, *slentando*, *ritenuto* und
 die Fermaten stehen unter `anm` für die Tempo-Spur (TP1 a). Das Nocturne cis-Moll op. posth. (sechs Tempowechsel,
@@ -786,10 +786,10 @@ nicht), die Fermaten.
 Frédéric Chopin, Nocturne cis-Moll op. posth. (Lento con gran espressione, KK IVa/16, Brown 49), gemeinfrei;
 Nennung in `CREDITS.md`. Auf `grand_piano`; Stimmen rechte und linke Hand. Gelesen am Scan der Ausgabe Benicke,
 Leipzig 1875 (IMSLP #1005676, S. 9–11), Takt für Takt in der Hauptsitzung (BA2 a, S268), die Köpfe der Notenerkennung
-(Audiveris 5.11.0) als Lesehilfe, danach mit `pruefbild_takte.py` Lage für Lage gegen die Erkennung abgeglichen. Eine
+(Audiveris 5.11.0) als Lesehilfe, danach mit `check_image_bars.py` Lage für Lage gegen die Erkennung abgeglichen. Eine
 zweite Ausgabe liegt nicht vor. 64 Takte (33–43 im 3/4), 931 Töne mit ausgeschriebenen Trillern; 8va klingend
 eingetragen; die freien Gruppen zu 18, 35, 11 und 13 Noten gleich verteilt (N1 a). Lesungen und Unsicheres je Takt unter
-`anm` / `unsicher` in `nocturne_cis_moll.py`. Geschrieben von `make_ganze_stuecke.py`; 8 Schläge je Loop-Takt.
+`anm` / `unsicher` in `nocturne_cis_moll.py`. Geschrieben von `make_whole_pieces.py`; 8 Schläge je Loop-Takt.
 
 **Tempo vorläufig (BA4 a).** ♩ = 60 **ohne Quelle**: die Ausgabe trägt nur „Lento con gran espressione“. Belegt
 werden Tempo und Agogik über Auftrag 54 der Werkbank (frühe Ausgaben, Aufnahmen bis etwa 1940), gestartet nach dem
@@ -812,7 +812,7 @@ ist an der deutschen Erstausgabe Breitkopf & Härtel 1836 (IMSLP #979572); Abwei
 unter `anm`, es gilt die Gesamtausgabe. Seite für Seite von Agenten nach dem Verfahren von ET1 a (BA2 a, BA3 a), in der
 Hauptsitzung zusammengeführt (Nähte der Seiten, Stichproben am Bild). 264 Takte: 1–7 Largo im 4/4, 8–207 im 6/4,
 208–264 Presto con fuoco alla breve; 5032 Töne; 8va klingend eingetragen. Lesungen und Unsicheres je Takt unter
-`anm` / `unsicher` in `ballade_op23.py`. Geschrieben von `make_ganze_stuecke.py`; 12 Schläge je Loop-Takt.
+`anm` / `unsicher` in `ballade_op23.py`. Geschrieben von `make_whole_pieces.py`; 12 Schläge je Loop-Takt.
 
 **Tempo vorläufig (BA4 a).** ♩ = 120 **ohne Quelle** für das ganze Stück. Belegt werden Tempo und Agogik über Auftrag
 54 der Werkbank, gestartet nach dem 19.12.2026; die Tempoworte (*Largo*, *Moderato*, *meno mosso*, *sempre più
@@ -842,19 +842,19 @@ mitgelieferten Loops spielen sie unverändert weiter.
 Geschrieben vom Programm, dann gestimmt und auf den Bezug gesetzt (die Fenster des
 Vibraphon-Bogens rechnen rund 2½ Minuten):
 
-    LUMIVIZ_STAB_INSTRUMENTE_SCHREIBEN=1 LumiViz.ReferenceTests --test-case="Loop Stab 34g*"
+    LUMIVIZ_TONE_BAR_INSTRUMENTS_WRITE=1 LumiViz.ReferenceTests --test-case="Loop tone bar*"
     InstrumentTuneTool.exe asset\loop\instruments\<name>.lvinst --all --reference   (je Datei)
     python asset/loop/instrument_katalog.py
     python asset/loop/make_instrument_credits.py
 
-Der Pegel steht in `instrument_pegel.py` (alt = neu: `bars_demo` ist für den Bezug
-geschrieben). Ein neuer `--messung`-Lauf rundet jeden gemessenen Pegel neu — für ein
+Der Pegel steht in `instrument_levels.py` (alt = neu: `bars_demo` ist für den Bezug
+geschrieben). Ein neuer `--measurement`-Lauf rundet jeden gemessenen Pegel neu — für ein
 neues Instrument nur dessen Zeile übernehmen.
 
 ### modelled_instruments/bars_demo.lvloop (bis S181 im Ordner `loop/`)
 
-`make_stab_loops.py`, danach `instrument_pegel.py --loops` und
-`instrument_katalog.py`. Acht Takte, 96 bpm, zweimal C – Am – F – G: die ersten vier
+`make_tonebar_loops.py`, danach `instrument_levels.py --loops` und
+`instrument_catalog.py`. Acht Takte, 96 bpm, zweimal C – Am – F – G: die ersten vier
 die Stabspiele mit Schlägel (Marimba, Vibraphon, Xylophon, Glockenspiel,
 Röhrenglocken), die letzten vier Celesta, Kalimba und die beiden elektrischen
 Klaviere; keine Spuren (Motor, Bogen und Pedale kommen mit 31g in den Editor). Selbst
@@ -877,7 +877,7 @@ Tonhöhe statt dessen *Strength*), dann Muster *Techniques* mit den Spielweisen 
 zeigt *Techniques* acht Registrierungen (S304: Schalter-Spuren, eine auf dem oberen Manual). Dazu das Ensemble
 `modelled_ensemble.lvloop` (acht Takte, 100 bpm, Genre *Fusion*). Die Loops der Nuancen tragen kein Genre.
 
-Welche Spielweise ein Instrument zeigt, steht in `SPIELWEISEN`; der Fall `*Modelled loops*` (`test_LoopModelled.cpp`)
+Welche Spielweise ein Instrument zeigt, steht in `ARTICULATIONS`; der Fall `*Modelled loops*` (`test_LoopModelled.cpp`)
 misst je Spur, dass sie den Ton hörbar ändert. Nicht dabei, weil die Werte aus IC sie heute abschalten: una corda an
 den drei Hammer-Klavieren (`softFactor` 1), Bogen am Glockenspiel, Schlägelstelle an der Kalimba, Tastendruck am
 Clavinet (`keyPressureLimit` 0).

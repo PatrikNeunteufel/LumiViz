@@ -10,31 +10,31 @@
  * @details
  * ## Qt6 Tutorial: Panel Self-Registration
  *
- * Panels können sich selbst beim Programmstart registrieren, ohne dass
- * expliziter Code in main() oder Application benötigt wird.
+ * Panels can register themselves at program start without needing
+ * explicit code in main() or Application.
  *
- * ### Wie es funktioniert
+ * ### How it works
  *
  * ```cpp
- * // Am Ende von SpectrumPanel.cpp:
+ * // At the end of SpectrumPanel.cpp:
  * REGISTER_PANEL("spectrum", "Spectrum Analyzer", true, SpectrumPanel)
  * ```
  *
- * Das Makro erzeugt eine statische Variable, deren Konstruktor beim
- * Programmstart ausgeführt wird und das Panel registriert.
+ * The macro creates a static variable whose constructor is executed at
+ * program start and registers the panel.
  *
- * ### Vorteile
+ * ### Advantages
  *
- * - **Dezentral:** Registrierung in der Panel-Datei, nicht zentral
- * - **Erweiterbar:** Neue Panels werden automatisch erkannt
- * - **Kein Boilerplate:** Keine manuelle Factory-Registrierung
+ * - **Decentralized:** Registration in the panel file, not centrally
+ * - **Extensible:** New panels are detected automatically
+ * - **No boilerplate:** No manual factory registration
  *
- * ### Registrierungsreihenfolge
+ * ### Registration order
  *
- * Statische Initialisierung in C++ hat keine garantierte Reihenfolge
- * zwischen Translation Units. Das ist hier OK, weil:
- *   1. PanelRegistry ist ein Singleton (wird bei erstem Zugriff erstellt)
- *   2. Panels werden erst später instantiiert (in Application::init)
+ * Static initialization in C++ has no guaranteed order
+ * between translation units. That is OK here because:
+ *   1. PanelRegistry is a singleton (created on first access)
+ *   2. Panels are instantiated only later (in Application::init)
  ****************************************************************************************
  */
 

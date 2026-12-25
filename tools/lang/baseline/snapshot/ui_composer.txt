@@ -1,0 +1,327 @@
+composer/QCheckBox[composerAn] text	Composer on
+composer/QCheckBox[composerAn] toolTip	On: the composition delivers the picture. Off: the effect chain does — the composition stays loaded here and can be prepared.
+composer/QPushButton[composerPlay] toolTip	Play
+composer/QPushButton[composerStop] toolTip	Stop and return to the start
+composer/QPushButton[composerLoop] toolTip	Loop the whole composition
+composer/QPushButton[composerResume] toolTip	Resume after restart (off: the composition comes back loaded, with the Composer off)
+composer/QLabel[composerZeit] text	0:00.0 / 6:00.0
+composer/QCheckBox[composerEdit] text	Edit
+composer/QCheckBox[composerEdit] toolTip	On: clips can be changed.\nDrag a clip to move it, drag its left or right edge to change its length, Del removes the selected clip. Edit → Undo takes a step back.\n\nWhen the dragged clip meets a neighbour:\nno key — it stops there\nCtrl — the neighbour is shortened\nCtrl+Shift — the neighbours are pushed along\n\nDragging snaps to the grid, to the edges of other clips and to the play position; hold Alt to drag freely. Esc cancels a drag.\n\nOff: the panel only shows and plays the composition.
+composer/QCheckBox[composerSync] text	Sync on Effect Chain
+composer/QCheckBox[composerSync] toolTip	While a composition delivers the picture:\n\nOn: the Effect Chain panel shows the chain of the clip selected here. Changes act at once, in the mixed picture.\n\nOff: the Effect Chain panel rests.\n\nWith the Composer off, Effect Chain shows the chain of the app as always.
+composer/QCheckBox[composerKaraoke] text	Karaoke
+composer/QCheckBox[composerKaraoke] toolTip	Switches the karaoke layer on and off — the same switch as "Karaoke on" in the Karaoke panel, View → Karaoke and Ctrl+K.\n\nOn: the lyrics lie over the composition, as strongly as the KARAOKE row says.\nOff: no lyrics; the KARAOKE row has no effect.
+composer/lumi::composer::MuteKnopf[muteKnopf] text	Mute
+composer/lumi::composer::MuteKnopf[muteKnopf] toolTip	Lowers the sound for an announcement and brings it back — the way the mute profile says.\n\nProfile: (default) (down to 0 % in 0.4 s, back in 0.8 s)\n\nIt works on everything you hear, with the playlist and with the Composer; this button exists in the Player and in the Composer panel, both show the same state. The loudspeaker button next to the volume slider is the plain mute and stays as it is.\n\nRight-click: choose a mute profile, edit the profiles.
+composer/QCheckBox[composerScrollWithPlayhead] text	Scroll with playhead
+composer/QCheckBox[composerScrollWithPlayhead] toolTip	Zoomed into the time, the timeline shows only a part of the composition.\n\nOn: while the composition plays, the view follows the playhead — smoothly, with the playhead in the middle, or page by page (Settings → Panels → Scroll with playhead).\nOff: the view stays where you put it.\n\nWhile a mouse button is held down in the timeline, the view never moves by itself.
+composer/QPushButton[composerFit] text	Fit
+composer/QPushButton[composerFit] toolTip	Shows the whole composition again: its full length on the width, the rows at normal height (Ctrl+0).\n\nIn the timeline:\nCtrl+Wheel — zoom the time\nAlt+Wheel — zoom the row height\nCtrl+Alt+Wheel — zoom both\nWheel — scroll up and down\nShift+Wheel — scroll sideways\nMiddle mouse button — drag the view
+composer/QPushButton[composerNew] text	New
+composer/QPushButton[composerNew] toolTip	Start a new, empty composition with one channel. Drag presets from the Effect Browser into it.
+composer/QPushButton[composerLoad] text	Load...
+composer/QPushButton[composerLoad] toolTip	Open a composition — the same as File → Open Composition...
+composer/QPushButton[composerSave] text	Save
+composer/QPushButton[composerSave] toolTip	Write the changes into the loaded file
+composer/QPushButton[composerSave] enabled	no
+composer/QPushButton[composerSaveAs] text	Save As...
+composer/QLabel[composerDatei] text	composer_B_viele.lvcomp
+composer/QLabel[composerDatei] toolTip	<repo>\\asset\\sichttest\\composer_B_viele.lvcomp
+composer/lumi::composer::ZeitachsenRahmen[composerZeitachsenRahmen]/QScrollBar[composerRollenWaagrecht] hidden	yes
+composer/QLabel[composerClip] text	No clip selected
+composer/QCheckBox[composerFixedEnd] text	Fixed end
+composer/QCheckBox[composerFixedEnd] toolTip	Off: the composition ends where its last clip ends — shorten or move the last clip and the end follows.\n\nOn: the composition ends at the time on the right, even when no clip is left; the empty stretch is hatched and the end carries its own marker. Loop and the end setting act there. Can be changed while Edit is on.
+composer/QCheckBox[composerFixedEnd] enabled	no
+composer/QDoubleSpinBox[composerEndTime] text	360.0 s
+composer/QDoubleSpinBox[composerEndTime] suffix	 s
+composer/QDoubleSpinBox[composerEndTime] enabled	no
+composer/QDoubleSpinBox[composerEndTime]/QLineEdit[qt_spinbox_lineedit] text	360.0 s
+composer/QDoubleSpinBox[composerEndTime]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QLabel#0 text	Blend:
+composer/QComboBox[composerMischart] toolTip	How the selected clip is mixed with what lies below it. Can be changed while Edit is on.
+composer/QComboBox[composerMischart] currentText	Normal
+composer/QComboBox[composerMischart] enabled	no
+composer/QComboBox[composerMischart] head 0 text	1
+composer/QComboBox[composerMischart] item 0 text	Normal
+composer/QComboBox[composerMischart] item 1 text	Additive
+composer/QComboBox[composerMischart] item 2 text	Subtract
+composer/QComboBox[composerMischart] item 3 text	Maximum
+composer/QComboBox[composerMischart] item 4 text	Minimum
+composer/QComboBox[composerMischart] item 5 text	Multiply
+composer/QComboBox[composerMischart] item 6 text	XOR
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	Normal
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	Additive
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	Subtract
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	Maximum
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 4 text	Minimum
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 5 text	Multiply
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 6 text	XOR
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_viewport] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer]/QScrollBar#0 enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] enabled	no
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+composer/QComboBox[composerMischart]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer]/QScrollBar#0 enabled	no
+composer/QLabel#1 text	Gain:
+composer/QLabel#1 hidden	yes
+composer/QDoubleSpinBox[composerGain] text	0.0 dB
+composer/QDoubleSpinBox[composerGain] toolTip	How much louder or quieter the selected sound clip plays than its file, -24 to +24 dB. The level curve (fades, shapes) stays 0 to 1 on top of it. Can be changed while Edit is on; right-click the clip to reset it.
+composer/QDoubleSpinBox[composerGain] suffix	 dB
+composer/QDoubleSpinBox[composerGain] enabled	no
+composer/QDoubleSpinBox[composerGain] hidden	yes
+composer/QDoubleSpinBox[composerGain]/QLineEdit[qt_spinbox_lineedit] text	0.0 dB
+composer/QDoubleSpinBox[composerGain]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QPushButton[composerMatchLoudness] text	Match loudness...
+composer/QPushButton[composerMatchLoudness] toolTip	Measure the loudness of every sound clip and suggest a gain for each, so that they play equally loud. You hear the dialog while the Composer plays; OK keeps it as one step. A selected sound clip is marked in the list. Can be opened while Edit is on and the composition has a sound clip.
+composer/QPushButton[composerMatchLoudness] enabled	no
+composer/QLabel#2 text	Loop overlap:
+composer/QDoubleSpinBox[composerLoopOverlap] text	0.0 s
+composer/QDoubleSpinBox[composerLoopOverlap] toolTip	With Loop on, the composition starts again this long before its end: its last seconds and its first seconds play together, picture and sound. Nothing is faded for you — every clip keeps its own level curve, so shape the fades of the clips at both ends.\n\nThe loop gets shorter by this time. On the very first run nothing plays into the beginning yet. The two windows are tinted in the timeline while Loop is on; at most half the length takes effect. 0 = the loop jumps from the end to the start.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerLoopOverlap] suffix	 s
+composer/QDoubleSpinBox[composerLoopOverlap] enabled	no
+composer/QDoubleSpinBox[composerLoopOverlap]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerLoopOverlap]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QCheckBox[composerSongsTwice] text	Songs overlap themselves
+composer/QCheckBox[composerSongsTwice] toolTip	For a song that lies in both windows of the loop overlap (one song over the whole composition).\n\nOn: it plays twice in the window — its end fades away while its beginning already plays.\n\nOff: it plays once — it finishes its end and then jumps back inside the song.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerSongsTwice] enabled	no
+composer/QCheckBox[composerVisualsTwice] text	Visuals overlap themselves
+composer/QCheckBox[composerVisualsTwice] toolTip	For a visual clip that lies in both windows of the loop overlap (one preset over the whole composition).\n\nOff: it runs once, without restarting — in the window the higher of its two levels counts.\n\nOn: in the window it runs twice — the old one plays the end, a freshly started one is mixed over it for the beginning, each with its own level; after the window the fresh one carries on. This loads the preset a second time shortly before the loop turns over and needs twice the graphics memory for the length of the window. The clip Effect Chain is synced to always runs once.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerVisualsTwice] enabled	no
+composer/QCheckBox[composerLimiter] text	Limiter
+composer/QCheckBox[composerLimiter] toolTip	Keeps the sum of all sound clips below 0 dB while the Composer plays the sound.\n\nOn: peaks above 0 dB — for example from a clip with Gain above 0 dB — are turned down smoothly instead of clipping. Everything below passes unchanged. The visuals see the sound behind the limiter.\n\nOff: the sum goes out as it is; peaks above 0 dB clip at the output.\n\nSaved with the composition. Can be changed while Edit is on.
+composer/QCheckBox[composerLimiter] enabled	no
+composer/QLabel#3 text	Fade in:
+composer/QDoubleSpinBox[composerFadeIn] text	0.0 s
+composer/QDoubleSpinBox[composerFadeIn] toolTip	The whole composition fades in over this time — picture and sound, on top of the level curves of the clips. It applies always: on the first start, in every round of a loop, and without Loop. With a loop overlap, fade in and fade out together make a crossfade. The karaoke layer is not faded. 0 = no fade.\n\nShown in the MASTER row below the ruler — there the fade has a handle, a shape (right-click) and the Curve Editor, like the fade of a clip. Saved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerFadeIn] suffix	 s
+composer/QDoubleSpinBox[composerFadeIn] enabled	no
+composer/QDoubleSpinBox[composerFadeIn]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerFadeIn]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/QLabel#4 text	Fade out:
+composer/QDoubleSpinBox[composerFadeOut] text	0.0 s
+composer/QDoubleSpinBox[composerFadeOut] toolTip	The whole composition fades out over this time before its end — picture and sound, on top of the level curves of the clips. It applies always, also without Loop. The karaoke layer is not faded. 0 = no fade.\n\nShown in the MASTER row below the ruler — there the fade has a handle, a shape (right-click) and the Curve Editor, like the fade of a clip. Saved with the composition. Can be changed while Edit is on.
+composer/QDoubleSpinBox[composerFadeOut] suffix	 s
+composer/QDoubleSpinBox[composerFadeOut] enabled	no
+composer/QDoubleSpinBox[composerFadeOut]/QLineEdit[qt_spinbox_lineedit] text	0.0 s
+composer/QDoubleSpinBox[composerFadeOut]/QLineEdit[qt_spinbox_lineedit] enabled	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 text	(default)
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#0 checked	yes
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 text	Announcement
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#1 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 text	Hard mute
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#2 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 text	Soft mute
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#3 checked	no
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 text	Edit mute profiles...
+composer/lumi::composer::MuteKnopf[muteKnopf]@middle menu/action#5 toolTip	Edit mute profiles
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0 text	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0 title	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#0 text	Fit
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#0 shortcut	Ctrl+0
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#0 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#2 text	Ctrl+Wheel — zoom the time
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#2 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#3 text	Alt+Wheel — zoom the row height
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#3 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#4 text	Ctrl+Alt+Wheel — zoom both
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#4 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#5 text	Wheel — scroll up and down
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#5 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#6 text	Shift+Wheel — scroll sideways
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#6 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#7 text	Middle mouse button — drag the view
+composer/lumi::composer::Zeitachse[composerZeitachse]@middle menu/action#0/action#7 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0 text	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0 title	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#0 text	Fit
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#0 shortcut	Ctrl+0
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#0 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#2 text	Ctrl+Wheel — zoom the time
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#2 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#3 text	Alt+Wheel — zoom the row height
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#3 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#4 text	Ctrl+Alt+Wheel — zoom both
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#4 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#5 text	Wheel — scroll up and down
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#5 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#6 text	Shift+Wheel — scroll sideways
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#6 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#7 text	Middle mouse button — drag the view
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper left menu/action#0/action#7 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0 text	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0 title	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#0 text	Fit
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#0 shortcut	Ctrl+0
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#0 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#2 text	Ctrl+Wheel — zoom the time
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#2 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#3 text	Alt+Wheel — zoom the row height
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#3 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#4 text	Ctrl+Alt+Wheel — zoom both
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#4 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#5 text	Wheel — scroll up and down
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#5 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#6 text	Shift+Wheel — scroll sideways
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#6 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#7 text	Middle mouse button — drag the view
+composer/lumi::composer::Zeitachse[composerZeitachse]@upper right menu/action#0/action#7 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0 text	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0 title	Zoom
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#0 text	Fit
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#0 shortcut	Ctrl+0
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#0 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#2 text	Ctrl+Wheel — zoom the time
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#2 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#3 text	Alt+Wheel — zoom the row height
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#3 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#4 text	Ctrl+Alt+Wheel — zoom both
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#4 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#5 text	Wheel — scroll up and down
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#5 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#6 text	Shift+Wheel — scroll sideways
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#6 enabled	no
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#7 text	Middle mouse button — drag the view
+composer/lumi::composer::Zeitachse[composerZeitachse]@corner menu/action#0/action#7 enabled	no
+match loudness windowTitle	Match loudness – composer_B_viele
+match loudness/QLabel#0 text	Target:
+match loudness/QComboBox[matchTarget] toolTip	What the others are matched to. A clip: it keeps 0 dB, every other clip gets the difference of its loudness. Fixed level: every clip is matched to the loudness on the right.
+match loudness/QComboBox[matchTarget] currentText	A1 · 14_amplituden_rampe_60s
+match loudness/QComboBox[matchTarget] head 0 text	1
+match loudness/QComboBox[matchTarget] item 0 text	A1 · 14_amplituden_rampe_60s
+match loudness/QComboBox[matchTarget] item 1 text	A1 · 05_sweep_log_20-20k_60s
+match loudness/QComboBox[matchTarget] item 2 text	A1 · 15_pseudo_musik_120bpm_60s
+match loudness/QComboBox[matchTarget] item 3 text	A1 · 14_amplituden_rampe_60s
+match loudness/QComboBox[matchTarget] item 4 text	A1 · 05_sweep_log_20-20k_60s
+match loudness/QComboBox[matchTarget] item 5 text	A1 · 15_pseudo_musik_120bpm_60s
+match loudness/QComboBox[matchTarget] item 6 text	A2 · 07_kick_60bpm_30s
+match loudness/QComboBox[matchTarget] item 7 text	A3 · 08_kick_120bpm_30s
+match loudness/QComboBox[matchTarget] item 8 text	A4 · 02_sinus440_mono_30s
+match loudness/QComboBox[matchTarget] item 9 text	A5 · 13_rauschen_rosa_30s
+match loudness/QComboBox[matchTarget] item 10 text	A6 · 07_kick_60bpm_30s
+match loudness/QComboBox[matchTarget] item 11 text	Fixed level
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 head 0 text	1
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 0 text	A1 · 14_amplituden_rampe_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 1 text	A1 · 05_sweep_log_20-20k_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 2 text	A1 · 15_pseudo_musik_120bpm_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 3 text	A1 · 14_amplituden_rampe_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 4 text	A1 · 05_sweep_log_20-20k_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 5 text	A1 · 15_pseudo_musik_120bpm_60s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 6 text	A2 · 07_kick_60bpm_30s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 7 text	A3 · 08_kick_120bpm_30s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 8 text	A4 · 02_sinus440_mono_30s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 9 text	A5 · 13_rauschen_rosa_30s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 10 text	A6 · 07_kick_60bpm_30s
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0 item 11 text	Fixed level
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+match loudness/QComboBox[matchTarget]/QComboBoxPrivateContainer#0/QComboBoxListView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+match loudness/QDoubleSpinBox[matchFixedLufs] text	-14.0 LUFS
+match loudness/QDoubleSpinBox[matchFixedLufs] suffix	 LUFS
+match loudness/QDoubleSpinBox[matchFixedLufs] hidden	yes
+match loudness/QDoubleSpinBox[matchFixedLufs]/QLineEdit[qt_spinbox_lineedit] text	-14.0 LUFS
+match loudness/QPushButton[matchMeasureAgain] text	Measure again
+match loudness/QPushButton[matchMeasureAgain] toolTip	Measure every clip again, also songs LumiViz remembered.
+match loudness/QTableWidget[matchTable] head 0 text	Channel
+match loudness/QTableWidget[matchTable] head 1 text	Clip
+match loudness/QTableWidget[matchTable] head 2 text	Loudness
+match loudness/QTableWidget[matchTable] head 2 toolTip	Loudness of what the clip plays, after EBU R128, without its level curve and gain
+match loudness/QTableWidget[matchTable] head 3 text	Peak
+match loudness/QTableWidget[matchTable] head 3 toolTip	Highest sample of what the clip plays
+match loudness/QTableWidget[matchTable] head 4 text	Gain
+match loudness/QTableWidget[matchTable] head 5 text	Suggested
+match loudness/QTableWidget[matchTable] item 0 text	A1
+match loudness/QTableWidget[matchTable] item 0|1 text	14_amplituden_rampe_60s
+match loudness/QTableWidget[matchTable] item 0|1 toolTip	<repo>/asset/sichttest/audio/14_amplituden_rampe_60s.mp3
+match loudness/QTableWidget[matchTable] item 0|2 text	not readable
+match loudness/QTableWidget[matchTable] item 1 text	A1
+match loudness/QTableWidget[matchTable] item 1|1 text	05_sweep_log_20-20k_60s
+match loudness/QTableWidget[matchTable] item 1|1 toolTip	<repo>/asset/sichttest/audio/05_sweep_log_20-20k_60s.mp3
+match loudness/QTableWidget[matchTable] item 1|2 text	not readable
+match loudness/QTableWidget[matchTable] item 2 text	A1
+match loudness/QTableWidget[matchTable] item 2|1 text	15_pseudo_musik_120bpm_60s
+match loudness/QTableWidget[matchTable] item 2|1 toolTip	<repo>/asset/sichttest/audio/15_pseudo_musik_120bpm_60s.mp3
+match loudness/QTableWidget[matchTable] item 2|2 text	not readable
+match loudness/QTableWidget[matchTable] item 3 text	A1
+match loudness/QTableWidget[matchTable] item 3|1 text	14_amplituden_rampe_60s
+match loudness/QTableWidget[matchTable] item 3|1 toolTip	<repo>/asset/sichttest/audio/14_amplituden_rampe_60s.mp3
+match loudness/QTableWidget[matchTable] item 3|2 text	not readable
+match loudness/QTableWidget[matchTable] item 4 text	A1
+match loudness/QTableWidget[matchTable] item 4|1 text	05_sweep_log_20-20k_60s
+match loudness/QTableWidget[matchTable] item 4|1 toolTip	<repo>/asset/sichttest/audio/05_sweep_log_20-20k_60s.mp3
+match loudness/QTableWidget[matchTable] item 4|2 text	not readable
+match loudness/QTableWidget[matchTable] item 5 text	A1
+match loudness/QTableWidget[matchTable] item 5|1 text	15_pseudo_musik_120bpm_60s
+match loudness/QTableWidget[matchTable] item 5|1 toolTip	<repo>/asset/sichttest/audio/15_pseudo_musik_120bpm_60s.mp3
+match loudness/QTableWidget[matchTable] item 5|2 text	not readable
+match loudness/QTableWidget[matchTable] item 6 text	A2
+match loudness/QTableWidget[matchTable] item 6|1 text	07_kick_60bpm_30s
+match loudness/QTableWidget[matchTable] item 6|1 toolTip	<repo>/asset/sichttest/audio/07_kick_60bpm_30s.mp3
+match loudness/QTableWidget[matchTable] item 6|2 text	not readable
+match loudness/QTableWidget[matchTable] item 7 text	A3
+match loudness/QTableWidget[matchTable] item 7|1 text	08_kick_120bpm_30s
+match loudness/QTableWidget[matchTable] item 7|1 toolTip	<repo>/asset/sichttest/audio/08_kick_120bpm_30s.mp3
+match loudness/QTableWidget[matchTable] item 7|2 text	not readable
+match loudness/QTableWidget[matchTable] item 8 text	A4
+match loudness/QTableWidget[matchTable] item 8|1 text	02_sinus440_mono_30s
+match loudness/QTableWidget[matchTable] item 8|1 toolTip	<repo>/asset/sichttest/audio/02_sinus440_mono_30s.mp3
+match loudness/QTableWidget[matchTable] item 8|2 text	not readable
+match loudness/QTableWidget[matchTable] item 9 text	A5
+match loudness/QTableWidget[matchTable] item 9|1 text	13_rauschen_rosa_30s
+match loudness/QTableWidget[matchTable] item 9|1 toolTip	<repo>/asset/sichttest/audio/13_rauschen_rosa_30s.mp3
+match loudness/QTableWidget[matchTable] item 9|2 text	not readable
+match loudness/QTableWidget[matchTable] item 10 text	A6
+match loudness/QTableWidget[matchTable] item 10|1 text	07_kick_60bpm_30s
+match loudness/QTableWidget[matchTable] item 10|1 toolTip	<repo>/asset/sichttest/audio/07_kick_60bpm_30s.mp3
+match loudness/QTableWidget[matchTable] item 10|2 text	not readable
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#0/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#1/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#2/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#3/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#4/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#5/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#6/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#7/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#8/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#9/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QWidget#10/QLabel[matchGainValue] text	0.0 dB
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] text	▶
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_viewport]/QToolButton[matchPlay] toolTip	Play from the middle of this clip
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_vcontainer] hidden	yes
+match loudness/QTableWidget[matchTable]/QHeaderView#0 hidden	yes
+match loudness/QTableWidget[matchTable]/QHeaderView#0/QWidget[qt_scrollarea_hcontainer] hidden	yes
+match loudness/QTableWidget[matchTable]/QHeaderView#0/QWidget[qt_scrollarea_vcontainer] hidden	yes
+match loudness/QTableWidget[matchTable]/QHeaderView#1/QWidget[qt_scrollarea_hcontainer] hidden	yes
+match loudness/QTableWidget[matchTable]/QHeaderView#1/QWidget[qt_scrollarea_vcontainer] hidden	yes
+match loudness/QTableWidget[matchTable]/QTableCornerButton#0 hidden	yes
+match loudness/QTableWidget[matchTable]/QWidget[qt_scrollarea_hcontainer] hidden	yes
+match loudness/QLabel[matchWarning] hidden	yes
+match loudness/QPushButton[matchUseSuggestions] text	Use suggestions
+match loudness/QPushButton[matchUseSuggestions] toolTip	Set every measured clip to its suggested gain. Nothing is kept before OK.
+match loudness/QPushButton[matchUseSuggestions] enabled	no
+match loudness/QPushButton[matchListenAB] text	Hearing: B (dialog)
+match loudness/QPushButton[matchListenAB] toolTip	Switch what you hear while the Composer plays: A = the gains from before this dialog, B = the gains in the dialog.
+match loudness/QPushButton[matchCancel] text	Cancel
+match loudness/QPushButton[matchOk] text	OK

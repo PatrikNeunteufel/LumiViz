@@ -1,29 +1,29 @@
 # -*- coding: utf-8 -*-
-"""Preset-Bisektion (S46): kumulative Teil-Presets aus einem beliebigen .avs.
+"""Preset bisection (S46): cumulative partial presets from any .avs.
 
-Aufruf:
-  python bisect_avs.py <preset.avs> <zielordner>            # Top-Level + 1. Liste
-  python bisect_avs.py <preset.avs> <zielordner> 1,2        # Liste am Index-Pfad
-  python bisect_avs.py <preset.avs> <zielordner> --solo     # JEDER Knoten EINZELN
-  python bisect_avs.py <preset.avs> <ziel> --solo --raster raster.avs
+Usage:
+  python bisect_avs.py <preset.avs> <target folder>            # top level + 1st list
+  python bisect_avs.py <preset.avs> <target folder> 1,2        # list at the index path
+  python bisect_avs.py <preset.avs> <target folder> --solo     # EVERY node on its OWN
+  python bisect_avs.py <preset.avs> <target> --solo --raster raster.avs
 
-Erzeugt stage_t<k>.avs (Top-Level-Praefixe), stage_l<k>.avs (erste Liste mit
-nur den ersten k Kindern) bzw. stage_p<k>.avs (Pfad-Modus). Die Stufen danach
-durch compare_avsref.py jagen -> erste divergente Stufe = Taeter.
+Creates stage_t<k>.avs (top-level prefixes), stage_l<k>.avs (first list with
+only the first k children) or stage_p<k>.avs (path mode). Then run the stages
+through compare_avsref.py -> first diverging stage = culprit.
 
-SOLO-MODUS (--solo, Vorgabe Patrik S74: "pruefe alle separat, bevor du
-Kombinationen testest"): erzeugt solo_t<k>.avs / solo_l<k>.avs mit GENAU EINEM
-Knoten. Die kumulativen Stufen beantworten "ab wo laeuft es auseinander" —
-aber sie beantworten es falsch, sobald ein frueher Knoten fuer sich schon
-abweicht und die Metrik das verschluckt. Genau das ist bei `10_the ring`
-passiert: Stufe t01 (SuperScope allein) meldete MAE 0,001, obwohl die Referenz
-dort SCHWARZ ist und wir eine Linie zeichnen — eine 1-Pixel-Linie bewegt den
-Mittelwert nicht. Der Sprung erschien erst bei t02 und zeigte auf das falsche
-Modul. Einzelmessung zuerst, dann Kombinationen. ACHTUNG:
-Stufen, die einen Buffer-Kreislauf abschneiden (BufferSave am Listenende),
-sind nicht isoliert bewertbar. Format: Entries [id:int32][len:int32][blob];
-Listen (id=-2) tragen Mode-Byte (0x80 -> +int32 mode, dann Extended-Bytes
-inkl. "+4 fucked up"-Regel) vor den Kind-Entries (r_list.cpp load_config).
+SOLO MODE (--solo, instruction from Patrik S74: "check all of them separately before
+you test combinations"): creates solo_t<k>.avs / solo_l<k>.avs with EXACTLY ONE
+node. The cumulative stages answer "where does it start to diverge" —
+but they answer it wrongly as soon as an earlier node already deviates on its
+own and the metric swallows that. Exactly this happened with `10_the ring`:
+stage t01 (SuperScope alone) reported MAE 0.001, although the reference is
+BLACK there and we draw a line — a 1-pixel line does not move the mean.
+The jump only appeared at t02 and pointed to the wrong module. Single
+measurement first, then combinations. CAUTION:
+stages that cut off a buffer cycle (BufferSave at the end of the list)
+cannot be judged in isolation. Format: entries [id:int32][len:int32][blob];
+lists (id=-2) carry a mode byte (0x80 -> +int32 mode, then extended bytes
+incl. the "+4 fucked up" rule) before the child entries (r_list.cpp load_config).
 """
 import struct
 import sys
@@ -34,7 +34,7 @@ DLLRENDERBASE = 16384
 
 
 def parse_entries(data, pos, end):
-    """Liefert Liste von (id, roh_bytes_des_gesamten_entries, blob_start, blob_end)."""
+    """Returns a list of (id, raw_bytes_of_the_whole_entry, blob_start, blob_end)."""
     entries = []
     while pos + 8 <= end:
         eid = struct.unpack_from("<i", data, pos)[0]
@@ -52,9 +52,9 @@ def parse_entries(data, pos, end):
 
 
 def list_children(data, blob_start, blob_end):
-    """Zerlegt einen Listen-Blob in (praefix_bytes, kind_entries)."""
-    # Exakt r_list.cpp::load_config: ext = extsize+5; 6 Felder solange
-    # rel<ext, dann 2 Felder solange rel<ext-4 ("+4 cause we fucked up").
+    """Splits a list blob into (prefix_bytes, child_entries)."""
+    # Exactly r_list.cpp::load_config: ext = extsize+5; 6 fields while
+    # rel<ext, then 2 fields while rel<ext-4 ("+4 cause we fucked up").
     pos = blob_start
     b0 = data[pos]
     pos += 1
@@ -80,9 +80,9 @@ def build_list_entry(prefix, child_blobs):
 
 
 def bisect_path(data, root_mode, top, path, out):
-    """Bisektiert die Kinder der Liste am Index-Pfad (z. B. [1, 2]):
-    aeussere Struktur bleibt, die Ziel-Liste bekommt nur die ersten k Kinder."""
-    # Zum Ziel absteigen, dabei je Ebene (prefix_entries, listen_prefix, kids) merken
+    """Bisects the children of the list at the index path (e.g. [1, 2]):
+    the outer structure stays, the target list gets only the first k children."""
+    # Descend to the target, remembering (prefix_entries, list_prefix, kids) per level
     levels = []
     entries = top
     for idx in path:
@@ -92,10 +92,10 @@ def bisect_path(data, root_mode, top, path, out):
         levels.append((entries, idx, lp))
         entries = kids
     target_kids = entries
-    print(f"Ziel-Liste @{path}: {len(target_kids)} Kinder: "
+    print(f"Target list @{path}: {len(target_kids)} Kinder: "
           f"{[k[0] for k in target_kids]}")
     for k in range(1, len(target_kids) + 1):
-        # Ziel-Liste mit k Kindern bauen, dann rueckwaerts einwickeln
+        # Build the target list with k children, then wrap it backwards
         inner = build_list_entry(levels[-1][2], [c[1] for c in target_kids[:k]])
         for entries_lvl, idx, lp in reversed(levels[:-1]):
             siblings = [e[1] for e in entries_lvl[:idx]] + [inner]
@@ -108,45 +108,45 @@ def bisect_path(data, root_mode, top, path, out):
         (out / f"stage_p{k:02d}.avs").write_bytes(SIG + root_mode + body)
 
 
-def solo_stages(data, root_mode, top, out, raster=b""):
-    """Je Knoten EIN Preset, das nur diesen Knoten enthaelt.
+def solo_stages(data, root_mode, top, out, grid=b""):
+    """ONE preset per node, containing only that node.
 
-    Top-Level-Knoten wandern unveraendert ins Wurzel-Preset. Kinder der ersten
-    Liste bleiben in IHRER Liste (mit deren Praefix) — sonst misst man den
-    Wechsel des Blend-Kontexts mit statt des Knotens.
+    Top-level nodes go into the root preset unchanged. Children of the first
+    list stay in THEIR list (with its prefix) — otherwise one would measure the
+    change of blend context along with the node.
 
-    `raster` (Rohbytes der Entries aus make_raster_avs.py) liefert die Quelle.
-    Ohne sie ist ein Transform-Knoten nicht messbar: auf der schwarzen
-    Startflaeche liefern beide Renderer schwarz, und der Vergleich meldet
-    0,000 — was nur „nichts zu sehen" heisst, nicht „geprueft". Beim
-    Einzelknoten-Lauf von S74 betraf das die Mehrzahl aller Knoten (Vorgabe
-    Patrik: fuer Transform-Knoten ein vordefiniertes Raster).
+    `grid` (raw bytes of the entries from make_grid_avs.py) supplies the source.
+    Without it a transform node cannot be measured: on the black starting
+    surface both renderers deliver black, and the comparison reports
+    0.000 — which only means "nothing to see", not "checked". In the
+    single-node run of S74 this affected the majority of all nodes (instruction
+    from Patrik: a predefined grid for transform nodes).
 
-    **Das Raster gehoert IN die Liste, nicht davor.** Am laufenden Paar
-    nachgemessen (S74): vor die Liste gesetzt ist es im Ergebnis nicht mehr zu
-    sehen — beide Renderer liefern schwarz, die Liste raeumt die Flaeche unter
-    sich weg. Nur als erstes KIND derselben Liste steht die Quelle im selben
-    Blend-Kontext wie der Knoten, der gemessen werden soll. Top-Level-Knoten
-    bekommen es entsprechend auf Wurzelebene davor.
+    **The grid belongs INSIDE the list, not before it.** Verified on the running
+    pair (S74): placed before the list, it is no longer visible in the
+    result — both renderers deliver black, the list clears the surface beneath
+    it. Only as the first CHILD of the same list is the source in the same
+    blend context as the node to be measured. Top-level nodes correspondingly
+    get it placed before them at root level.
     """
-    namen = []
+    names = []
     for idx, (eid, raw, bs, be) in enumerate(top):
         if eid == -2:
-            continue  # Listen kommen ueber ihre Kinder dran
-        (out / f"solo_t{idx + 1:02d}.avs").write_bytes(SIG + root_mode + raster + raw)
-        namen.append((f"solo_t{idx + 1:02d}", eid))
+            continue  # Lists are covered through their children
+        (out / f"solo_t{idx + 1:02d}.avs").write_bytes(SIG + root_mode + grid + raw)
+        names.append((f"solo_t{idx + 1:02d}", eid))
     for idx, (eid, raw, bs, be) in enumerate(top):
         if eid != -2:
             continue
         lp, kids = list_children(data, bs, be)
         for k, (kid_id, kid_raw, _, _) in enumerate(kids):
-            le = build_list_entry(lp, ([raster] if raster else []) + [kid_raw])
+            le = build_list_entry(lp, ([grid] if grid else []) + [kid_raw])
             (out / f"solo_l{k + 1:02d}.avs").write_bytes(SIG + root_mode + le)
-            namen.append((f"solo_l{k + 1:02d}", kid_id))
+            names.append((f"solo_l{k + 1:02d}", kid_id))
         break
-    for name, eid in namen:
-        print(f"  {name}.avs  <- Effekt-Id {eid}")
-    return namen
+    for name, eid in names:
+        print(f"  {name}.avs  <- effect id {eid}")
+    return names
 
 
 def main():
@@ -154,12 +154,12 @@ def main():
     out = Path(sys.argv[2])
     argv = sys.argv[3:]
     solo = "--solo" in argv
-    raster = b""
+    grid = b""
     if "--raster" in argv:
         i = argv.index("--raster")
         rdata = Path(argv[i + 1]).read_bytes()
         assert rdata.startswith(SIG), "Raster ist kein .avs"
-        raster = rdata[len(SIG) + 1:]   # Signatur + Wurzel-Modus-Byte weg
+        grid = rdata[len(SIG) + 1:]   # Strip signature + root mode byte
         del argv[i:i + 2]
     rest = [a for a in argv if not a.startswith("--")]
     path = [int(x) for x in rest[0].split(",")] if rest else None
@@ -170,7 +170,7 @@ def main():
     top = parse_entries(data, len(SIG) + 1, len(data))
     print(f"Top-Level: {len(top)} Entries: {[e[0] for e in top]}")
     if solo:
-        solo_stages(data, root_mode, top, out, raster)
+        solo_stages(data, root_mode, top, out, grid)
         print("ok ->", out)
         return
     if path is not None:
@@ -178,17 +178,17 @@ def main():
         print("ok ->", out)
         return
 
-    # Stufen T: Top-Level-Praefixe
+    # Stages T: top-level prefixes
     for k in range(1, len(top) + 1):
         body = b"".join(e[1] for e in top[:k])
         (out / f"stage_t{k:02d}.avs").write_bytes(SIG + root_mode + body)
 
-    # Stufen L: erste Liste (id -2) mit nur k Kindern, plus alles davor
+    # Stages L: first list (id -2) with only k children, plus everything before it
     for idx, (eid, raw, bs, be) in enumerate(top):
         if eid == -2:
             prefix_entries = b"".join(e[1] for e in top[:idx])
             lp, kids = list_children(data, bs, be)
-            print(f"Liste bei Top-Index {idx}: {len(kids)} Kinder: "
+            print(f"List at top index {idx}: {len(kids)} Kinder: "
                   f"{[k[0] for k in kids]}")
             for k in range(1, len(kids) + 1):
                 le = build_list_entry(lp, [c[1] for c in kids[:k]])

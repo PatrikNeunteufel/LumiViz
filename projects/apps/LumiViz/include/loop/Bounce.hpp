@@ -1,25 +1,25 @@
 /**
  * @file Bounce.hpp
- * @brief Loop: *Bounce to wave clip* — ein Drum- oder Instrument-Clip wird zur Tondatei und zum
- *        Wave-Clip an seinem Ort (docs/audio/Loop_Konzept.md §4p; Entscheid Patrik WV7 a, Stufe 15k-2)
+ * @brief Loop: *Bounce to wave clip* — a drum or instrument clip becomes an audio file and a
+ *        wave clip in its place (docs/audio/Loop_Konzept.md §4p; decision Patrik WV7 a, stage 15k-2)
  *
- * Gerechnet wird wie *Export audio…* und Freeze (`rechneClip`, F3 a): alle Wiederholungen, mit
- * Effekten und Kurve am Clip, dahinter der Nachklang. Die Datei wird ein eigenes Sample (WV2 a);
- * das neue Wave-Muster ist so lang wie der Clip plus die Takte des Nachklangs — hoechstens bis zum
- * Anfang des naechsten Clips im Kanal —, Bezugstempo = Tempo des Loops, *Follow tempo* aus. Der Clip
- * wird **an seinem Ort ersetzt**: eine Wiederholung, keine Effekte, keine Expression (beides ist
- * eingerechnet). Das Wave-Muster merkt sich die **Herkunft** (der Ursprungsclip als kleiner Loop,
- * `clipDatei`); das urspruengliche Muster bleibt im Loop. Weicht das gleichnamige Muster von der
- * Herkunft ab (oder fehlt es), ist die **Quelle geaendert** (*source changed*); *Revert to source*
- * setzt den Ursprungsclip zurueck, *Bounce again* rechnet ihn neu.
+ * It is computed like *Export audio…* and Freeze (`computeClip`, F3 a): all repeats, with
+ * effects and curve on the clip, followed by the tail. The file becomes a user sample (WV2 a);
+ * the new wave pattern is as long as the clip plus the bars of the tail — at most up to the
+ * start of the next clip in the channel —, reference tempo = tempo of the loop, *Follow tempo* off.
+ * The clip is **replaced in its place**: one repeat, no effects, no expression (both are
+ * included in the computation). The wave pattern remembers its **origin** (the original clip as a small
+ * loop, `clipFile`); the original pattern stays in the loop. If the pattern of the same name differs
+ * from the origin (or is missing), the **source has changed** (*source changed*); *Revert to source*
+ * restores the original clip, *Bounce again* computes it again.
  *
- * Hier nur, was den Loop aendert und prueft — ohne Datei, Ton und Oberflaeche.
+ * Only what changes and checks the loop is here — without file, audio and interface.
  */
 #pragma once
 
-#include "loop/Bearbeiten.hpp"  // ClipOrt
+#include "loop/Editing.hpp"  // ClipPlace
 #include "loop/Loop.hpp"
-#include "loop/Wellenform.hpp"
+#include "loop/Waveform.hpp"
 
 #include <QString>
 
@@ -28,37 +28,37 @@
 namespace lumi::loop
 {
 
-/// Wird der Nachklang am naechsten Clip abgeschnitten, blendet das Wave-Muster so lange aus (von
-/// Claude gesetzt): sonst knackte es dort.
-inline constexpr double kBounceBlendeMs = 20.0;
+/// If the tail is cut off at the next clip, the wave pattern fades out for this long (set by
+/// Claude): otherwise it would click there.
+inline constexpr double kBounceFadeMs = 20.0;
 
-/// Laesst sich der Clip an `ort` bouncen? Ein Drum- oder Instrument-Clip, dessen Muster es gibt.
-[[nodiscard]] bool bounceMoeglich(const Loop& loop, ClipOrt ort);
+/// Can the clip at `place` be bounced? A drum or instrument clip whose pattern exists.
+[[nodiscard]] bool bouncePossible(const Loop& loop, ClipPlace place);
 
-/// So viele Takte bekommt das Wave-Muster: Clip plus Nachklang, aufgerundet; hoechstens bis zum
-/// naechsten Clip im Kanal, mindestens die Laenge des Clips. `abgeschnitten` sagt, ob der
-/// Nachklang dort endet.
-[[nodiscard]] int bounceTakte(const Loop& loop, ClipOrt ort, const Wellenform& welle, bool* abgeschnitten = nullptr);
+/// The number of bars the wave pattern gets: clip plus tail, rounded up; at most up to the
+/// next clip in the channel, at least the length of the clip. `cutOff` says whether the
+/// tail ends there.
+[[nodiscard]] int bounceBars(const Loop& loop, ClipPlace place, const Waveform& waveform, bool* cutOff = nullptr);
 
-/// Den Clip an `ort` durch einen Wave-Clip ersetzen, der `nennung` (die gebouncte Datei, etwa
-/// `user:<name>`) spielt; das Wave-Muster heisst wie das Muster mit „ bounce“ (frei gemacht).
-/// Gibt den Namen des Wave-Musters zurueck; leer = nicht moeglich.
-QString setzeBounceEin(Loop& loop, ClipOrt ort, const QString& nennung, const Wellenform& welle);
+/// Replace the clip at `place` with a wave clip that plays `soundRef` (the bounced file, for example
+/// `user:<name>`); the wave pattern is named like the pattern with " bounce" (made unique).
+/// Returns the name of the wave pattern; empty = not possible.
+QString insertBounce(Loop& loop, ClipPlace place, const QString& soundRef, const Waveform& waveform);
 
-/// *Bounce again*: das Wave-Muster `wave` nennt die neue Datei, Laenge und Herkunft neu — aus
-/// `quelle`, dem Loop, in dem an `ort` wieder der Ursprungsclip steht (`setzeQuelleZurueck`).
-/// false = das gibt es nicht.
-bool erneuereBounce(Loop& loop, const QString& wave, const Loop& quelle, ClipOrt ort, const QString& nennung,
-                    const Wellenform& welle);
+/// *Bounce again*: the wave pattern `wave` refers to the new file, length and origin anew — from
+/// `source`, the loop in which the original clip is at `place` again (`restoreSource`).
+/// false = it does not exist.
+bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace place, const QString& soundRef,
+                    const Waveform& waveform);
 
-/// Hat das Wave-Muster eine Herkunft?
-[[nodiscard]] bool hatQuelle(const Muster& wave);
-/// Weicht das gleichnamige Muster im Loop von der Herkunft ab, oder fehlt es (*source changed*)?
-[[nodiscard]] bool quelleGeaendert(const Loop& loop, const Muster& wave);
+/// Does the wave pattern have an origin?
+[[nodiscard]] bool hasSource(const Pattern& wave);
+/// Does the pattern of the same name in the loop differ from the origin, or is it missing (*source changed*)?
+[[nodiscard]] bool sourceChanged(const Loop& loop, const Pattern& wave);
 
-/// *Revert to source*: an `ort` (ein Wave-Clip mit Herkunft) wieder der Ursprungsclip, mit dem
-/// jetzigen gleichnamigen Muster; fehlt es, kommt es aus der Herkunft zurueck. Das Wave-Muster
-/// bleibt im Loop. false = kein Wave-Clip mit Herkunft, oder der Platz reicht nicht.
-bool setzeQuelleZurueck(Loop& loop, ClipOrt ort);
+/// *Revert to source*: at `place` (a wave clip with an origin) the original clip again, with the
+/// current pattern of the same name; if it is missing, it comes back from the origin. The wave pattern
+/// stays in the loop. false = not a wave clip with an origin, or not enough room.
+bool restoreSource(Loop& loop, ClipPlace place);
 
 }  // namespace lumi::loop

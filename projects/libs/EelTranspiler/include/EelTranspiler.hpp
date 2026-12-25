@@ -4,8 +4,8 @@
  * @brief  Public API: EEL source -> Lua 5.4 source (one-shot import-time transpile)
  *
  * @author LumiPulse Team
- * @date   July 2026 (1.3.0: August 2026 — EEL-Division als eel.div, S67;
- *         Versionshinker 1.0→1.2 der Header glattgezogen, Stand s. Doku)
+ * @date   July 2026 (1.3.0: August 2026 — EEL division as eel.div, S67;
+ *         lagging header versions 1.0→1.2 evened out, for the status see the docs)
  * @version 1.3.0
  *
  * @details
@@ -35,42 +35,42 @@ namespace lumi::eel {
 namespace detail {
 
 /**
- * @brief Zuweisungen aufspueren, die AVS als TEILAUSDRUCK ablehnt (S74)
+ * @brief Track down assignments that AVS rejects as a SUBEXPRESSION (S74)
  *
- * In AVS-EEL ist eine Zuweisung nur als eigenstaendige Anweisung erlaubt —
- * nie als Funktionsargument, in Klammern oder im Rumpf von `loop`. Am
- * laufenden Paar gemessen: `AvsRef` uebersetzt ein solches Skript GAR NICHT,
- * und der betroffene Effekt rendert dort **nichts**. Wir uebersetzen es und
- * zeichnen — fehlerhaft ist unser Ergebnis nicht, aber es ist ein anderes.
+ * In AVS EEL an assignment is only allowed as a statement of its own —
+ * never as a function argument, in parentheses or in the body of `loop`. Measured
+ * on the running pair: `AvsRef` does NOT compile such a script AT ALL,
+ * and the affected effect renders **nothing** there. We translate it and
+ * draw — our result is not faulty, but it is a different one.
  *
- * Fuer MilkDrop gilt das NICHT: ns-eel2 kennt `_set` als Operator, und
- * `while(exec2(q=q+1, below(q,5)))` liefert dort auf beiden Seiten dasselbe
- * (ebenfalls gemessen, S74). Die Pruefung laeuft deshalb nur im AVS-Dialekt.
+ * For MilkDrop this does NOT hold: ns-eel2 knows `_set` as an operator, and
+ * `while(exec2(q=q+1, below(q,5)))` yields the same on both sides there
+ * (also measured, S74). The check therefore runs only in the AVS dialect.
  *
- * @param anweisung true, wenn @p node an einer Anweisungsstelle steht
+ * @param statement true if @p node is in a statement position
  */
-inline void findeUnzulaessigeZuweisungen(const Node& node, bool anweisung,
-                                         std::vector<std::string>& warnungen)
+inline void findInvalidAssignments(const Node& node, bool statement,
+                                         std::vector<std::string>& warnings)
 {
-    if (node.kind == NodeKind::Assign && !anweisung)
+    if (node.kind == NodeKind::Assign && !statement)
     {
-        warnungen.push_back(
-            "Zeile " + std::to_string(node.line) +
-            ": Zuweisung innerhalb eines Ausdrucks (z. B. als Funktionsargument"
-            " oder im Rumpf von loop). AVS laesst das NICHT zu — dort scheitert"
-            " die Uebersetzung des ganzen Skripts, und der Effekt bleibt"
-            " unsichtbar. LumiViz fuehrt ihn aus; das Bild weicht damit vom"
-            " Original ab. Gleichstand erreicht man, indem man die Zuweisung"
-            " als eigene Anweisung davorzieht — oder den Knoten abschaltet,"
-            " denn genau das tut AVS.");
+        warnings.push_back(
+            "Line " + std::to_string(node.line) +
+            ": Assignment inside an expression (e.g. as a function argument"
+            " or in the body of loop). AVS does NOT allow this — there the"
+            " compilation of the whole script fails, and the effect stays"
+            " invisible. LumiViz runs it; the image therefore differs from the"
+            " original. To match it, move the assignment in front"
+            " as a statement of its own — or switch the node off,"
+            " because that is exactly what AVS does.");
     }
-    // Nur die Kinder einer Anweisungsliste stehen wieder an einer
-    // Anweisungsstelle; alles andere (Argumente, Operanden, Klammern,
-    // Zuweisungswert) ist Ausdruckstelle.
-    const bool kindAnweisung = node.kind == NodeKind::StmtList;
+    // Only the children of a statement list are in a statement
+    // position again; everything else (arguments, operands, parentheses,
+    // assignment value) is an expression position.
+    const bool childStatement = node.kind == NodeKind::StmtList;
     for (const NodePtr& kid : node.kids)
     {
-        if (kid != nullptr) findeUnzulaessigeZuweisungen(*kid, kindAnweisung, warnungen);
+        if (kid != nullptr) findInvalidAssignments(*kid, childStatement, warnings);
     }
 }
 
@@ -89,7 +89,7 @@ struct TranspileResult
 
 /**
  * @brief Translate one EEL script into Lua source
- * @param source  EEL source (one slot: init/frame/beat/point bzw. per_frame/...)
+ * @param source  EEL source (one slot: init/frame/beat/point or per_frame/...)
  * @param dialect Source dialect (Avs: loop cap 4096 + 8-char aliasing warning;
  *                Milkdrop: loop cap 2^20)
  *
@@ -115,11 +115,11 @@ inline TranspileResult transpile(std::string_view source, Dialect dialect)
         return result;
     }
 
-    // AVS lehnt Zuweisungen in Teilausdruecken ab (S74) — melden, bevor der
-    // Codegen laeuft, damit die Zeile vor den Codegen-Warnungen steht.
+    // AVS rejects assignments in subexpressions (S74) — report before the
+    // codegen runs, so that the line comes before the codegen warnings.
     if (dialect == Dialect::Avs)
     {
-        detail::findeUnzulaessigeZuweisungen(*program, true, result.warnings);
+        detail::findInvalidAssignments(*program, true, result.warnings);
     }
 
     detail::CodeGen codegen(dialect, result.warnings);

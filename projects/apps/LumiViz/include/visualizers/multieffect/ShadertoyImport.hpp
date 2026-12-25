@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
  * @file   ShadertoyImport.hpp
- * @brief  URL-/ID-Import über die offizielle Shadertoy-API (Strang S, S3)
+ * @brief  URL/ID import through the official Shadertoy API (strand S, S3)
  *
  * @author LumiPulse Team
  * @date   August 2026
  * @version 1.0.0
  *
  * @details
- * Die netz- und GL-freie Hälfte des Imports (Plan §S3): ID aus URL oder
- * Roh-Eingabe ziehen, API-Request-URL bauen, JSON-Antwort in ShadertoyParams
- * übersetzen — voll unit-testbar; das eigentliche GET macht das Panel
- * (Qt Network, NUR auf Knopfdruck, kein Auto-Fetch).
+ * The network-free and GL-free half of the import (plan §S3): extract the ID from a URL or
+ * raw input, build the API request URL, translate the JSON response into
+ * ShadertoyParams — fully unit-testable; the actual GET is done by the panel
+ * (Qt Network, ONLY at the press of a button, no auto-fetch).
  *
- * API: `https://www.shadertoy.com/api/v1/shaders/<ID>?key=<AppKey>` liefert
+ * API: `https://www.shadertoy.com/api/v1/shaders/<ID>?key=<AppKey>` returns
  * `{Shader:{info:{name,username,...}, renderpass:[{type,code,inputs,...}]}}`
- * bzw. `{Error:"..."}`. Die API sieht nur Shader mit Sichtbarkeit
- * „public+api" — Fallback bleibt Code-Einfügen (Grenze im Report).
+ * or `{Error:"..."}`. The API only sees shaders with the visibility
+ * "public+api" — the fallback is still pasting the code (limit given in the report).
  *
- * Stufe-1-Grenzen (Report, kein Hard-Fail): nur der image-Pass wird
- * übernommen (ein `common`-Pass wird vorangestellt — er ist per Definition
- * Bestandteil aller Pässe); Buffer-A–D/Sound = S4; Textur-/Video-/Cubemap-/
- * Keyboard-Inputs ⇒ Platzhalter-Meldung (iChannel bleibt schwarz). Ein
- * music-/musicstream-Input wird auf unseren Audio-iChannel gemappt.
+ * Stage 1 limits (report, no hard fail): only the image pass is
+ * taken over (a `common` pass is put in front — by definition it is
+ * part of all passes); Buffer A–D/Sound = S4; texture/video/cubemap/
+ * keyboard inputs ⇒ placeholder message (the iChannel stays black). A
+ * music/musicstream input is mapped to our audio iChannel.
  *
- * Lizenz-Vorbehalt (Entscheid Plan §S3): Shadertoy-Default ist CC BY-NC-SA —
- * die Metadaten (Name/Autor/URL/Lizenz) reisen im Node mit, Inhalte bleiben
- * lokal (VisualsPresets extern), nichts davon ins Repo.
+ * License caveat (decision plan §S3): the Shadertoy default is CC BY-NC-SA —
+ * the metadata (name/author/URL/license) travels in the node, the content stays
+ * local (VisualsPresets external), nothing of it goes into the repo.
  ****************************************************************************************
  */
 
@@ -50,11 +50,11 @@
 namespace lumi::shadertoy {
 
 /**
- * @brief Shader-ID aus einer Shadertoy-URL oder Roh-Eingabe ziehen
+ * @brief Extract the shader ID from a Shadertoy URL or raw input
  *
- * Akzeptiert `https://www.shadertoy.com/view/<ID>` (mit/ohne Schema/www,
- * Query/Fragment egal) oder die blanke ID (alphanumerisch, ≥5 Zeichen).
- * Leerstring = nicht erkennbar.
+ * Accepts `https://www.shadertoy.com/view/<ID>` (with/without scheme/www,
+ * query/fragment do not matter) or the bare ID (alphanumeric, ≥5 characters).
+ * Empty string = not detectable.
  */
 [[nodiscard]] inline QString extractShaderId(const QString& urlOrId)
 {
@@ -67,7 +67,7 @@ namespace lumi::shadertoy {
     return {};
 }
 
-/// API-Request-URL (der Key kommt aus den lokalen Settings — NIE ins Preset)
+/// API request URL (the key comes from the local settings — NEVER into the preset)
 [[nodiscard]] inline QUrl apiRequestUrl(const QString& shaderId, const QString& apiKey)
 {
     QUrl url(QStringLiteral("https://www.shadertoy.com/api/v1/shaders/") + shaderId);
@@ -78,10 +78,10 @@ namespace lumi::shadertoy {
 }
 
 /**
- * @brief Query-URL des Browsers (Browser-Panel, S3): Suche + Sortierung
+ * @brief Query URL of the browser (browser panel, S3): search + sorting
  *
- * `sort` ∈ popular|newest|hot|love (API-Vertrag); leerer Suchtext listet
- * die Top-Ergebnisse der Sortierung. Auch hier gilt: nur „public+api".
+ * `sort` ∈ popular|newest|hot|love (API contract); an empty search text lists
+ * the top results of the sorting. Here too: only "public+api".
  */
 [[nodiscard]] inline QUrl queryRequestUrl(const QString& searchText, const QString& sort,
                                           const QString& apiKey, int maxResults = 24)
@@ -100,23 +100,23 @@ namespace lumi::shadertoy {
     return url;
 }
 
-/// Offizielles Vorschaubild eines Shaders (kein API-Key nötig)
+/// Official preview image of a shader (no API key needed)
 [[nodiscard]] inline QUrl thumbnailUrl(const QString& shaderId)
 {
     return QUrl(QStringLiteral("https://www.shadertoy.com/media/shaders/") + shaderId +
                 QStringLiteral(".jpg"));
 }
 
-/// Ergebnis der Browser-Suche: Shader-IDs in Sortier-Reihenfolge
+/// Result of the browser search: shader IDs in sorting order
 struct QueryResult
 {
     bool ok = false;
-    int total = 0;       ///< Gesamttreffer laut API ("Shaders")
-    QStringList ids;     ///< die gelieferte Seite (from/num)
+    int total = 0;       ///< Total matches according to the API ("Shaders")
+    QStringList ids;     ///< the page delivered (from/num)
     QString error;
 };
 
-/// Antwort der Query-API parsen: `{"Shaders":N,"Results":["id",...]}`
+/// Parse the response of the query API: `{"Shaders":N,"Results":["id",...]}`
 [[nodiscard]] inline QueryResult parseQueryReply(const QByteArray& bytes)
 {
     QueryResult r;
@@ -143,17 +143,17 @@ struct QueryResult
     return r;
 }
 
-/// Ergebnis des Antwort-Parsers: ok + Params + Grenzen-Report ODER error
+/// Result of the response parser: ok + params + report of limits OR error
 struct ImportResult
 {
     bool ok = false;
     lumi::multieffect::ShadertoyParams params;
-    QStringList report;  ///< Grenzen/Hinweise (Import-Report-Stil, "ℹ "-Präfix)
-    QString error;       ///< harter Fehler (API-Error, kaputtes JSON, kein image-Pass)
+    QStringList report;  ///< Limits/hints (import report style, "ℹ " prefix)
+    QString error;       ///< hard error (API error, broken JSON, no image pass)
 };
 
 /**
- * @brief JSON-Antwort der API in ShadertoyParams übersetzen (netz-/GL-frei)
+ * @brief Translate the JSON response of the API into ShadertoyParams (network-/GL-free)
  */
 [[nodiscard]] inline ImportResult parseApiReply(const QByteArray& bytes,
                                                 const QString& shaderId)
@@ -169,7 +169,7 @@ struct ImportResult
     const QJsonObject root = doc.object();
     if (root.contains(QStringLiteral("Error")))
     {
-        // typisch: "Shader not found" — auch bei Sichtbarkeit ohne "+api"
+        // typical: "Shader not found" — also for visibility without "+api"
         r.error = QStringLiteral("API: %1 (shader does not exist or is not "
                                  "'public+api' — then pasting the code is the way)")
                       .arg(root.value(QStringLiteral("Error")).toString());
@@ -192,10 +192,10 @@ struct ImportResult
     {
         QString code;
         QJsonArray inputs;
-        QString outputId;  ///< Asset-Id des Ausgangs (Konsumenten referenzieren sie)
+        QString outputId;  ///< Asset ID of the output (consumers refer to it)
     };
     std::vector<RawBuffer> rawBuffers;
-    // Ids kommen je nach API-Stand als Zahl ODER String — vereinheitlichen
+    // Depending on the API version, IDs arrive as a number OR a string — unify them
     const auto idToString = [](const QJsonValue& v) {
         return v.isDouble() ? QString::number(v.toInt()) : v.toString();
     };
@@ -214,7 +214,7 @@ struct ImportResult
         }
         else if (type == QLatin1String("buffer") && rawBuffers.size() < 4)
         {
-            // Buffer-Pass (S4): Reihenfolge in der Antwort = A..D
+            // Buffer pass (S4): order in the response = A..D
             RawBuffer b;
             b.code = pass.value(QStringLiteral("code")).toString();
             b.inputs = pass.value(QStringLiteral("inputs")).toArray();
@@ -236,23 +236,23 @@ struct ImportResult
     }
 
     lumi::multieffect::ShadertoyParams& p = r.params;
-    // common ist per Definition Bestandteil ALLER Pässe — überall voranstellen
+    // common is by definition part of ALL passes — put it in front everywhere
     const auto withCommon = [&commonCode](const QString& code) {
         return commonCode.isEmpty() ? code.toStdString()
                                     : (commonCode + QStringLiteral("\n") + code)
                                           .toStdString();
     };
     p.code = withCommon(imageCode);
-    p.herkunft.name = info.value(QStringLiteral("name")).toString().toStdString();
-    p.herkunft.author =
+    p.origin.name = info.value(QStringLiteral("name")).toString().toStdString();
+    p.origin.author =
         info.value(QStringLiteral("username")).toString().toStdString();
-    p.herkunft.url =
+    p.origin.url =
         (QStringLiteral("https://www.shadertoy.com/view/") + shaderId).toStdString();
-    // Die API liefert keine Lizenz — Shadertoy-Default gilt (Plan §S3)
-    p.herkunft.license = "CC BY-NC-SA 3.0 (Shadertoy default)";
+    // The API delivers no license — the Shadertoy default applies (plan §S3)
+    p.origin.license = "CC BY-NC-SA 3.0 (Shadertoy default)";
 
-    // Kanal-Bindungen: music → Audio, buffer → Buffer-Index (über die
-    // Output-Id), alles andere = Platzhalter-Meldung
+    // Channel bindings: music → audio, buffer → buffer index (through the
+    // output ID), everything else = placeholder message
     const auto bufferIndexForId = [&rawBuffers](const QString& id) {
         for (std::size_t i = 0; i < rawBuffers.size(); ++i)
         {
@@ -266,7 +266,7 @@ struct ImportResult
         for (const QJsonValue& v : inputs)
         {
             const QJsonObject input = v.toObject();
-            // API-Feldname variiert historisch: "ctype" (v1) bzw. "type"
+            // The API field name has varied over time: "ctype" (v1) or "type"
             QString ctype = input.value(QStringLiteral("ctype")).toString();
             if (ctype.isEmpty()) ctype = input.value(QStringLiteral("type")).toString();
             ctype = ctype.toLower();

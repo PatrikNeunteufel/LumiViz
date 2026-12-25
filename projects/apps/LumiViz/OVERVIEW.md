@@ -117,7 +117,7 @@ Alle Modul-Dokumentationen folgen diesem Format:
 > **Datum:** YYYY-MM-DD  
 > **Typ:** CppModuleDoc  
 > **Status:** Implementiert  
-> **Modul:** LumiViz::Pfad::Modul  
+> **Modul:** LumiViz::Path::Modul  
 > **Dateien:** Datei.hpp, Datei.cpp  
 > **Abhängigkeiten:** ...  
 

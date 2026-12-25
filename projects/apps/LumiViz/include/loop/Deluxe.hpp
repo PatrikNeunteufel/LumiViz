@@ -1,15 +1,15 @@
 /**
  * @file Deluxe.hpp
- * @brief Loop: welche Instrumente *Deluxe* sind (docs/audio/Spielweisen_Konzept.md UF16 a, Stufe 31h-2)
+ * @brief Loop: which instruments are *Deluxe* (docs/audio/Spielweisen_Konzept.md UF16 a, stage 31h-2)
  *
- * *Deluxe* ist nur eine Marke: sie sagt, dass ein Instrument viel rechnet und warum. Sie wird aus dem abgeleitet, was
- * die Datei rechnet — kein Feld der `.lvinst`, auf jedem Rechner gleich. Freeze, Vorabrechnung und Klang haengen nicht
- * an ihr.
+ * *Deluxe* is only a marker: it says that an instrument computes a lot and why. It is derived from what
+ * the file computes — not a field of the `.lvinst`, the same on every computer. Freeze, precomputation and sound do not
+ * depend on it.
  *
- * Die Verfahren stehen an **einer** Stelle, in `deluxeVerfahren()`: ein Verfahren ist ein Kern, dessen Schicht einen
- * Koerper traegt. Kommt eines dazu, bekommt es dort eine Zeile — sonst nirgends.
+ * The methods are in **one** place, in `deluxeMethods()`: a method is a core whose layer carries a
+ * body. If one is added, it gets a line there — nowhere else.
  *
- * Kein Qt-Widget, kein Ton.
+ * No Qt widget, no audio.
  */
 #pragma once
 
@@ -22,23 +22,24 @@
 namespace lumi::loop
 {
 
-/// Ein Verfahren, das ein Instrument *Deluxe* macht: der Kern einer Schicht, die einen Koerper traegt.
-struct DeluxeVerfahren
+/// A method that makes an instrument *Deluxe*: the core of a layer that carries a body.
+struct DeluxeMethod
 {
-    QString kern;  ///< der Name des Kerns (`Schicht::kernName`)
-    QString was;   ///< was es rechnet, fuer den Hinweis (ein englischer Satz ohne Punkt)
-    QString zeit;  ///< warum es mehr Zeit braucht (ebenso)
+    QString core;  ///< the name of the core (`Layer::coreName`)
+    QString what;   ///< what it computes, for the hint (an English sentence without a full stop)
+    QString time;  ///< why it needs more time (likewise)
 };
 
-/// Die Verfahren, die zaehlen — die eine Liste (UF16 a: die Hammer-Saite mit Koerper; DX1 a: dazu die gezupfte Saite mit Koerper).
-[[nodiscard]] const std::vector<DeluxeVerfahren>& deluxeVerfahren();
+/// The methods that count — the one list (UF16 a: the hammer string with a body; DX1 a: also the plucked string with a
+/// body).
+[[nodiscard]] const std::vector<DeluxeMethod>& deluxeMethods();
 
-/// Das Verfahren der ersten eingeschalteten Schicht, das zaehlt; `nullptr` = das Instrument ist nicht *Deluxe*.
-[[nodiscard]] const DeluxeVerfahren* deluxeVon(const Instrument& instrument);
+/// The method of the first enabled layer that counts; `nullptr` = the instrument is not *Deluxe*.
+[[nodiscard]] const DeluxeMethod* deluxeOf(const Instrument& instrument);
 
-/// Wie die Marke heisst: „Deluxe“.
-[[nodiscard]] QString deluxeTitel();
-/// Der Hinweis zur Marke: was das Verfahren rechnet und warum es mehr Zeit braucht.
-[[nodiscard]] QString deluxeHinweis(const DeluxeVerfahren& verfahren);
+/// What the marker is called: "Deluxe".
+[[nodiscard]] QString deluxeTitle();
+/// The hint for the marker: what the method computes and why it needs more time.
+[[nodiscard]] QString deluxeHint(const DeluxeMethod& method);
 
 }  // namespace lumi::loop

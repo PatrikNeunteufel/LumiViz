@@ -1,39 +1,39 @@
 <#
 .SYNOPSIS
-    Traegt die Datei-Icons von LumiViz fuer den angemeldeten Benutzer in Windows ein
-    (Explorer, Dateidialoge) - oder nimmt sie wieder heraus.
+    Registers the file icons of LumiViz in Windows for the logged-in user
+    (Explorer, file dialogs) - or takes them out again.
 
 .DESCRIPTION
-    Ohne Schalter aendert das Skript NICHTS: es zeigt nur, was es tun wuerde.
+    Without a switch the script changes NOTHING: it only shows what it would do.
 
-        .\register_file_icons.ps1                 nur anzeigen
-        .\register_file_icons.ps1 -Apply          eintragen (eigene Endungen)
-        .\register_file_icons.ps1 -Apply -Foreign eintragen, auch fremde Endungen
-        .\register_file_icons.ps1 -Remove         die eigenen Eintraege entfernen
+        .\register_file_icons.ps1                 only show
+        .\register_file_icons.ps1 -Apply          register (own extensions)
+        .\register_file_icons.ps1 -Apply -Foreign register, foreign extensions too
+        .\register_file_icons.ps1 -Remove         remove the own entries
 
-    Was eingetragen wird (nur HKCU\Software\Classes, keine Administratorrechte):
+    What is registered (only HKCU\Software\Classes, no administrator rights):
 
-        <.endung>            (Standard) = LumiViz.<Art>
-        LumiViz.<Art>        (Standard) = Beschreibung
-        LumiViz.<Art>\DefaultIcon (Standard) = "<Ordner dieses Skripts>\<icon>.ico"
+        <.extension>         (Default) = LumiViz.<Kind>
+        LumiViz.<Kind>       (Default) = description
+        LumiViz.<Kind>\DefaultIcon (Default) = "<folder of this script>\<icon>.ico"
 
-    Bewusst NICHT eingetragen: "Oeffnen mit LumiViz" (shell\open\command).
-    LumiViz.exe nimmt heute keine Datei als Argument - ein Doppelklick im Explorer
-    wuerde die App starten, ohne die Datei zu laden. Das Icon erscheint trotzdem.
+    Deliberately NOT registered: "Open with LumiViz" (shell\open\command).
+    LumiViz.exe takes no file as an argument today - a double click in Explorer
+    would start the app without loading the file. The icon appears anyway.
 
-    Regeln:
-    - Eine Endung, die schon einem anderen Programm gehoert (ein anderer Eintrag in
-      HKCU\Software\Classes\<.endung>), bleibt unberuehrt und wird gemeldet.
-    - Hat der Benutzer fuer eine Endung im Explorer "Oeffnen mit ... immer" gewaehlt
-      (UserChoice), gilt dessen Icon; das Skript meldet es und aendert daran nichts.
-    - Audioformate werden nie eingetragen.
-    - -Remove entfernt nur, was dieses Skript angelegt hat (Schluessel LumiViz.*
-      und Endungen, die auf einen davon zeigen).
-    - Die Icons werden mit ihrem Pfad eingetragen. Liegt das Repo oder die
-      Installation spaeter woanders: -Remove, dann am neuen Ort -Apply.
+    Rules:
+    - An extension that already belongs to another program (a different entry in
+      HKCU\Software\Classes\<.extension>) stays untouched and is reported.
+    - If the user has chosen "Open with ... always" for an extension in Explorer
+      (UserChoice), that program's icon applies; the script reports it and changes nothing about it.
+    - Audio formats are never registered.
+    - -Remove only removes what this script has created (keys LumiViz.*
+      and extensions that point to one of them).
+    - The icons are registered with their path. If the repo or the
+      installation is somewhere else later: -Remove, then -Apply at the new place.
 
-    Die Liste der Endungen unten ist dieselbe wie in README.md (Tabelle oben);
-    beide zusammen pflegen.
+    The list of extensions below is the same as in README.md (table at the top);
+    maintain both together.
 #>
 [CmdletBinding()]
 param(
@@ -46,7 +46,7 @@ $ErrorActionPreference = 'Stop'
 $iconDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $classes = 'HKCU:\Software\Classes'
 
-# Endung -> ProgID, Beschreibung, Icon. Own = die Endung gehoert LumiViz.
+# Extension -> ProgID, description, icon. Own = the extension belongs to LumiViz.
 $types = @(
     @{ Ext = '.lvfx';    ProgId = 'LumiViz.Preset';      Text = 'LumiViz Preset';            Icon = 'lumiviz.ico';         Own = $true  }
     @{ Ext = '.lvfx2';   ProgId = 'LumiViz.PresetStack'; Text = 'LumiViz Preset Stack';      Icon = 'lumiviz_lvfx2.ico';   Own = $true  }
@@ -87,7 +87,7 @@ function Set-DefaultValue([string]$path, [string]$value) {
 }
 
 function Update-Explorer {
-    # SHCNE_ASSOCCHANGED: der Explorer liest die Zuordnungen und Icons neu
+    # SHCNE_ASSOCCHANGED: Explorer rereads the associations and icons
     Add-Type -Namespace LumiViz -Name Shell -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("shell32.dll")]
 public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr item1, System.IntPtr item2);
@@ -95,10 +95,10 @@ public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr 
     [LumiViz.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
-if ($Apply -and $Remove) { throw 'Entweder -Apply oder -Remove, nicht beides.' }
-$mode = if ($Remove) { 'entfernen' } elseif ($Apply) { 'eintragen' } else { 'nur anzeigen (nichts wird geaendert)' }
-Write-Host "LumiViz Datei-Icons: $mode"
-Write-Host "Icon-Ordner: $iconDir"
+if ($Apply -and $Remove) { throw 'Either -Apply or -Remove, not both.' }
+$mode = if ($Remove) { 'remove' } elseif ($Apply) { 'register' } else { 'show only (nothing is changed)' }
+Write-Host "LumiViz file icons: $mode"
+Write-Host "Icon folder: $iconDir"
 Write-Host ''
 
 $changed = $false
@@ -113,11 +113,11 @@ foreach ($t in $types) {
 
     if ($Remove) {
         if ($ours) {
-            Write-Host ("{0,-10} entfernt (zeigte auf {1})" -f $t.Ext, $current)
+            Write-Host ("{0,-10} removed (pointed to {1})" -f $t.Ext, $current)
             Remove-Item -LiteralPath $extKey -Recurse -Force
             $changed = $true
         } else {
-            Write-Host ("{0,-10} nichts zu tun" -f $t.Ext)
+            Write-Host ("{0,-10} nothing to do" -f $t.Ext)
         }
         if (Test-Path -LiteralPath $progKey) {
             Remove-Item -LiteralPath $progKey -Recurse -Force
@@ -127,19 +127,19 @@ foreach ($t in $types) {
     }
 
     if (-not $t.Own -and -not $Foreign) {
-        Write-Host ("{0,-10} uebersprungen: fremde Endung (mit -Foreign eintragen)" -f $t.Ext)
+        Write-Host ("{0,-10} skipped: foreign extension (register with -Foreign)" -f $t.Ext)
         continue
     }
     if (-not (Test-Path -LiteralPath $iconPath)) {
-        Write-Host ("{0,-10} uebersprungen: {1} gibt es nicht" -f $t.Ext, $t.Icon)
+        Write-Host ("{0,-10} skipped: {1} does not exist" -f $t.Ext, $t.Icon)
         continue
     }
     if ($current -and -not $ours) {
-        Write-Host ("{0,-10} uebersprungen: gehoert schon '{1}'" -f $t.Ext, $current)
+        Write-Host ("{0,-10} skipped: already belongs to '{1}'" -f $t.Ext, $current)
         continue
     }
-    $hint = if ($hasChoice) { '  (Achtung: im Explorer ist "Oeffnen mit" fest gewaehlt - dessen Icon gilt)' } else { '' }
-    $state = if ($ours) { 'ist eingetragen' } else { 'noch nicht eingetragen' }
+    $hint = if ($hasChoice) { '  (Note: "Open with" is set to a fixed app in Explorer - its icon applies)' } else { '' }
+    $state = if ($ours) { 'is registered' } else { 'not registered yet' }
     Write-Host ("{0,-10} -> {1,-20} {2}  [{3}]{4}" -f $t.Ext, $t.ProgId, $t.Icon, $state, $hint)
     if ($Apply) {
         Set-DefaultValue $extKey $t.ProgId
@@ -152,9 +152,9 @@ foreach ($t in $types) {
 Write-Host ''
 if ($changed) {
     Update-Explorer
-    Write-Host 'Fertig. Der Explorer wurde benachrichtigt; zeigt er noch alte Icons, einmal ab- und wieder anmelden.'
+    Write-Host 'Done. Explorer has been notified; if it still shows old icons, sign out and in again once.'
 } elseif (-not $Apply -and -not $Remove) {
-    Write-Host 'Nichts geaendert. Mit -Apply eintragen, mit -Remove wieder entfernen.'
+    Write-Host 'Nothing changed. Register with -Apply, remove again with -Remove.'
 } else {
-    Write-Host 'Nichts zu aendern.'
+    Write-Host 'Nothing to change.'
 }

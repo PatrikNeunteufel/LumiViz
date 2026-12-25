@@ -1,16 +1,16 @@
-"""Vorschaubilder der Datei-Icons bauen (Session 100).
+"""Build preview images of the file icons (session 100).
 
-Aufruf (normales Python mit Pillow):
+Usage (plain Python with Pillow):
 
     python asset/img/logo/icons/build_previews.py
 
-Legt zu jeder `.ico` in diesem Ordner ein PNG mit 64 px Kantenlaenge nach
-`projects/apps/LumiViz/docs/bilder/handbuch/icons/<name>.png`. Dort liegen sie
-EINMAL: das Benutzerhandbuch (§ Dateitypen und ihre Icons) und die README in
-diesem Ordner zeigen dieselben Dateien. Markdown-Ansichten stellen `.ico`
-nicht verlaesslich dar — darum PNG.
+Stores for every `.ico` in this folder a PNG with an edge length of 64 px in
+`projects/apps/LumiViz/docs/bilder/handbuch/icons/<name>.png`. They exist there
+ONCE: the user manual (§ file types and their icons) and the README in
+this folder show the same files. Markdown views do not display `.ico`
+reliably — hence PNG.
 
-Nach jedem neuen oder geaenderten Icon noch einmal laufen lassen.
+Run again after every new or changed icon.
 """
 import pathlib
 import sys
@@ -18,29 +18,29 @@ import warnings
 
 from PIL import Image
 
-ORDNER = pathlib.Path(__file__).parent
-ZIEL = ORDNER.parents[3] / "projects" / "apps" / "LumiViz" / "docs" / "bilder" / "handbuch" / "icons"
-KANTE = 64
+FOLDER = pathlib.Path(__file__).parent
+TARGET = FOLDER.parents[3] / "projects" / "apps" / "LumiViz" / "docs" / "bilder" / "handbuch" / "icons"
+EDGE = 64
 
 
-def vorschau(ico: pathlib.Path) -> Image.Image:
+def preview(ico: pathlib.Path) -> Image.Image:
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # die Handarbeit-Icons melden eine abweichende Groesse
-        bild = Image.open(ico)
-        bild.size = max(bild.info["sizes"])  # die groesste enthaltene Stufe
-        bild.load()
-    bild = bild.convert("RGBA")
-    f = KANTE / max(bild.size)
-    klein = bild.resize((max(1, round(bild.width * f)), max(1, round(bild.height * f))), Image.LANCZOS)
-    out = Image.new("RGBA", (KANTE, KANTE), (0, 0, 0, 0))
-    out.alpha_composite(klein, ((KANTE - klein.width) // 2, (KANTE - klein.height) // 2))
+        warnings.simplefilter("ignore")  # the handmade icons report a deviating size
+        image = Image.open(ico)
+        image.size = max(image.info["sizes"])  # the largest size step contained
+        image.load()
+    image = image.convert("RGBA")
+    f = EDGE / max(image.size)
+    tiny = image.resize((max(1, round(image.width * f)), max(1, round(image.height * f))), Image.LANCZOS)
+    out = Image.new("RGBA", (EDGE, EDGE), (0, 0, 0, 0))
+    out.alpha_composite(tiny, ((EDGE - tiny.width) // 2, (EDGE - tiny.height) // 2))
     return out
 
 
 def main() -> int:
-    ZIEL.mkdir(parents=True, exist_ok=True)
-    for ico in sorted(ORDNER.glob("*.ico")):
-        vorschau(ico).save(ZIEL / (ico.stem + ".png"))
+    TARGET.mkdir(parents=True, exist_ok=True)
+    for ico in sorted(FOLDER.glob("*.ico")):
+        preview(ico).save(TARGET / (ico.stem + ".png"))
         print(f"{ico.stem}.png")
     return 0
 

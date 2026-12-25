@@ -1,9 +1,9 @@
 /**
  ****************************************************************************************
  * @file   test_GpuPreference.cpp
- * @brief  Tests fuer die GpuPreference-Token-Logik (Session 62) — pur, ohne
- *         Registry: parseToken/upsertToken auf dem Windows-Datenformat
- *         "GpuPreference=N;" inkl. fremder Tokens im selben Wert
+ * @brief  Tests for the GpuPreference token logic (Session 62) — pure, without the
+ *         registry: parseToken/upsertToken on the Windows data format
+ *         "GpuPreference=N;" incl. foreign tokens in the same value
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -16,34 +16,34 @@
 
 using Mode = GpuPreference::Mode;
 
-TEST_CASE("GpuPreference: parseToken liest die drei Windows-Stufen")
+TEST_CASE("GpuPreference: parseToken reads the three Windows levels")
 {
     CHECK(GpuPreference::parseToken("GpuPreference=0;") == Mode::Automatic);
     CHECK(GpuPreference::parseToken("GpuPreference=1;") == Mode::PowerSaving);
     CHECK(GpuPreference::parseToken("GpuPreference=2;") == Mode::HighPerformance);
 }
 
-TEST_CASE("GpuPreference: parseToken ohne oder mit unbekanntem Token -> nullopt")
+TEST_CASE("GpuPreference: parseToken without or with an unknown token -> nullopt")
 {
     CHECK_FALSE(GpuPreference::parseToken("").has_value());
     CHECK_FALSE(GpuPreference::parseToken("SwapEffectUpgradeEnable=1;").has_value());
-    // unbekannte Stufe: nicht raten (Windows koennte neue Werte einfuehren)
+    // unknown level: do not guess (Windows could introduce new values)
     CHECK_FALSE(GpuPreference::parseToken("GpuPreference=7;").has_value());
     CHECK_FALSE(GpuPreference::parseToken("GpuPreference=;").has_value());
-    // aehnlicher, aber fremder Token darf nicht matchen
+    // a similar but foreign token must not match
     CHECK_FALSE(GpuPreference::parseToken("XGpuPreference=2;").has_value());
 }
 
-TEST_CASE("GpuPreference: parseToken findet den Token zwischen fremden Tokens")
+TEST_CASE("GpuPreference: parseToken finds the token between foreign tokens")
 {
     CHECK(GpuPreference::parseToken(
               "SwapEffectUpgradeEnable=1;GpuPreference=2;DirectXUserGlobalSettings=1;")
           == Mode::HighPerformance);
-    // auch ohne abschliessendes Semikolon (defensive Lesart)
+    // also without a closing semicolon (defensive reading)
     CHECK(GpuPreference::parseToken("GpuPreference=1") == Mode::PowerSaving);
 }
 
-TEST_CASE("GpuPreference: upsertToken auf leerem Wert erzeugt genau den Token")
+TEST_CASE("GpuPreference: upsertToken on an empty value creates exactly the token")
 {
     CHECK(GpuPreference::upsertToken("", Mode::HighPerformance)
           == "GpuPreference=2;");
@@ -51,20 +51,20 @@ TEST_CASE("GpuPreference: upsertToken auf leerem Wert erzeugt genau den Token")
           == "GpuPreference=0;");
 }
 
-TEST_CASE("GpuPreference: upsertToken ersetzt in place und erhaelt fremde Tokens")
+TEST_CASE("GpuPreference: upsertToken replaces in place and keeps foreign tokens")
 {
     CHECK(GpuPreference::upsertToken("GpuPreference=1;", Mode::HighPerformance)
           == "GpuPreference=2;");
     CHECK(GpuPreference::upsertToken(
               "SwapEffectUpgradeEnable=1;GpuPreference=0;", Mode::PowerSaving)
           == "SwapEffectUpgradeEnable=1;GpuPreference=1;");
-    // Token fehlt: anhaengen, Bestand unangetastet
+    // token missing: append, existing content untouched
     CHECK(GpuPreference::upsertToken("SwapEffectUpgradeEnable=1;",
                                      Mode::HighPerformance)
           == "SwapEffectUpgradeEnable=1;GpuPreference=2;");
 }
 
-TEST_CASE("GpuPreference: upsert-parse-Roundtrip ueber alle Stufen")
+TEST_CASE("GpuPreference: upsert/parse round trip over all levels")
 {
     for (const Mode mode :
          {Mode::Automatic, Mode::PowerSaving, Mode::HighPerformance})

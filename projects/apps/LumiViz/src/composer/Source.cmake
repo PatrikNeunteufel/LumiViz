@@ -2,9 +2,9 @@
 # Source.cmake for src/composer/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Composer (docs/ui/Composer_Konzept.md): eigener Code, rueckbaubar — dieses
-# Verzeichnis und include/composer loeschen, die include()-Zeile in
-# src/Source.cmake nehmen.
+# Composer (docs/ui/Composer_Konzept.md): code of its own, removable — delete
+# this directory and include/composer, take out the include() line in
+# src/Source.cmake.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -13,45 +13,45 @@ dbg(DBG_OFTEN
 
 # Set local lists for this directory
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Abgleich.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/AppAnbindung.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Bearbeiten.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Bildquelle.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/ClipLautheit.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Matching.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AppConnection.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Editing.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ImageSource.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ClipLoudness.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ComposerPanel.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/FormPresets.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Komposition.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/KurvenEditor.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/LautheitsDialog.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Mischer.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Composition.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/CurveEditor.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LoudnessDialog.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Mixer.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Mute.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/MuteKnopf.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Pegelform.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SichttestAktionen.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Sitzung.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Tonfuehrung.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Wiedergabe.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/MuteButton.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LevelShape.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SichttestActions.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Session.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AudioRouting.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Playback.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Abgleich.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/AppAnbindung.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Bearbeiten.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Bildquelle.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/ClipLautheit.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Matching.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/AppConnection.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Editing.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/ImageSource.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/ClipLoudness.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/ComposerPanel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/FormPresets.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Komposition.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/KurvenEditor.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/LautheitsDialog.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Mischer.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Composition.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/CurveEditor.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/LoudnessDialog.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Mixer.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Mute.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/MuteKnopf.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Pegelform.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/SichttestAktionen.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Sitzung.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Tonfuehrung.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Uhr.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Wiedergabe.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/MuteButton.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/LevelShape.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/SichttestActions.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Session.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/AudioRouting.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Clock.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/composer/Playback.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

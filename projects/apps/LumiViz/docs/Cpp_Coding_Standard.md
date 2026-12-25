@@ -122,7 +122,7 @@ Namen sind **englisch**. Das Wort gibt das [Glossar](core-services/Englische_Cod
 
 - **Widgets nur im GUI-Thread.** Zurück dorthin über Signale oder `QMetaObject::invokeMethod` ohne blockierendes Warten.
 - Rechnungen laufen auf dem gemeinsamen Pool; wer selbst auf dem Pool läuft, startet keinen zweiten.
-- **Teure Vorbereitungen**, die mehrere Threads zugleich verlangen, über `EinmalJe` (S304), nicht über „suchen, außerhalb der Sperre bauen,
+- **Teure Vorbereitungen**, die mehrere Threads zugleich verlangen, über `OncePer` (S304), nicht über „suchen, außerhalb der Sperre bauen,
   ablegen“.
 - Signale außerhalb einer Sperre senden. Lange Rechnungen fragen nach Abbruch.
 - Im Audio-Callback keine Sperre, auf die ein langsamer Thread warten lässt, und keine Allokation.
@@ -131,7 +131,7 @@ Namen sind **englisch**. Das Wort gibt das [Glossar](core-services/Englische_Cod
 
 - **Gleiche Eingabe, gleiche Ausgabe:** kein `std::random_device` und keine `std::uniform_*_distribution` im Klang; Zufall aus einer Saat.
 - Rechenausdrücke werden nicht nebenbei umgeformt, auch nicht „mathematisch gleich“.
-- Ändert sich der Klang bei gleicher Eingabe, steigt `kKlangfassung`.
+- Ändert sich der Klang bei gleicher Eingabe, steigt `kSoundRevision`.
 - Ein Wert aus der Literatur nennt im Code seine Quelle, eine Annahme heißt Annahme.
 
 ## 12. Texte und Dateiformate

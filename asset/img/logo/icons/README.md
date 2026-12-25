@@ -100,11 +100,11 @@ stehen sie, wo ein Dateiname steht oder Dateien verschiedener Art
 untereinander: Audio Browser und Datei-Zeile des Loop-Panels (`lvloop`),
 Kopfzeile des Instrument-Editors (`lvinst`), Knopf Kit im Drum-Editor (`lvkit`, S124), Dialog Import data — vor dem
 Namen der Datei (`lvdata`) und in der Liste „je Datei entscheiden" je nach
-Endung (`dateiIconFuerEndung`; ein Verlauf ist dort eine `.json` und trägt
+Endung (`fileIconForExtension`; ein Verlauf ist dort eine `.json` und trägt
 das Icon seines Bereichs). Bewusst ohne: das Fenster Instruments, der
 Creator, die Menüs der Blenden, Stücke und Mute-Profile, die Verlaufs-Combos
 — dort ist jede Zeile von derselben Art. Geladen wird über
-`dateiArtIcon(<endung>)` in `UI/widgets/PresetTypeIcons.hpp`. `.grad` gilt im Skript für den Explorer als fremde Endung (von
+`fileKindIcon(<endung>)` in `UI/widgets/PresetTypeIcons.hpp`. `.grad` gilt im Skript für den Explorer als fremde Endung (von
 Claude gesetzt: sie trägt kein `lv` und kann anderen Programmen gehören).
 
 Was davon `register_file_icons.ps1` im **Explorer** einträgt (s. u. „Im Explorer
@@ -255,8 +255,8 @@ Ein Installer sollte das Eintragen **wählbar** machen, je Dateityp getrennt
 
 Technisch (Windows, je Benutzer, ohne Administratorrechte):
 `HKCU\Software\Classes\<.endung>` → ProgID, darunter
-`HKCU\Software\Classes\<ProgID>\DefaultIcon` = `"<Pfad>\<icon>.ico"` und
-`...\shell\open\command` = `"<Pfad>\LumiViz.exe" "%1"`; danach
+`HKCU\Software\Classes\<ProgID>\DefaultIcon` = `"<Path>\<icon>.ico"` und
+`...\shell\open\command` = `"<Path>\LumiViz.exe" "%1"`; danach
 `SHChangeNotify(SHCNE_ASSOCCHANGED, …)`, damit der Explorer die Icons neu
 lädt. Die Deinstallation muss genau die eigenen Einträge wieder entfernen und
 eine vorher bestehende Zuordnung nicht anfassen. Voraussetzung in der App:

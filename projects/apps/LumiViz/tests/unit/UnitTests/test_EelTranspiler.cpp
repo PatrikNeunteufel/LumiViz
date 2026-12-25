@@ -1,13 +1,13 @@
 /**
  ****************************************************************************************
  * @file   test_EelTranspiler.cpp
- * @brief  Golden-Tests fuer den EEL->Lua-Transpiler (Import-Phase Roadmap 2):
- *         Verhalten wird END-TO-END geprueft — EEL-Quelle -> transpile() ->
- *         Ausfuehrung in der LuaScriptEngine-Sandbox -> Zahlenvergleich gegen
- *         die EEL-Semantik aus Import_Analyse_AVS_MilkDrop.md §7.2
+ * @brief  Golden tests for the EEL->Lua transpiler (import phase roadmap 2):
+ *         behavior is checked END TO END — EEL source -> transpile() ->
+ *         execution in the LuaScriptEngine sandbox -> number comparison against
+ *         the EEL semantics from Import_Analyse_AVS_MilkDrop.md §7.2
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -29,8 +29,8 @@ using Slot = LuaScriptEngine::Slot;
 namespace
 {
 
-/// Transpiliert EEL, fuehrt das Ergebnis in der Sandbox aus, liefert die Engine
-/// fuer Variablen-Checks. REQUIREs bei Transpile-/Laufzeitfehlern.
+/// Transpiles EEL, runs the result in the sandbox, returns the engine
+/// for variable checks. REQUIREs on transpile/runtime errors.
 class EelRunner
 {
 public:
@@ -61,7 +61,7 @@ private:
     LuaScriptEngine m_engine;
 };
 
-/// Kurzform: einzelnes Skript ausfuehren und eine Variable lesen
+/// Short form: run a single script and read one variable
 double evalEel(const std::string& src, const char* resultVar = "r",
                Dialect dialect = Dialect::Avs)
 {
@@ -73,10 +73,10 @@ double evalEel(const std::string& src, const char* resultVar = "r",
 } // namespace
 
 // =============================================================================
-// Grundlagen
+// Basics
 // =============================================================================
 
-TEST_CASE("EelTranspiler: Superscope-Grundform x=i*2-1")
+TEST_CASE("EelTranspiler: Superscope basic form x=i*2-1")
 {
     EelRunner runner("x=i*2-1; y=v*0.8");
     runner.setVar("i", 0.5);
@@ -86,39 +86,39 @@ TEST_CASE("EelTranspiler: Superscope-Grundform x=i*2-1")
     CHECK(runner.var("y") == doctest::Approx(0.8));
 }
 
-TEST_CASE("EelTranspiler: leere Quelle -> ok, leeres Lua")
+TEST_CASE("EelTranspiler: empty source -> ok and empty Lua")
 {
     const auto result = transpile("   \n// nur Kommentar\n", Dialect::Avs);
     CHECK(result.ok);
     CHECK(result.lua.empty());
 }
 
-TEST_CASE("EelTranspiler: Nicht-ASCII-Bytes werden wie im Original ignoriert")
+TEST_CASE("EelTranspiler: non-ASCII bytes are ignored as in the original")
 {
-    // S46/Anemone: UnConeD signiert Skripte mit ';\xA9;' (Copyright-Zeichen) —
-    // das AVS-EEL schluckt solche Bytes; der Lexer-Abbruch toetete vorher den
-    // ganzen Slot (Preset renderte schwarz).
+    // S46/Anemone: UnConeD signs scripts with ';\xA9;' (copyright sign) —
+    // the AVS EEL swallows such bytes; the lexer abort previously killed the
+    // whole slot (the preset rendered black).
     CHECK(evalEel("x = 1;\xA9;r = x + 1") == doctest::Approx(2.0));
 }
 
-TEST_CASE("EelTranspiler: Syntaxfehler -> ok=false mit Positionsangabe")
+TEST_CASE("EelTranspiler: syntax error -> ok=false with position")
 {
     const auto result = transpile("x = = 2", Dialect::Avs);
     CHECK_FALSE(result.ok);
-    CHECK(result.error.find("Zeile") != std::string::npos);
+    CHECK(result.error.find("Line") != std::string::npos);
 }
 
-TEST_CASE("EelTranspiler: Praezedenz und Potenz")
+TEST_CASE("EelTranspiler: precedence and power")
 {
     CHECK(evalEel("r = 2 + 3 * 4") == doctest::Approx(14.0));
     CHECK(evalEel("r = (2 + 3) * 4") == doctest::Approx(20.0));
-    // ^ rechtsassoziativ: 2^(3^2) = 512 (Milkdrop-Dialekt-Operator)
+    // ^ right-associative: 2^(3^2) = 512 (MilkDrop dialect operator)
     CHECK(evalEel("r = 2 ^ 3 ^ 2", "r", Dialect::Milkdrop) == doctest::Approx(512.0));
-    // unaeres Minus bindet staerker als ^ (EEL2): -2^2 = (-2)^2 = 4
+    // unary minus binds more tightly than ^ (EEL2): -2^2 = (-2)^2 = 4
     CHECK(evalEel("r = -2 ^ 2", "r", Dialect::Milkdrop) == doctest::Approx(4.0));
 }
 
-TEST_CASE("EelTranspiler: Zahlformate — Hex (3Bh, $x, 0x), $PI, Kommentare")
+TEST_CASE("EelTranspiler: number formats — hex (3Bh; $x; 0x); $PI; comments")
 {
     CHECK(evalEel("r = 3Bh") == doctest::Approx(59.0));
     CHECK(evalEel("r = $x1F", "r", Dialect::Milkdrop) == doctest::Approx(31.0));
@@ -127,7 +127,7 @@ TEST_CASE("EelTranspiler: Zahlformate — Hex (3Bh, $x, 0x), $PI, Kommentare")
     CHECK(evalEel("// Kommentar\nr = 1 /* mitten */ + 2") == doctest::Approx(3.0));
 }
 
-TEST_CASE("EelTranspiler: Case-Insensitivitaet")
+TEST_CASE("EelTranspiler: case insensitivity")
 {
     EelRunner runner("R = SIN(0) + X");
     runner.setVar("x", 5.0);
@@ -135,35 +135,35 @@ TEST_CASE("EelTranspiler: Case-Insensitivitaet")
     CHECK(runner.var("r") == doctest::Approx(5.0));
 }
 
-TEST_CASE("EelTranspiler: Lua-Reserviertwort als EEL-Variable")
+TEST_CASE("EelTranspiler: Lua reserved word as an EEL variable")
 {
-    // 'end' ist in Lua reserviert -> wird auf 'end_' gemappt, Semantik bleibt
+    // 'end' is reserved in Lua -> mapped to 'end_', the semantics stay
     CHECK(evalEel("end = 5; r = end + 1") == doctest::Approx(6.0));
 }
 
 // =============================================================================
-// EEL-Semantik-Goldens (§7.2)
+// EEL semantics goldens (§7.2)
 // =============================================================================
 
-TEST_CASE("EelTranspiler: %-Operator ist Integer-Modulo mit EEL-Regeln")
+TEST_CASE("EelTranspiler: % operator is integer modulo with EEL rules")
 {
     CHECK(evalEel("r = 7 % 3") == doctest::Approx(1.0));
     CHECK(evalEel("r = 7.4 % 3.2") == doctest::Approx(1.0));  // round -> 7 % 3
-    // nseel_asm_mod rechnet den Rest UNSIGNED: int32(-7) wickelt ueber 2^32,
-    // 4294967289 % 3 = 0 — per AvsRef-Probe belegt (S48; die fruehere
-    // |Rest|-Annahme aus S44 war falsch).
+    // nseel_asm_mod computes the remainder UNSIGNED: int32(-7) wraps over 2^32,
+    // 4294967289 % 3 = 0 — evidenced by an AvsRef probe (S48; the earlier
+    // |remainder| assumption from S44 was wrong).
     CHECK(evalEel("r = -7 % 3") == doctest::Approx(0.0));
     CHECK(evalEel("r = 5 % 0") == doctest::Approx(0.0));      // Divisor -> max(,1)
 }
 
-TEST_CASE("EelTranspiler: & | sind Bit-Operationen auf gerundeten Ints")
+TEST_CASE("EelTranspiler: & | are bit operations on rounded ints")
 {
     CHECK(evalEel("r = 6 & 3") == doctest::Approx(2.0));
     CHECK(evalEel("r = 5 | 2") == doctest::Approx(7.0));
     CHECK(evalEel("r = 6.4 & 3") == doctest::Approx(2.0));
 }
 
-TEST_CASE("EelTranspiler: sqrt(|x|), sign, sigmoid, pow")
+TEST_CASE("EelTranspiler: sqrt(abs(x)); sign; sigmoid; pow")
 {
     CHECK(evalEel("r = sqrt(-4)") == doctest::Approx(2.0));
     CHECK(evalEel("r = sign(-3.2)") == doctest::Approx(-1.0));
@@ -172,7 +172,7 @@ TEST_CASE("EelTranspiler: sqrt(|x|), sign, sigmoid, pow")
     CHECK(evalEel("r = sqr(3)") == doctest::Approx(9.0));
 }
 
-TEST_CASE("EelTranspiler: Epsilon-Vergleiche (equal/band/bnot, 1e-5)")
+TEST_CASE("EelTranspiler: epsilon comparisons (equal/band/bnot; 1e-5)")
 {
     CHECK(evalEel("r = equal(1, 1.000001)") == doctest::Approx(1.0));
     CHECK(evalEel("r = equal(1, 1.00002)") == doctest::Approx(0.0));
@@ -182,9 +182,9 @@ TEST_CASE("EelTranspiler: Epsilon-Vergleiche (equal/band/bnot, 1e-5)")
     CHECK(evalEel("r = above(2, 1) + below(2, 1)") == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: if() ist lazy — nur der gewaehlte Zweig laeuft")
+TEST_CASE("EelTranspiler: if() is lazy — only the selected branch runs")
 {
-    // a darf NICHT geschrieben werden (Bedingung falsch), b muss 7 werden
+    // a must NOT be written (condition false), b must become 7
     EelRunner runner("if(0, assign(a, 5), assign(b, 7)); r = a*10 + b");
     runner.run();
     CHECK(runner.var("a") == doctest::Approx(0.0));
@@ -192,7 +192,7 @@ TEST_CASE("EelTranspiler: if() ist lazy — nur der gewaehlte Zweig laeuft")
     CHECK(runner.var("r") == doctest::Approx(7.0));
 }
 
-TEST_CASE("EelTranspiler: if() als Ausdruck (pure Zweige)")
+TEST_CASE("EelTranspiler: if() as an expression (pure branches)")
 {
     EelRunner runner("r = if(above(x, 0), 1, 2)");
     runner.setVar("x", 5.0);
@@ -200,7 +200,7 @@ TEST_CASE("EelTranspiler: if() als Ausdruck (pure Zweige)")
     CHECK(runner.var("r") == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: exec2/exec3 und assign()")
+TEST_CASE("EelTranspiler: exec2/exec3 and assign()")
 {
     EelRunner runner("r = exec2(assign(a, 1), 5)");
     runner.run();
@@ -209,13 +209,13 @@ TEST_CASE("EelTranspiler: exec2/exec3 und assign()")
     CHECK(evalEel("r = exec3(assign(a,1), assign(b,2), 9)") == doctest::Approx(9.0));
 }
 
-TEST_CASE("EelTranspiler: loop() mit AVS-Cap 4096")
+TEST_CASE("EelTranspiler: loop() with AVS cap 4096")
 {
     CHECK(evalEel("n = 0; loop(5, n = n + 1); r = n") == doctest::Approx(5.0));
     CHECK(evalEel("n = 0; loop(100000, n = n + 1); r = n") == doctest::Approx(4096.0));
 }
 
-TEST_CASE("EelTranspiler: megabuf — Funktions- und Klammersyntax")
+TEST_CASE("EelTranspiler: megabuf — function and bracket syntax")
 {
     CHECK(evalEel("assign(megabuf(5), 2.5); r = megabuf(5)") == doctest::Approx(2.5));
     CHECK(evalEel("megabuf(10) = 3; r = megabuf(10)") == doctest::Approx(3.0));
@@ -225,10 +225,10 @@ TEST_CASE("EelTranspiler: megabuf — Funktions- und Klammersyntax")
 }
 
 // =============================================================================
-// MilkDrop-Dialekt: Infix-Operatoren, Zuweisung als Expression
+// MilkDrop dialect: infix operators, assignment as an expression
 // =============================================================================
 
-TEST_CASE("EelTranspiler: MilkDrop-Vergleiche/Logik/Ternary")
+TEST_CASE("EelTranspiler: MilkDrop comparisons/logic/ternary")
 {
     CHECK(evalEel("r = 3 > 2 ? 10 : 20", "r", Dialect::Milkdrop) == doctest::Approx(10.0));
     CHECK(evalEel("r = (3 > 2) && (3 < 5)", "r", Dialect::Milkdrop) == doctest::Approx(1.0));
@@ -237,17 +237,17 @@ TEST_CASE("EelTranspiler: MilkDrop-Vergleiche/Logik/Ternary")
     CHECK(evalEel("r = !0", "r", Dialect::Milkdrop) == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: && ist lazy (rechte Seite mit Nebenwirkung)")
+TEST_CASE("EelTranspiler: && is lazy (right side with a side effect)")
 {
     EelRunner runner("r = (0) && (a = 5); s = (1) && (b = 3)", Dialect::Milkdrop);
     runner.run();
-    CHECK(runner.var("a") == doctest::Approx(0.0));  // nie ausgefuehrt
+    CHECK(runner.var("a") == doctest::Approx(0.0));  // never executed
     CHECK(runner.var("b") == doctest::Approx(3.0));
     CHECK(runner.var("r") == doctest::Approx(0.0));
     CHECK(runner.var("s") == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: verschachtelte Zuweisung wird gehoisted")
+TEST_CASE("EelTranspiler: nested assignment is hoisted")
 {
     EelRunner runner("x = (y = 5) * 2", Dialect::Milkdrop);
     runner.run();
@@ -255,9 +255,9 @@ TEST_CASE("EelTranspiler: verschachtelte Zuweisung wird gehoisted")
     CHECK(runner.var("x") == doctest::Approx(10.0));
 }
 
-TEST_CASE("EelTranspiler: Mehrfachzuweisung r = r2 = wert (rechtsassoziativ)")
+TEST_CASE("EelTranspiler: multiple assignment r = r2 = value (right-associative)")
 {
-    // Wunsch Patrik S80: Shape-Code setzt Innen- und Randfarbe in einem Zug.
+    // Request Patrik S80: shape code sets inner and border color in one go.
     EelRunner runner("red = 0.25; r = r2 = red; a = a2 = b = 1", Dialect::Milkdrop);
     runner.run();
     CHECK(runner.var("r") == doctest::Approx(0.25));
@@ -267,26 +267,26 @@ TEST_CASE("EelTranspiler: Mehrfachzuweisung r = r2 = wert (rechtsassoziativ)")
     CHECK(runner.var("b") == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: Kompound-Zuweisungen")
+TEST_CASE("EelTranspiler: compound assignments")
 {
     CHECK(evalEel("y = 1; y += 2; r = y", "r", Dialect::Milkdrop) == doctest::Approx(3.0));
     CHECK(evalEel("y = 8; y /= 2; r = y", "r", Dialect::Milkdrop) == doctest::Approx(4.0));
     CHECK(evalEel("y = 7; y %= 3; r = y", "r", Dialect::Milkdrop) == doctest::Approx(1.0));
 }
 
-TEST_CASE("EelTranspiler: Klammer-Statement-Liste hat den Wert des letzten Ausdrucks")
+TEST_CASE("EelTranspiler: parenthesized statement list has the value of the last expression")
 {
     CHECK(evalEel("r = (a = 1; b = 2; a + b)", "r", Dialect::Milkdrop) == doctest::Approx(3.0));
 }
 
 // =============================================================================
-// Warnungen und Fehlerphilosophie
+// Warnings and error philosophy
 // =============================================================================
 
-TEST_CASE("EelTranspiler: AVS-8-Zeichen-Aliasing erzeugt Warnung (§10.2)")
+TEST_CASE("EelTranspiler: AVS 8-character aliasing raises a warning (§10.2)")
 {
-    // 'counterval1'/'counterval2' teilen die ersten 8 Zeichen ('counterv') —
-    // die AVS-Engine haette sie als DIESELBE Variable behandelt
+    // 'counterval1'/'counterval2' share the first 8 characters ('counterv') —
+    // the AVS engine would have treated them as THE SAME variable
     const auto result = transpile("counterval1 = 1; counterval2 = 2", Dialect::Avs);
     REQUIRE(result.ok);
     bool found = false;
@@ -300,18 +300,18 @@ TEST_CASE("EelTranspiler: AVS-8-Zeichen-Aliasing erzeugt Warnung (§10.2)")
     }
     CHECK(found);
 
-    // Kein Fehlalarm: Unterschied innerhalb der ersten 8 Zeichen
+    // No false alarm: difference within the first 8 characters
     const auto clean = transpile("counter1 = 1; counter2 = 2", Dialect::Avs);
     REQUIRE(clean.ok);
     CHECK(clean.warnings.empty());
 
-    // Milkdrop (16 Zeichen signifikant): keine 8-Zeichen-Warnung
+    // MilkDrop (16 significant characters): no 8-character warning
     const auto md = transpile("counterval1 = 1; counterval2 = 2", Dialect::Milkdrop);
     REQUIRE(md.ok);
     CHECK(md.warnings.empty());
 }
 
-TEST_CASE("EelTranspiler: unbekannte Funktion -> Warnung, kein Abbruch")
+TEST_CASE("EelTranspiler: unknown function -> warning and no abort")
 {
     const auto result = transpile("r = frobnicate(1)", Dialect::Avs);
     REQUIRE(result.ok);
@@ -319,12 +319,12 @@ TEST_CASE("EelTranspiler: unbekannte Funktion -> Warnung, kein Abbruch")
     CHECK(result.warnings.front().find("frobnicate") != std::string::npos);
 }
 
-TEST_CASE("EelTranspiler: getkbmouse wird zum 0.0-Stub mit Warnung")
+TEST_CASE("EelTranspiler: getkbmouse becomes a 0.0 stub with a warning")
 {
     const auto result = transpile("r = getkbmouse(1)", Dialect::Avs);
     REQUIRE(result.ok);
     REQUIRE_FALSE(result.warnings.empty());
-    // ausfuehrbar ohne Host-Funktion:
+    // executable without a host function:
     LuaScriptEngine engine;
     REQUIRE(engine.compile(Slot::Frame, result.lua, "stub"));
     REQUIRE(engine.run(Slot::Frame));
@@ -332,10 +332,10 @@ TEST_CASE("EelTranspiler: getkbmouse wird zum 0.0-Stub mit Warnung")
 }
 
 // =============================================================================
-// Realwelt-Form: AVS-Superscope-Punkt-Skript End-to-End
+// Real-world form: AVS superscope point script end to end
 // =============================================================================
 
-TEST_CASE("EelTranspiler: Spiral-Punkt-Skript (AVS-Stil) rechnet korrekt")
+TEST_CASE("EelTranspiler: spiral point script (AVS style) computes correctly")
 {
     EelRunner runner("r=0.1+i*0.7+v*0.15; a=i*$PI*8+t; x=sin(a)*r; y=cos(a)*r");
     runner.setVar("i", 0.25);
@@ -350,76 +350,76 @@ TEST_CASE("EelTranspiler: Spiral-Punkt-Skript (AVS-Stil) rechnet korrekt")
 }
 
 // =============================================================================
-// AVS-Grammatik: Zuweisung als Teilausdruck (S74)
+// AVS grammar: assignment as a subexpression (S74)
 //
-// In AVS-EEL ist eine Zuweisung nur als eigenstaendige Anweisung erlaubt. Am
-// laufenden Paar gemessen: `AvsRef` uebersetzt ein Skript mit einer Zuweisung
-// im Argument GAR NICHT, der Effekt bleibt dort unsichtbar. Wir uebersetzen es
-// und zeichnen — das ist ein echter Verhaltensunterschied und muss im
-// Import-Bericht stehen.
+// In AVS EEL an assignment is allowed only as a statement of its own. Measured on
+// the running pair: `AvsRef` does NOT translate a script with an assignment
+// in an argument AT ALL, the effect stays invisible there. We translate it
+// and draw — that is a real difference in behavior and must be
+// in the import report.
 //
-// Fuer MilkDrop gilt die Einschraenkung NICHT (ns-eel2 kennt `_set` als
-// Operator) — ebenfalls gemessen. Die Warnung darf dort nicht erscheinen.
+// The restriction does NOT apply to MilkDrop (ns-eel2 knows `_set` as an
+// operator) — also measured. The warning must not appear there.
 // =============================================================================
 
 namespace {
 
-/// Enthaelt eine der Warnungen den Hinweis auf die Zuweisungs-Regel?
-bool hatZuweisungsWarnung(const std::vector<std::string>& warnungen)
+/// Does one of the warnings contain the hint about the assignment rule?
+bool hasAssignmentWarning(const std::vector<std::string>& warnings)
 {
-    for (const std::string& w : warnungen)
+    for (const std::string& w : warnings)
     {
-        if (w.find("Zuweisung innerhalb eines Ausdrucks") != std::string::npos) return true;
+        if (w.find("Assignment inside an expression") != std::string::npos) return true;
     }
     return false;
 }
 
 }  // namespace
 
-TEST_CASE("EelTranspiler: Zuweisung im Funktionsargument wird gemeldet (AVS)")
+TEST_CASE("EelTranspiler: assignment in a function argument is reported (AVS)")
 {
     const auto result = transpile("q=0; r=exec2(q=3, q+1)", Dialect::Avs);
-    REQUIRE(result.ok);   // wir uebersetzen weiter — nur melden, nicht abbrechen
-    CHECK(hatZuweisungsWarnung(result.warnings));
+    REQUIRE(result.ok);   // we go on translating — only report, do not abort
+    CHECK(hasAssignmentWarning(result.warnings));
 }
 
-TEST_CASE("EelTranspiler: Zuweisung im loop-Rumpf wird gemeldet (AVS)")
+TEST_CASE("EelTranspiler: assignment in the loop body is reported (AVS)")
 {
     const auto result = transpile("q=0; loop(8, q=q+2); r=q", Dialect::Avs);
     REQUIRE(result.ok);
-    CHECK(hatZuweisungsWarnung(result.warnings));
+    CHECK(hasAssignmentWarning(result.warnings));
 }
 
-TEST_CASE("EelTranspiler: Zuweisung in Klammern wird gemeldet (AVS)")
+TEST_CASE("EelTranspiler: assignment in parentheses is reported (AVS)")
 {
     const auto result = transpile("q=0; r=(q=3)+1", Dialect::Avs);
     REQUIRE(result.ok);
-    CHECK(hatZuweisungsWarnung(result.warnings));
+    CHECK(hasAssignmentWarning(result.warnings));
 }
 
-TEST_CASE("EelTranspiler: Mehrfachzuweisung laeuft in AVS, wird aber gemeldet")
+TEST_CASE("EelTranspiler: multiple assignment runs in AVS but is reported")
 {
-    // Das Original-AVS lehnt die Form ab (Zuweisung als Wert) — wir rechnen
-    // sie trotzdem richtig, weisen aber darauf hin (Referenzsatz S80).
+    // The original AVS rejects the form (assignment as a value) — we compute
+    // it correctly anyway but point it out (reference set S80).
     const auto result = transpile("red=0.5; r=r2=red", Dialect::Avs);
     REQUIRE(result.ok);
-    CHECK(hatZuweisungsWarnung(result.warnings));
+    CHECK(hasAssignmentWarning(result.warnings));
     CHECK(evalEel("red=0.5; r=r2=red", "r2", Dialect::Avs) == doctest::Approx(0.5));
 }
 
-TEST_CASE("EelTranspiler: gewoehnliche Anweisungsfolge loest KEINE Warnung aus")
+TEST_CASE("EelTranspiler: an ordinary statement sequence raises NO warning")
 {
     const auto result = transpile("q=3; r=exec2(q, q+1); s=q*2", Dialect::Avs);
     REQUIRE(result.ok);
-    CHECK_FALSE(hatZuweisungsWarnung(result.warnings));
+    CHECK_FALSE(hasAssignmentWarning(result.warnings));
 }
 
-TEST_CASE("EelTranspiler: MilkDrop erlaubt die Form — keine Warnung")
+TEST_CASE("EelTranspiler: MilkDrop allows the form — no warning")
 {
-    // ns-eel2 kennt `_set` als Operator; gegen MilkdropRef gemessen liefern
-    // beide Seiten dasselbe Ergebnis (S74).
+    // ns-eel2 knows `_set` as an operator; measured against MilkdropRef, both
+    // sides deliver the same result (S74).
     const auto result = transpile("q=0; while(exec2(q=q+1, below(q,5)))",
                                   Dialect::Milkdrop);
     REQUIRE(result.ok);
-    CHECK_FALSE(hatZuweisungsWarnung(result.warnings));
+    CHECK_FALSE(hasAssignmentWarning(result.warnings));
 }

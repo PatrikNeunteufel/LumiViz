@@ -41,13 +41,13 @@ struct AudioPlayer::Impl
     float volumeBeforeMute = 1.0f;
     bool muted = false;
 
-    // Tempo (S91): 1.0 = wie aufgenommen
+    // Tempo (S91): 1.0 = as recorded
     float tempo = 1.0f;
 
-    // Composer-Naht N17: ein zweiter Faktor neben der Lautstaerke (Vorgabe 1 =
-    // wie ohne ihn). An die Engine geht ueberall `laut()`.
-    float pegel = 1.0f;
-    [[nodiscard]] float laut() const { return muted ? 0.0f : volume * pegel; }
+    // Composer seam N17: a second factor beside the volume (default 1 =
+    // as without it). The engine is always given `loudness()`.
+    float level = 1.0f;
+    [[nodiscard]] float loudness() const { return muted ? 0.0f : volume * level; }
 
     // Playlist integration
     IPlaylist* playlist = nullptr;
@@ -76,14 +76,14 @@ AudioPlayer::AudioPlayer(IAudioEngine& engine,
     : QObject(parent)
     , m_impl(std::make_unique<Impl>(engine, eventBus))
 {
-    // S87 (Befund Patrik): Shuffle, Loop und Repeat waren nach einem Neustart
-    // weg — sie gehoeren zum Zustand des Players und bleiben jetzt erhalten.
-    // Die Panels lesen den Stand beim Aktivieren vom Player.
+    // S87 (finding by Patrik): shuffle, loop and repeat were gone after a
+    // restart — they belong to the state of the player and are now kept.
+    // The panels read the state from the player when they are activated.
     const QSettings settings;
     m_impl->shuffle = settings.value(QStringLiteral("player/shuffle"), false).toBool();
-    const int modus = settings.value(QStringLiteral("player/repeatMode"), 0).toInt();
-    m_impl->repeatMode = modus == 1   ? RepeatMode::One
-                         : modus == 2 ? RepeatMode::All
+    const int mode = settings.value(QStringLiteral("player/repeatMode"), 0).toInt();
+    m_impl->repeatMode = mode == 1   ? RepeatMode::One
+                         : mode == 2 ? RepeatMode::All
                                       : RepeatMode::None;
     BasicLogger::logDebug("AudioPlayer created");
 }
@@ -95,10 +95,10 @@ AudioPlayer::~AudioPlayer()
 }
 
 // =============================================================================
-// Track Info (Composer-Naht N14, docs/ui/Composer_Konzept.md §12.2)
+// Track Info (Composer seam N14, docs/ui/Composer_Konzept.md §12.2)
 // =============================================================================
 
-TrackInfo leseTrackInfo(IAudioEngine& engine, AudioStreamHandle stream, const QString& filePath)
+TrackInfo readTrackInfo(IAudioEngine& engine, AudioStreamHandle stream, const QString& filePath)
 {
     TrackInfo track;
     track.filePath = filePath;
@@ -118,9 +118,9 @@ TrackInfo leseTrackInfo(IAudioEngine& engine, AudioStreamHandle stream, const QS
         QFileInfo info(filePath);
         track.title = info.completeBaseName();
     }
-    // Weitere Tags fuer die Text-Vorlagen (S86)
+    // Further tags for the text templates (S86)
     engine.getMetadataExtra(stream, track.year, track.genre, track.trackNumber);
-    // Eingebettete Songtexte fuer den Lyrics-Knoten (S86)
+    // Embedded lyrics for the lyrics node (S86)
     engine.getLyrics(stream, track.lyricsSynced, track.lyricsPlain);
     return track;
 }
@@ -150,13 +150,13 @@ bool AudioPlayer::load(const QString& filePath)
         return false;
     }
     
-    // Update track info (Composer-Naht N14: an einer Stelle, auch fuer den Composer)
-    m_impl->currentTrack = leseTrackInfo(m_impl->engine, m_impl->currentStream, filePath);
+    // Update track info (Composer seam N14: in one place, also for the Composer)
+    m_impl->currentTrack = readTrackInfo(m_impl->engine, m_impl->currentStream, filePath);
 
     // Apply current volume
-    m_impl->engine.setVolume(m_impl->currentStream, m_impl->laut());
-    // S91: ein neuer Stream laeuft mit der Rate seiner Datei — das Tempo des
-    // Players muss ihm eigens gesetzt werden, sonst stimmen beide nicht ueberein
+    m_impl->engine.setVolume(m_impl->currentStream, m_impl->loudness());
+    // S91: a new stream runs at the rate of its file — the tempo of the
+    // player must be set on it explicitly, otherwise the two do not match
     if (m_impl->tempo != 1.0f) m_impl->engine.setTempo(m_impl->currentStream, m_impl->tempo);
 
     setState(PlaybackState::Stopped);
@@ -373,7 +373,7 @@ void AudioPlayer::setVolume(float volume)
     
     if (m_impl->currentStream != INVALID_STREAM && !m_impl->muted)
     {
-        m_impl->engine.setVolume(m_impl->currentStream, m_impl->laut());
+        m_impl->engine.setVolume(m_impl->currentStream, m_impl->loudness());
     }
 
     // Publish event
@@ -398,7 +398,7 @@ void AudioPlayer::setMuted(bool muted)
     
     if (m_impl->currentStream != INVALID_STREAM)
     {
-        m_impl->engine.setVolume(m_impl->currentStream, m_impl->laut());
+        m_impl->engine.setVolume(m_impl->currentStream, m_impl->loudness());
     }
 
     VolumeChangedEvent event;
@@ -438,24 +438,24 @@ void AudioPlayer::setTempo(float tempo)
 }
 
 // =============================================================================
-// Pegel (Composer-Naht N17)
+// Level (Composer seam N17)
 // =============================================================================
 
-float AudioPlayer::pegel() const
+float AudioPlayer::level() const
 {
-    return m_impl->pegel;
+    return m_impl->level;
 }
 
-void AudioPlayer::setPegel(float pegel)
+void AudioPlayer::setLevel(float level)
 {
-    pegel = std::clamp(pegel, 0.0f, 1.0f);
-    if (m_impl->pegel == pegel) return;
+    level = std::clamp(level, 0.0f, 1.0f);
+    if (m_impl->level == level) return;
 
-    m_impl->pegel = pegel;
-    // Kein Ereignis: die Lautstaerke des Players — der Regler — bleibt, wie sie ist.
+    m_impl->level = level;
+    // No event: the volume of the player — the control — stays as it is.
     if (m_impl->currentStream != INVALID_STREAM && !m_impl->muted)
     {
-        m_impl->engine.setVolume(m_impl->currentStream, m_impl->laut());
+        m_impl->engine.setVolume(m_impl->currentStream, m_impl->loudness());
     }
 }
 

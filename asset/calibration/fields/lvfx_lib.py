@@ -1,25 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Bausteine fuer .lvfx-Ketten aus Python — und der Untergrund-Vertrag (§9).
+"""Building blocks for .lvfx chains from Python — and the background contract (§9).
 
-Warum ueberhaupt .lvfx und nicht .avs wie die Modul-Sonden: die Felder, um die
-es in Strang E geht, sind zum grossen Teil NEU (S53) und haben kein AVS-
-Gegenstueck. Ein .avs-Container kann sie nicht tragen. `AvsStandalone` laedt
-beide Formate (main.cpp:246), das Messwerkzeug bleibt also dasselbe.
+Why .lvfx at all and not .avs as with the module probes: the fields that
+strand E is about are largely NEW (S53) and have no AVS
+counterpart. An .avs container cannot carry them. `AvsStandalone` loads
+both formats (main.cpp:246), so the measuring tool stays the same.
 
------------------------------------------------------------------- Untergrund
-Transformationen (Movement, Blur, Bump, Mirror, Water …) lassen sich nicht auf
-Schwarz beurteilen: ohne Bild ist nicht unterscheidbar, ob der Effekt wirkt
-oder nichts da war. §9 verlangt dafuer ein "klar definiertes statisches Bild".
+------------------------------------------------------------------ background
+Transformations (Movement, Blur, Bump, Mirror, Water …) cannot be judged on
+black: without an image it is impossible to tell whether the effect works
+or nothing was there. For this §9 demands a "clearly defined static image".
 
-Dieses Bild ist NICHT neu erfunden: es ist der Nachbau des Referenzbilds aus
-`../avs/make_module_probes.py` (S50) — vier Farbfelder plus Diagonale auf
-`0x101010`. Die Farbfelder trennen Kanal- und Spiegelfehler, die Diagonale
-zeigt Warps. Erprobt, und ein Befund laesst sich zwischen beiden Sonden-Familien
-vergleichen.
+This image is NOT newly invented: it is the replica of the reference image from
+`../avs/make_module_probes.py` (S50) — four color fields plus diagonal on
+`0x101010`. The color fields separate channel and mirroring errors, the diagonal
+shows warps. Proven, and a finding can be compared between both probe
+families.
 
-Statisch heisst hier woertlich: kein `t`, kein `rand`, kein Audio, kein Beat.
-Zwei Laeufe desselben Presets muessen Pixel fuer Pixel dasselbe liefern, sonst
-misst das Urteil Rauschen statt Wirkung.
+Static is meant literally here: no `t`, no `rim`, no audio, no beat.
+Two runs of the same preset must deliver the same pixel by pixel, otherwise
+the verdict measures noise instead of effect.
 """
 from __future__ import annotations
 
@@ -29,21 +29,21 @@ from pathlib import Path
 FORMAT_VERSION = 1
 GENERATOR = "LumiViz MultiEffect"
 
-# Grundfarbe des Untergrunds — dunkel, aber nicht schwarz: `drawn()` in
-# run_module_probes.py nimmt den haeufigsten Farbwert als Hintergrund, ein
-# echtes Schwarz wuerde jeden dunklen Effekt verschlucken.
-GRUND_FARBE = 0x101010
+# Base color of the background — dark, but not black: `drawn()` in
+# run_module_probes.py takes the most frequent color value as the background, a
+# real black would swallow every dark effect.
+BACKGROUND_COLOR = 0x101010
 
 
-def node(typ: str, name: str = "", **params) -> dict:
-    """Ein Knoten. `enabled` ist immer true — abgeschaltete Knoten messen nichts."""
-    n = {"type": typ, "enabled": True, "name": name or typ}
+def node(type_: str, name: str = "", **params) -> dict:
+    """One node. `enabled` is always true — disabled nodes measure nothing."""
+    n = {"type": type_, "enabled": True, "name": name or type_}
     n.update(params)
     return n
 
 
 def chain(*children, **listparams) -> dict:
-    """Ein ganzes Kettendokument mit Wurzel-Liste."""
+    """A whole chain document with a root list."""
     root = node("list", "Root", children=list(children), clearEveryFrame=False)
     root.update(listparams)
     return {"header": {"formatVersion": FORMAT_VERSION, "generator": GENERATOR},
@@ -56,8 +56,8 @@ def write(path: Path, doc: dict) -> None:
                     encoding="utf-8")
 
 
-def _balken(y: float, r: int, g: int, b: int) -> dict:
-    """Ein waagrechtes Farbfeld — dicke Linie, feste Farbe, keine Zeitabhaengigkeit."""
+def _beam(y: float, r: int, g: int, b: int) -> dict:
+    """A horizontal color field — thick line, fixed color, no time dependence."""
     return node("superScope", f"Feld {r}{g}{b}",
                 initCode="n=2",
                 pointCode=f"x=-0.9+i*0.6; y={y}; red={r}; green={g}; blue={b};",
@@ -65,21 +65,21 @@ def _balken(y: float, r: int, g: int, b: int) -> dict:
                 spectrumSource=False, colorCycleFrames=0)
 
 
-def untergrund(clear_nur_erst: bool = False) -> list[dict]:
-    """Die Knoten des statischen Untergrunds, in Zeichenreihenfolge.
+def background(clear_only_first: bool = False) -> list[dict]:
+    """The nodes of the static background, in drawing order.
 
-    `clear_nur_erst` loescht nur im ERSTEN Frame. Das braucht, wer je Frame nur
-    einen Bruchteil des Bildes zeichnet und darauf angewiesen ist, dass es
-    stehen bleibt — sonst misst die Sonde nur den letzten Frame
-    (s. UNTERGRUND_JE_TYP in make_field_probes.py).
+    `clear_only_first` clears only in the FIRST frame. This is needed by whatever draws
+    only a fraction of the image per frame and relies on it
+    staying there — otherwise the probe measures only the last frame
+    (see BACKGROUND_PER_TYPE in make_field_probes.py).
     """
     return [
-        node("clear", "Grund", color=GRUND_FARBE, onlyFirst=clear_nur_erst,
+        node("clear", "Grund", color=BACKGROUND_COLOR, onlyFirst=clear_only_first,
              blend=0),
-        _balken(-0.6, 1, 0, 0),
-        _balken(-0.2, 0, 1, 0),
-        _balken(0.2, 0, 0, 1),
-        _balken(0.6, 1, 1, 1),
+        _beam(-0.6, 1, 0, 0),
+        _beam(-0.2, 0, 1, 0),
+        _beam(0.2, 0, 0, 1),
+        _beam(0.6, 1, 1, 1),
         node("superScope", "Diagonale",
              initCode="n=40",
              pointCode="x=i*1.8-0.9; y=i*1.6-0.8; red=1; green=1; blue=0;",

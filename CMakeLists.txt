@@ -1,39 +1,39 @@
 # ==============================================================================
-# CMakeLists.txt – LumiViz (Konsument von CMakeCraft)
+# CMakeLists.txt – LumiViz (consumer of CMakeCraft)
 # ==============================================================================
 #
-# Das Build-System (CMakeCraft) liegt NICHT mehr im Repo: Es wird beim
-# Configure in der gepinnten Version (cmakecraft.pin) nach .externals/
-# geholt. Was gebaut wird, definiert ausschliesslich Solution.json.
+# The build system (CMakeCraft) is NO longer in the repo: during configure it is
+# fetched into .externals/ in the pinned version (cmakecraft.pin). What gets
+# built is defined solely by Solution.json.
 #
-#   Version wechseln:            cmakecraft.pin editieren
-#   Build-System entwickeln:     -DCMAKECRAFT_LOCAL_DIR=../CMakeCraft
-#   Doku:                        CMakeCraft/docs/de/guide/userguides/Neues_Projekt_Guide.md
+#   Switch version:              edit cmakecraft.pin
+#   Develop the build system:    -DCMAKECRAFT_LOCAL_DIR=../CMakeCraft
+#   Docs:                        CMakeCraft/docs/de/guide/userguides/Neues_Projekt_Guide.md
 #
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.25)
 
-# Pflicht seit CMakeCraft v0.13.0 (TC1 a, S149): ohne ein ausgeschriebenes project()
-# setzt CMake selbst project(Project) vor cmake_minimum_required, die alte Regel
-# CMP0091 gilt, und die Konfiguration Testing baut unter MSVC mit /MT statt /MD.
-# Name und Version kommen weiter aus Solution.json (CMakeCraft ruft project() dort).
+# Mandatory since CMakeCraft v0.13.0 (TC1 a, S149): without a written-out project()
+# CMake itself puts project(Project) before cmake_minimum_required, the old rule
+# CMP0091 applies, and the Testing configuration builds with /MT instead of /MD under MSVC.
+# Name and version still come from Solution.json (CMakeCraft calls project() there).
 project(LumiViz LANGUAGES NONE)
 
 include("${CMAKE_CURRENT_LIST_DIR}/CMakeCraftBootstrap.cmake")
 
 # ==============================================================================
-# Name und Version an den Code weiterreichen (S73)
+# Pass name and version on to the code (S73)
 # ==============================================================================
 #
-# SSOT ist Solution.json. Bis S73 standen beide Werte DREIFACH: dort, hart in
-# Application.cpp und als Literal "Version 0.1.0" im About-Dialog — der
-# About-Dialog war entsprechend jahrelang falsch.
+# The SSOT is Solution.json. Until S73 both values existed in THREE places: there,
+# hard-coded in Application.cpp and as the literal "Version 0.1.0" in the About
+# dialog — which had accordingly been wrong for years.
 #
-# Gelesen wird hier direkt aus der Datei, nicht ueber CMakeCraft-Interna:
-# CMakeCraft setzt die Version zwar als Target-Eigenschaft, erzeugt aber keine
-# Kopfdatei (kein configure_file im ganzen Build-System). Der direkte Weg macht
-# Solution.json unmissverstaendlich zur einzigen Quelle.
+# They are read directly from the file here, not through CMakeCraft internals:
+# CMakeCraft does set the version as a target property, but generates no header
+# file (no configure_file in the whole build system). The direct way makes
+# Solution.json unmistakably the only source.
 # ------------------------------------------------------------------------------
 
 file(READ "${CMAKE_CURRENT_LIST_DIR}/Solution.json" _lumi_solution_json)
@@ -42,11 +42,11 @@ string(JSON _lumi_app_ver   GET "${_lumi_solution_json}" "apps" 0 "version")
 
 if(_lumi_app_name STREQUAL "" OR _lumi_app_ver STREQUAL "")
     message(FATAL_ERROR
-        "[AppInfo] Name oder Version fehlen in Solution.json (apps[0]) — "
-        "ohne sie kann der Code sie nicht anzeigen.")
+        "[AppInfo] Name or version is missing in Solution.json (apps[0]) — "
+        "without them the code cannot display them.")
 endif()
 
-message(STATUS "[AppInfo] ${_lumi_app_name} ${_lumi_app_ver} (aus Solution.json)")
+message(STATUS "[AppInfo] ${_lumi_app_name} ${_lumi_app_ver} (from Solution.json)")
 
 foreach(_t IN ITEMS "${_lumi_app_name}" "${_lumi_app_name}.Core")
     if(TARGET "${_t}")
@@ -57,47 +57,53 @@ foreach(_t IN ITEMS "${_lumi_app_name}" "${_lumi_app_name}.Core")
 endforeach()
 
 # ==============================================================================
-# Mitgeliefertes neben die Exe (S73 Presets; seit S114 alle Bereiche)
+# The German interface
+# ==============================================================================
+
+include("${CMAKE_CURRENT_LIST_DIR}/projects/apps/LumiViz/language/Language.cmake")
+
+# ==============================================================================
+# Bundled files next to the exe (S73 presets; all areas since S114)
 # ==============================================================================
 #
-# WAS neben die Exe kommt, steht in asset/Asset.cmake — dort eintragen, nicht
-# hier. Steuerdokument: projects/apps/LumiViz/docs/core-services/
-# Datenablage_Konzept.md (Entscheide Patrik S114).
+# WHAT goes next to the exe is listed in asset/Asset.cmake — add entries there,
+# not here. Governing document: projects/apps/LumiViz/docs/core-services/
+# Datenablage_Konzept.md (decisions Patrik S114).
 #
-# Das Ziel LumiViz_Assets gleicht bei JEDEM Bau von LumiViz ab (kopiert
-# Geaendertes, entfernt am Ziel, was nicht mehr dazugehoert). Bis S114 lief
-# die Kopie von asset/presets als Schritt nach dem Bau — also nur, wenn die
-# Exe neu gelinkt wurde.
+# The target LumiViz_Assets synchronizes on EVERY build of LumiViz (copies what
+# has changed, removes from the target what no longer belongs). Until S114 the
+# copy of asset/presets ran as a post-build step — that is, only when the exe was
+# relinked.
 #
-# Mitgeliefert werden ausschliesslich EIGENE Werke (THIRD_PARTY_NOTICES.md,
+# Only our OWN works are bundled (THIRD_PARTY_NOTICES.md,
 # "Nicht enthaltene Inhalte").
 #
-# Warum ein Ziel im Bau und nicht install(): der uebliche Weg ist Starten aus
-# dem Build-Ordner; install() liefe dabei nie.
+# Why a build target and not install(): the usual way is to start from the build
+# folder; install() would never run there.
 # ------------------------------------------------------------------------------
 
-set(_lumi_asset_liste "${CMAKE_CURRENT_LIST_DIR}/asset/Asset.cmake")
+set(_lumi_asset_list "${CMAKE_CURRENT_LIST_DIR}/asset/Asset.cmake")
 
-if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
+if(TARGET LumiViz AND EXISTS "${_lumi_asset_list}")
     add_custom_target(LumiViz_Assets
         COMMAND ${CMAKE_COMMAND}
-                "-DLUMI_ASSET_QUELLE=${CMAKE_CURRENT_LIST_DIR}/asset"
-                "-DLUMI_ASSET_ZIEL=$<TARGET_FILE_DIR:LumiViz>"
-                -P "${CMAKE_CURRENT_LIST_DIR}/asset/AssetAbgleich.cmake"
+                "-DLUMI_ASSET_SOURCE=${CMAKE_CURRENT_LIST_DIR}/asset"
+                "-DLUMI_ASSET_TARGET=$<TARGET_FILE_DIR:LumiViz>"
+                -P "${CMAKE_CURRENT_LIST_DIR}/asset/AssetSync.cmake"
         COMMENT "[Asset] asset/Asset.cmake -> $<TARGET_FILE_DIR:LumiViz>"
         VERBATIM)
     add_dependencies(LumiViz LumiViz_Assets)
-    message(STATUS "[Asset] Mitgeliefertes wird bei jedem Bau von LumiViz abgeglichen (asset/Asset.cmake)")
+    message(STATUS "[Asset] Bundled files are synchronized at every build of LumiViz (asset/Asset.cmake)")
 
     # --------------------------------------------------------------------------
-    # Anwender-Dokumentation neben die Exe (S73)
+    # User documentation next to the exe (S73)
     # --------------------------------------------------------------------------
-    # SSOT bleibt projects/apps/LumiViz/docs/ — hier entstehen nur KOPIEN.
-    # Wer den Build weitergibt, gibt die Anleitungen mit; wer `out/` loescht,
-    # verliert nichts.
+    # The SSOT remains projects/apps/LumiViz/docs/ — only COPIES are created here.
+    # Whoever passes on the build passes on the guides too; whoever deletes `out/`
+    # loses nothing.
     #
-    # Bewusst NUR anwendertaugliches: die Werkzeug-Wegleitung richtet sich an
-    # Entwickler (Debug-Builds, Referenz-Renderer) und bleibt drum draussen.
+    # Deliberately ONLY what suits users: the tool guide is aimed at developers
+    # (debug builds, reference renderers) and is therefore left out.
     set(_lumi_doc_src "${CMAKE_CURRENT_LIST_DIR}/projects/apps/LumiViz/docs")
     set(_lumi_docs
         "Benutzerhandbuch.md"
@@ -106,7 +112,7 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
 
     foreach(_d IN LISTS _lumi_docs)
         if(NOT EXISTS "${_lumi_doc_src}/${_d}")
-            message(WARNING "[Docs] ${_d} fehlt — wird NICHT kopiert")
+            message(WARNING "[Docs] ${_d} is missing — it is NOT copied")
             continue()
         endif()
         add_custom_command(TARGET LumiViz POST_BUILD
@@ -116,34 +122,34 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
             COMMENT "[Docs] ${_d}"
             VERBATIM)
     endforeach()
-    message(STATUS "[Docs] Anwender-Dokumentation wird nach dem Build kopiert")
+    message(STATUS "[Docs] User documentation is copied after the build")
 
     # --------------------------------------------------------------------------
-    # Lizenzen neben die Exe (S73) — PFLICHT bei Binaer-Weitergabe
+    # Licences next to the exe (S73) — MANDATORY when distributing binaries
     # --------------------------------------------------------------------------
-    # Wer den Build-Ordner als ZIP weitergibt, verbreitet ein Binaerprogramm.
-    # Damit greifen Pflichten, die beim reinen Quelltext nicht galten:
+    # Whoever passes on the build folder as a ZIP distributes a binary program.
+    # That triggers obligations which did not apply to the source code alone:
     #
-    #   - Nullsoft BSD-3 (portierter AVS-/MilkDrop-Code steckt in der Exe):
+    #   - Nullsoft BSD-3 (ported AVS/MilkDrop code is in the exe):
     #     "Redistributions in binary form must reproduce the above copyright
     #     notice ... in the documentation and/or other materials provided with
-    #     the distribution." Der Vermerk MUSS also mitgeliefert werden.
-    #   - Qt und die von Qt mitgelieferten FFmpeg-Bibliotheken (LGPL):
-    #     Lizenztext beilegen, Quellen benennen, Relinken ermoeglichen.
-    #   - BASS (un4seen): Weitergabe der DLL mit der Anwendung ist gedeckt,
-    #     solange die Nutzung nicht-kommerziell bleibt.
+    #     the distribution." So the notice MUST be shipped along.
+    #   - Qt and the FFmpeg libraries shipped with Qt (LGPL):
+    #     include the licence text, name the sources, allow relinking.
+    #   - BASS (un4seen): distributing the DLL with the application is covered
+    #     as long as the use remains non-commercial.
     #
-    # Darum liegen diese vier Dateien ab jetzt IMMER neben der Exe — nicht
-    # als Kuer, sondern damit ein ZIP aus dem Build-Ordner vollstaendig ist.
-    set(_lumi_lizenzen
+    # That is why these four files are ALWAYS next to the exe from now on — not
+    # as an extra, but so that a ZIP of the build folder is complete.
+    set(_lumi_licenses
         "LICENSE"
         "LICENSE-MIT"
         "LICENSE-APACHE"
         "THIRD_PARTY_NOTICES.md")
 
-    foreach(_l IN LISTS _lumi_lizenzen)
+    foreach(_l IN LISTS _lumi_licenses)
         if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/${_l}")
-            message(WARNING "[Lizenz] ${_l} fehlt — das Binaerpaket waere unvollstaendig")
+            message(WARNING "[License] ${_l} is missing — the binary package would be incomplete")
             continue()
         endif()
         add_custom_command(TARGET LumiViz POST_BUILD
@@ -153,27 +159,27 @@ if(TARGET LumiViz AND EXISTS "${_lumi_asset_liste}")
             COMMENT "[Lizenz] ${_l}"
             VERBATIM)
     endforeach()
-    message(STATUS "[Lizenz] Lizenzdateien werden nach dem Build kopiert")
+    message(STATUS "[License] License files are copied after the build")
 elseif(NOT TARGET LumiViz)
-    message(WARNING "[Asset] Target LumiViz nicht gefunden — Mitgeliefertes wird NICHT kopiert")
+    message(WARNING "[Asset] Target LumiViz not found — bundled files are NOT copied")
 else()
-    message(WARNING "[Asset] ${_lumi_asset_liste} fehlt — Mitgeliefertes wird NICHT kopiert")
+    message(WARNING "[Asset] ${_lumi_asset_list} is missing — bundled files are NOT copied")
 endif()
 
 # ------------------------------------------------------------------------------
-# Verknuepfung "LumiViz.exe - Testing" neben der Exe
+# Shortcut "LumiViz.exe - Testing" next to the exe
 # ------------------------------------------------------------------------------
-# Composer-Naht N25 (projects/apps/LumiViz/docs/ui/Composer_Konzept.md §12.2;
-# S105, Wunsch Patrik): nach jedem Bau der Exe liegt neben ihr eine
-# Verknuepfung, die LumiViz mit `--testing` startet — also mit der
-# Sichttest-Steuerung, die den Tester Sichttest.exe mitbringt. Sie entsteht in
-# jedem Build-Ordner neu und zeigt auf die Exe ihres Ordners.
+# Composer seam N25 (projects/apps/LumiViz/docs/ui/Composer_Konzept.md §12.2;
+# S105, requested by Patrik): after every build of the exe there is a shortcut
+# next to it that starts LumiViz with `--testing` — that is, with the Sichttest
+# control that the tester Sichttest.exe brings along. It is created anew in every
+# build folder and points to the exe of its folder.
 #
-# Nur Windows (eine .lnk gibt es nur dort; das Paket der Steuerung auch).
-# Scheitert das Anlegen, warnt das Skript und der Bau laeuft weiter.
+# Windows only (a .lnk exists only there; so does the package of the control).
+# If creating it fails, the script warns and the build continues.
 # ------------------------------------------------------------------------------
 
-set(_lumi_testing_lnk "${CMAKE_CURRENT_LIST_DIR}/tools/sichttest/TestingVerknuepfung.ps1")
+set(_lumi_testing_lnk "${CMAKE_CURRENT_LIST_DIR}/tools/sichttest/TestingShortcut.ps1")
 
 if(WIN32 AND TARGET LumiViz AND EXISTS "${_lumi_testing_lnk}")
     add_custom_command(TARGET LumiViz POST_BUILD
@@ -182,5 +188,5 @@ if(WIN32 AND TARGET LumiViz AND EXISTS "${_lumi_testing_lnk}")
                 -Exe "$<TARGET_FILE:LumiViz>"
         COMMENT "[Sichttest] LumiViz.exe - Testing.lnk"
         VERBATIM)
-    message(STATUS "[Sichttest] Verknuepfung 'LumiViz.exe - Testing' wird nach dem Build angelegt")
+    message(STATUS "[Sichttest] Shortcut 'LumiViz.exe - Testing' is created after the build")
 endif()

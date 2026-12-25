@@ -10,7 +10,7 @@
  * @details
  * ## Qt6 Tutorial: Event Bus
  *
- * Der EventBus implementiert das **Publish/Subscribe Pattern** für lose Kopplung:
+ * The EventBus implements the **publish/subscribe pattern** for loose coupling:
  *
  * ```
  * ┌─────────────┐     publish()     ┌─────────────┐     notify()     ┌─────────────┐
@@ -23,25 +23,25 @@
  *                                          └──────────────────────────► Subscriber 3
  * ```
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // 1. Event definieren
+ * // 1. Define an event
  * struct AudioDataEvent : public Event {
  *     EVENT_TYPE_NAME("AudioDataEvent")
  *     const float* spectrum;
  *     int size;
  * };
  *
- * // 2. Subscriben
+ * // 2. Subscribe
  * auto id = eventBus.subscribe<AudioDataEvent>([](const AudioDataEvent& e) {
  *     updateVisualization(e.spectrum, e.size);
  * });
  *
- * // 3. Publishen
+ * // 3. Publish
  * eventBus.publish(AudioDataEvent{spectrum, 1024});
  *
- * // 4. Unsubscribe (z.B. im Destruktor)
+ * // 4. Unsubscribe (e.g. in the destructor)
  * eventBus.unsubscribe(id);
  * ```
  ****************************************************************************************
@@ -61,12 +61,12 @@
  * @class IEventBus
  * @brief Interface for the EventBus
  *
- * Ermöglicht Publish/Subscribe für lose Kopplung zwischen Komponenten.
+ * Allows publish/subscribe for loose coupling between components.
  */
 class IEventBus
 {
 public:
-    /// Subscriber-Handle für Unsubscription
+    /// Subscriber handle for unsubscription
     using SubscriberId = std::uint64_t;
 
     /**

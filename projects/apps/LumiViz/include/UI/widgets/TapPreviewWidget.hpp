@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   TapPreviewWidget.hpp
- * @brief  Compact live preview of pipeline-stage data (Phase 4 Schritt 6)
+ * @brief  Compact live preview of pipeline-stage data (Phase 4 step 6)
  *
  * Draws tap-point data (bars/curve) or a gradient color strip inside a stage
  * group of the ConfigPanel. Pure QPainter — no OpenGL. Repaints only when the

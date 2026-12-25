@@ -1,30 +1,30 @@
 /**
  ****************************************************************************************
  * @file   avsref_main.cpp
- * @brief  AvsRef — Referenz-Renderer um den ORIGINALEN vis_avs-Render-Kern
- *         (C_RenderListClass::render auf Speicher-Framebuffer, ohne Winamp/
- *         Fenster/DDraw). Gegenstueck zu AvsStandalone fuer Seite-an-Seite-
- *         und Diff-Vergleiche (Session 46).
+ * @brief  AvsRef — reference renderer around the ORIGINAL vis_avs render core
+ *         (C_RenderListClass::render on a memory framebuffer, without Winamp/
+ *         window/DDraw). Counterpart of AvsStandalone for side-by-side
+ *         and diff comparisons (Session 46).
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  * @version 1.0.0
  *
  * @details
- * Aufruf:
- *   AvsRef <presetDateiOderOrdner> [--frames N] [--out DIR] [--size WxH]
+ * Usage:
+ *   AvsRef <presetFileOrFolder> [--frames N] [--out DIR] [--size WxH]
  *          [--save-every M] [--beat-period N] [--tick-hz N]
  *
- * - Audio kommt synthetisch und ist BYTE-IDENTISCH zur LumiViz-Seite:
- *   Signal wie AvsStandalone::feedSyntheticAudio (Sinus 220 Hz + Beat-Puls
- *   ~120 BPM, frame-getaktet mit t = frame/60) und Float->Byte-Abbildung wie
- *   MultiEffectVisualizer::buildVisData (kSpecGain=8 + AVS-Log-Kurve,
- *   Waveform int(w*127)&0xFF).
- * - Beat: Original-Onset-Logik aus main.cpp:290-329 (Byte-Waveform) +
- *   refineBeat (bpm.cpp, cfg_smartbeat=0 = Original-Default, deterministisch).
- *   --beat-period N erzwingt stattdessen exakt alle N Frames einen Beat.
- * - Ausgabe je Preset: letzter Frame als 32-bpp-BMP (Speicherlayout 0x00RRGGBB
- *   = BGRX, top-down) + Luma-Statistik im AvsStandalone-Format.
+ * - Audio is synthetic and BYTE-IDENTICAL to the LumiViz side:
+ *   signal as in AvsStandalone::feedSyntheticAudio (sine 220 Hz + beat pulse
+ *   ~120 BPM, frame-paced with t = frame/60) and float->byte mapping as in
+ *   MultiEffectVisualizer::buildVisData (kSpecGain=8 + AVS log curve,
+ *   waveform int(w*127)&0xFF).
+ * - Beat: original onset logic from main.cpp:290-329 (byte waveform) +
+ *   refineBeat (bpm.cpp, cfg_smartbeat=0 = original default, deterministic).
+ *   --beat-period N instead forces a beat exactly every N frames.
+ * - Output per preset: last frame as a 32 bpp BMP (memory layout 0x00RRGGBB
+ *   = BGRX, top-down) + luma statistics in the AvsStandalone format.
  ****************************************************************************************
  */
 
@@ -42,8 +42,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-// windows.h-Makros min/max wieder loswerden — die AVS-Header oben sind damit
-// bereits geparst, ab hier gilt std::
+// Get rid of the windows.h macros min/max — the AVS headers above are
+// already parsed with them, from here on std:: applies
 #undef min
 #undef max
 
@@ -51,39 +51,39 @@
 #include <string>
 #include <vector>
 
-// Der synthetische Klang kommt seit S74 aus der GEMEINSAMEN Quelle, die auch
-// die beiden Standalones einbinden — vorher stand die Formel hier als Kopie
-// mit dem Kommentar „formelgleich zu …". Der Header ist bewusst Qt-frei und
-// C++14-tauglich, damit dieses 32-bit-Alt-Projekt ihn uebersetzen kann.
+// Since S74 the synthetic sound comes from the SHARED source that the two
+// standalones include as well — before, the formula was here as a copy
+// with the comment "same formula as …". The header is deliberately Qt-free and
+// C++14-capable, so that this 32-bit legacy project can compile it.
 #include "SynthAudio.hpp"
 
 namespace
 {
-// std::clamp braeuchte C++17 — der Alt-Code bleibt auf dem MSVC-Default
+// std::clamp would need C++17 — the legacy code stays on the MSVC default
 inline float clampF(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 inline int clampI(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
-/// Fester Startwert des CRT-Zufallsstroms je Preset — macht die Referenz
-/// reproduzierbar (siehe Kommentar an der Aufrufstelle nach __LoadPreset).
+/// Fixed start value of the CRT random stream per preset — makes the reference
+/// reproducible (see the comment at the call site after __LoadPreset).
 constexpr unsigned int kRandSeed = 1u;
 } // namespace
 
-/// Diagnose aus dem gepatchten ns-eel (S74): Fragmentgroessen der JIT-Tabelle
+/// Diagnosis from the patched ns-eel (S74): fragment sizes of the JIT table
 extern "C" void nseel_dumpFragmentSizes(void);
 
-// Render-Kern-Globals (Pendant zu render.cpp, das wir nicht mitkompilieren)
+// Render core globals (counterpart of render.cpp, which we do not compile)
 C_RenderListClass* g_render_effects = NULL;
 C_RLibrary* g_render_library = NULL;
 
 namespace
 {
 
-// --- Synthetisches Audio: aus der gemeinsamen SynthAudio.hpp (S74) -----------------------
-// Der Geschmack ist `Avs` — ein Beat-Faktor ueber alle Bins, so wie
-// AvsStandalone es fuettert. Bit fuer Bit dasselbe Signal wie vor S74.
+// --- Synthetic audio: from the shared SynthAudio.hpp (S74) -------------------------------
+// The flavour is `Avs` — one beat factor over all bins, just as
+// AvsStandalone feeds it. Bit for bit the same signal as before S74.
 typedef lumi::synth::Frame SyntheticFrame;
 
-// --- Float->Byte: EXAKT MultiEffectVisualizer::buildVisData ------------------------------
+// --- Float->byte: EXACTLY MultiEffectVisualizer::buildVisData ----------------------------
 unsigned char specByte(const float* chan, int i)
 {
     constexpr float kSpecGain = 8.0f;
@@ -97,12 +97,12 @@ unsigned char specByte(const float* chan, int i)
 
 unsigned char waveByte(const float* chan, int i)
 {
-    const float w = chan[i];  // 576 Eintraege je Kanal -> Index 1:1
+    const float w = chan[i];  // 576 entries per channel -> index 1:1
     const int sw = clampI(static_cast<int>(w * 127.0f), -128, 127);
     return static_cast<unsigned char>(sw & 0xFF);
 }
 
-/// visdata[0]=Spektrum L/R (log-skaliert), visdata[1]=Waveform L/R (signed bytes)
+/// visdata[0]=spectrum L/R (log-scaled), visdata[1]=waveform L/R (signed bytes)
 void buildVisData(const SyntheticFrame& in, char visdata[2][2][576])
 {
     float chanW[2][576];
@@ -127,7 +127,7 @@ void buildVisData(const SyntheticFrame& in, char visdata[2][2][576])
     }
 }
 
-// --- Beat-Onset: EXAKT vis_avs main.cpp:290-329 (auf den Waveform-BYTES) -----------------
+// --- Beat onset: EXACTLY vis_avs main.cpp:290-329 (on the waveform BYTES) ----------------
 struct BeatState
 {
     int peak1 = 0, peak2 = 0, cnt = 0, peak1_peak = 0;
@@ -173,7 +173,7 @@ struct BeatState
     }
 };
 
-// --- Ausgabe -----------------------------------------------------------------------------
+// --- Output ------------------------------------------------------------------------------
 struct FrameStats
 {
     double meanR = 0.0, meanG = 0.0, meanB = 0.0;
@@ -204,7 +204,7 @@ FrameStats computeStats(const int* fb, int w, int h)
     return st;
 }
 
-/// 32-bpp-BMP, top-down (negatives biHeight); Speicher-Ints sind direkt BGRX
+/// 32 bpp BMP, top-down (negative biHeight); the ints in memory are directly BGRX
 bool writeBmp(const char* path, const int* fb, int w, int h)
 {
     BITMAPFILEHEADER bfh = {};
@@ -215,7 +215,7 @@ bool writeBmp(const char* path, const int* fb, int w, int h)
     bfh.bfSize = bfh.bfOffBits + imageSize;
     bih.biSize = sizeof(bih);
     bih.biWidth = w;
-    bih.biHeight = -h;  // top-down wie der AVS-Framebuffer
+    bih.biHeight = -h;  // top-down like the AVS framebuffer
     bih.biPlanes = 1;
     bih.biBitCount = 32;
     bih.biCompression = BI_RGB;
@@ -225,7 +225,7 @@ bool writeBmp(const char* path, const int* fb, int w, int h)
     if (!f) return false;
     fwrite(&bfh, sizeof(bfh), 1, f);
     fwrite(&bih, sizeof(bih), 1, f);
-    // Alpha-Byte nullen (FBO-Alpha ist kein Bildinhalt — Merkregel S45)
+    // Zero the alpha byte (FBO alpha is not image content — rule to remember, S45)
     std::vector<int> row(static_cast<size_t>(w));
     for (int y = 0; y < h; ++y)
     {
@@ -241,7 +241,7 @@ std::string baseNameWithSuffix(const std::string& path)
 {
     size_t slash = path.find_last_of("\\/");
     std::string name = (slash == std::string::npos) ? path : path.substr(slash + 1);
-    // Punkt -> Unterstrich, wie AvsStandalone (Endung bleibt Teil des Namens)
+    // Dot -> underscore, like AvsStandalone (the extension stays part of the name)
     for (char& c : name)
         if (c == '.') c = '_';
     return name;
@@ -251,24 +251,24 @@ std::string baseNameWithSuffix(const std::string& path)
 
 int main(int argc, char** argv)
 {
-    // Ungepuffert: bei Crash/Umleitung gehen sonst alle printf-Zeilen verloren
+    // Unbuffered: on a crash/redirect all printf lines are lost otherwise
     setvbuf(stdout, NULL, _IONBF, 0);
 
-    // --- Argumente -----------------------------------------------------------------------
+    // --- Arguments -----------------------------------------------------------------------
     std::string target;
     std::string outDir = ".";
     int frames = 120;
     int width = 800, height = 600;
-    int saveEvery = 0;    // 0 = nur letzter Frame
-    int beatPeriod = 0;   // 0 = Original-Detektor
-    int tickHz = 0;       // --tick-hz N: gettime() als Frame-Uhr (0 = Wanduhr)
-    bool silence = false; // --silence: Stille statt Kalibrier-Signal
-    std::string apeDir;   // --ape-dir: echte APE-Sammlung (leer = keine APEs)
-    // --audio-muster (S74): klassisch = Sinus+Beat-Puls wie bisher, musik =
-    // aus einer Aufnahme abgeleitete Huellkurven samt Beat-Spur. Beides kommt
-    // aus SynthAudio.hpp, die LumiViz genauso einbindet — deshalb bleiben die
-    // Vergleiche in BEIDEN Mustern gueltig.
-    lumi::synth::Muster muster = lumi::synth::Muster::Klassisch;
+    int saveEvery = 0;    // 0 = last frame only
+    int beatPeriod = 0;   // 0 = original detector
+    int tickHz = 0;       // --tick-hz N: gettime() as a frame clock (0 = wall clock)
+    bool silence = false; // --silence: silence instead of the calibration signal
+    std::string apeDir;   // --ape-dir: real APE collection (empty = no APEs)
+    // --audio-pattern (S74): classic = sine + beat pulse as before, music =
+    // envelopes derived from a recording plus a beat track. Both come
+    // from SynthAudio.hpp, which LumiViz includes in the same way — therefore the
+    // comparisons stay valid in BOTH patterns.
+    lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -280,11 +280,11 @@ int main(int argc, char** argv)
         else if (a == "--silence") silence = true;
         else if (a == "--out" && i + 1 < argc) outDir = argv[++i];
         else if (a == "--ape-dir" && i + 1 < argc) apeDir = argv[++i];
-        else if (a == "--audio-muster" && i + 1 < argc)
+        else if (a == "--audio-pattern" && i + 1 < argc)
         {
-            if (!lumi::synth::musterAusText(argv[++i], muster))
+            if (!lumi::synth::patternFromText(argv[++i], pattern))
             {
-                fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
+                fprintf(stderr, "ERROR: --audio-pattern expects classic|music\n");
                 return 2;
             }
         }
@@ -292,32 +292,32 @@ int main(int argc, char** argv)
         {
             if (sscanf(argv[++i], "%dx%d", &width, &height) != 2 || width < 64 || height < 64)
             {
-                fprintf(stderr, "FEHLER: --size erwartet WxH (min 64x64)\n");
+                fprintf(stderr, "ERROR: --size expects WxH (min 64x64)\n");
                 return 2;
             }
         }
         else if (target.empty()) target = a;
         else
         {
-            fprintf(stderr, "FEHLER: unbekanntes Argument '%s'\n", a.c_str());
+            fprintf(stderr, "ERROR: unknown argument '%s'\n", a.c_str());
             return 2;
         }
     }
     if (target.empty())
     {
         fprintf(stderr,
-                "Aufruf: AvsRef <preset.avs|ordner> [--frames N] [--out DIR]\n"
+                "Usage: AvsRef <preset.avs|folder> [--frames N] [--out DIR]\n"
                 "        [--size WxH] [--save-every M] [--beat-period N]\n"
-                "        [--tick-hz N: gettime() als Frame-Uhr statt Wanduhr]\n");
+                "        [--tick-hz N: gettime() as a frame clock instead of the wall clock]\n");
         return 2;
     }
 
-    // --- Preset-Liste ----------------------------------------------------------------------
+    // --- Preset list -----------------------------------------------------------------------
     std::vector<std::string> presets;
     const DWORD attr = GetFileAttributesA(target.c_str());
     if (attr == INVALID_FILE_ATTRIBUTES)
     {
-        fprintf(stderr, "FEHLER: '%s' nicht gefunden\n", target.c_str());
+        fprintf(stderr, "ERROR: '%s' not found\n", target.c_str());
         return 2;
     }
     if (attr & FILE_ATTRIBUTE_DIRECTORY)
@@ -341,38 +341,38 @@ int main(int argc, char** argv)
     }
     if (presets.empty())
     {
-        fprintf(stderr, "FEHLER: keine .avs-Presets unter '%s'\n", target.c_str());
+        fprintf(stderr, "ERROR: no .avs presets below '%s'\n", target.c_str());
         return 2;
     }
     printf("[AvsRef] %d Preset(s), %dx%d, %d Frames\n",
            static_cast<int>(presets.size()), width, height, frames);
 
-    // Fester Monitor (S81): MilkdropRef und die beiden Standalones legen ihr
-    // Fenster nach LUMIVIZ_REF_BILDSCHIRM auf einen festen Monitor. AvsRef
-    // rendert FENSTERLOS in einen Speicher-Framebuffer — es gibt nichts zu
-    // platzieren. Die Variable wird nur gelesen, damit ein Harness-Lauf mit
-    // gesetzter Variable im Log sagt, warum hier nichts wandert. Der Name
-    // steht als Literal: RefBildschirm.hpp braucht C++17 (inline-Variable),
-    // dieses Alt-Projekt baut mit dem MSVC-Default.
+    // Fixed monitor (S81): MilkdropRef and the two standalones put their
+    // window on a fixed monitor according to LUMIVIZ_REF_SCREEN. AvsRef
+    // renders WITHOUT A WINDOW into a memory framebuffer — there is nothing to
+    // place. The variable is only read so that a harness run with the
+    // variable set says in the log why nothing moves here. The name
+    // is a literal: RefScreen.hpp needs C++17 (inline variable),
+    // this legacy project builds with the MSVC default.
     {
-        const char* refBildschirm = getenv("LUMIVIZ_REF_BILDSCHIRM");
-        if (refBildschirm != NULL && *refBildschirm != '\0')
-            printf("[AvsRef] LUMIVIZ_REF_BILDSCHIRM=%s ohne Wirkung: AvsRef "
-                   "rendert fensterlos\n", refBildschirm);
+        const char* refScreen = getenv("LUMIVIZ_REF_SCREEN");
+        if (refScreen != NULL && *refScreen != '\0')
+            printf("[AvsRef] LUMIVIZ_REF_SCREEN=%s without effect: AvsRef "
+                   "renders without a window\n", refScreen);
     }
 
     CreateDirectoryA(outDir.c_str(), NULL);
 
-    // --- Kern-Init (Pendant zu Render_Init, ohne Winamp) -----------------------------------
-    // g_path: APE-Verzeichnis fuer den Registry-Scan. Default ist ein (i. d. R.
-    // nicht existentes) Unterverzeichnis, damit keine Fremd-DLLs geladen werden;
-    // --ape-dir zeigt bewusst auf eine echte Sammlung, damit Presets MIT APEs
-    // vergleichbar werden (sonst misst man unsere APE-Nachbauten gegen nichts).
+    // --- Core init (counterpart of Render_Init, without Winamp) ----------------------------
+    // g_path: APE directory for the registry scan. The default is a (usually
+    // nonexistent) subdirectory, so that no foreign DLLs are loaded;
+    // --ape-dir deliberately points to a real collection, so that presets WITH APEs
+    // become comparable (otherwise you measure our APE replicas against nothing).
     if (!apeDir.empty())
     {
         strncpy(g_path, apeDir.c_str(), 1023);
         g_path[1023] = 0;
-        printf("[AvsRef] APE-Verzeichnis: %s\n", g_path);
+        printf("[AvsRef] APE folder: %s\n", g_path);
     }
     else
     {
@@ -394,8 +394,8 @@ int main(int argc, char** argv)
     g_render_library = new C_RLibrary();
     g_render_effects = new C_RenderListClass(1);
 
-    // EEL-Selbsttest (nur AVSREF_DEBUG): Compile + JIT-Execute eines trivialen
-    // Ausdrucks — prueft den kompletten ns-eel-Pfad isoliert vom Renderer
+    // EEL self-test (AVSREF_DEBUG only): compile + JIT execute of a trivial
+    // expression — checks the complete ns-eel path isolated from the renderer
     if (getenv("AVSREF_DEBUG"))
     {
         NSEEL_VMCTX vm = NSEEL_VM_alloc();
@@ -403,42 +403,42 @@ int main(int argc, char** argv)
         const int handle = AVS_EEL_IF_Compile((int)vm, "n=200");
         if (handle == 0)
         {
-            fprintf(stderr, "[dbg] EEL-Compile FEHLER: %s\n", last_error_string);
+            fprintf(stderr, "[dbg] EEL compile ERROR: %s\n", last_error_string);
         }
         else
         {
             char zeroVis[2][2][576] = {};
             AVS_EEL_IF_Execute((void*)handle, zeroVis);
-            fprintf(stderr, "[dbg] EEL-Selbsttest: n=%f (erwartet 200)\n", *nvar);
+            fprintf(stderr, "[dbg] EEL self-test: n=%f (expected 200)\n", *nvar);
             NSEEL_code_free((NSEEL_CODEHANDLE)handle);
         }
         AVS_EEL_IF_VM_free(vm);
 
     }
 
-    // FUNKTIONS-SELBSTTEST (S74) — eigener Schalter AVSREF_EELTEST, NICHT
-    // AVSREF_DEBUG: der Test bringt den Prozess bei `atan` zum Absturz
-    // (STATUS_BREAKPOINT), und AVSREF_DEBUG muss fuer alles andere benutzbar
-    // bleiben.
+    // FUNCTION SELF-TEST (S74) — its own switch AVSREF_EELTEST, NOT
+    // AVSREF_DEBUG: the test crashes the process at `atan`
+    // (STATUS_BREAKPOINT), and AVSREF_DEBUG must stay usable for
+    // everything else.
     if (getenv("AVSREF_EELTEST"))
     {
-        // Erst die Fragmentgroessen der JIT-Tabelle — sie zeigen einen
-        // Linker-Schaden, bevor der Ausfuehrungstest daran stirbt.
+        // First the fragment sizes of the JIT table — they show
+        // linker damage before the execution test dies of it.
         nseel_dumpFragmentSizes();
 
-        // Jede Funktion der ns-eel-Tabelle einzeln
-        // durch Compile + JIT-Execute und gegen die C-Bibliothek gehalten.
+        // Each function of the ns-eel table individually
+        // through compile + JIT execute and checked against the C library.
         //
-        // Anlass: Presets, deren Skript `atan` oder `log` enthaelt, rendern in
-        // diesem Werkzeug NICHTS — unabhaengig davon, in welchem Slot die
-        // Funktion steht und ob ihr Ergebnis ueberhaupt benutzt wird. Die
-        // Frage, die das entscheidet: liegt es an DIESEM Build (JIT-Fragmente
-        // unter modernem MSVC — das Original wurde mit VC6 gebaut) oder an
-        // ns-eel selbst? Schlaegt eine Funktion schon hier fehl, ist es der
-        // Build und das Werkzeug ist an dieser Stelle blind. Rechnet sie hier
-        // richtig und faellt trotzdem im Preset aus, liegt es weiter oben.
-        struct FnProbe { const char* ausdruck; double erwartet; double toleranz; };
-        static const FnProbe proben[] = {
+        // Occasion: presets whose script contains `atan` or `log` render
+        // NOTHING in this tool — regardless of which slot the
+        // function is in and whether its result is used at all. The
+        // question that decides it: is it THIS build (JIT fragments
+        // under modern MSVC — the original was built with VC6) or
+        // ns-eel itself? If a function already fails here, it is the
+        // build, and the tool is blind at this point. If it computes
+        // correctly here and still fails in the preset, the cause lies further up.
+        struct FnProbe { const char* expression; double expected; double tolerance; };
+        static const FnProbe probes[] = {
             {"r=sin(0.5)",    0.479425538604203, 1e-9},
             {"r=cos(0.5)",    0.877582561890373, 1e-9},
             {"r=tan(0.5)",    0.546302489843790, 1e-9},
@@ -457,76 +457,76 @@ int main(int argc, char** argv)
             {"r=max(3,5)",    5.0,               1e-9},
             {"r=sign(-2)",   -1.0,               1e-9},
             {"r=floor(2.7)",  2.0,               1e-9},
-            // invsqrt ist die schnelle Naeherung (Bit-Trick + EINE
-            // Newton-Iteration, `nseel_asm_invsqrt`) — 0,49915 statt 0,5 ist
-            // das erwartete Verhalten des Originals, kein Fehler. Wer hier
-            // scharf stellt, jagt eine Absicht.
+            // invsqrt is the fast approximation (bit trick + ONE
+            // Newton iteration, `nseel_asm_invsqrt`) — 0.49915 instead of 0.5 is
+            // the expected behaviour of the original, not an error. Whoever
+            // tightens this is chasing an intention.
             {"r=invsqrt(4)",  0.5,               2e-3},
-            // Ablaufsteuerung — dieselbe Fragment-Falle wie atan/log (S74):
-            // diese drei kamen erst durch den Voll-Durchlauf ueber alle 40
-            // Funktionen ans Licht, weil `atan`/`log` den Blick vorher
-            // gebunden hatten.
+            // Flow control — the same fragment trap as atan/log (S74):
+            // these three only came to light in the full pass over all 40
+            // functions, because `atan`/`log` had held the attention
+            // before.
             {"r=assign(q,7)",             7.0,   1e-9},
-            // Einfachform OHNE Zuweisung im Argument …
+            // Simple form WITHOUT an assignment in the argument …
             {"r=exec2(1,2)",              2.0,   1e-9},
             {"r=exec3(1,2,3)",            3.0,   1e-9},
             {"q=0;loop(8,q=q+2);r=q",    16.0,   1e-9},
-            // … und dieselbe Funktion MIT Zuweisung im Argument. Weicht nur
-            // diese ab, ist nicht die Funktion das Problem, sondern was ns-eel
-            // als Argument zulaesst (S74).
+            // … and the same function WITH an assignment in the argument. If only
+            // this one deviates, the problem is not the function but what ns-eel
+            // allows as an argument (S74).
             {"r=exec2(q=3,q+1)",          4.0,   1e-9},
             {"r=exec3(q=3,q=q*2,q+1)",    7.0,   1e-9},
             {"q=0;r=exec2(loop(8,q=q+2),q)", 16.0, 1e-9},
-            // Grenze der Grammatik einkreisen
-            {"q=5;r=exec2(q,q+1)",        6.0,   1e-9},   // Zuweisung DAVOR
-            {"q=0;loop(4,q);r=9",         9.0,   1e-9},   // loop OHNE Zuweisung
-            {"q=0;r=(q=3)+1",             4.0,   1e-9},   // Zuweisung in Klammern
-            {"q=0;r=if(1,q=3,0)+1",       4.0,   1e-9},   // Zuweisung als if-Argument
-            // Variablen statt Konstanten als Argument
+            // Narrow down the limit of the grammar
+            {"q=5;r=exec2(q,q+1)",        6.0,   1e-9},   // assignment BEFORE it
+            {"q=0;loop(4,q);r=9",         9.0,   1e-9},   // loop WITHOUT assignment
+            {"q=0;r=(q=3)+1",             4.0,   1e-9},   // assignment in parentheses
+            {"q=0;r=if(1,q=3,0)+1",       4.0,   1e-9},   // assignment as an if argument
+            // variables instead of constants as argument
             {"t=2;r=exec2(t,t*0.5)",      1.0,   1e-9},
             {"t=2;r=exec3(t,t*2,t*0.25)", 0.5,   1e-9},
             {"t=3;r=exec2(loop(4,t),t)",  3.0,   1e-9},
-            {"t=3;r=exec2(t,t)",          3.0,   1e-9},   // ohne Rechnung im Argument
+            {"t=3;r=exec2(t,t)",          3.0,   1e-9},   // no calculation in the argument
         };
-        int fehler = 0;
-        for (const FnProbe& probe : proben)
+        int errorText = 0;
+        for (const FnProbe& probe : probes)
         {
-            // VOR dem Compile ausgeben und ausspuelen: faellt der JIT in
-            // 0xCC-Fuellbytes (STATUS_BREAKPOINT), stirbt der Prozess ohne
-            // weitere Meldung — dann ist die zuletzt gedruckte Zeile der Taeter.
-            fprintf(stderr, "[eel] pruefe %s ...\n", probe.ausdruck);
+            // Print and flush BEFORE the compile: if the JIT runs into
+            // 0xCC fill bytes (STATUS_BREAKPOINT), the process dies without any
+            // further message — then the last line printed is the culprit.
+            fprintf(stderr, "[eel] checking %s ...\n", probe.expression);
             fflush(stderr);
             NSEEL_VMCTX fvm = NSEEL_VM_alloc();
             double* rvar = NSEEL_VM_regvar(fvm, "r");
             *rvar = -12345.0;
-            const int fh = AVS_EEL_IF_Compile((int)fvm, (char*)probe.ausdruck);
+            const int fh = AVS_EEL_IF_Compile((int)fvm, (char*)probe.expression);
             if (fh == 0)
             {
-                fprintf(stderr, "[eel] %-14s COMPILE-FEHLER: %s\n", probe.ausdruck,
+                fprintf(stderr, "[eel] %-14s COMPILE ERROR: %s\n", probe.expression,
                         last_error_string);
-                ++fehler;
+                ++errorText;
             }
             else
             {
                 char zv[2][2][576] = {};
                 AVS_EEL_IF_Execute((void*)fh, zv);
-                const double abweichung = fabs(*rvar - probe.erwartet);
-                if (abweichung > probe.toleranz)
+                const double deviation = fabs(*rvar - probe.expected);
+                if (deviation > probe.tolerance)
                 {
-                    fprintf(stderr, "[eel] %-14s FALSCH: %.15g statt %.15g\n",
-                            probe.ausdruck, *rvar, probe.erwartet);
-                    ++fehler;
+                    fprintf(stderr, "[eel] %-14s WRONG: %.15g instead of %.15g\n",
+                            probe.expression, *rvar, probe.expected);
+                    ++errorText;
                 }
                 NSEEL_code_free((NSEEL_CODEHANDLE)fh);
             }
             AVS_EEL_IF_VM_free(fvm);
         }
-        fprintf(stderr, "[eel] Funktions-Selbsttest: %d von %d fehlerhaft\n", fehler,
-                (int)(sizeof(proben) / sizeof(proben[0])));
+        fprintf(stderr, "[eel] Function self-test: %d of %d wrong\n", errorText,
+                (int)(sizeof(probes) / sizeof(probes[0])));
     }
 
-    // --- Render-Schleife -------------------------------------------------------------------
-    // Kleines Sicherheitspolster hinter w*h (Alt-Code; gelesen wird nur w*h)
+    // --- Render loop ----------------------------------------------------------------------
+    // Small safety margin after w*h (legacy code; only w*h is read)
     std::vector<int> fb1(static_cast<size_t>(width) * (height + 4), 0);
     std::vector<int> fb2(static_cast<size_t>(width) * (height + 4), 0);
     int rc = 0;
@@ -535,28 +535,28 @@ int main(int argc, char** argv)
     {
         printf("\n[AvsRef] === %s ===\n", preset.c_str());
         g_render_effects->__LoadPreset(const_cast<char*>(preset.c_str()), 1);
-        // Zufallsstrom NACH dem Laden auf einen festen Wert setzen (S52).
-        // Grund: `r_chanshift.cpp:340` ruft `srand((unsigned int)time(0))` in
-        // seinem load_config — jedes Preset mit einem Channel Shift saet den
-        // globalen CRT-Strom also mit der aktuellen SEKUNDE neu, und die
-        // Referenz wird damit von Lauf zu Lauf ein anderes Bild liefern.
-        // Gemessen (vier Laeufe, jeder Renderer mit sich selbst verglichen):
-        // AvsStandalone MAE 0,0000, AvsRef 0,055-0,064 — die Streuung kam
-        // vollstaendig von hier. Ein Vergleich gegen eine nicht reproduzierbare
-        // Referenz hat eine Rauschgrenze, unter die niemand messen kann.
-        // Der Wert selbst ist beliebig, nur konstant muss er sein; er steht
-        // NACH dem Laden, damit er jedes load_config ueberschreibt.
+        // Set the random stream to a fixed value AFTER loading (S52).
+        // Reason: `r_chanshift.cpp:340` calls `srand((unsigned int)time(0))` in
+        // its load_config — so every preset with a Channel Shift reseeds the
+        // global CRT stream with the current SECOND, and the
+        // reference would deliver a different image from run to run.
+        // Measured (four runs, each renderer compared with itself):
+        // AvsStandalone MAE 0.0000, AvsRef 0.055-0.064 — the spread came
+        // entirely from here. A comparison against a non-reproducible
+        // reference has a noise limit below which nobody can measure.
+        // The value itself is arbitrary, it only has to be constant; it is
+        // set AFTER loading so that it overrides every load_config.
         srand(kRandSeed);
-        if (getenv("AVSREF_DEBUG")) fprintf(stderr, "[dbg] __LoadPreset zurueck\n");
+        if (getenv("AVSREF_DEBUG")) fprintf(stderr, "[dbg] __LoadPreset returned\n");
         if (g_render_effects->getNumRenders() == 0)
         {
-            fprintf(stderr, "[AvsRef] LADEN FEHLGESCHLAGEN (leere Renderliste)\n");
+            fprintf(stderr, "[AvsRef] LOADING FAILED (empty render list)\n");
             rc = 1;
             continue;
         }
 
-        // Frischer Zustand je Preset (Framebuffer + Beat); EEL-reg/megabuf
-        // bleiben wie im Original prozessweit bestehen
+        // Fresh state per preset (framebuffer + beat); EEL reg/megabuf
+        // persist process-wide as in the original
         std::fill(fb1.begin(), fb1.end(), 0);
         std::fill(fb2.begin(), fb2.end(), 0);
         BeatState beatState;
@@ -565,34 +565,34 @@ int main(int argc, char** argv)
 
         for (int frame = 0; frame < frames; ++frame)
         {
-            // Virtuelle Frame-Uhr fuer EEL-gettime() (patched/avs_eelif.cpp):
-            // ohne sie misst ein selbstvermessendes Preset (gettime-FPS-
-            // Zaehlfenster) die Batch-Rendergeschwindigkeit statt einer
-            // Bildrate — gegen keinen anderen Renderer vergleichbar (S59).
+            // Virtual frame clock for EEL gettime() (patched/avs_eelif.cpp):
+            // without it, a self-measuring preset (gettime FPS
+            // counting window) measures the batch render speed instead of a
+            // frame rate — not comparable with any other renderer (S59).
             if (tickHz > 0)
             {
                 extern int g_avsref_tick_ms;
                 g_avsref_tick_ms = (int)((long long)frame * 1000 / tickHz);
             }
-            lumi::synth::Optionen synthOpt;
-            synthOpt.muster = muster;
-            synthOpt.geschmack = lumi::synth::Geschmack::Avs;
-            synthOpt.stille = silence;
+            lumi::synth::Options synthOpt;
+            synthOpt.pattern = pattern;
+            synthOpt.flavor = lumi::synth::Flavor::Avs;
+            synthOpt.silence = silence;
             SyntheticFrame synth;
-            lumi::synth::erzeuge(frame, synthOpt, synth);
+            lumi::synth::create(frame, synthOpt, synth);
             buildVisData(synth, visdata);
 
-            // Rangfolge: ausdrueckliches --beat-period schlaegt alles. Nur so
-            // laesst sich der Beat zwischen den Mustern KONSTANT halten — und
-            // genau das braucht die Frage, ob ein Befund am Renderpfad haengt
-            // oder bloss am Pruefsignal (S74).
+            // Precedence: an explicit --beat-period overrides everything. Only this
+            // way can the beat be kept CONSTANT between the patterns — and
+            // exactly that is needed for the question whether a finding is due to the
+            // render path or merely to the test signal (S74).
             int isBeat;
             if (beatPeriod > 0)
                 isBeat = (frame % beatPeriod) == 0 ? 1 : 0;
-            else if (muster == lumi::synth::Muster::Musik)
-                // Beat-SPUR der Vorlage — dieselben Flags, die LumiViz per
-                // setBeatTrackOverride bekommt (S74)
-                isBeat = lumi::synth::istBeat(frame, synthOpt) ? 1 : 0;
+            else if (pattern == lumi::synth::Pattern::Music)
+                // Beat TRACK of the template — the same flags that LumiViz gets via
+                // setBeatTrackOverride (S74)
+                isBeat = lumi::synth::isBeat(frame, synthOpt) ? 1 : 0;
             else
                 isBeat = refineBeat(beatState.onset(visdata));
 
@@ -612,7 +612,7 @@ int main(int argc, char** argv)
                 const FrameStats st = computeStats(result, width, height);
                 if (!writeBmp(file, result, width, height))
                 {
-                    fprintf(stderr, "[AvsRef] BMP-Schreibfehler: %s\n", file);
+                    fprintf(stderr, "[AvsRef] BMP write error: %s\n", file);
                     rc = 1;
                 }
                 printf("[AvsRef] Frame %d: %s — mean RGB=(%.3f, %.3f, %.3f), "
@@ -627,6 +627,6 @@ int main(int argc, char** argv)
     delete g_render_library;
     g_render_library = NULL;
     AVS_EEL_IF_quit();
-    printf("\n[AvsRef] fertig, rc=%d\n", rc);
+    printf("\n[AvsRef] done, rc=%d\n", rc);
     return rc;
 }

@@ -2,9 +2,9 @@
 # Source.cmake for src/shape/
 # CMake Architecture V2 - App-Container Template
 # ==============================================================================
-# Klang aus einer Form (docs/audio/Shape_Konzept.md): die Zeichnung aus
-# Konturen, die Datei `.lvcontour`, die Reihe. Nicht unter loop/: auch die
-# Visuals lesen die Form.
+# Sound from a shape (docs/audio/Shape_Konzept.md): the drawing made of
+# contours, the file `.lvcontour`, the series. Not under loop/: the
+# visuals read the shape too.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -13,20 +13,20 @@ dbg(DBG_OFTEN
 
 # Set local lists for this directory
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Kontur.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Zeichenform.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Tonform.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Zeichnen.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/SvgKonturen.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/BildKonturen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Contour.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/DrawShape.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ToneShape.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Drawing.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SvgContours.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ImageContours.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Kontur.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Tonform.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Zeichenform.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Zeichnen.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/SvgKonturen.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/BildKonturen.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Contour.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/ToneShape.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/DrawShape.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/Drawing.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/SvgContours.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/shape/ImageContours.hpp"
 )
 set(_local_templates
     # (no templates - *.t; *.tpp)

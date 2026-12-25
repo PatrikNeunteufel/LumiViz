@@ -37,8 +37,10 @@ def read(path: Path) -> list[str]:
     return path.read_text("utf-8").splitlines()
 
 
-def rename_keys(lines: list[str], names: NameMap) -> list[str]:
-    """Only class names: a key also holds object names and field names, and those stay."""
+def rename_keys(lines: list[str], names: NameMap, file: str = "ui_") -> list[str]:
+    """Only class names: a key also holds object names and field names, and those stay. The keys of files_*.txt are paths."""
+    if file.startswith("files_"):
+        return lines
     classes = {old: new[0] for old, new in reversed(names.entries()) if old[:1].isupper()}
     if not classes:
         return lines
@@ -58,8 +60,8 @@ def differences(name: str, before: list[str], after: list[str]) -> list[str]:
             if d[0] in "+-" and not d.startswith(("+++ now", "--- before"))]
 
 
-def without_expected(problems: list[str], listing: list[str]) -> list[str]:
-    """The problems that are not listed, and the entries of the list that did not occur."""
+def without_expected(problems: list[str], listing: list[str], file: Path = EXPECTED_FILE) -> list[str]:
+    """The problems that are not listed, and the entries of the list that did not occur. Also for tests_diff.py and writers.py."""
     left = Counter(problems)
     unused, reason = [], False
     for line in listing:
@@ -68,7 +70,7 @@ def without_expected(problems: list[str], listing: list[str]) -> list[str]:
         elif not line.strip():
             reason = False
         elif not reason:
-            raise SystemExit(f"{EXPECTED_FILE.name}: a reason is missing: {line}")
+            raise SystemExit(f"{file.name}: a reason is missing: {line}")
         elif left[line] > 0:
             left[line] -= 1
         else:
@@ -99,7 +101,7 @@ def main() -> int:
     lines = 0
     for name in before:
         if name in now:
-            old = rename_keys(read(a.reference / name), names)
+            old = rename_keys(read(a.reference / name), names, name)
             lines += len(old)
             problems += differences(name, old, read(a.folder / name))
     if a.expected.is_file():

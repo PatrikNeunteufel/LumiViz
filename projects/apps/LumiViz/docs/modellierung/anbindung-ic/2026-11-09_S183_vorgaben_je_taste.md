@@ -22,7 +22,7 @@
 | Vintage Vibe „Clavinet Strings“; Electric Keys; EP-Forum 9669/9397 | Wortlaut im Agentenbericht | **nur Bericht** | 10× .032″ F1–, 5× .028″, 9× .022″, 3× .011″ F3–G3, 35× .009″ G♯3–E6 (zwei extra); „.011 gauge strings … to achieve a more consistent tone and volume between string sizes .022 and .009“; Original .008″ statt .009″; **Material der Umspinnung nirgends genannt**. |
 | Kipness, Clavinet FAQ 1.6 (clavinet.com) | `hammer-saite/Kipness_ClavinetFAQ_…pdf` | nur Bericht | „60 strings of various lengths and gauges“; Tonabnehmer „extremely weak“, Übertrager; nichts zu Längen. |
 
-## 2 Wurlitzer (`reed_electric_piano`, Kern `bar`, `baueVorgabeWurlitzer`)
+## 2 Wurlitzer (`reed_electric_piano`, Kern `bar`, `buildDefaultWurlitzer`)
 
 ### 2.1 Zunge je Taste (Rechnung aus „nur Bericht“)
 
@@ -82,7 +82,7 @@ Ausgang dC/dt, dieselbe Messgröße; **kein Lauf des Kerns**): Plattenkondensato
 mit T = 0,5 mm 6–9 LU, T = 1,0 mm 4–7 LU, T = 1,5 mm 3–5 LU — für alle drei Hämmer (4,7 g / 8,3 g / 3 g) und beide Dicken
 gleich. Die Pegelverteilung über die Tasten hängt am Tonabnehmer, nicht am Hammer.
 
-## 3 Kalimba (`kalimba`, Kern `bar`, `baueVorgabeKalimba`)
+## 3 Kalimba (`kalimba`, Kern `bar`, `buildDefaultKalimba`)
 
 ### 3.1 Zunge je Taste
 
@@ -111,9 +111,9 @@ F = 3 N wäre δ = 3,0 mm (50) … 0,13 mm (86). Dann Beschleunigung ∝ F/m ∝
 | **K1 feste Kraft, Ausgang Kraft am Steg** | **1,3 LU** |
 | heute, aber Kraft am Steg | 28,4 LU |
 
-Die absolute Kraft kürzt der Bezug (`normiereNachTafel`) heraus; sie wirkt nur auf die Form δ ∝ a³.
+Die absolute Kraft kürzt der Bezug (`normalizeByTable`) heraus; sie wirkt nur auf die Form δ ∝ a³.
 
-## 4 Clavinet (`clavinet_modal`, Kern `struckString`, `baueVorgabeClavinet`)
+## 4 Clavinet (`clavinet_modal`, Kern `struckString`, `buildDefaultClavinet`)
 
 Heute: Weg der Tangente 1 mm fest (die Mechanik gibt den Spalt Tangente–Amboss für alle Tasten vor — das ist richtig so),
 Ausgang Geschwindigkeit am Tonabnehmer → ∝ f, dazu der Shelf des Verstärkers: 22,0 LU (Momentary) / 23,8 LU (integriert).
@@ -142,16 +142,16 @@ Steg-Tonabnehmers (4 cm fest) und damit den Kammfilter je Taste — ohne Harfe n
 - **Clavinet:** ein Tonabnehmer-Gewicht ∝ d² mit der Stärke je Taste (neuer Wert `stringDiameter` als Kurve, Kern rechnet
   μ und Gewicht daraus) bringt 22 → 14 LU; der Rest ist Saitenlänge und Verstärker-Shelf.
 
-Alle drei brauchen danach: `kRechenFassung` des Kerns hoch, IC-Abdrücke (`werte/stab_ic.txt`, `klasse1_ic.txt`) mit
-Begründung neu (Journal), `instrument_pegel.py --messung` für die drei Instrumente und `--loops`, `loop_werte.txt`,
-`klangfassung.txt`, dann die drei Ausnahmen in `Loop Pegel LP3 a` entfernen.
+Alle drei brauchen danach: `kAlgorithmVersion` des Kerns hoch, IC-Abdrücke (`werte/stab_ic.txt`, `klasse1_ic.txt`) mit
+Begründung neu (Journal), `instrument_levels.py --measurement` für die drei Instrumente und `--loops`, `loop_werte.txt`,
+`klangfassung.txt`, dann die drei Ausnahmen in `Loop Level LP3 a` entfernen.
 
 ## 6 Nach dem Bau (Entscheide WU1 a, KA1 a, CL1 a, Patrik 2026-11-09)
 
-Gebaut: Kern `bar` mit `zupfKraftN` (Tafel `pluckForce`), Abnahmen `Schlitz` (`slot`) und `Steg` (`bridge`), Rechenfassung 2;
-Kern `struckString` mit `durchmesserMm` (`stringDiameter`) statt `masseGm`, Tonabnehmer ∝ d², Rechenfassung 2; die Vorgaben
-wie oben (`wurlitzerMasseKg` rechnet die Zunge im Code, `kalimbaMasse` aus Chapman, Clavinet-Stärken als Kurve mit Stufen).
-Hackbrett und Cimbalom bleiben Bit für Bit (ihr Durchmesser ist 2r aus Peterson). Wächter `Loop Pegel LP3 a` (Momentary-Maximum,
+Gebaut: Kern `bar` mit `pluckForceN` (Tafel `pluckForce`), Abnahmen `Slot` (`slot`) und `Bridge` (`bridge`), Rechenfassung 2;
+Kern `struckString` mit `diameterMm` (`stringDiameter`) statt `masseGm`, Tonabnehmer ∝ d², Rechenfassung 2; die Vorgaben
+wie oben (`wurlitzerMassKg` rechnet die Zunge im Code, `kalimbaMass` aus Chapman, Clavinet-Stärken als Kurve mit Stufen).
+Hackbrett und Cimbalom bleiben Bit für Bit (ihr Durchmesser ist 2r aus Peterson). Wächter `Loop Level LP3 a` (Momentary-Maximum,
 500-ms-Töne, Stärke 0,7) mit dem gebauten Kern:
 
 | Instrument | heute | S183 wie entschieden | Bemerkung |
@@ -182,11 +182,11 @@ Die Senke bei Taste 54 (−3 … −4 dB) ist der Sprung der Zungendicke .020″
 Wächter LP3 a: **reed_electric_piano 10,8 LU** (−16,1 an 33, −5,4 an 78), kalimba 1,4 LU, clavinet_modal 18,8 LU als Ausnahme mit
 dem Grund aus CL2 a. Helligkeit über die Stärke (Schwerpunkt des Spektrums, erste 8192 Takte, Stärke 0,2 gegen 1,0): Taste 45
 138 → 433 Hz (×3,2), Taste 64 393 → 730 Hz (×1,9), Taste 84 1049 → 1127 Hz (×1,1) — der Kipppunkt aus WU2 a greift nicht, im
-Bass liefert der Schlitz die Obertöne. Pegel (Standardprobe, `instrument_pegel.py`): kalimba −23,87 LUFS bei 0,7627 → 2,5457;
+Bass liefert der Schlitz die Obertöne. Pegel (Standardprobe, `instrument_levels.py`): kalimba −23,87 LUFS bei 0,7627 → 2,5457;
 reed_electric_piano −3,46 bei 1,9335 → 0,6153; clavinet_modal +1,45 bei 0,5258 → 0,0951 — `alt` bleibt, die Loops sind mit dem
-alten Level gemischt (LV1). **Befund:** `instrument_pegel.py --messung --wurzel <Kopie>` schreibt das Skript und die Dateien
+alten Level gemischt (LV1). **Befund:** `instrument_levels.py --measurement --root <Kopie>` schreibt das Skript und die Dateien
 trotzdem im Repo (Kommentare weg, jeder Wert neu gerundet, 28 fremde Dateien) — aus HEAD wiederhergestellt, die drei Zeilen von
-Hand, dann `instrument_katalog.py`.
+Hand, dann `instrument_catalog.py`.
 
 **Clavinet:** 18,5 LU ohne Übersteuern (Loop-Lautstärke 0,1): 29–50 bei −33 … −28, Senke 53 (−34), dann −32 (56) → −16 (86).
 Der Anstieg ist der Kern: fester Tangentenweg d für alle Tasten (die Mechanik gibt den Spalt vor) und Geschwindigkeit am

@@ -37,45 +37,45 @@ zugehörigen Dateien und der Ordnerstruktur des Benutzerordners in ein Paket
 
 | Art | nennt | Form | Auflösung | Beleg |
 |---|---|---|---|---|
-| `.lvinst` | Sample | `user:`, `kit:`, `lib:`, Pfad — **unverändert, also absolut** | `sampleDatei` → `klangDatei` | `Instrument.cpp:728`, `Sample.cpp:144`, `Kit.cpp:76` |
-| `.lvinst` | Kontur | Name, `user:`, Pfad `.lvcontour` (absolut) | `holeZeichnung` | `Instrument.cpp:739`, `Kontur.cpp:499` |
+| `.lvinst` | Sample | `user:`, `kit:`, `lib:`, Pfad — **unverändert, also absolut** | `sampleFile` → `soundFile` | `Instrument.cpp:728`, `Sample.cpp:144`, `Kit.cpp:76` |
+| `.lvinst` | Kontur | Name, `user:`, Pfad `.lvcontour` (absolut) | `getDrawing` | `Instrument.cpp:739`, `Contour.cpp:499` |
 | `.lvloop` | Instrument | Name, `user:`, Pfad `.lvinst` (relativ, wenn unter dem Loop) | `holeInstrument` | `Loop.cpp:595,623`, `Instrument.cpp:1299` |
-| `.lvloop` | Klang | `kit:`, `lib:`, `user:`, Pfad (relativ/absolut) | `klangDatei` | `Loop.cpp:614,747` |
+| `.lvloop` | Klang | `kit:`, `lib:`, `user:`, Pfad (relativ/absolut) | `soundFile` | `Loop.cpp:614,747` |
 | `.lvloop` | Kit | Name, `user:`, Pfad `.lvkit` | `holeKit` | `Loop.cpp:635,787`, `DrumKit.cpp:351` |
 | `.lvkit` | Klang, Instrument | wie `.lvloop` | wie oben | `DrumKit.cpp:232-236` |
-| `.lvcontour` | — | nur der Name der Vorlage zur Anzeige | — | `Kontur.cpp:295` |
-| `.lvcomp` | Preset, Song, `.lvloop` | relativ, wenn darunter, sonst absolut | `ausDatei` | `Komposition.cpp:27-43,536` |
+| `.lvcontour` | — | nur der Name der Vorlage zur Anzeige | — | `Contour.cpp:295` |
+| `.lvcomp` | Preset, Song, `.lvloop` | relativ, wenn darunter, sonst absolut | `fromFile` | `Composition.cpp:27-43,536` |
 | `.lvfx`/`.lvfx2` | Preset (Host Group) | `sourceFile`, unverändert | relativ zur ladenden Datei | `ChainSerializer.cpp:278` |
 | `.lvfx`/`.lvfx2` | Video, AVI | `filePath`, `resolvedPath` (absolut) | Suche aufwärts, Suchordner | `MultiEffectVisualizer.cpp:3187,3221` |
-| `.lvfx`/`.lvfx2` | Kontur | Shape-Nennung | `holeZeichnung` | `MultiEffectVisualizer.cpp:13622` |
+| `.lvfx`/`.lvfx2` | Kontur | Shape-Nennung | `getDrawing` | `MultiEffectVisualizer.cpp:13622` |
 
 Eingebettet und darum ohne Nennung: Bilder von Picture und Texer,
 Milkdrop-Texturen, Blenden- und Stückformen der Komposition, der Songtext
 eines Loops. Ein Song bringt seinen Text als `.lrc`/`.txt` neben sich mit
-(`SongtextQuelle.hpp:11-16`).
+(`LyricsSource.hpp:11-16`).
 
 ### 2b. Was es gibt und was fehlt
 
 - Loop und Kit schreiben einen Pfad relativ, wenn die Datei unter ihrem Ordner
-  liegt (`pfadFuerDatei`, `Loop.cpp:58-73`); das Instrument nicht.
+  liegt (`pathForFile`, `Loop.cpp:58-73`); das Instrument nicht.
 - **Loops, Kompositionen und eigene `.lvfx` haben keinen eigenen Ordner** im
   Benutzerordner; die `.lvdata` (Fassung 1) nimmt sie nicht mit
-  (`Datensicherung.cpp:154-183`), ihr Import lässt einen Eintrag ohne
-  bekannten Bereich aus (`Inhalt::ausgelassen`).
+  (`DataBackup.cpp:154-183`), ihr Import lässt einen Eintrag ohne
+  bekannten Bereich aus (`Content::omitted`).
 - **Keine Funktion sammelt alle Nennungen eines Dings oder schreibt sie um.**
-  Teilstücke: `eigeneInstrumenteMitSample`, `eigeneInstrumenteMitForm`,
-  `loopsMitKit`, `benenneBasisUm`, `hostGruppeUmbenennenInSwitchern`;
-  `nimmZuEigenen` und `nimmZuEigenenInstrumenten` kopieren in den
+  Teilstücke: `ownInstrumentsWithSample`, `ownInstrumentsWithShape`,
+  `loopsWithKit`, `renameBase`, `renameHostGroupInSwitchers`;
+  `addToOwn` und `addToOwnInstruments` kopieren in den
   Benutzerordner und bilden bei einem vergebenen Namen `<name>_2`
   (`Instrument.cpp:1271`).
 - **Fehler im Import, belegt und behoben (S125):** Keep both
-  bildet `bass (2).lvinst` (`nameMitZahl`, `Datensicherung.cpp:410`). Den
+  bildet `bass (2).lvinst` (`nameWithNumber`, `DataBackup.cpp:410`). Den
   Namen übergeht das Programm in der Liste der eigenen Instrumente
-  (`Instrument.cpp:1123`) und beim Auflösen von `user:` (`eigeneDatei`,
+  (`Instrument.cpp:1123`) und beim Auflösen von `user:` (`ownFile`,
   `:1110`) — die Datei ist unsichtbar. Gilt ebenso für Samples, Kits und
   Konturen (gleiche Namensregel). Belegt mit dem Fall „Keep both — der neue
   Name ist ein eigener Name“ in `test_Datensicherung` (vier falsche Namen,
-  ein Instrument fehlte in der Liste); behoben mit P6 a: `nameMitZahl` bildet
+  ein Instrument fehlte in der Liste); behoben mit P6 a: `nameWithNumber` bildet
   `<stamm>_<zahl>`, den Stamm auf 60 Zeichen gekürzt.
 
 ## 3. Entscheide (Patrik S125)
@@ -95,7 +95,7 @@ ein Paket ebenfalls.
 **P3 a — was mitgeht, wohin beim Import:** Alles Eigene und jede Datei an
 freiem Ort geht mit. Beim Import kommt jede Zugehörige in den Benutzerordner
 ihrer Art, jede Nennung wird `user:<name>` (Name aus dem Dateinamen über
-`eigenerName`). Das Hauptding geht bei Loop, Komposition und Effect chain
+`ownName`). Das Hauptding geht bei Loop, Komposition und Effect chain
 dorthin, wo der Empfänger es ablegt; Loops und Presets einer Komposition
 kommen neben die Komposition. Mitgeliefertes geht nie mit, das Manifest nennt
 seine Namen; fehlt beim Empfänger einer, meldet der Import ihn.
@@ -108,7 +108,7 @@ wird der bloße Dateiname neben dem Hauptding, der Import meldet: „2 media
 files not included — put them next to the composition".
 
 **P5 a — Manifest und Fassung:** Das Paket ist eine `.lvdata` in **Fassung 2**,
-`<name>.<art>.lvdata`. Zugehörige unter `data/<Bereich>/…` mit **schon beim
+`<name>.<art>.lvdata`. Zugehörige unter `data/<Area>/…` mit **schon beim
 Packen umgeschriebenen** Nennungen; Hauptding, Loops, Presets und Medien ohne
 eigenen Bereich unter `package/…`. Im Manifest ein Block `package`: Art,
 Hauptdatei, die Zugehörigen (Datei, Art, `user:`-Name, wer sie nennt), die
@@ -120,7 +120,7 @@ die neuere Fassung.
 Vorgabe **Keep both**: die aus dem Paket heißt `<name>_2`, jede Nennung im
 Paket wird mitgeändert; dazu **Replace mine** und **Use mine**, ein Menü
 **All:**. Byte für Byte gleich: keine Zeile, die eigene wird genommen.
-`nameMitZahl` bildet künftig `<name>_2` statt `<name> (2)` — auch im Import
+`nameWithNumber` bildet künftig `<name>_2` statt `<name> (2)` — auch im Import
 aller Daten.
 
 **P7 a — Dialog Publish:** wie §4b.
@@ -186,7 +186,7 @@ Von oben:
 - **Stufe P-A — die Loop-Familie:** die Sammler je Art (Instrument, Kit,
   Loop, Kontur, Sample) an einer gemeinsamen Schnittstelle; Packen mit
   Umschreiben; `.lvdata` Fassung 2 schreiben und lesen; Import mit
-  Umbenennen und Umschreiben; `nameMitZahl` auf `<name>_2` mit einem Test,
+  Umbenennen und Umschreiben; `nameWithNumber` auf `<name>_2` mit einem Test,
   der den Fehler aus §2b zuerst belegt; die Dialoge Publish und Import
   package; die Knöpfe an den fünf Orten der Loop-Familie und im Menü File.
 - **Stufe P-B — Komposition und Effect chain:** ihre Sammler (Presets, Loops,
@@ -196,7 +196,7 @@ Von oben:
 
 ### 5a. Wie die Sammler gebaut sind (S125)
 
-`paket/Sammler` (`sammle(datei)`; der Ordner heißt nicht `publish/`, den
+`paket/Sammler` (`collect(datei)`; der Ordner heißt nicht `publish/`, den
 schließt die `.gitignore` aus) geht von einer Datei aus alle Nennungen
 ab, über alle Stufen, und teilt sie in Zugehörige, Mitgeliefertes und
 Fehlendes. Gezählt wird, **was spielt**: an einer Drum-Spur oder einem Klang
@@ -211,7 +211,7 @@ die auf sie zeigten, und den Titeln dessen, was sie nennt. Tests:
   Namen zählt als eigen, auch wenn sie als Pfad genannt ist (damit ist der
   dritte Punkt aus §6 entschieden).
 - Eigene behalten ihren Namen; eine Datei an freiem Ort bekommt ihn aus dem
-  Dateinamen (`eigenerName`, „Snare Hit.wav“ → `snare_hit`), bei gleichem
+  Dateinamen (`ownName`, „Snare Hit.wav“ → `snare_hit`), bei gleichem
   Namen in derselben Art `<name>_2` — Eigene zuerst, damit sie ihren behalten.
 - Eine Zugehörige, die sich nicht lesen lässt, geht trotzdem mit, nur ohne
   ihre Nennungen; fehlt die Hauptdatei, gibt es keinen Fund.
@@ -220,16 +220,16 @@ die auf sie zeigten, und den Titeln dessen, was sie nennt. Tests:
 
 ### 5b. Wie das Packen gebaut ist (S125)
 
-`paket/Packen` (`packe(fund, ziel, appVersion)`) schreibt eine `.lvdata` in
-Fassung 2 (`kPaketFassung`). Jede Zugehörige liegt unter
-`data/<Ordner der Art>/<name>.<endung>`; das Hauptding ebenso, wenn seine Art
+`paket/Packen` (`pack(fund, ziel, appVersion)`) schreibt eine `.lvdata` in
+Fassung 2 (`kPackageVersion`). Jede Zugehörige liegt unter
+`data/<Folder der Kind>/<name>.<endung>`; das Hauptding ebenso, wenn seine Art
 einen Ordner hat, sonst (ein Loop) unter `package/<Dateiname>`. Instrument,
 Kit und Loop werden gelesen, ihre Nennungen auf `user:<name>` umgeschrieben
 und neu geschrieben; Formen und Samples gehen Byte für Byte mit. Das
-Umschreiben löst jede Nennung so auf wie der Sammler (`dateiDerNennung`)
+Umschreiben löst jede Nennung so auf wie der Sammler (`fileOfRef`)
 und vergleicht die Datei, nicht den Text — zwei gleiche relative Pfade in
 verschiedenen Ordnern bleiben verschieden. Tests: `test_PublishPacken`
-(zwei Fälle); der Bestand der Tests steht in `PaketBestand.hpp`.
+(zwei Fälle); der Bestand der Tests steht in `PackageInventory.hpp`.
 
 **Das Manifest (von Claude gesetzt):** wie Fassung 1 (`format`, `version`
 = 2, `app`, `appVersion`, `exported`, `groups` je Bereich mit Zahl,
@@ -243,22 +243,22 @@ ab — mit der LumiViz-Version des Absenders in der Meldung (Test).
 
 ### 5c. Wie der Import gebaut ist (S125)
 
-`paket/Import`: `istPaket` (liest nur das Manifest), `oeffnePaket` (hält jede
+`paket/Import`: `isPackage` (liest nur das Manifest), `openPackage` (hält jede
 Datei gegen den Benutzerordner: Neu, Gleich, Name vergeben — ein Sample
-unter jeder Endung) und `importierePaket(datei, wahl)`. Zuerst werden alle
+unter jeder Endung) und `importPackage(datei, wahl)`. Zuerst werden alle
 Namen des Pakets vorgemerkt, dann je Datei entschieden: **Keep both**
-(Vorgabe, was in `jeDatei` fehlt) sucht `<name>_2`, `_3` …, frei im
+(Vorgabe, was in `perFile` fehlt) sucht `<name>_2`, `_3` …, frei im
 Benutzerordner und im Paket; **Use mine** schreibt nicht, das Paket nennt
 die eigene; **Replace mine** ersetzt — ein Sample unter anderer Endung
 (`snare_hit.flac` gegen `.wav`) wird dabei gelöscht. Dann wird geschrieben,
 Instrument, Kit, Form und Loop über ihre Modelle (`speichere…`, damit
 zählen die Fassungen der Zwischenspeicher), jede Nennung `user:<alt>` auf
 `user:<neu>`. Ein Loop braucht `wahl.ziel`. Mitgeliefertes, das es beim
-Empfänger nicht gibt, steht in `mitgeliefertFehltHier` — dafür trägt das
+Empfänger nicht gibt, steht in `bundledMissingHere` — dafür trägt das
 Manifest die Art (`bundled`: je `type`, `reference`).
 
 **Von Claude gesetzt:** gelesen wird nur, was das Manifest nennt, und nur
-unter `data/<Ordner der Art>/<eigener Name>.<passende Endung>` bzw.
+unter `data/<Folder der Kind>/<eigener Name>.<passende Endung>` bzw.
 `package/<Dateiname>.lvloop`; ein anderer Pfad macht das Paket „damaged“
 und nichts wird geschrieben. Eine Datensicherung (Fassung 1) meldet: „This
 is a backup of user data, not a package“. Tests: `test_PublishImport`
@@ -267,16 +267,16 @@ is a backup of user data, not a package“. Tests: `test_PublishImport`
 
 ### 5d. Wie die Dialoge gebaut sind (S125)
 
-`UI/dialogs/PaketDialoge`: `PublishDialog` und `ImportPaketDialog` nach den
-Skizzen §4b–§4d, ohne gezeigtes Fenster bedienbar (`fuehreAus`);
-`zeigePublish(parent, datei)` und `zeigeImportPaket(parent, datei, oeffne)`.
+`UI/dialogs/PaketDialoge`: `PublishDialog` und `ImportPackageDialog` nach den
+Skizzen §4b–§4d, ohne gezeigtes Fenster bedienbar (`execute`);
+`showPublish(parent, datei)` und `showImportPackage(parent, datei, oeffne)`.
 Settings → User data → Import... öffnet ein Paket jetzt im Dialog Import
 package (P2 a). Tests: `test_PublishDialoge` (drei Fälle), Bilder mit
-`LUMIVIZ_PUBLISH_DIALOG_BILD` und `LUMIVIZ_IMPORT_PAKET_BILD` — angesehen.
+`LUMIVIZ_PUBLISH_DIALOG_IMAGE` und `LUMIVIZ_IMPORT_PACKAGE_IMAGE` — angesehen.
 
 **Von Claude gesetzt:**
 - Die Hinweisfarbe ist das Bernstein des Drum-Editors
-  (`SignalWeg::abweichFarbe`, wie K11 a); Grau für Herkunft und
+  (`SignalPath::deviationColor`, wie K11 a); Grau für Herkunft und
   Mitgeliefertes.
 - Ein langer Pfad im Baum wird in der Mitte gekürzt, ganz steht er im
   Tooltip.
@@ -285,7 +285,7 @@ package (P2 a). Tests: `test_PublishDialoge` (drei Fälle), Bilder mit
   geöffneten Loops (wie das Fenster Kits); auf der Seite des Pakets die Titel
   aus `namedBy` (damit ist der zweite Punkt aus §6 entschieden).
 - ▶ gibt es bei Samples und Instrumenten; der Dialog spielt nicht selbst,
-  er sendet `anspielenVerlangt` mit der eigenen Datei oder einer Kopie aus
+  er sendet `auditionRequested` mit der eigenen Datei oder einer Kopie aus
   dem Paket in einem Wegwerf-Ordner — das Anspielen verdrahtet der nächste
   Schritt. Ein Instrument aus dem Paket löst seine `user:`-Nennungen dabei
   gegen die eigenen Dateien des Empfängers auf (vor dem Import gibt es die
@@ -321,7 +321,7 @@ Handbuch §16 „Weitergeben: Publish“ (1.168.0).
 - ~~Die Namen im Manifest-Block `package` und der Aufbau unter `package/`.~~
   Gesetzt (§5b).
 - ~~Was „used by" in §4c zählt (eigene Instrumente, zuletzt geöffnete Loops —
-  wie `loopsMitKit`).~~ Gesetzt (§5d).
+  wie `loopsWithKit`).~~ Gesetzt (§5d).
 - ~~Ob eine Nennung als Pfad auf eine Datei im **Benutzerordner** (statt
   `user:`) als eigen oder als freier Ort zählt.~~ Eigen (§5a).
 

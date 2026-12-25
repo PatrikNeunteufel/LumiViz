@@ -19,8 +19,8 @@ asset/shadertemplates/<schlüssel>/<Name>.<endung>
 |---|---|---|---|
 | `shadertoy` | Shadertoy, Image und Buffer A–D | `void mainImage(out vec4 fragColor, in vec2 fragCoord)` | `.glsl` |
 | `meshwarp` | Mesh Warp | `vec2 warp(vec2 uv)` | `.glsl` |
-| `pixelfilter` | Pixel Filter | `vec4 farbe(vec2 uv, vec4 src)` | `.glsl` |
-| `gpuparticles` | GPU-Partikel, Kraftfeld | `vec2 kraft(vec2 pos, vec2 vel, float alter)` | `.glsl` |
+| `pixelfilter` | Pixel Filter | `vec4 color(vec2 uv, vec4 src)` | `.glsl` |
+| `gpuparticles` | GPU-Partikel, Kraftfeld | `vec2 force(vec2 pos, vec2 vel, float alter)` | `.glsl` |
 | `isffilter` | ISF-Filter, Fragment | `void main()` | `.fs` |
 | `isffilter/vs` | ISF-Filter, Vertex | `void main()` mit `isf_vertShaderInit()` | `.vs` |
 | `milkdrop/warp` | MilkDrop Warp-Shader | `shader_body { … }` (HLSL) | `.hlsl` |

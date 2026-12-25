@@ -1,30 +1,30 @@
 /**
  * @file FormPresets.hpp
- * @brief Composer: Kurvenformen als Presets — Blenden und Stuecke, je in
- *        eigenem Ordner (docs/ui/Composer_Konzept.md §9, Stufe C4 Teil 2)
+ * @brief Composer: curve shapes as presets — fades and segments, each in a
+ *        folder of its own (docs/ui/Composer_Konzept.md §9, stage C4 part 2)
  *
- * Ein Preset ist **eine Pegelform**, ohne Zeit: dieselbe Form passt auf jede
- * Dauer oder Weite, eine Blende auf beide Seiten des Clips (Vorgabe Patrik
- * S95 / S96). Die beiden Arten sind nicht austauschbar und liegen getrennt:
+ * A preset is **a level shape**, without time: the same shape fits any
+ * duration or extent, a fade fits both sides of the clip (specified by Patrik
+ * S95 / S96). The two kinds are not interchangeable and are stored separately:
  *
- * | Art | Endung | mitgeliefert | eigene |
+ * | Kind | Extension | bundled | user's own |
  * |---|---|---|---|
- * | Blende | `.lvfade` | `asset/composer/fades/` | `<AppData>/composer/fades/` |
- * | Stueck | `.lvshape` | `asset/composer/shapes/` | `<AppData>/composer/shapes/` |
+ * | Fade | `.lvfade` | `asset/composer/fades/` | `<AppData>/composer/fades/` |
+ * | Segment | `.lvshape` | `asset/composer/shapes/` | `<AppData>/composer/shapes/` |
  *
- * Ablage wie bei den Knoten-Voreinstellungen und den Trail-Presets (Entscheid
- * Patrik S96: a): Aufwaertssuche ab dem Programmordner, Anker `README.md`; bei
- * gleichem Namen gewinnt der Benutzerordner; mitgelieferte Dateien lassen sich
- * in der App nicht ueberschreiben oder loeschen.
+ * Storage as for the node presets and the trail presets (decision Patrik S96:
+ * a): upward search from the program folder, anchor `README.md`; with the same
+ * name the user folder wins; bundled files cannot be overwritten or deleted in
+ * the app.
  *
- * Kein Widget, kein GL.
+ * No widget, no GL.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`; dazu
- * der Ordner `asset/composer`.
+ * Removal (concept §12): part of `include/composer` / `src/composer`; plus the
+ * folder `asset/composer`.
  */
 #pragma once
 
-#include "composer/Pegelform.hpp"
+#include "composer/LevelShape.hpp"
 
 #include <QString>
 
@@ -33,40 +33,39 @@
 namespace lumi::composer::formpresets
 {
 
-struct Eintrag
+struct Entry
 {
-    QString name;               ///< Anzeigename (= Dateiname ohne Endung)
-    QString pfad;               ///< absolut; leer = gibt es nicht
-    bool mitgeliefert = false;  ///< aus `asset/` — nicht ueberschreibbar
+    QString name;               ///< display name (= file name without extension)
+    QString filePath;               ///< absolute; empty = does not exist
+    bool bundled = false;  ///< from `asset/` — cannot be overwritten
 };
 
-/// Endung der Presets dieser Art, mit Punkt.
-[[nodiscard]] const char* endung(FormArt art);
+/// Extension of the presets of this kind, with the dot.
+[[nodiscard]] const char* extension(ShapeKind kind);
 
-/// Alle Presets der Art: erst die mitgelieferten, dann die eigenen, je nach
-/// Namen sortiert. Ein eigenes mit dem Namen eines mitgelieferten verdraengt es.
-[[nodiscard]] std::vector<Eintrag> liste(FormArt art);
+/// All presets of the kind: first the bundled ones, then the user's own, each
+/// sorted by name. One of the user's own with the name of a bundled one displaces it.
+[[nodiscard]] std::vector<Entry> list(ShapeKind kind);
 
-/// Eintrag mit diesem Namen (ohne Gross/Klein); leerer Pfad = gibt es nicht.
-[[nodiscard]] Eintrag finde(FormArt art, const QString& name);
+/// Entry with this name (case-insensitive); empty path = does not exist.
+[[nodiscard]] Entry find(ShapeKind kind, const QString& name);
 
-/// Ein Preset lesen. false = unlesbar, kein Kurven-Preset oder eines der
-/// anderen Art — `form` bleibt dann, wie sie war.
-[[nodiscard]] bool lade(const QString& pfad, FormArt art, Pegelform& form);
+/// Read a preset. false = unreadable, not a curve preset or one of the other
+/// kind — `form` then stays as it was.
+[[nodiscard]] bool load(const QString& filePath, ShapeKind kind, LevelShape& shape);
 
-/// `form` als eigenes Preset ihrer Art speichern (der Name wird bereinigt,
-/// eine gleichnamige eigene Datei ueberschrieben). false = ungueltiger Name
-/// oder Schreibfehler.
-[[nodiscard]] bool speichere(const QString& name, const Pegelform& form, QString* pfad = nullptr);
+/// Save `form` as a user preset of its kind (the name is cleaned up, a user
+/// file of the same name is overwritten). false = invalid name or write error.
+[[nodiscard]] bool save(const QString& name, const LevelShape& shape, QString* filePath = nullptr);
 
-/// Ein eigenes Preset loeschen. Mitgelieferte werden NICHT geloescht.
-[[nodiscard]] bool loesche(FormArt art, const Eintrag& eintrag);
+/// Delete a user preset. Bundled ones are NOT deleted.
+[[nodiscard]] bool deleteEntry(ShapeKind kind, const Entry& entry);
 
-[[nodiscard]] QString benutzerOrdner(FormArt art);  ///< wird nicht angelegt
-[[nodiscard]] QString assetOrdner(FormArt art);     ///< leer, wenn nicht gefunden
+[[nodiscard]] QString userFolder(ShapeKind kind);  ///< is not created
+[[nodiscard]] QString assetFolder(ShapeKind kind);     ///< empty if not found
 
-/// Test-Haken: Unterordner `user/` und `asset/` unter `wurzel`; leer =
-/// normales Verhalten.
-void setzeWurzelFuerTests(const QString& wurzel);
+/// Test hook: subfolders `user/` and `asset/` under `root`; empty = normal
+/// behavior.
+void setRootForTests(const QString& root);
 
 }  // namespace lumi::composer::formpresets

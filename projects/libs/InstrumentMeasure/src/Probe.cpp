@@ -1,180 +1,180 @@
 /**
  * @file   Probe.cpp
- * @brief  Die Rechnung zu `InstrumentMeasure/Probe.hpp` (Herleitung dort). Wortgleich aus dem Kopf der
- *         Unit-Tests gezogen (Instrumente_IC_Konzept.md, Teilplan 34e-1): in der .cpp, damit die Schalter nach
- *         E1 a (PRIVATE) gelten.
+ * @brief  The calculation for `InstrumentMeasure/Probe.hpp` (derivation there). Moved verbatim out of the
+ *         unit test header (Instrumente_IC_Konzept.md, subplan 34e-1): into the .cpp so that the switches of
+ *         E1 a (PRIVATE) apply.
  */
 #include "InstrumentMeasure/Probe.hpp"
 
-namespace lumi::messung
+namespace lumi::measure
 {
 
-std::vector<TastenSumme> liesBericht(const std::filesystem::path& pfad)
+std::vector<KeySum> readReport(const std::filesystem::path& filePath)
 {
-    std::ifstream ein(pfad, std::ios::binary);
-    std::vector<std::string> zeilen;
-    std::string zeile;
-    bool mitAbschnitt = false;
-    while (std::getline(ein, zeile))
+    std::ifstream in(filePath, std::ios::binary);
+    std::vector<std::string> rows;
+    std::string row;
+    bool withSection = false;
+    while (std::getline(in, row))
     {
-        if (!zeile.empty() && zeile.back() == '\r') zeile.pop_back();
-        mitAbschnitt = mitAbschnitt || zeile == "## Je Taste und Groesse";
-        zeilen.push_back(zeile);
+        if (!row.empty() && row.back() == '\r') row.pop_back();
+        withSection = withSection || row == "## Je Taste und Groesse";
+        rows.push_back(row);
     }
-    std::vector<TastenSumme> tasten;
-    bool drin = !mitAbschnitt;
-    for (const std::string& z : zeilen)
+    std::vector<KeySum> keys;
+    bool inside = !withSection;
+    for (const std::string& z : rows)
     {
         if (z == "## Je Taste und Groesse")
         {
-            drin = true;
+            inside = true;
             continue;
         }
-        if (!drin) continue;
+        if (!inside) continue;
         if (z.rfind("## ", 0) == 0 || z.rfind("Gesamt:", 0) == 0)
         {
-            if (mitAbschnitt) break;
+            if (withSection) break;
             continue;
         }
-        if (z.rfind("    ", 0) == 0 && !tasten.empty())
+        if (z.rfind("    ", 0) == 0 && !keys.empty())
         {
             std::istringstream s(z);
-            std::string skala, w;
-            Abweichung a;
-            std::string modell;
-            s >> a.groesse >> skala >> w >> modell >> w >> a.ziel >> w >> a.toleranz >> w >> a.verhaeltnis;
+            std::string scale, w;
+            Deviation a;
+            std::string model;
+            s >> a.size >> scale >> w >> model >> w >> a.target >> w >> a.tolerance >> w >> a.ratio;
             std::string rest;
             s >> rest;
-            a.getroffen = rest == "getroffen";
-            a.skala = skala == "[faktor]" ? Skala::Faktor : (skala == "[cent]" ? Skala::Cent : Skala::Dezibel);
-            a.fehlt = modell == "-";
-            if (!a.fehlt)
+            a.hit = rest == "getroffen";
+            a.scale = scale == "[faktor]" ? Scale::Factor : (scale == "[cent]" ? Scale::Cent : Scale::Decibel);
+            a.missing = model == "-";
+            if (!a.missing)
             {
-                a.modell = std::stod(modell);
-                const double d = a.skala == Skala::Faktor ? std::log(a.modell / a.ziel) : a.modell - a.ziel;
-                a.residuum = d >= 0.0 ? a.verhaeltnis : -a.verhaeltnis;
+                a.model = std::stod(model);
+                const double d = a.scale == Scale::Factor ? std::log(a.model / a.target) : a.model - a.target;
+                a.residual = d >= 0.0 ? a.ratio : -a.ratio;
             }
             else
-                a.residuum = a.verhaeltnis;
-            TastenSumme& t = tasten.back();
-            t.getroffen += a.getroffen ? 1 : 0;
-            t.fehlend += a.fehlt ? 1 : 0;
-            t.groessen.push_back(std::move(a));
+                a.residual = a.ratio;
+            KeySum& t = keys.back();
+            t.hit += a.hit ? 1 : 0;
+            t.missingCount += a.missing ? 1 : 0;
+            t.quantities.push_back(std::move(a));
             continue;
         }
-        if (const std::size_t strich = z.find(" | "); strich != std::string::npos && !z.empty() && std::isdigit(static_cast<unsigned char>(z.front())))
+        if (const std::size_t separator = z.find(" | "); separator != std::string::npos && !z.empty() && std::isdigit(static_cast<unsigned char>(z.front())))
         {
-            // die Summe aus der Zeile der Taste (aus den gerundeten r nachgerechnet wiche sie um Hundertstel ab)
-            TastenSumme t;
-            t.midi = std::stoi(z.substr(0, strich));
-            t.summe = std::stod(z.substr(strich + 3));
-            tasten.push_back(std::move(t));
+            // the sum from the key's line (recomputed from the rounded r it would be off by hundredths)
+            KeySum t;
+            t.midi = std::stoi(z.substr(0, separator));
+            t.sum = std::stod(z.substr(separator + 3));
+            keys.push_back(std::move(t));
         }
     }
-    for (TastenSumme& t : tasten) t.fertig = !t.groessen.empty() && t.getroffen == static_cast<int>(t.groessen.size());
-    return tasten;
+    for (KeySum& t : keys) t.done = !t.quantities.empty() && t.hit == static_cast<int>(t.quantities.size());
+    return keys;
 }
 
-bool eindeutigNachHw2(const Hoerschwellen& schwellen, const std::vector<const Abweichung*>& jeStart)
+bool uniqueByHw2(const HearingThresholds& thresholds, const std::vector<const Deviation*>& perStart)
 {
-    if (jeStart.empty()) return false;
-    double klein = 0.0, gross = 0.0;
-    for (std::size_t i = 0; i < jeStart.size(); ++i)
+    if (perStart.empty()) return false;
+    double tiny = 0.0, large = 0.0;
+    for (std::size_t i = 0; i < perStart.size(); ++i)
     {
-        if (jeStart[i]->fehlt) return false;
-        klein = i == 0 ? jeStart[i]->modell : std::min(klein, jeStart[i]->modell);
-        gross = i == 0 ? jeStart[i]->modell : std::max(gross, jeStart[i]->modell);
+        if (perStart[i]->missing) return false;
+        tiny = i == 0 ? perStart[i]->model : std::min(tiny, perStart[i]->model);
+        large = i == 0 ? perStart[i]->model : std::max(large, perStart[i]->model);
     }
-    const Abweichung& a = *jeStart.front();
-    const double d = a.skala == Skala::Faktor ? (klein > 0.0 ? std::log(gross / klein) : std::numeric_limits<double>::infinity()) : gross - klein;
-    if (d <= a.toleranz) return true;
-    return hoerbarGleich(schwellen, a.groesse, gross, klein) && hoerbarGleich(schwellen, a.groesse, klein, gross);
+    const Deviation& a = *perStart.front();
+    const double d = a.scale == Scale::Factor ? (tiny > 0.0 ? std::log(large / tiny) : std::numeric_limits<double>::infinity()) : large - tiny;
+    if (d <= a.tolerance) return true;
+    return audiblySame(thresholds, a.size, large, tiny) && audiblySame(thresholds, a.size, tiny, large);
 }
 
-double vorzeichenTestP(int k, int n)
+double signTestP(int k, int n)
 {
     if (n <= 0) return 1.0;
     const int m = std::min(k, n - k);
-    double summe = 0.0;
+    double sum = 0.0;
     double binom = 1.0;  // C(n, i)
     for (int i = 0; i <= m; ++i)
     {
-        summe += binom;
+        sum += binom;
         binom = binom * (n - i) / (i + 1);
     }
-    return std::min(1.0, 2.0 * summe * std::pow(0.5, n));
+    return std::min(1.0, 2.0 * sum * std::pow(0.5, n));
 }
 
 std::vector<bool> holm(const std::vector<double>& p, double alpha)
 {
-    std::vector<std::size_t> reihe(p.size());
-    std::iota(reihe.begin(), reihe.end(), std::size_t{0});
-    std::stable_sort(reihe.begin(), reihe.end(), [&p](std::size_t a, std::size_t b) { return p[a] < p[b]; });
-    std::vector<bool> verworfen(p.size(), false);
+    std::vector<std::size_t> series(p.size());
+    std::iota(series.begin(), series.end(), std::size_t{0});
+    std::stable_sort(series.begin(), series.end(), [&p](std::size_t a, std::size_t b) { return p[a] < p[b]; });
+    std::vector<bool> discarded(p.size(), false);
     const std::size_t m = p.size();
     for (std::size_t i = 0; i < m; ++i)
     {
-        if (p[reihe[i]] > alpha / static_cast<double>(m - i)) break;
-        verworfen[reihe[i]] = true;
+        if (p[series[i]] > alpha / static_cast<double>(m - i)) break;
+        discarded[series[i]] = true;
     }
-    return verworfen;
+    return discarded;
 }
 
-std::vector<GroessenBefund> systematik(const Hoerschwellen& schwellen, const std::vector<TastenSumme>& tasten, double alpha)
+std::vector<QuantityFinding> findSystematic(const HearingThresholds& thresholds, const std::vector<KeySum>& keys, double alpha)
 {
-    std::map<std::string, GroessenBefund> je;
-    std::map<std::string, std::vector<double>> betraege;
-    for (const TastenSumme& t : tasten)
-        for (const Abweichung& a : t.groessen)
+    std::map<std::string, QuantityFinding> per;
+    std::map<std::string, std::vector<double>> magnitudes;
+    for (const KeySum& t : keys)
+        for (const Deviation& a : t.quantities)
         {
-            GroessenBefund& b = je[a.groesse];
-            b.groesse = a.groesse;
-            ++b.tasten;
-            betraege[a.groesse].push_back(a.verhaeltnis);
-            if (hoerbarGetroffen(schwellen, a)) continue;
-            if (a.fehlt)
+            QuantityFinding& b = per[a.size];
+            b.size = a.size;
+            ++b.keys;
+            magnitudes[a.size].push_back(a.ratio);
+            if (audiblyHit(thresholds, a)) continue;
+            if (a.missing)
             {
-                ++b.fehlend;
+                ++b.missingCount;
                 continue;
             }
-            ++b.nichtGetroffen;
-            b.zuGross += a.residuum > 0.0 ? 1 : 0;
+            ++b.notHit;
+            b.tooLarge += a.residual > 0.0 ? 1 : 0;
         }
-    std::vector<GroessenBefund> alle;
-    for (auto& [name, b] : je)
+    std::vector<QuantityFinding> all;
+    for (auto& [name, b] : per)
     {
-        b.p = vorzeichenTestP(b.zuGross, b.nichtGetroffen);
-        const double grenze = 3.0 * detail::median(betraege[name]);
-        for (const TastenSumme& t : tasten)
-            for (const Abweichung& a : t.groessen)
-                if (a.groesse == name && !hoerbarGetroffen(schwellen, a) && a.verhaeltnis > grenze) b.ausreisser.push_back(t.midi);
-        alle.push_back(b);
+        b.p = signTestP(b.tooLarge, b.notHit);
+        const double limit = 3.0 * detail::median(magnitudes[name]);
+        for (const KeySum& t : keys)
+            for (const Deviation& a : t.quantities)
+                if (a.size == name && !audiblyHit(thresholds, a) && a.ratio > limit) b.outliers.push_back(t.midi);
+        all.push_back(b);
     }
     std::vector<double> p;
-    std::vector<std::size_t> getestet;
-    for (std::size_t i = 0; i < alle.size(); ++i)
-        if (alle[i].nichtGetroffen > 0)
+    std::vector<std::size_t> tested;
+    for (std::size_t i = 0; i < all.size(); ++i)
+        if (all[i].notHit > 0)
         {
-            p.push_back(alle[i].p);
-            getestet.push_back(i);
+            p.push_back(all[i].p);
+            tested.push_back(i);
         }
     const std::vector<bool> v = holm(p, alpha);
-    for (std::size_t i = 0; i < getestet.size(); ++i) alle[getestet[i]].systematisch = v[i];
-    return alle;
+    for (std::size_t i = 0; i < tested.size(); ++i) all[tested[i]].systematic = v[i];
+    return all;
 }
 
-HoerZahlen hoerZahlen(const Hoerschwellen& schwellen, const std::vector<TastenSumme>& tasten)
+HearingCounts hearingCounts(const HearingThresholds& thresholds, const std::vector<KeySum>& keys)
 {
-    HoerZahlen z;
-    for (const TastenSumme& t : tasten)
-        for (const Abweichung& a : t.groessen)
+    HearingCounts z;
+    for (const KeySum& t : keys)
+        for (const Deviation& a : t.quantities)
         {
-            ++z.groessen;
-            z.getroffen += a.getroffen ? 1 : 0;
-            z.hoerbarGleich += !a.fehlt && hoerbarGleich(schwellen, a.groesse, a.modell, a.ziel) ? 1 : 0;
-            z.hoerbarGetroffen += hoerbarGetroffen(schwellen, a) ? 1 : 0;
+            ++z.quantities;
+            z.hit += a.hit ? 1 : 0;
+            z.audiblySame += !a.missing && audiblySame(thresholds, a.size, a.model, a.target) ? 1 : 0;
+            z.audiblyHit += audiblyHit(thresholds, a) ? 1 : 0;
         }
     return z;
 }
 
-}  // namespace lumi::messung
+}  // namespace lumi::measure

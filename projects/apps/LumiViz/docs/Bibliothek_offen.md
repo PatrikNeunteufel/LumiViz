@@ -47,7 +47,7 @@ deren Schnittstelle (`api.semanticscholar.org/graph/v1/paper/<nummer>/citations|
 Recherchen dazu: `modellierung/hammer-saite/recherche/2026-10-25_S153_zweite_polarisation.md` und
 `…/2026-10-26_S155_bereich_*.md`.
 
-| Vorrang | Quelle | Verlagsseite | Wofür (Größe in `HammerSaite`) | Stand |
+| Vorrang | Quelle | Verlagsseite | Wofür (Größe in `HammerString`) | Stand |
 |---|---|---|---|---|
 | 3 | G. Weinreich, „Coupled piano strings“, JASA 62, 1474–1484 (1977) | [10.1121/1.381677](https://doi.org/10.1121/1.381677) | `lateDecay`, Verstimmung, γ/δ, Stoß | Bezahlschranke |
 | 1 | Hundley, Benioff, Martin, „Factors contributing to the multiple rate of piano tone decay“, JASA 64, 1303–1309 (1978) | [10.1121/1.382116](https://doi.org/10.1121/1.382116) | `decay`, `lateDecay` | Bezahlschranke |

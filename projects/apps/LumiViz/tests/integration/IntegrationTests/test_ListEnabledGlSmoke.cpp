@@ -1,20 +1,20 @@
 /**
  ****************************************************************************************
  * @file   test_ListEnabledGlSmoke.cpp
- * @brief  GL-Gate fuer die `enabled`-Semantik einer Effect-List mit EEL-Code
- *         (S50): der im Preset gespeicherte Schalter ist nur die VORBELEGUNG
- *         der EEL-Variablen, danach entscheidet das Skript
- *         (r_list.cpp:399 setzt, :419 liest zurueck).
+ * @brief  GL gate for the `enabled` semantics of an Effect List with EEL code
+ *         (S50): the switch saved in the preset is only the INITIAL VALUE
+ *         of the EEL variable, after that the script decides
+ *         (r_list.cpp:399 sets it, :419 reads it back).
  *
- * Das Idiom dahinter steht 75-mal allein im Pack "Whacko Revisited": die Liste
- * liegt AUSGESCHALTET im Preset und schaltet sich per
- * `enabled=bnot(equal(lw,w)*equal(lh,h))` im ersten Frame (und nach jedem
- * Resize) selbst ein, um einen Global-Buffer einmalig zu fuellen. Wer den
- * Knoten wegen des Schalters ueberspringt, fuehrt den Code nie aus — die Liste
- * bleibt fuer immer aus und der Puffer leer.
+ * The idiom behind it occurs 75 times in the pack "Whacko Revisited" alone: the list
+ * is SWITCHED OFF in the preset and switches itself on through
+ * `enabled=bnot(equal(lw,w)*equal(lh,h))` in the first frame (and after every
+ * resize), to fill a global buffer once. Whoever skips the node because of the
+ * switch never executes the code — the list stays off forever and the buffer
+ * stays empty.
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026
+ * @date   July 2026
  ****************************************************************************************
  */
 
@@ -41,7 +41,7 @@ double centerLuma(const QImage& img)
     return (c.redF() + c.greenF() + c.blueF()) / 3.0;
 }
 
-/// Chain: Liste (evtl. deaktiviert, mit EEL) die auf WEISS clear-t.
+/// Chain: a list (possibly disabled, with EEL) that clears to WHITE.
 ChainNode makeChain(bool listEnabled, const std::string& frameCode)
 {
     ChainNode root;
@@ -79,7 +79,7 @@ double renderCenter(ChainNode chain)
 
 }  // namespace
 
-TEST_CASE("ListEnabledGlSmoke: EEL-Code ueberstimmt den gespeicherten Schalter")
+TEST_CASE("ListEnabledGlSmoke: EEL code overrides the saved switch")
 {
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -94,7 +94,7 @@ TEST_CASE("ListEnabledGlSmoke: EEL-Code ueberstimmt den gespeicherten Schalter")
     ctx.setFormat(fmt);
     if (!ctx.create())
     {
-        MESSAGE("Kein GL-Kontext moeglich (Headless?) — Smoke uebersprungen");
+        MESSAGE("No GL context possible (headless?) — smoke test skipped");
         return;
     }
     QOffscreenSurface surface;
@@ -103,16 +103,16 @@ TEST_CASE("ListEnabledGlSmoke: EEL-Code ueberstimmt den gespeicherten Schalter")
     REQUIRE(surface.isValid());
     REQUIRE(ctx.makeCurrent(&surface));
 
-    // Referenz: aktivierte Liste ohne Code -> weiss.
+    // Reference: enabled list without code -> white.
     CHECK(renderCenter(makeChain(true, "")) > 0.9);
-    // Bestand: deaktivierte Liste ohne Code bleibt aus -> schwarz.
+    // Existing behavior: a disabled list without code stays off -> black.
     CHECK(renderCenter(makeChain(false, "")) < 0.05);
 
-    // Kern des Gates: deaktiviert gespeichert, aber der Code schaltet ein.
+    // Core of the gate: saved as disabled, but the code switches on.
     CHECK(renderCenter(makeChain(false, "enabled=1;")) > 0.9);
-    // Gegenrichtung: aktiviert gespeichert, aber der Code schaltet aus.
+    // Opposite direction: saved as enabled, but the code switches off.
     CHECK(renderCenter(makeChain(true, "enabled=0;")) < 0.05);
-    // Ohne Zuweisung gewinnt die Vorbelegung — in BEIDE Richtungen.
+    // Without an assignment the initial value wins — in BOTH directions.
     CHECK(renderCenter(makeChain(false, "q=1;")) < 0.05);
     CHECK(renderCenter(makeChain(true, "q=1;")) > 0.9);
 }

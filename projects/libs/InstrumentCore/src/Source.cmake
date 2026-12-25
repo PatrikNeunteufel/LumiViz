@@ -2,12 +2,12 @@
 # Source.cmake for projects/libs/InstrumentCore/src/
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
-# InstrumentCore (Instrumente_IC_Konzept.md KN1 a, Stufe 34c): die Qt-freie
-# Bibliothek der Rechenkerne. STATIC, Schalter nach E1 a in Solution.json
-# (compile_options, PRIVATE) — deshalb wird in den .cpp-Dateien hier gerechnet,
-# nicht in den Koepfen. Private Koepfe gehoeren unter _local_headers, sonst
-# fehlen sie im Quellpaket (package_instrumentcore); die oeffentlichen stehen
-# dort zur Uebersicht und kommen nach include/.
+# InstrumentCore (Instrumente_IC_Konzept.md KN1 a, stage 34c): the Qt-free
+# library of the cores. STATIC, switches per E1 a in Solution.json
+# (compile_options, PRIVATE) — that is why the computing is done in the .cpp files here,
+# not in the headers. Private headers belong under _local_headers, otherwise
+# they are missing from the source package (package_instrumentcore); the public ones are
+# listed there for overview and go to include/.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -15,36 +15,36 @@ dbg(DBG_OFTEN
           =============================================\n" ID INCLUDE_MSG)
 
 set(_local_sources
-    "${CMAKE_CURRENT_LIST_DIR}/Anschlag.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Ausgleich.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Eigenzerlegung.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Strike.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/LeastSquares.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/EigenDecomposition.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Fft.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Handweg.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Kurve.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/HandPath.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Curve.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Modal.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Parametertafel.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ParameterTable.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Pool.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Pruefsumme.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Steg.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Tonauftrag.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Tonkern.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Umsetzer.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Checksum.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Bridge.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ToneJob.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ToneCore.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Resampler.cpp"
 )
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Anschlag.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Ausgleich.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Eigenzerlegung.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Strike.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/LeastSquares.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/EigenDecomposition.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Fft.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Handweg.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Kurve.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/HandPath.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Curve.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Modal.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Parametertafel.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/ParameterTable.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Pool.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Pruefsumme.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Steg.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Tonauftrag.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Tonkern.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Umsetzer.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Checksum.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Bridge.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/ToneJob.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/ToneCore.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/InstrumentCore/Resampler.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

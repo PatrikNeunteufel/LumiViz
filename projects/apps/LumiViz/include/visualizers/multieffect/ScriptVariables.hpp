@@ -1,26 +1,26 @@
 /**
  ****************************************************************************************
  * @file   ScriptVariables.hpp
- * @brief  SSOT der Skriptvariablen je Effektknoten — was die Slots eines Knotens
- *         lesen und schreiben duerfen
+ * @brief  SSOT of the script variables per effect node — what the slots of a node
+ *         may read and write
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
  * @details
- * Bis S78 stand dieses Wissen an drei Stellen: in den Bindungslisten der
- * Laufzeit (`MultiEffectVisualizer::run*`), im Struct-Kommentar
- * (`EffectChain.hpp`) und in einer handgeschriebenen Referenz des Panels. Die
- * drei liefen auseinander — acht Knoten versprachen Variablen, die nie gebunden
- * waren, und rund vierzig Knoten zeigten im Panel gar keine Referenz.
+ * Up to S78 this knowledge was in three places: in the binding lists of the
+ * runtime (`MultiEffectVisualizer::run*`), in the struct comment
+ * (`EffectChain.hpp`) and in a handwritten reference of the panel. The
+ * three drifted apart — eight nodes promised variables that were never
+ * bound, and around forty nodes showed no reference at all in the panel.
  *
- * Diese Tabelle ist jetzt die Quelle fuer die Referenz im Panel. Gegen die
- * Laufzeit sichert sie der Test `test_ScriptVariablesGl.cpp`: er faehrt jeden
- * Knoten mit einem Skript einen Frame und prueft, dass jeder hier genannte Name
- * von der Laufzeit auch tatsaechlich gesetzt oder gelesen wird.
+ * This table is now the source for the reference in the panel. Against the
+ * runtime it is secured by the test `test_ScriptVariablesGl.cpp`: it runs every
+ * node with a script for one frame and checks that every name given here
+ * is actually set or read by the runtime.
  *
- * Wer einem Knoten eine neue Skriptvariable gibt, traegt sie HIER ein (plus die
- * Bindung in `run*`); der Test meldet, wenn nur eine der beiden Seiten folgt.
+ * Whoever gives a node a new script variable enters it HERE (plus the
+ * binding in `run*`); the test reports if only one of the two sides follows.
  ****************************************************************************************
  */
 #pragma once
@@ -32,31 +32,31 @@
 
 namespace lumi::multieffect {
 
-/// Eine Zeile der Variablenreferenz.
+/// One row of the variable reference.
 struct ScriptVar
 {
-    /// Ein Name oder mehrere, getrennt durch " / " (z. B. "red / green / blue").
+    /// One name or several, separated by " / " (e.g. "red / green / blue").
     const char* names;
-    /// "in", "out", "in/out" — oder "own": Name gehoert dem Skript, die
-    /// Laufzeit fasst ihn nicht an (wird vom Test nicht geprueft).
+    /// "in", "out", "in/out" — or "own": the name belongs to the script, the
+    /// runtime does not touch it (not checked by the test).
     const char* dir;
     const char* range;
     const char* meaning;
-    /// false = nicht einzeln pruefbar (Bereichsnamen wie `reg00..reg99`,
-    /// Funktionen wie `gmegabuf(i)`) — nur Doku.
+    /// false = not checkable individually (range names like `reg00..reg99`,
+    /// functions like `gmegabuf(i)`) — documentation only.
     bool probe = true;
-    /// Block F (F5, S84): Zeile aus der Feldtabelle erzeugt — JSON-Name des
-    /// Feldes, damit die Referenz den Feld-Tooltip dazustellen kann. nullptr =
-    /// von Hand gepflegte Zeile.
-    const char* feld = nullptr;
+    /// Block F (F5, S84): row generated from the field table — JSON name of the
+    /// field, so that the reference can add the field tooltip. nullptr =
+    /// row maintained by hand.
+    const char* field = nullptr;
 };
 
-/// Welche gemeinsamen Zeilen die Referenz unter die knotenspezifischen haengt.
+/// Which shared rows the reference appends below the node-specific ones.
 enum class ScriptVarBase
 {
-    None,         ///< nur die eigenen Zeilen
-    Audio,        ///< + Audio-Satz (bass/mid/treb/vol/beat/time)
-    ParamScript,  ///< + `b`, `w`, `h` + Audio-Satz (Parameter-Skript, Strang D)
+    None,         ///< only its own rows
+    Audio,        ///< + audio set (bass/mid/treb/vol/beat/time)
+    ParamScript,  ///< + `b`, `w`, `h` + audio set (parameter script, strand D)
 };
 
 struct ScriptVarTable
@@ -65,33 +65,33 @@ struct ScriptVarTable
     std::vector<ScriptVar> vars;
 };
 
-/// Die Tabelle des Knotentyps, oder nullptr, wenn der Typ keine Skript-Slots hat.
+/// The table of the node type, or nullptr if the type has no script slots.
 [[nodiscard]] const ScriptVarTable* scriptVariables(const EffectParams& params);
 
-/// Die gemeinsamen Zeilen einer Basis (leer fuer `None`).
+/// The shared rows of a base (empty for `None`).
 [[nodiscard]] const std::vector<ScriptVar>& scriptVarBaseRows(ScriptVarBase base);
 
 /**
- * Hat der Knotentyp einen Song-Slot (S82)? Genau dann, wenn er einen Frame-
- * Slot (`frameCode`) hat — der Song-Slot laeuft in derselben Engine, einmal je
- * Songwechsel VOR dem Frame-Slot. Nicht dabei: Movement (nur Pixel-Skript),
- * Milkdrop (eigene Skript-Pipeline). Effect List: nur mit „Listen-Code".
+ * Does the node type have a song slot (S82)? Exactly when it has a Frame
+ * slot (`frameCode`) — the song slot runs in the same engine, once per
+ * song change BEFORE the Frame slot. Not included: Movement (pixel script only),
+ * Milkdrop (script pipeline of its own). Effect List: only with "list code".
  */
-[[nodiscard]] bool hatSongSlot(const EffectParams& params);
+[[nodiscard]] bool hasSongSlot(const EffectParams& params);
 
 /**
- * Traegt der Knotentyp den Schalter „Script active" (S83)? Genau dann, wenn er
- * EEL-Slots hat (`initCode`/`frameCode`/`beatCode`/`pointCode`/`pixelCode`/
- * `levelCode`, Movement: `code`). Nicht dabei: die Effect List (eigenes
- * `useCode`) und Milkdrop (Skripte im Preset). GLSL/HLSL-Felder sind Shader,
- * keine Skripte — sie bleiben vom Schalter unberuehrt.
+ * Does the node type carry the switch "Script active" (S83)? Exactly when it
+ * has EEL slots (`initCode`/`frameCode`/`beatCode`/`pointCode`/`pixelCode`/
+ * `levelCode`, Movement: `code`). Not included: the Effect List (its own
+ * `useCode`) and Milkdrop (scripts in the preset). GLSL/HLSL fields are shaders,
+ * not scripts — the switch does not affect them.
  */
-[[nodiscard]] bool hatSkriptSchalter(const EffectParams& params);
+[[nodiscard]] bool hasScriptSwitch(const EffectParams& params);
 
-/// Leert alle EEL-Slots, die der Schalter „Script active" abschaltet (S83).
-void leereSkriptSlots(EffectParams& params);
+/// Clears all EEL slots that the switch "Script active" switches off (S83).
+void clearScriptSlots(EffectParams& params);
 
-/// Zerlegt `ScriptVar::names` in einzelne Bezeichner ("a / b" -> {"a","b"}).
+/// Splits `ScriptVar::names` into single identifiers ("a / b" -> {"a","b"}).
 [[nodiscard]] std::vector<std::string> splitScriptVarNames(const char* names);
 
 }  // namespace lumi::multieffect

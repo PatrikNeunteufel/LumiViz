@@ -10,20 +10,20 @@
  * @details
  * ## Qt6 Tutorial: Visualizer Self-Registration
  *
- * Visualizer können sich selbst beim Programmstart registrieren:
+ * Visualizers can register themselves at program start:
  *
  * ```cpp
- * // Am Ende von PulsingVisualizer.cpp:
+ * // At the end of PulsingVisualizer.cpp:
  * REGISTER_VISUALIZER("pulsing", "Pulsing", "Simple pulsing effect", PulsingVisualizer)
  * ```
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // Visualizer erstellen
+ * // Create a visualizer
  * auto viz = VisualizerRegistry::instance().create("pulsing");
  *
- * // Alle Visualizer auflisten
+ * // List all visualizers
  * for (const auto& desc : VisualizerRegistry::instance().descriptors()) {
  *     qDebug() << desc.name;
  * }

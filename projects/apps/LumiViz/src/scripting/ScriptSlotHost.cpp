@@ -32,10 +32,10 @@ char toLowerAscii(char c)
     return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 }
 
-/// Weist die EEL-Quelle dem Wort irgendwo einen Wert zu (`wort = …`, nicht
-/// `==`)? Case-insensitiv, Wortgrenzen wie sourceMentions. Vergleiche wie
-/// `time<=3` zaehlen nicht: nach dem Wort folgt dort kein `=` als ERSTES
-/// Zeichen; `time==x` faellt durch den Blick auf das Folgezeichen.
+/// Does the EEL source assign a value to the word anywhere (`word = …`, not
+/// `==`)? Case-insensitive, word boundaries as in sourceMentions. Comparisons like
+/// `time<=3` do not count: there no `=` follows the word as the FIRST
+/// character; `time==x` fails the look at the following character.
 bool sourceAssigns(const std::string& src, std::string_view word)
 {
     if (word.empty() || src.size() < word.size()) return false;
@@ -50,7 +50,7 @@ bool sourceAssigns(const std::string& src, std::string_view word)
         }
         if (j != word.size()) continue;
         std::size_t k = i + j;
-        if (k < src.size() && isIdentChar(src[k])) continue;  // laengerer Name
+        if (k < src.size() && isIdentChar(src[k])) continue;  // longer name
         while (k < src.size() &&
                std::isspace(static_cast<unsigned char>(src[k])) != 0)
         {
@@ -106,11 +106,11 @@ bool ScriptSlotHost::sourceMentions(Slot slot, std::string_view word) const
 
 bool ScriptSlotHost::compileAll()
 {
-    // In AVS-EEL ist `time` ein USER-Name. Weist eines der vier Quartette ihn
-    // zu, gehoert er dem Skript — der Host darf seine Bequemlichkeits-Uhr
-    // `time` (E1) dann nicht mehr jeden Frame darueberschreiben. el-vis_hypno07
-    // setzt `time=2.0` als Laufmittel-Konstante; mit Inject wurde daraus die
-    // Sekundenuhr und die Laufmittel-Laenge wuchs mit der Spielzeit (S59).
+    // In AVS EEL `time` is a USER name. If one of the four quartets assigns
+    // it, it belongs to the script — the host must then no longer overwrite it every
+    // frame with its convenience clock `time` (E1). el-vis_hypno07
+    // sets `time=2.0` as the running mean constant; with the injection it became the
+    // seconds clock, and the length of the running mean grew with the playing time (S59).
     bool timeOwned = false;
     for (const std::string& src : m_sources) timeOwned = timeOwned || sourceAssigns(src, "time");
     m_engine.setTimeInjectable(!timeOwned);

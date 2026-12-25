@@ -3,7 +3,7 @@
 > **Version:** 1.5.0  
 > **Datum:** 2026-12-03 (Session 232)  
 > **Typ:** Messbericht, Vorlagen entschieden (§5), Abschluss (§6)  
-> **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MESSUNG=<datei.md>`)  
+> **Messfall:** `InstrumentModels 34k-7f Messfall` in `test_InstrumentModelsZupfBezug` (`LUMIVIZ_34K_MEASUREMENT=<datei.md>`)  
 > **Rohdaten:** [ohne Feinzug](proben/2026-12-01_S230_messung_ohne_feinzug.md), [Probe Feinzug](proben/2026-12-01_S230_messung_feinzug.md), [Admittanz g34](proben/2026-12-01_S230_gitarre_admittanz_grundton.txt)
 
 ## 1 Was gemessen ist
@@ -31,7 +31,7 @@ gemessen an Taste 36 −20,7; 35 statt 34,65 Hz +17,5; 77 statt 77,78 Hz −17,5
 acht, am Druck zehn. Kern und Prüfstand rechnen gleich, deshalb sah kein Vergleich gegen den Bezug den Fehler. Dieselbe Ursache an der
 Gitarre: Zug und Masse nach Woodhouse u. a. 2012 Tab. I sind gerundet, Saite 1 liegt bei +6,5 Cent, Saite 2 bei −3,1.
 
-**Messgröße.** `grundtonAusTeiltoenen` kippt, wenn eine Körpermode den Grundton verschiebt: die gewichtete Gerade gibt die Verschiebung
+**Messgröße.** `fundamentalFromPartials` kippt, wenn eine Körpermode den Grundton verschiebt: die gewichtete Gerade gibt die Verschiebung
 als Steife aus (Laute 59 −25, Oud 57 +28 am Druck). Nach GZ9 a ist die Tonhöhe die Lage der Teiltöne 2–4; der Messfall gibt sie und den
 Grundton dagegen getrennt aus (Stegkraft des gespielten Punkts).
 
@@ -84,7 +84,7 @@ bei 48 kHz ohne Umlauf-Filter, seit SU1 a läuft die Schleife bei 96 kHz.
 
 **Entschieden: EK1 a (Patrik S231)**, nach der Messung von Cembalo und Oud mit Feinzug (§3, Nachtrag).
 
-- **Ort:** `InstrumentModels/src/zupf/Saiten.cpp` (`harfenSaite`, `saitensatzGitarre`, `saitensatzLaute`, `saitensatzOud`, `cembaloSaite`) und der Prüfstand
+- **Ort:** `InstrumentModels/src/pluck/Strings.cpp` (`harpString`, `guitarStringSet`, `luteStringSet`, `oudStringSet`, `harpsichordString`) und der Prüfstand
   S199 / S200.
 - **Heute:** Zug aus Bells ganzen Hertz bzw. aus den gerundeten T und m der Quelle; Laute, Oud, Cembalo aus der gleichstufigen Tonhöhe ohne Steife.
 - **Problem:** Harfe bis −20,7 / +17,5 Cent, Gitarre Saite 1 +6,5 Cent — Rundung der Quelle, keine Eigenschaft des Instruments.
@@ -120,11 +120,11 @@ geprüft (Laute vier Spitzen, Oud fünf Lagen), nicht als Verstimmung. Kippt zu 
 
 ### RK1 — Rechenzeit einer Saite
 
-Gemessen S232 (Messfall `InstrumentModels RK1 Messfall`, `LUMIVIZ_RK1_MESSUNG=<datei.md>`; Release-clang, ein Thread auf CCD2, das
+Gemessen S232 (Messfall `InstrumentModels RK1 Messfall`, `LUMIVIZ_RK1_MEASUREMENT=<datei.md>`; Release-clang, ein Thread auf CCD2, das
 Kleinste aus drei Läufen, 3,75 s gehalten; [Tabelle](proben/2026-12-03_S232_rk1_rechenzeit_vorher.md)). **Nicht in Ruhe:** Tctl 92–99 °C, CCD2
 83–96 °C bei 4 % Last (Kühlung ungetauscht) — die Sekunden streuen, die Verhältnisse im selben Lauf tragen.
 
-- **Getrennt.** Aufbau je Note (`beginneAmSteg`: Quelle per FFT 2¹⁹, Durchgriff) rund 0,1 s je gezupfter Saite (2,5–3,9 % von 3,75 s), gleich
+- **Getrennt.** Aufbau je Note (`beginAtBridge`: Quelle per FFT 2¹⁹, Durchgriff) rund 0,1 s je gezupfter Saite (2,5–3,9 % von 3,75 s), gleich
   mit und ohne Körper — die Quelle allein 0,09–0,14 s. Die Schleife einer Saite am starren Steg 0,4–1,6 %, auf dem Körper ohne Mitschwingen
   Laute 3,9–4,7 %, Harfe 6,6–7,9 %, Oud 8,5–9,1 %, Gitarre 9,2–10,1 %, Cembalo 15,2–19,5 % — linear in den Moden der Körperdatei
   (87 / 167 / 194 / 233 / 389), rund 0,045 % je Mode. Der statistische Teil (bis 3460 Moden) geht nicht in die Schleife, er sitzt dort als
@@ -165,7 +165,7 @@ bleibt nach VG1 b; Laute Taste 60 ist die Kopplung an die Deckenmode bei 264 Hz 
 **Prüfung am Stufenende (MT1 a, nach der Regel „wer liest das Geänderte“).** Seit dem Bereichslauf S229 änderten sich nur der Kern
 `pluckedString` (EK1 a, RK1 a, RK2 a) und der Körper der Laute. Den Kern lesen seine Fälle und der Creator — der enge Filter
 `*34k-7*,*InstrumentModels 34d*,*Instrument Quellen*,*Instrument Stimmen*,*Instrument-Creator*,*34k-3*,*VL7 a*,*InstrumentModels 34k*,*InstrumentCore*,*HM2 a*,*RK2 a*`
-87 / 87 unter Release-clang und Testing-MSVC; den Körper der Laute `*Loop Koerper*` (ohne `*KQ18 Drehfeder*,*KQ20*`) 83 / 83 unter beiden.
+87 / 87 unter Release-clang und Testing-MSVC; den Körper der Laute `*Loop Body*` (ohne `*KQ18 Drehfeder*,*KQ20*`) 83 / 83 unter beiden.
 Kein mitgeliefertes Instrument und kein Loop liest `pluckedString` — keine Stelle blieb ungeprüft, kein weiterer Lauf. 34k-7f ist
 erledigt; der volle Lauf gehört nach 34k-11.
 

@@ -1,25 +1,25 @@
 /**
  * @file ComposerPanel.hpp
- * @brief Composer: das Panel zum Ansehen (docs/ui/Composer_Konzept.md §7, Stufe C2b)
+ * @brief Composer: the panel for viewing (docs/ui/Composer_Konzept.md §7, stage C2b)
  *
- * **Kopf:** Schalter Composer on, Play / Pause, Stopp, Loop, Resume after
- * restart, die Stelle als Zeit, der Name der Datei. **Zeitachse:** Lineal mit
- * Abspielmarke (Klick und Ziehen springen), die Kanaele als Zeilen, die Clips
- * als Bloecke mit ihrer Pegelkurve. **Clip-Zeile:** Datei, Start, Ende und
- * Mischart des angeklickten Clips.
+ * **Header:** switch Composer on, Play / Pause, Stop, Loop, Resume after
+ * restart, the position as a time, the name of the file. **Timeline:** ruler with
+ * playhead (click and drag jump), the channels as rows, the clips as blocks
+ * with their level curve. **Clip row:** file, start, end and blend mode of the
+ * clicked clip.
  *
- * Bearbeitet wird hier noch nichts (C3). Das Panel bedient nur die
- * `composer/Sitzung` des Fensters — dieselbe, ueber die Menue und Start gehen.
+ * Nothing is edited here yet (C3). The panel only operates the
+ * `composer/Session` of the window — the same one that menu and startup go through.
  *
- * Rueckbau (Konzept §12): Teil von `include/composer` / `src/composer`; die
- * Anmeldung in `PanelAutoReg.cpp` ist Naht N8.
+ * Removal (concept §12): part of `include/composer` / `src/composer`; the
+ * registration in `PanelAutoReg.cpp` is seam N8.
  */
 #pragma once
 
 #include "UI/panels/PanelBase.hpp"
-#include "UI/widgets/Achse.hpp"
-#include "composer/Bearbeiten.hpp"
-#include "composer/Komposition.hpp"
+#include "UI/widgets/Axis.hpp"
+#include "composer/Editing.hpp"
+#include "composer/Composition.hpp"
 
 #include <QHash>
 #include <QPointer>
@@ -46,300 +46,299 @@ class VisualizerWidget;
 namespace lumi::composer
 {
 
-class Sitzung;
+class Session;
 
-/// Die Zeitachse: Lineal, Abspielmarke, Kanaele und Clips. Zeigt die ganze
-/// Laenge der Komposition auf ihrer Breite — oder, in die Zeit hineingezoomt,
-/// einen Ausschnitt (S102, Konzept §7). Sie rollt selbst: das Lineal bleibt
-/// oben stehen, die Spalte der Kanalnamen links.
+/// The timeline: ruler, playhead, channels and clips. Shows the whole length of
+/// the composition across its width — or, zoomed in in time, an excerpt (S102,
+/// concept §7). It scrolls itself: the ruler stays at the top, the column of
+/// channel names on the left.
 ///
-/// Massstab, Zoom, Rollen, Mausrad, Schwenken und Mitlaufen kommen seit S109
-/// aus der Basis `lumi::ui::Achse` (dieselbe Bedienung bekommt das
-/// Loop-Panel); die Einheit der Basis ist hier die Millisekunde. Die Namen
-/// mit „Ms" und „master" unten sind die der Basis, fuer diese Achse benannt.
-class Zeitachse : public lumi::ui::Achse
+/// Scale, zoom, scrolling, mouse wheel, panning and following the playhead have
+/// come from the base `lumi::ui::Axis` since S109 (the loop panel gets the same
+/// operation); the unit of the base is the millisecond here. The names with "Ms"
+/// and "master" below are those of the base, named for this axis.
+class Timeline : public lumi::ui::Axis
 {
     Q_OBJECT
 
 public:
-    explicit Zeitachse(QWidget* parent = nullptr);
+    explicit Timeline(QWidget* parent = nullptr);
 
-    /// Was gezeigt wird; `geladen` false = der Hinweis „keine Komposition".
-    void setKomposition(const Komposition& komposition, bool geladen);
-    /// Die Stelle, an der die Abspielmarke gerade gezeichnet ist.
-    [[nodiscard]] std::int64_t stelleMs() const { return stelle(); }
-    /// Ueberlappung in der Schleife (S99, Entscheid Patrik: beide Fenster
-    /// zeigen). `schleife`: Loop ist an — dann sind die ersten und die letzten
-    /// Sekunden der Komposition getoent, so weit ihre Ueberlappung reicht.
-    /// `zweiteMs`: die Stelle im hinteren Fenster, die gerade mitlaeuft — eine
-    /// zweite, blassere Marke; -1 = keine.
-    void setSchleife(bool schleife, std::int64_t zweiteMs);
-    [[nodiscard]] bool schleife() const { return m_schleife; }
-    [[nodiscard]] std::int64_t zweiteStelleMs() const { return m_zweiteMs; }
-    /// Der Composer ist aus: die Clips blasser, die Marke gestrichelt.
-    void setAn(bool an);
-    /// Bearbeiten (C3a, Schalter Edit): Clips lassen sich verschieben, an den
-    /// Kanten ziehen und mit Entf loeschen. Aus = nur ansehen und anklicken.
-    void setBearbeiten(bool an);
-    [[nodiscard]] bool bearbeiten() const { return m_bearbeiten; }
-    /// Die bearbeitete Fassung derselben Komposition zeigen (auch nach Undo);
-    /// Stelle und — wo es den Clip noch gibt — Auswahl bleiben.
-    void zeigeBearbeitet(const Komposition& komposition);
-    /// Eine Zeit beim Ziehen einrasten: auf Kanten anderer Clips und die
-    /// Abspielmarke, sonst auf das Raster der Datei. `ausser` = der gezogene
-    /// Clip (Kanal, Clip) in `in`.
-    [[nodiscard]] std::int64_t raste(std::int64_t zeitMs, const Komposition& in, int ausserKanal,
-                                     int ausserClip) const;
+    /// What is shown; `loaded` false = the hint "no composition".
+    void setComposition(const Composition& composition, bool loaded);
+    /// The position at which the playhead is currently drawn.
+    [[nodiscard]] std::int64_t positionMs() const { return position(); }
+    /// Overlap in the loop (S99, decision Patrik: show both windows). `loop`: loop
+    /// is on — then the first and the last seconds of the composition are tinted,
+    /// as far as their overlap reaches. `secondMs`: the position in the rear window
+    /// that is currently running along — a second, paler marker; -1 = none.
+    void setLoop(bool loop, std::int64_t secondMs);
+    [[nodiscard]] bool loop() const { return m_loop; }
+    [[nodiscard]] std::int64_t secondPositionMs() const { return m_secondMs; }
+    /// The Composer is off: the clips paler, the marker dashed.
+    void setOn(bool on);
+    /// Editing (C3a, switch Edit): clips can be moved, dragged at the edges and
+    /// deleted with Del. Off = view and click only.
+    void setEditing(bool on);
+    [[nodiscard]] bool edit() const { return m_edit; }
+    /// Show the edited version of the same composition (also after undo); position
+    /// and — where the clip still exists — selection stay.
+    void showEdited(const Composition& composition);
+    /// Snap a time while dragging: to edges of other clips and the playhead,
+    /// otherwise to the grid of the file. `except` = the dragged clip (channel,
+    /// clip) in `in`.
+    [[nodiscard]] std::int64_t snap(std::int64_t timeMs, const Composition& in, int exceptChannel,
+                                     int exceptClip) const;
 
-    // --- Neues hinein (C3b) — alles nur im Bearbeiten -----------------------
-    /// Preset-Dateien an der Stelle `ort` fallen lassen: in die Zeile darunter
-    /// als neue Clips hintereinander; unterhalb der letzten Zeile entsteht ein
-    /// neuer Kanal. `tasten` wie beim Ziehen (Ctrl kuerzen, Ctrl+Shift
-    /// schieben, Alt frei). false = nichts eingefuegt.
-    bool lasseFallen(QPoint ort, const QStringList& dateien,
-                     Qt::KeyboardModifiers tasten = Qt::NoModifier);
-    /// Einen leeren Kanal anhaengen.
-    void kanalHinzu();
+    // --- Bringing in new things (C3b) — all only while editing ---------------
+    /// Drop preset files at the position `place`: into the row below it as new
+    /// clips one after another; below the last row a new channel is created.
+    /// `keys` as when dragging (Ctrl shortens, Ctrl+Shift pushes, Alt free).
+    /// false = nothing inserted.
+    bool dropFiles(QPoint place, const QStringList& files,
+                     Qt::KeyboardModifiers keys = Qt::NoModifier);
+    /// Append an empty channel.
+    void addChannel();
 
-    // --- Audiokanal (C5) — Songs als Clips -----------------------------------
+    // --- Audio channel (C5) — songs as clips ---------------------------------
     //
-    // Songs fallen nur in Audio-Kanaele, Presets nur in Visual-Kanaele; unter
-    // der letzten Zeile entsteht ein Kanal der Art der ersten Datei. Die
-    // Zeitachse kennt keine Audio-Engine: Endungen, Song-Laengen und
-    // Huellkurven reicht das Panel herein.
+    // Songs drop only into audio channels, presets only into visual channels;
+    // below the last row a channel of the first file's kind is created. The
+    // timeline knows no audio engine: the panel passes in extensions, song
+    // lengths and envelopes.
 
-    /// Einen leeren Audio-Kanal anhaengen (heisst A1, A2 ...).
-    void audioKanalHinzu();
-    /// Welche Endungen als Song gelten (klein, ohne Punkt).
-    void setAudioEndungen(const QStringList& endungen) { m_audioEndungen = endungen; }
-    /// Woher die Laenge eines Songs kommt; ohne Auskunft ist ein neuer Ton-Clip 20 s lang.
-    void setSongLaenge(SongLaenge laengeVon) { m_songLaenge = std::move(laengeVon); }
-    /// Die Huellkurve eines Songs (je `msProWert` Millisekunden ein Wert 0…1)
-    /// — die Wellenform im Ton-Clip. Leer = nicht lesbar; auch das wird gemerkt.
-    void setHuelle(const QString& datei, std::vector<float> huelle, int msProWert);
-    [[nodiscard]] bool hatHuelle(const QString& datei) const { return m_huellen.contains(datei); }
-    /// Die Dateien, die in einem Drag als Clips in Frage kommen: Presets und Songs.
-    [[nodiscard]] QStringList fallDateien(const QMimeData* daten) const;
-    /// Wo die Dateien eines Drags an `ort` landen wuerden — je Datei Kanal,
-    /// Anfang und Ende. Daraus zeichnet die Achse beim Hineinziehen den
-    /// Schatten der Clips (Wunsch Patrik S98). Leer = dort faellt nichts
-    /// (Lineal, Zeile der anderen Art, kein Bearbeiten). Ein Kanal gleich der
-    /// Zahl der Kanaele heisst: unter der letzten Zeile entstuende ein neuer.
-    struct Schatten
+    /// Append an empty audio channel (called A1, A2 ...).
+    void addAudioChannel();
+    /// Which extensions count as a song (lower case, without the dot).
+    void setAudioExtensions(const QStringList& extensions) { m_audioExtensions = extensions; }
+    /// Where the length of a song comes from; without info a new audio clip is 20 s long.
+    void setSongLength(SongLength lengthOf) { m_songLength = std::move(lengthOf); }
+    /// The envelope of a song (one value 0…1 per `msPerValue` milliseconds) —
+    /// the waveform in the audio clip. Empty = not readable; that is remembered too.
+    void setEnvelope(const QString& file, std::vector<float> envelope, int msPerValue);
+    [[nodiscard]] bool hasEnvelope(const QString& file) const { return m_envelopes.contains(file); }
+    /// The files in a drag that qualify as clips: presets and songs.
+    [[nodiscard]] QStringList dropFileList(const QMimeData* data) const;
+    /// Where the files of a drag would land at `place` — channel, start and end
+    /// per file. From this the axis draws the shadow of the clips while dragging in
+    /// (request Patrik S98). Empty = nothing drops there (ruler, row of the other
+    /// kind, not editing). A channel equal to the number of channels means: below
+    /// the last row a new one would be created.
+    struct Shadow
     {
-        int kanal = -1;
+        int channel = -1;
         std::int64_t startMs = 0;
-        std::int64_t endeMs = 0;
+        std::int64_t endMs = 0;
     };
-    [[nodiscard]] std::vector<Schatten> fallSchatten(QPoint ort, const QStringList& dateien,
-                                                     Qt::KeyboardModifiers tasten = Qt::NoModifier) const;
+    [[nodiscard]] std::vector<Shadow> dropShadows(QPoint place, const QStringList& files,
+                                                     Qt::KeyboardModifiers keys = Qt::NoModifier) const;
 
-    // --- Einfuegemarke, Kopieren / Ausschneiden / Einfuegen (S98) ------------
+    // --- Insert marker, copy / cut / paste (S98) -----------------------------
     //
-    // Entscheid Patrik S98 (a): ein Klick auf eine freie Stelle einer
-    // Kanalzeile setzt dort die Einfuegemarke — Kanal und Stelle. „Einfuegen"
-    // legt den Clip aus der Ablage mit seinem ANFANG an die Marke; die
-    // Abspielmarke bleibt, wo sie ist. Die Ablage gilt fuer alle Zeitachsen
-    // des Programms und traegt einen Clip samt Kurve, Mischart und Einsatz.
+    // Decision Patrik S98 (a): a click on a free position of a channel row sets
+    // the insert marker there — channel and position. "Paste" places the clip from
+    // the store with its START at the marker; the playhead stays where it is. The
+    // store applies to all timelines of the program and carries a clip with its
+    // curve, blend mode and onset.
 
-    /// Kanal der Einfuegemarke, -1 = es gibt keine.
-    [[nodiscard]] int markeKanal() const { return m_markeKanal; }
-    [[nodiscard]] std::int64_t markeMs() const { return m_markeMs; }
-    /// Die Marke setzen (`kanal` -1 = wegnehmen). Nur im Bearbeiten.
-    void setMarke(int kanal, std::int64_t stelleMs);
-    /// Den angeklickten Clip in die Ablage legen. false = keiner angeklickt.
-    bool kopiere();
-    /// Kopieren und den Clip entfernen (nur im Bearbeiten).
-    bool schneideAus();
-    /// Den Clip aus der Ablage an die Einfuegemarke legen — nur in einen Kanal
-    /// seiner Art; liegt dort schon ein Clip, in die naechste Luecke, in die
-    /// er passt. Danach steht die Marke hinter ihm. Ohne Marke: hinter den
-    /// angeklickten Clip, in dessen Kanal. false = nichts eingefuegt.
-    bool fuegeEin();
-    /// Liegt ein Clip in der Ablage — und ist es ein Song (`ton`)?
-    [[nodiscard]] static bool ablageVoll(bool* ton = nullptr);
-    static void leereAblage();
+    /// Channel of the insert marker, -1 = there is none.
+    [[nodiscard]] int markerChannel() const { return m_markerChannel; }
+    [[nodiscard]] std::int64_t markerMs() const { return m_markerMs; }
+    /// Set the marker (`channel` -1 = remove it). Only while editing.
+    void setMarker(int channel, std::int64_t positionMs);
+    /// Put the clicked clip into the store. false = none clicked.
+    bool copy();
+    /// Copy and remove the clip (only while editing).
+    bool cutOut();
+    /// Place the clip from the store at the insert marker — only into a channel of
+    /// its kind; if there is already a clip there, into the next gap it fits into.
+    /// Afterwards the marker is behind it. Without a marker: after the clicked
+    /// clip, in its channel. false = nothing inserted.
+    bool paste();
+    /// Is there a clip in the store — and is it a song (`tone`)?
+    [[nodiscard]] static bool isStoreFull(bool* tone = nullptr);
+    static void clearStore();
 
-    void kanalLoeschen(int kanal);
-    void kanalUmbenennen(int kanal, const QString& name);
-    void kanalSchalten(int kanal, bool an);
-    /// Den Kanal an einen anderen Platz der Liste legen (S100, Entscheid
-    /// Patrik V1 a): die Reihenfolge ist die Mischreihenfolge der Bild-Kanaele,
-    /// CH oben liegt im Bild zuunterst. Auswahl und Einfuegemarke folgen ihrem
-    /// Kanal. Auch durch Ziehen am Kanalnamen in der linken Spalte.
-    void kanalVerschieben(int von, int nach);
-    /// Die Kanaele nach ihrer Art ordnen (S100, Entscheid Patrik S1 a): Bild
-    /// zuerst oder Ton zuerst; innerhalb der Art bleibt die Reihenfolge, das
-    /// Bild aendert sich nicht. Auswahl und Einfuegemarke folgen ihrem Kanal.
-    void kanaeleSortieren(bool bildZuerst);
-    /// Die Farbe des Kanals setzen (0xRRGGBB; S100, Entscheid Patrik K1 b).
-    /// Unter null: zurueck auf die Reihe seiner Art — die erste Farbe, die
-    /// kein anderer Kanal der Art traegt. Nur im Bearbeiten, ueber Undo.
-    void kanalFaerben(int kanal, std::int32_t farbe);
-    /// Der Kanal der Zeile unter `y`, -1 = keine Zeile (Lineal, freie Flaeche).
-    [[nodiscard]] int kanalBei(int y) const;
+    void removeChannel(int channel);
+    void renameChannel(int channel, const QString& name);
+    void setChannelOn(int channel, bool on);
+    /// Move the channel to another place in the list (S100, decision Patrik V1 a):
+    /// the order is the mixing order of the image channels, the top CH is at the
+    /// bottom in the image. Selection and insert marker follow their channel. Also
+    /// by dragging the channel name in the left column.
+    void shiftChannel(int from, int to);
+    /// Arrange the channels by kind (S100, decision Patrik S1 a): images first or
+    /// audio first; within a kind the order stays, the image does not change.
+    /// Selection and insert marker follow their channel.
+    void sortChannels(bool visualFirst);
+    /// Set the color of the channel (0xRRGGBB; S100, decision Patrik K1 b). Below
+    /// zero: back to the series of its kind — the first color that no other channel
+    /// of that kind carries. Only while editing, through undo.
+    void colorChannel(int channel, std::int32_t color);
+    /// The channel of the row under `y`, -1 = no row (ruler, free area).
+    [[nodiscard]] int channelAt(int y) const;
 
-    // --- Ein- und Ausblenden (C4) — nur im Bearbeiten ------------------------
-    /// Mitte des Blenden-Griffs oben im Clip: am Ende der Einblendung
-    /// (`ein`) bzw. am Anfang der Ausblendung. (-1,-1) = der Clip hat keine
-    /// Griffe (es gibt ihn nicht, oder seine Kurve ist keine einfache Blende).
-    [[nodiscard]] QPoint blendenGriff(int kanal, int clip, bool ein) const;
-    /// Mitte eines der zwei Bézier-Anfasser (`nr` 0 oder 1) einer Blende.
-    [[nodiscard]] QPoint bezierGriff(int kanal, int clip, bool ein, int nr) const;
-    /// Die Form einer Blende setzen (Rechtsklick). Eine Blende der Laenge
-    /// null wird dabei zwei Sekunden lang — sonst saehe man die Wahl nicht.
-    void setzeBlendenForm(int kanal, int clip, bool ein, Kurvenform form);
+    // --- Fade-in and fade-out (C4) — only while editing ----------------------
+    /// Center of the fade handle at the top of the clip: at the end of the fade-in
+    /// (`fadeIn`) or at the start of the fade-out. (-1,-1) = the clip has no handles
+    /// (it does not exist, or its curve is not a simple fade).
+    [[nodiscard]] QPoint fadeHandle(int channel, int clip, bool fadeIn) const;
+    /// Center of one of the two Bézier handles (`nr` 0 or 1) of a fade.
+    [[nodiscard]] QPoint bezierHandle(int channel, int clip, bool fadeIn, int nr) const;
+    /// Set the shape of a fade (right-click). A fade of length zero becomes two
+    /// seconds long — otherwise the choice would not be visible.
+    void setFadeShape(int channel, int clip, bool fadeIn, CurveShape shape);
 
-    /// Die Form einer Blende aus einem Blenden-Preset setzen (Rechtsklick);
-    /// Dauer und die andere Seite bleiben. Eine Blende der Laenge null wird
-    /// dabei zwei Sekunden lang. Ein Name, den es nicht gibt, aendert nichts.
-    void setzeBlendenPreset(int kanal, int clip, bool ein, const QString& name);
-    /// Die Form eines Stuecks aus einem Stueck-Preset setzen; Lage, Weite
-    /// und „Flipped" bleiben.
-    void setzeStueckPreset(int kanal, int clip, int stueck, const QString& name);
+    /// Set the shape of a fade from a fade preset (right-click); duration and the
+    /// other side stay. A fade of length zero becomes two seconds long. A name that
+    /// does not exist changes nothing.
+    void setFadePreset(int channel, int clip, bool fadeIn, const QString& name);
+    /// Set the shape of a segment from a segment preset; placement, extent and
+    /// "Flipped" stay.
+    void setSegmentPreset(int channel, int clip, int piece, const QString& name);
 
-    // --- Teile der Pegelkurve (C4 Teil 2) ------------------------------------
-    /// Die Kurve eines Teils oeffnen: der Clip wird angeklickt, `kurveOeffnen`
-    /// gemeldet. Eine Blende ohne Dauer bekommt im Bearbeiten zwei Sekunden.
-    void oeffneKurve(int kanal, int clip, Teil teil);
-    /// Ein Stueck mit der Mitte bei `zeitImClipMs` in den Clip legen und
-    /// seine Kurve oeffnen (nur im Bearbeiten).
-    void stueckHinzu(int kanal, int clip, std::int64_t zeitImClipMs);
-    void stueckLoeschen(int kanal, int clip, int stueck);
-    /// Das Gain eines Ton-Clips auf 0 dB (Rechtsklick „Reset gain", S126, G2).
-    void gainZuruecksetzen(int kanal, int clip);
-    /// Einen Clip ein- oder ausschalten (Rechtsklick „Clip enabled", Ctrl+E;
-    /// S126, D1 c). Nur im Bearbeiten, wie „Channel enabled".
-    void clipSchalten(int kanal, int clip, bool an);
-    /// Das Teil, an dem der Curve Editor haengt — am angeklickten Clip markiert.
-    void setTeil(Teil teil);
-    /// Mitte eines Griffs des Stuecks oben im Clip: `welcher` 0 = die Raute in
-    /// der Mitte (verschieben), -1 / +1 = der Strich an der linken / rechten
-    /// Kante (Weite). (-1,-1) = keinen — das Stueck gibt es nicht, oder es ist
-    /// fuer Kanten-Griffe zu schmal.
-    [[nodiscard]] QPoint stueckGriff(int kanal, int clip, int stueck, int welcher) const;
+    // --- Parts of the level curve (C4 part 2) --------------------------------
+    /// Open the curve of a part: the clip gets clicked, `openCurveRequested` is
+    /// emitted. A fade without duration gets two seconds while editing.
+    void openCurve(int channel, int clip, Part part);
+    /// Place a segment with its center at `timeInClipMs` into the clip and open
+    /// its curve (only while editing).
+    void addSegment(int channel, int clip, std::int64_t timeInClipMs);
+    void removeSegment(int channel, int clip, int piece);
+    /// Set the gain of an audio clip to 0 dB (right-click "Reset gain", S126, G2).
+    void resetGain(int channel, int clip);
+    /// Toggle a clip on or off (right-click "Clip enabled", Ctrl+E; S126, D1 c).
+    /// Only while editing, like "Channel enabled".
+    void toggleClip(int channel, int clip, bool on);
+    /// The part the Curve Editor is attached to — marked on the clicked clip.
+    void setPart(Part part);
+    /// Center of a handle of the segment at the top of the clip: `which` 0 = the
+    /// diamond in the center (move), -1 / +1 = the line at the left / right edge
+    /// (extent). (-1,-1) = none — the segment does not exist, or it is too narrow
+    /// for edge handles.
+    [[nodiscard]] QPoint segmentHandle(int channel, int clip, int piece, int which) const;
 
-    /// Die Fassung, die die Achse gerade zeigt.
-    [[nodiscard]] const Komposition& komposition() const { return m_komposition; }
-    [[nodiscard]] int gewaehlterKanal() const { return m_kanal; }
-    [[nodiscard]] int gewaehlterClip() const { return m_clip; }
-    /// Der angeklickte Clip, nullptr = keiner.
-    [[nodiscard]] const VisualClip* auswahl() const;
+    /// The version the axis is currently showing.
+    [[nodiscard]] const Composition& composition() const { return m_composition; }
+    [[nodiscard]] int selectedChannel() const { return m_channel; }
+    [[nodiscard]] int selectedClip() const { return m_clip; }
+    /// The clicked clip, nullptr = none.
+    [[nodiscard]] const VisualClip* selection() const;
 
-    // --- Geometrie (auch fuer Tests) ----------------------------------------
+    // --- Geometry (also for tests) ------------------------------------------
     //
-    // `xVon`, `stelleVon`, `yVonZeile`, `zeileOben`, `zeileHoch`, `zeileBei`,
-    // Zoom und Rollen: siehe `lumi::ui::Achse`.
+    // `xOf`, `positionOf`, `yOfRow`, `rowTop`, `rowHeight`, `rowAt`,
+    // zoom and scrolling: see `lumi::ui::Axis`.
 
-    /// Kanal einer Zeile: die Reihenfolge der Datei, der erste Kanal zuoberst
-    /// (Entscheid Patrik S95) — im Bild liegt er zuunterst, spaetere darueber.
-    [[nodiscard]] int kanalVonZeile(int zeile) const;
+    /// Channel of a row: the order of the file, the first channel at the top
+    /// (decision Patrik S95) — in the image it is at the bottom, later ones above it.
+    [[nodiscard]] int channelOfRow(int row) const;
 
-    /// Hier beginnt die Zeile des ersten Kanals: unter dem Lineal liegt die
-    /// Zeile der Pegelkurve der ganzen Komposition (S100).
-    /// Die Zeile MASTER ist niedriger als ein Kanal: 60 % (Urteil Patrik,
-    /// Sichttest S100 M17 — gilt auch fuer kuenftige Master-Zeilen).
-    static constexpr int kMasterHoehe = kZeilenHoehe * 60 / 100;
-    /// Vier Master-Zeilen (S101, Entscheide Patrik AM1: a, KS1: a): MASTER,
-    /// VISUAL, AUDIO, KARAOKE — die Kopfzeilen der Basis, als Zeilen -4
-    /// (MASTER) bis -1 (KARAOKE), siehe `zeileVon`.
-    static constexpr int kMasterZeilen = 4;
-    static constexpr int kKanaeleOben = kLinealHoehe + kMasterZeilen * kMasterHoehe;
+    /// The row of the first channel starts here: below the ruler is the row of the
+    /// level curve of the whole composition (S100).
+    /// The MASTER row is lower than a channel: 60 % (Patrik's verdict, Sichttest
+    /// S100 M17 — also applies to future master rows).
+    static constexpr int kMasterHeight = kRowHeight * 60 / 100;
+    /// Four master rows (S101, decisions Patrik AM1: a, KS1: a): MASTER,
+    /// VISUAL, AUDIO, KARAOKE — the header rows of the base, as rows -4
+    /// (MASTER) to -1 (KARAOKE), see `rowOf`.
+    static constexpr int kMasterRows = 4;
+    static constexpr int kChannelsTop = kRulerHeight + kMasterRows * kMasterHeight;
 
-    // --- Hoehen-Zoom (S102, Entscheide Patrik ZO1: a, ZO2: a, ZO3: a, ZO9: a) --
+    // --- Height zoom (S102, decisions Patrik ZO1: a, ZO2: a, ZO3: a, ZO9: a) ---
     //
-    // Die Hoehe der Zeilen in Prozent der Normalhoehe, 50 bis 300 — auch
-    // kleiner als bisher, um mehr Kanaele zu sehen (Zusatz Patrik). Die
-    // Master-Zeilen sind immer 60 % so hoch wie ein Kanal. Ein Name, der nicht
-    // mehr in seine Zeile passt, wird nicht gezeichnet (der Tooltip nennt ihn).
-    // Sind die Kanaele niedriger als 24 Pixel (unter 70 %), lassen sich die
-    // Punkte der Pegelkurve nicht ziehen — in keiner Zeile; verschieben und an
-    // den Kanten ziehen geht weiter. Die Hoehe merkt die App (das Panel).
+    // The height of the rows in percent of the normal height, 50 to 300 — also
+    // smaller than before, to see more channels (addition by Patrik). The master
+    // rows are always 60 % as high as a channel. A name that no longer fits into
+    // its row is not drawn (the tooltip names it). If the channels are lower than
+    // 24 pixels (below 70 %), the points of the level curve cannot be dragged — in
+    // any row; moving and dragging at the edges still work. The app (the panel)
+    // remembers the height.
 
-    /// Die Hoehe einer Master-Zeile in Pixeln.
-    [[nodiscard]] int masterHoch() const { return kopfHoch(); }
-    /// Lassen sich die Punkte der Pegelkurve (Blenden, Anfasser, Stuecke) ziehen?
-    [[nodiscard]] bool kurvenpunkteZiehbar() const { return kanalHoch() >= 24; }
+    /// The height of a master row in pixels.
+    [[nodiscard]] int masterHeight() const { return headerRowHeight(); }
+    /// Can the points of the level curve (fades, handles, segments) be dragged?
+    [[nodiscard]] bool curvePointsDraggable() const { return channelHeight() >= 24; }
 
-    // --- Zeit-Zoom (S102, Entscheide Patrik ZO1: a, ZO5: a, ZO9: a) -----------
+    // --- Time zoom (S102, decisions Patrik ZO1: a, ZO5: a, ZO9: a) ------------
     //
-    // Gemerkt wird der Zeit-Zoom nicht: eine geladene Komposition beginnt ganz.
+    // The time zoom is not remembered: a loaded composition starts out whole.
 
-    /// Der feinste Massstab: eine Millisekunde je Pixel (von mir gesetzt).
-    static constexpr double kFeinsteMsJePixel = 1.0;
-    /// Der Massstab, der gerade gilt.
-    [[nodiscard]] double msJePixel() const { return einheitJePixel(); }
+    /// The finest scale: one millisecond per pixel (my own choice).
+    static constexpr double kFinestMsPerPixel = 1.0;
+    /// The scale currently in effect.
+    [[nodiscard]] double msPerPixel() const { return unitsPerPixel(); }
 
-    // --- die Pegelkurve der ganzen Komposition (S100, Entscheid Patrik F7 c) --
+    // --- the level curve of the whole composition (S100, decision Patrik F7 c) --
     //
-    // Sie liegt als EIN Clip ueber die ganze Laenge in einer eigenen Zeile unter
-    // dem Lineal („MASTER") und laesst sich anklicken wie ein Clip: Griffe,
-    // Rechtsklick und Curve Editor gehen dieselben Wege. Ihr „Kanal" ist
-    // `kMaster`, ihr Clip 0 — ueberall, wo die Achse Kanal und Clip nimmt
-    // (`blendenGriff`, `stueckGriff`, `oeffneKurve`, `stueckHinzu` …).
-    // Verschieben, Kanten, Kopieren und Loeschen gibt es an ihr nicht.
+    // It lies as ONE clip across the whole length in a row of its own below the
+    // ruler ("MASTER") and can be clicked like a clip: handles, right-click and
+    // Curve Editor go the same ways. Its "channel" is `kMaster`, its clip 0 —
+    // everywhere the axis takes channel and clip (`fadeHandle`, `segmentHandle`,
+    // `openCurve`, `addSegment` …). Moving, edges, copying and deleting do not
+    // exist for it.
     //
-    // S101 (Entscheid Patrik AM1: a): darunter zwei weitere solche Zeilen,
-    // VISUAL (nur das Bild) und AUDIO (nur der Ton) — dieselben Wege, eigene
-    // „Kanaele". Das feste Ende zieht man nur an der Zeile MASTER.
+    // S101 (decision Patrik AM1: a): below it two more such rows, VISUAL (only the
+    // image) and AUDIO (only the audio) — the same ways, "channels" of their own.
+    // The fixed end is dragged only on the MASTER row.
     static constexpr int kMaster = -2;
-    static constexpr int kMasterBild = -3;
-    static constexpr int kMasterTon = -4;
-    /// KARAOKE (Entscheid Patrik KS1: a): wie stark die Karaoke-Ebene aufliegt.
+    static constexpr int kMasterVisual = -3;
+    static constexpr int kMasterAudio = -4;
+    /// KARAOKE (decision Patrik KS1: a): how strongly the karaoke layer is applied.
     static constexpr int kMasterKaraoke = -5;
-    [[nodiscard]] static constexpr bool istMaster(int kanal)
+    [[nodiscard]] static constexpr bool isMaster(int channel)
     {
-        return kanal <= kMaster && kanal >= kMasterKaraoke;
+        return channel <= kMaster && channel >= kMasterKaraoke;
     }
-    [[nodiscard]] static constexpr MasterArt masterArt(int kanal)
+    [[nodiscard]] static constexpr MasterKind masterKind(int channel)
     {
-        return kanal == kMasterBild      ? MasterArt::Bild
-               : kanal == kMasterTon     ? MasterArt::Ton
-               : kanal == kMasterKaraoke ? MasterArt::Karaoke
-                                         : MasterArt::Gesamt;
+        return channel == kMasterVisual      ? MasterKind::Image
+               : channel == kMasterAudio     ? MasterKind::Audio
+               : channel == kMasterKaraoke ? MasterKind::Karaoke
+                                         : MasterKind::Total;
     }
-    /// Die Zeile eines Kanals: CH1 in 0; MASTER in -4, VISUAL in -3, AUDIO
-    /// in -2, KARAOKE in -1 (unter dem Lineal).
-    [[nodiscard]] static constexpr int zeileVon(int kanal)
+    /// The row of a channel: CH1 in 0; MASTER in -4, VISUAL in -3, AUDIO
+    /// in -2, KARAOKE in -1 (below the ruler).
+    [[nodiscard]] static constexpr int rowOf(int channel)
     {
-        return istMaster(kanal) ? kMaster - kanal - kMasterZeilen : kanal;
+        return isMaster(channel) ? kMaster - channel - kMasterRows : channel;
     }
-    /// Der „Kanal" einer Master-Zeile (negativ).
-    [[nodiscard]] static constexpr int masterVonZeile(int zeile)
+    /// The "channel" of a master row (negative).
+    [[nodiscard]] static constexpr int masterOfRow(int row)
     {
-        return kMaster - (zeile + kMasterZeilen);
+        return kMaster - (row + kMasterRows);
     }
-    /// Ist eine der drei Master-Zeilen angeklickt — und welche?
-    [[nodiscard]] bool gesamtGewaehlt() const { return istMaster(m_kanal); }
-    [[nodiscard]] MasterArt gewaehlteMasterArt() const { return masterArt(m_kanal); }
-    /// Die Kurve der Komposition anklicken (wie ein Klick in ihre Zeile).
-    void waehleGesamt();
+    /// Is one of the three master rows clicked — and which one?
+    [[nodiscard]] bool isTotalSelected() const { return isMaster(m_channel); }
+    [[nodiscard]] MasterKind selectedMasterKind() const { return masterKind(m_channel); }
+    /// Click the curve of the composition (like a click into its row).
+    void selectTotal();
 
 Q_SIGNALS:
-    /// Klick oder Ziehen im Lineal.
-    void sprung(qint64 stelleMs);
-    /// Ein Clip wurde angeklickt — oder die freie Flaeche (dann -1, -1).
-    void auswahlGeaendert();
-    /// Ein Zug ist losgelassen oder ein Clip geloescht: die neue Fassung und
-    /// ein Wort dazu fuer Undo („Move clip").
-    void bearbeitet(const lumi::composer::Komposition& neu, const QString& was);
-    /// Diese Dateien wurden gerade als Clips eingefuegt.
-    void hineingezogen(const QStringList& dateien);
-    /// Die Kurve dieses Teils des angeklickten Clips soll in den Curve Editor.
-    void kurveOeffnen(lumi::composer::Teil teil);
-    /// Rechtsklick „Match loudness to this clip..." (S127, G5-4 a).
-    void lautheitAbgleichen(int kanal, int clip);
-    /// Rechtsklick „Open in Loop panel" auf einem Loop-Clip (S130, Wunsch
-    /// Patrik) — auch ohne Edit; das Panel Loop fragt nach Ungespeichertem.
-    void loopImPanelOeffnen(const QString& datei);
-    /// Rechtsklick „Export audio..." auf einem Loop-Clip (Stufe 30c) — auch ohne Edit.
-    void loopExportieren(int kanal, int clip);
+    /// Click or drag in the ruler.
+    void jump(qint64 positionMs);
+    /// A clip was clicked — or the free area (then -1, -1).
+    void selectionChanged();
+    /// A drag was released or a clip deleted: the new version and a few words
+    /// about it for undo ("Move clip").
+    void edited(const lumi::composer::Composition& fresh, const QString& what);
+    /// These files have just been inserted as clips.
+    void filesDraggedIn(const QStringList& files);
+    /// The curve of this part of the clicked clip is to go into the Curve Editor.
+    void openCurveRequested(lumi::composer::Part part);
+    /// Right-click "Match loudness to this clip..." (S127, G5-4 a).
+    void matchLoudness(int channel, int clip);
+    /// Right-click "Open in Loop panel" on a loop clip (S130, request Patrik) —
+    /// even without Edit; the Loop panel asks about unsaved changes.
+    void openLoopInPanel(const QString& file);
+    /// Right-click "Export audio..." on a loop clip (stage 30c) — even without Edit.
+    void exportLoop(int channel, int clip);
 
 protected:
-    [[nodiscard]] bool istGeladen() const override { return m_geladen; }
-    /// Die Kanaele — im Bearbeiten eine Zeile mehr (die Flaeche, auf der ein
-    /// neuer Kanal entsteht), mindestens zwei.
-    [[nodiscard]] int zeilenZahl() const override;
+    [[nodiscard]] bool isLoaded() const override { return m_loaded; }
+    /// The channels — while editing one row more (the area on which a new channel
+    /// is created), at least two.
+    [[nodiscard]] int rowCount() const override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dragLeaveEvent(QDragLeaveEvent* event) override;
@@ -354,109 +353,109 @@ protected:
     bool event(QEvent* event) override;
 
 public:
-    /// So viel Zeit zeigt die Achse fuer diese Komposition: ihre Laenge und
-    /// etwas Luft dahinter, damit sich ueber das Ende hinaus ziehen laesst.
-    [[nodiscard]] static std::int64_t anzeigeLaenge(const Komposition& komposition);
+    /// The axis shows this much time for this composition: its length and some
+    /// room behind it, so that things can be dragged beyond the end.
+    [[nodiscard]] static std::int64_t displayLength(const Composition& composition);
 
 private:
-    void loescheAuswahl();
-    /// Eine selbst erzeugte Fassung zeigen und die Auswahl setzen.
-    void uebernimm(const Komposition& neu, int kanal, int clip);
-    /// Der Name, der an `ort` stuende, aber nicht gezeichnet ist (fuer den Tooltip); leer = keiner.
-    [[nodiscard]] QString versteckterName(QPoint ort) const;
-    [[nodiscard]] QRect clipRechteck(int zeile, const VisualClip& clip) const;
-    /// Der Clip an (Kanal, Clip) in `in`, nullptr = gibt es nicht. Fuer
-    /// `kMaster` die Kurve der Komposition als Clip — sie wird dafuer in
-    /// `ablage` gelegt.
-    [[nodiscard]] static const Clip* clipIn(const Komposition& in, int kanal, int clip, Clip& ablage);
-    /// Den (bearbeiteten) Clip an seinen Platz in `in` zurueckschreiben.
-    static void schreibeClip(Komposition& in, int kanal, int clip, const Clip& neu);
-    mutable Clip m_gesamt;  ///< die Kurve der Komposition als Clip, fuer `auswahl`
+    void deleteSelection();
+    /// Show a version created by the axis itself and set the selection.
+    void apply(const Composition& fresh, int channel, int clip);
+    /// The name that would be at `place` but is not drawn (for the tooltip); empty = none.
+    [[nodiscard]] QString hiddenName(QPoint place) const;
+    [[nodiscard]] QRect clipRectangle(int row, const VisualClip& clip) const;
+    /// The clip at (channel, clip) in `in`, nullptr = does not exist. For
+    /// `kMaster` the curve of the composition as a clip — it is placed into
+    /// `store` for this.
+    [[nodiscard]] static const Clip* clipIn(const Composition& in, int channel, int clip, Clip& store);
+    /// Write the (edited) clip back to its place in `in`.
+    static void writeClip(Composition& in, int channel, int clip, const Clip& fresh);
+    mutable Clip m_total;  ///< the curve of the composition as a clip, for `selection`
 
-    Komposition m_komposition;
-    bool m_geladen = false;
-    bool m_an = false;
-    bool m_schleife = false;        ///< Loop ist an: die Fenster der Ueberlappung zeigen
-    std::int64_t m_zweiteMs = -1;    ///< die Stelle im hinteren Fenster, -1 = keine
-    int m_kanal = -1;
+    Composition m_composition;
+    bool m_loaded = false;
+    bool m_on = false;
+    bool m_loop = false;        ///< loop is on: show the windows of the overlap
+    std::int64_t m_secondMs = -1;    ///< the position in the rear window, -1 = none
+    int m_channel = -1;
     int m_clip = -1;
-    bool m_zieht = false;  ///< Maus im Lineal gedrueckt
-    bool m_bearbeiten = false;
+    bool m_isDragging = false;  ///< mouse pressed in the ruler
+    bool m_edit = false;
 
-    /// Ein Zug an einem Clip (nur im Bearbeiten).
-    enum class Griff
+    /// A drag on a clip (only while editing).
+    enum class Handle
     {
-        Keiner,
-        Verschieben,
-        KanteLinks,
-        KanteRechts,
-        BlendeEin,   ///< Laenge der Einblendung
-        BlendeAus,
-        BezierEin1,  ///< die zwei Anfasser der Einblendung
-        BezierEin2,
-        BezierAus1,
-        BezierAus2,
-        StueckLage,   ///< ein Stueck verschieben
-        StueckLinks,  ///< seine Weite, an der linken
-        StueckRechts, ///< oder rechten Kante gezogen
+        None,
+        Move,
+        EdgeLeft,
+        EdgeRight,
+        FadeIn,   ///< length of the fade-in
+        FadeOut,
+        BezierIn1,  ///< the two handles of the fade-in
+        BezierIn2,
+        BezierOut1,
+        BezierOut2,
+        SegmentPlacement,   ///< move a segment
+        SegmentLeft,  ///< its extent, dragged at the left
+        SegmentRight, ///< or right edge
     };
-    /// Der Zeitbereich einer Blende des Clips in Pixeln; false = keine.
-    [[nodiscard]] bool blendenBereich(int kanal, int clip, bool ein, QRect* clipRect, int* x0,
-                                      int* x1, Blenden* blenden) const;
-    [[nodiscard]] Griff griffBei(QPoint ort, int* kanal, int* clip, int* stueck = nullptr) const;
-    void zieheZu(QPoint ort, Qt::KeyboardModifiers tasten);
-    void brichZugAb();
+    /// The time range of a fade of the clip in pixels; false = none.
+    [[nodiscard]] bool fadeRange(int channel, int clip, bool fadeIn, QRect* clipRect, int* x0,
+                                      int* x1, Fades* fades) const;
+    [[nodiscard]] Handle gripAt(QPoint place, int* channel, int* clip, int* piece = nullptr) const;
+    void dragTo(QPoint place, Qt::KeyboardModifiers keys);
+    void abortDrag();
 
-    Griff m_griff = Griff::Keiner;
-    bool m_zugLaeuft = false;        ///< die Maus hat sich seit dem Druck weit genug bewegt
-    QPoint m_zugStart;
-    std::int64_t m_zugVersatzMs = 0; ///< Abstand Maus – Clip-Start beim Druck
-    int m_zugKanal = -1;             ///< Kanal und
-    int m_zugClip = -1;              ///< Platz des Clips in `m_vorZug`
-    int m_zugStueck = -1;            ///< das gezogene Stueck (Griffe der Stuecke)
-    Komposition m_vorZug;            ///< der Stand beim Druck
-    QPoint m_fallOrt{-1, -1};        ///< wohin ein Drag von aussen gerade zeigt (-1 = keiner)
-    bool m_fallTon = false;          ///< der Drag traegt nur Songs
-    QStringList m_fallDateien;       ///< was der Drag traegt
-    Qt::KeyboardModifiers m_fallTasten = Qt::NoModifier;
-    int m_kanalZug = -1;             ///< der Kanal, der am Namen gezogen wird (-1 = keiner)
-    int m_kanalZiel = -1;            ///< der Platz, auf den er fiele
-    QPoint m_kanalZugStart;
-    int m_markeKanal = -1;           ///< die Einfuegemarke: Kanal (-1 = keine)
-    std::int64_t m_markeMs = 0;      ///< und Stelle
+    Handle m_handle = Handle::None;
+    bool m_dragRunning = false;        ///< the mouse has moved far enough since the press
+    QPoint m_dragStart;
+    std::int64_t m_dragOffsetMs = 0; ///< distance mouse – clip start at the press
+    int m_dragChannel = -1;             ///< channel and
+    int m_dragClip = -1;              ///< slot of the clip in `m_beforeDrag`
+    int m_dragSegment = -1;            ///< the dragged segment (handles of the segments)
+    Composition m_beforeDrag;            ///< the state at the press
+    QPoint m_dropPlace{-1, -1};        ///< where a drag from outside is currently pointing (-1 = none)
+    bool m_dropAudio = false;          ///< the drag carries only songs
+    QStringList m_dropFiles;       ///< what the drag carries
+    Qt::KeyboardModifiers m_dropModifiers = Qt::NoModifier;
+    int m_channelDrag = -1;             ///< the channel being dragged by its name (-1 = none)
+    int m_channelTarget = -1;            ///< the place it would drop into
+    QPoint m_channelDragStart;
+    int m_markerChannel = -1;           ///< the insert marker: channel (-1 = none)
+    std::int64_t m_markerMs = 0;      ///< and position
 
-    /// Die Dateien an `ort` in `neu` legen — fuer das Fallenlassen und, auf
-    /// einer Kopie, fuer den Schatten. false = dort faellt nichts.
-    bool legeDateien(Komposition& neu, QPoint ort, const QStringList& dateien,
-                     Qt::KeyboardModifiers tasten, int* kanal, int* platz, QStringList* passend,
-                     std::vector<Schatten>* gelegt) const;
-    [[nodiscard]] std::int64_t songLaenge(const QString& datei) const;
-    mutable QHash<QString, std::int64_t> m_songLaengen;  ///< schon erfragt (der Schatten fragt je Bewegung)
-    Teil m_teil;                     ///< das Teil im Curve Editor (markiert)
+    /// Place the files at `place` into `fresh` — for the drop and, on a copy, for
+    /// the shadow. false = nothing drops there.
+    bool placeFiles(Composition& fresh, QPoint place, const QStringList& files,
+                     Qt::KeyboardModifiers keys, int* channel, int* slot, QStringList* fitting,
+                     std::vector<Shadow>* placed) const;
+    [[nodiscard]] std::int64_t songLength(const QString& file) const;
+    mutable QHash<QString, std::int64_t> m_songLengths;  ///< already queried (the shadow asks on every movement)
+    Part m_part;                     ///< the part in the Curve Editor (marked)
 
-    /// Die Huellkurve eines Songs, wie die Audio-Engine sie liefert.
-    struct Huelle
+    /// The envelope of a song as the audio engine delivers it.
+    struct Envelope
     {
-        std::vector<float> werte;
-        int msProWert = 0;
+        std::vector<float> values;
+        int msPerValue = 0;
     };
-    QStringList m_audioEndungen;
-    SongLaenge m_songLaenge;
-    QHash<QString, Huelle> m_huellen;
+    QStringList m_audioExtensions;
+    SongLength m_songLength;
+    QHash<QString, Envelope> m_envelopes;
 };
 
-/// Die Zeitachse mit ihren Rollbalken (S102, Entscheid Patrik ZO4: a) — der
-/// `lumi::ui::AchsenRahmen` mit den Objektnamen des Composers.
-class ZeitachsenRahmen : public lumi::ui::AchsenRahmen
+/// The timeline with its scroll bars (S102, decision Patrik ZO4: a) — the
+/// `lumi::ui::AxisFrame` with the object names of the Composer.
+class TimelineFrame : public lumi::ui::AxisFrame
 {
     Q_OBJECT
 
 public:
-    explicit ZeitachsenRahmen(Zeitachse* achse, QWidget* parent = nullptr);
+    explicit TimelineFrame(Timeline* axis, QWidget* parent = nullptr);
 };
 
-class KurvenFenster;
-class LautheitsDialog;
+class CurveWindow;
+class LoudnessDialog;
 
 class ComposerPanel : public PanelBase
 {
@@ -466,121 +465,121 @@ public:
     explicit ComposerPanel(ServiceContainer& services, QWidget* parent = nullptr);
     ~ComposerPanel() override;
 
-    /// Die Zeitachse scrollt selbst (viele Kanaele).
+    /// The timeline scrolls itself (many channels).
     [[nodiscard]] bool scrollsItself() const override { return true; }
     [[nodiscard]] int preferredArea() const override { return Qt::BottomDockWidgetArea; }
-    /// Breit und flach — nicht das hohe Format der uebrigen Panels.
+    /// Wide and flat — not the tall format of the other panels.
     [[nodiscard]] QSize sizeHint() const override { return {900, 300}; }
 
-    /// Das Fenster, dessen Komposition das Panel zeigt. Ohne Aufruf sucht das
-    /// Panel es beim Zeigen selbst.
-    void setFenster(VisualizerWidget* fenster);
-    [[nodiscard]] Sitzung* sitzung() const;
-    [[nodiscard]] Zeitachse* zeitachse() const { return m_zeitachse; }
-    /// Das Fenster Curve Editor; nullptr, solange noch keine Kurve geoeffnet wurde.
-    [[nodiscard]] KurvenFenster* kurvenFenster() const;
-    /// Der Schalter Edit — setzen wie ein Klick auf den Haken (S105, fuer die
-    /// Aktion `edit` der Sichttest-Steuerung).
-    void setBearbeiten(bool an);
-    [[nodiscard]] bool bearbeiten() const;
+    /// The window whose composition the panel shows. Without this call the panel
+    /// looks for it itself when shown.
+    void setVisualizerWindow(VisualizerWidget* window);
+    [[nodiscard]] Session* session() const;
+    [[nodiscard]] Timeline* timeline() const { return m_timeline; }
+    /// The Curve Editor window; nullptr as long as no curve has been opened yet.
+    [[nodiscard]] CurveWindow* curveWindow() const;
+    /// The Edit switch — set like a click on the check box (S105, for the
+    /// action `edit` of the Sichttest control).
+    void setEditing(bool on);
+    [[nodiscard]] bool edit() const;
 
-    /// Eine Stelle als Text: Minuten, Sekunden, Zehntel („1:23.4").
-    [[nodiscard]] static QString zeitText(std::int64_t ms);
-    /// Das Gain eines Ton-Clips als Text, mit Vorzeichen („+12.0 dB", S126).
+    /// A position as text: minutes, seconds, tenths ("1:23.4").
+    [[nodiscard]] static QString timeText(std::int64_t ms);
+    /// The gain of an audio clip as text, with sign ("+12.0 dB", S126).
     [[nodiscard]] static QString gainText(double db);
-    /// Das Feld Gain der Fusszeile (S126, G2) — fuer Tests.
-    [[nodiscard]] QDoubleSpinBox* gainFeld() const { return m_gain; }
-    /// Den Dialog Match loudness oeffnen (S127, G5) — oder den offenen nach
-    /// vorn holen. `alsZiel`: der Clip ist das Ziel (Rechtsklick), sonst wird
-    /// seine Zeile nur markiert (Knopf neben Gain). Nur mit Edit; solange er
-    /// offen ist, ist Edit grau (G5-2 a). nullptr = nicht moeglich.
-    LautheitsDialog* oeffneAbgleich(int kanal, int clip, bool alsZiel);
-    /// Rechtsklick „Export audio..." auf einem Loop-Clip (Stufe 30c; WX3 a, WX6 a), auch
-    /// ohne Edit: das Fenster *Export audio* fuer den Loop ueber Versatz und Laenge des
-    /// Clips, modal ueber `lumi::ui::fuehreDialogAus`. false = kein Loop-Clip dort.
-    bool oeffneLoopExport(int kanal, int clip);
-    /// Der offene Dialog Match loudness, nullptr = keiner.
-    [[nodiscard]] LautheitsDialog* abgleichDialog() const;
-    /// Enthaelt die Kettendatei einen Host Switcher? Dann wechseln im Composer
-    /// zwei Wechsler — davor warnt das Panel beim Hinzufuegen (Entscheid S88).
-    [[nodiscard]] static bool hatHostSwitcher(const QString& pfad);
+    /// The Gain field of the footer row (S126, G2) — for tests.
+    [[nodiscard]] QDoubleSpinBox* gainField() const { return m_gain; }
+    /// Open the Match loudness dialog (S127, G5) — or bring the open one to the
+    /// front. `asTarget`: the clip is the target (right-click), otherwise only its
+    /// row is marked (button next to Gain). Only with Edit; while it is open, Edit
+    /// is grayed out (G5-2 a). nullptr = not possible.
+    LoudnessDialog* openMatching(int channel, int clip, bool asTarget);
+    /// Right-click "Export audio..." on a loop clip (stage 30c; WX3 a, WX6 a), even
+    /// without Edit: the *Export audio* window for the loop over offset and length of the
+    /// clip, modal through `lumi::ui::executeDialog`. false = no loop clip there.
+    bool openLoopExport(int channel, int clip);
+    /// The open Match loudness dialog, nullptr = none.
+    [[nodiscard]] LoudnessDialog* matchingDialog() const;
+    /// Does the chain file contain a Host Switcher? Then two switchers are at work in
+    /// the Composer — the panel warns about that when adding it (decision S88).
+    [[nodiscard]] static bool hasHostSwitcher(const QString& filePath);
 
 protected:
     void showEvent(QShowEvent* event) override;
 
 private:
     void setupUI();
-    void sucheFenster();
-    /// Alles neu: eine andere Komposition (oder keine).
-    void zeigeKomposition();
-    /// Schalter, Knoepfe, Stelle — bei jeder Aenderung und im Takt.
-    void zeigeStand();
-    /// Dateiname mit Stern und die Knoepfe Save / Save As.
-    void zeigeDatei();
-    void zeigeClip();
-    /// Der Schalter „Fixed end" und seine Zeit.
-    void zeigeEnde();
-    /// Der Knopf Match loudness...: da mit einer Komposition, waehlbar mit Edit und einem Ton-Clip.
-    void zeigeAbgleichKnopf();
-    /// Eine Aenderung ausfuehren — ueber den CommandBus der App (Undo / Redo),
-    /// ohne ihn direkt.
-    void bearbeite(const Komposition& neu, const QString& was);
-    /// Den Curve Editor zeigen (er entsteht beim ersten Mal) und an `teil` haengen.
-    void oeffneKurve(Teil teil);
-    /// Dem Curve Editor den Stand des angeklickten Clips geben.
-    void zeigeKurve();
-    /// Fuer jeden Song der Komposition, dessen Wellenform noch fehlt, die
-    /// Huellkurve holen — einen nach dem anderen, in einem eigenen Thread (die
-    /// Engine dekodiert dafuer die ganze Datei).
-    void ladeHuellen();
-    void starteHuelle();
+    void findWindow();
+    /// Everything new: a different composition (or none).
+    void showComposition();
+    /// Switches, buttons, position — on every change and on the timer tick.
+    void showStatus();
+    /// File name with asterisk and the Save / Save As buttons.
+    void showFile();
+    void showClip();
+    /// The "Fixed end" switch and its time.
+    void showEnd();
+    /// The Match loudness... button: there with a composition, enabled with Edit and an audio clip.
+    void showMatchingButton();
+    /// Execute a change — through the app's CommandBus (undo / redo), directly
+    /// if there is none.
+    void applyEdit(const Composition& fresh, const QString& what);
+    /// Show the Curve Editor (it is created the first time) and attach it to `part`.
+    void openCurve(Part part);
+    /// Give the Curve Editor the state of the clicked clip.
+    void showCurve();
+    /// For every song of the composition whose waveform is still missing, fetch the
+    /// envelope — one after another, in a thread of its own (the engine decodes the
+    /// whole file for it).
+    void loadEnvelopes();
+    void startEnvelope();
 
-    QStringList m_huellWarten;                         ///< Songs, deren Huellkurve noch aussteht
-    QString m_huellLaeuft;                             ///< der, an dem der Thread arbeitet
-    std::thread m_huellFaden;
-    std::shared_ptr<std::atomic<bool>> m_huellAbbruch;
+    QStringList m_envelopesPending;                         ///< songs whose envelope is still pending
+    QString m_envelopeRunning;                             ///< the one the thread is working on
+    std::thread m_envelopeThread;
+    std::shared_ptr<std::atomic<bool>> m_envelopeCancel;
 
-    QPointer<VisualizerWidget> m_fenster;
-    QPointer<Sitzung> m_sitzung;
-    QPointer<KurvenFenster> m_kurven;
-    Teil m_kurvenTeil;
+    QPointer<VisualizerWidget> m_window;
+    QPointer<Session> m_session;
+    QPointer<CurveWindow> m_curves;
+    Part m_curvesPart;
 
-    QCheckBox* m_an = nullptr;
-    QPushButton* m_spielen = nullptr;
-    QPushButton* m_stopp = nullptr;
-    QPushButton* m_schleife = nullptr;
+    QCheckBox* m_on = nullptr;
+    QPushButton* m_play = nullptr;
+    QPushButton* m_stop = nullptr;
+    QPushButton* m_loop = nullptr;
     QPushButton* m_resume = nullptr;
-    QLabel* m_zeit = nullptr;
-    QLabel* m_dateiIcon = nullptr;  ///< das Datei-Icon der Komposition vor dem Namen (S100)
-    QLabel* m_datei = nullptr;
-    Zeitachse* m_zeitachse = nullptr;
-    QLabel* m_clipZeile = nullptr;
+    QLabel* m_time = nullptr;
+    QLabel* m_fileIcon = nullptr;  ///< the file icon of the composition before the name (S100)
+    QLabel* m_file = nullptr;
+    Timeline* m_timeline = nullptr;
+    QLabel* m_clipRow = nullptr;
     QCheckBox* m_edit = nullptr;
     QCheckBox* m_sync = nullptr;
-    QCheckBox* m_karaoke = nullptr;  ///< gekoppelt mit „Karaoke on" des Panels Karaoke (S101)
-    QCheckBox* m_mitlaufen = nullptr;  ///< Scroll with playhead (S102, Entscheid Patrik ZO6)
-    QPushButton* m_neu = nullptr;
-    QPushButton* m_laden = nullptr;
-    QPushButton* m_speichern = nullptr;
-    QPushButton* m_speichernUnter = nullptr;
-    QLabel* m_mischTitel = nullptr;
-    QComboBox* m_mischart = nullptr;
-    QLabel* m_gainTitel = nullptr;
-    QDoubleSpinBox* m_gain = nullptr;  ///< Gain des angeklickten Ton-Clips, statt Blend (S126, G2)
-    QPushButton* m_abgleichKnopf = nullptr;   ///< Match loudness... neben Gain (S127, G5-4 a)
-    QPointer<LautheitsDialog> m_abgleich;     ///< der offene Dialog Match loudness
-    QCheckBox* m_endeFest = nullptr;
-    QDoubleSpinBox* m_endeZeit = nullptr;
-    QDoubleSpinBox* m_ueberlappung = nullptr;  ///< Loop overlap (S99)
-    QCheckBox* m_songsDoppelt = nullptr;       ///< Songs overlap themselves (S99)
-    QCheckBox* m_bilderDoppelt = nullptr;      ///< Visuals overlap themselves (S99)
+    QCheckBox* m_karaoke = nullptr;  ///< coupled with "Karaoke on" of the Karaoke panel (S101)
+    QCheckBox* m_followPlayhead = nullptr;  ///< Scroll with playhead (S102, decision Patrik ZO6)
+    QPushButton* m_new = nullptr;
+    QPushButton* m_load = nullptr;
+    QPushButton* m_save = nullptr;
+    QPushButton* m_saveAs = nullptr;
+    QLabel* m_mixTitle = nullptr;
+    QComboBox* m_mixMode = nullptr;
+    QLabel* m_gainTitle = nullptr;
+    QDoubleSpinBox* m_gain = nullptr;  ///< gain of the clicked audio clip, instead of Blend (S126, G2)
+    QPushButton* m_matchingButton = nullptr;   ///< Match loudness... next to Gain (S127, G5-4 a)
+    QPointer<LoudnessDialog> m_matching;     ///< the open Match loudness dialog
+    QCheckBox* m_endFixed = nullptr;
+    QDoubleSpinBox* m_endTime = nullptr;
+    QDoubleSpinBox* m_overlap = nullptr;  ///< Loop overlap (S99)
+    QCheckBox* m_songsOverlap = nullptr;       ///< Songs overlap themselves (S99)
+    QCheckBox* m_visualsOverlap = nullptr;      ///< Visuals overlap themselves (S99)
     QCheckBox* m_limiter = nullptr;            ///< Limiter am Mixer (G4b a, S127)
-    QDoubleSpinBox* m_einblende = nullptr;    ///< Fade in der ganzen Komposition (S99)
-    QDoubleSpinBox* m_ausblende = nullptr;     ///< Fade out der ganzen Komposition (S99)
-    int m_gezeigt = -1;  ///< was Schalter und Knoepfe zuletzt zeigten
-    /// was der Knopf Resume zuletzt zeigte (−1: noch nichts) — nicht `isChecked`,
-    /// das schaltet der Klick schon vorher um (Sichttest 11, S130)
-    int m_resumeGezeigt = -1;
+    QDoubleSpinBox* m_fadeIn = nullptr;    ///< Fade in of the whole composition (S99)
+    QDoubleSpinBox* m_fadeOut = nullptr;     ///< Fade out of the whole composition (S99)
+    int m_shown = -1;  ///< what switches and buttons showed last
+    /// what the Resume button showed last (−1: nothing yet) — not `isChecked`,
+    /// the click already toggles that beforehand (Sichttest 11, S130)
+    int m_resumeShown = -1;
 };
 
 }  // namespace lumi::composer

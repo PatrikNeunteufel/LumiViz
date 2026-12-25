@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 0.5.0  
-> **Datum:** 2026-12-23 (Session 308)  
+> **Version:** 0.9.0  
+> **Datum:** 2026-12-24 (Session 308)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 geschrieben und lokal geprüft, es fehlt der Lauf auf GitHub; am Code nichts umbenannt  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -79,7 +79,8 @@ Drei Ebenen. Die erste beweist die Gleichheit des Codes, die zweite die des Verh
 | **K4 Verdeckungen** | `-Wshadow` meldet nicht mehr als vorher |
 | **K5 Zusammenstöße mit Windows** | neue Namen gegen die Makros aus `windows.h` und gegen Methoden der Qt-Basisklassen |
 
-K2 braucht die Köpfe von Qt, BASS und den Externals. Unter Linux gehen Zweige hinter `_WIN32` am Syntaxbaum vorbei (neun Quelldateien);
+K2 braucht die Köpfe von Qt, BASS und den Externals; `tools/ci/cloud_setup.sh` richtet sie unter Linux ein. Erprobt am 2026-12-24 unter Ubuntu:
+579 Quellen, 93 % der Namen aufgelöst, 0 Lesefehler nach fünf Typkorrekturen (Auftrag, B0). Unter Linux gehen Zweige hinter `_WIN32` am Syntaxbaum vorbei (neun Quelldateien);
 sie prüft K3 und der Bau unter Windows.
 
 ### 3.2 Verhalten (GitHub Actions unter Windows)
@@ -114,7 +115,13 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 - V7 lässt 28 Skripte aus, die Referenz-Renderer oder Aufnahmen außerhalb des Repos brauchen (`NOT_RUN` in `writers.py`, mit Grund).
 - V6 zeichnet mit der Software-GL, die Qt mitbringt (`opengl32sw.dll`, Mesa 11.2.2). Sie meldet GL 3.0; mit
   `MESA_GL_VERSION_OVERRIDE=3.3` und `MESA_GLSL_VERSION_OVERRIDE=330` laufen 25 der 26 GL-Testdateien grün. In `test_ComposerBildquelle.cpp`
-  bleibt die Reihenfolge des Anlaufs rot, sie hängt an der Rechenzeit. Ein verdecktes Fenster zeichnet nicht, deshalb läuft immer nur eines.
+  bleibt die Reihenfolge des Anlaufs rot, sie hängt an der Rechenzeit. Es läuft immer nur ein Fenster. Windows schickt einem neuen Fenster
+  manchmal keinen ersten Malauftrag, `images.py` stößt ihn deshalb selbst an.
+- V6 speist kein echtes Audio ein, sondern ein gerechnetes Signal, das nur von der Bildnummer abhängt. Die Beat-Erkennung des AVS-Werkzeugs
+  liest dagegen die Uhr; V6 gibt ihm deshalb alle 10 Bilder einen festen Beat (`--beat-period`). Festgehalten werden Bild 6 und Bild 30. Was
+  trotzdem oft schwankt, steht in `images_varying.txt` und muss nur da sein. Weicht ein anderes Bild ab, zeichnet der Runner es bis zu
+  zweimal neu (`--like`); es zählt nur, wenn es dann genau der Referenz entspricht. Anlass: Im Bestätigungslauf zu `d6527b71` wichen
+  bei unverändertem Programmcode vier andere Bilder ab.
 - Was am Runner nicht geht (Ausgabegerät, Mikrofon, echte GPU), wird als „nicht geprüft“ geführt und bleibt für die Abnahme (§7).
 
 ### 3.3 Vollständigkeit
@@ -154,12 +161,41 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
   kommen BASS-Dateien weder in ein Artefakt noch in den Cache, auch nicht neben den Testprogrammen.
 - **Der Workflow** ist `.github/workflows/lumiviz-windows.yml` mit `tools/ci/`. Er läuft bei jedem Push auf `english/**`. Die Commit-Message
   bestimmt den Umfang: ohne Marke Bau, `unit`, `snapshot`; `[ci: all]` alles; `[ci: integration, images]` einzelne Prüfungen; `[ci: build]` nur
-  der Bau, `[skip ci]` nichts (etwa für reine Doku). Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
+  der Bau, `[skip ci]` nichts (etwa für reine Doku; GitHub sucht diese Marke in der ganzen Message, auch
+  eine bloße Erwähnung überspringt den Lauf). Das Ergebnis steht als Text auf `ci-results/<Branch>`, zuoberst `RESULT.txt`. Die Referenz liegt unter `tools/lang/baseline/`.
+- **Dauer je Job**, erster voller Lauf am 2026-12-24 (`090ecfdd`), zusammen 96 min vom Push bis zum Ergebnis:
+
+  | Job | Dauer |
+  |-----|------:|
+  | build | 55 min |
+  | reference 1 bis 4 | 13, 24, 36, 40 min |
+  | integration 1 und 2 | 13, 16 min |
+  | images | 7 min |
+  | unit, snapshot | je 3 min |
+  | writers | 2 min |
+
+  Die Dauer je Testdatei aus diesem Lauf steht in `tools/ci/durations.json`, danach werden die Jobs aufgeteilt.
+- **Rot im ersten Lauf** sind 9 von 2252 Fällen. Erwartet bis 31i-6 (Flügel): `Loop Werte`, `Klangfassung` 30d, `31d-4`. Auch lokal rot:
+  `Loop Pegel 27c`. Am Runner: `.avs: wie loadAvsFile` (Preset nicht im Repo), `ComposerBildquelle C2a` und `Kern-Editor 31g` (Rechenzeit,
+  können schwanken), `S105 Aktionen der App` und `Instrument-Creator: Regler …` (Ursache offen).
+- **Bilder** sind nur Runner gegen Runner vergleichbar: 117 der 1240 weichen von denen auf Patriks Rechner ab, trotz derselben Software-GL.
+- **Referenz des Runners (A4)** ist der zweite volle Lauf vom 2026-12-24 (`b8e247c6`), abgelegt unter `tools/lang/baseline/`. Gegen den ersten
+  Lauf waren gleich: 2251 von 2252 Testfällen und der ganze Schnappschuss. Der eine Fall (`Kern-Editor 31g`, eine Zeit) steht in
+  `tests_varying.txt`. Bei `writers` hing die Konsolenausgabe von 8 Skripten am Namen des temporären Ordners; behoben, die Dateien waren
+  gleich. Der dritte Lauf (`cbd134e9`) hielt gegen die Referenz bei allen 2252 Testfällen, dem Schnappschuss und den Schreibern bis auf eine
+  Datei, in der ebenfalls dieser Ordner stand (`avi/resolvedPath.lvfx`); ihr Wert in der Referenz ist berichtigt, er gleicht dem von Patriks
+  Rechner. Die Bilder stammen aus dem dritten Lauf, mit festem Beat und zweimal gezeichnet: 1236 von 1240 gleich. Fehlt
+  `baseline/images.json`, zeichnet der Runner sie wieder zweimal und meldet Unterschiede in `images_twice.txt`.
+- **Referenz auf Patriks Rechner (A4)** liegt unter `.claude/lang_reference/`, nicht im Repo, weil sie Presets und Stücke enthält, die nur dort
+  sind: `tests/` (alle Testprogramme unter Release-clang mit ganzen Stücken, `local_run.py`), `tests/sounds.txt` (Prüfsummen von 550 Klängen,
+  im zweiten Lauf Bit für Bit gleich) und `images_rtx.json` (3829 Presets auf der RTX, darin `asset/avs`, `asset/Milkdrop3` und eine feste
+  Stichprobe aus `VisualsPresets`; 8 schwanken, `images_rtx_varying.txt`). Der zweite Durchgang der Unit- und Integrationstests war gleich. Lokal ist zusätzlich `Loop Spitze LV1 a` rot: Ballade Op. 23 und Nocturne cis-Moll liegen über −1 dBFS, wohl
+  durch den bespannten Boden (31i-8); die Pegel setzt 31i-6.
 - **Lua** steht wie BASS nicht im Repo (`.gitignore`). Der Runner baut 5.4.2 aus der amtlichen Quelle, mit Prüfsumme.
 - **BASS wechselt unter gleicher Adresse die Fassung.** Jeder Lauf schreibt die Prüfsummen ins Ergebnis und meldet, wenn sie nicht die der
   Referenz sind.
-- **Die Cloud** braucht die Köpfe von BASS für K2. `un4seen.com` steht nicht in der Vorgabeliste, Patrik trägt es ein (§6, A6). Qt kommt wie bei
-  Skinz über conda-forge, `download.qt.io` war dort gesperrt.
+- **Die Cloud** braucht die Köpfe von BASS für K2. `un4seen.com` steht nicht in der Vorgabeliste, Patrik trägt es ein (§6, A6). Qt und
+  Clang kommen über conda-forge; `conda.anaconda.org` und GitHub stehen in der Vorgabeliste.
 - **`CLAUDE.md` und `.claude/` sind nicht im Repo**, die Cloud sieht sie nicht. Der Auftrag aus A5 steht deshalb für sich und enthält alle
   Regeln, die gelten.
 - **Fortsetzen nach Unterbruch:** Eine pausierte Umgebung kann verfallen, dann ist alles Ungepushte weg. Nach jedem geprüften Schritt wird
@@ -177,8 +213,8 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **A2** | V1 bis V4 und V7 bauen, Prüfer aus UART (`tools/lang`) und Skinz übernehmen, Gegenproben. **Erledigt 2026-12-23** | zwei Läufe auf unverändertem Code gleich |
 | **A3** | Workflow `lumiviz-windows.yml` nach dem Muster von UART: Bau `windows-ninja-testing-msvc`, Testprogramme auf Jobs verteilt, Ergebnis als Text auf einen eigenen Branch; Software-GL erproben | ein Lauf auf GitHub ist durch, die Dauer je Job gemessen |
 | **A4** | Referenz auf dem Runner aufnehmen, dazu lokal unter Release-clang mit ganzen Stücken | zweiter Lauf ohne Abweichung |
-| **A5** | Auftrag für die Cloud schreiben (`Englische_Codebasis_Auftrag.md`) | aus sich heraus verständlich |
-| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen | der Branch steht auf GitHub |
+| **A5** | Auftrag für die Cloud schreiben: [Englische_Codebasis_Auftrag](Englische_Codebasis_Auftrag.md). **Erledigt 2026-12-24** | aus sich heraus verständlich |
+| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`, ohne Ausnahme: nur über einen Pull Request, kein Löschen, kein Force-Push); die Freigabe trägt Patrik ein | der Branch steht auf GitHub |
 
 A2 bis A4 gehören bewusst nicht in die Cloud: Hängt die Prüfung am Runner, soll das auffallen, solange Patrik da ist.
 
@@ -189,18 +225,18 @@ Reihenfolge entlang der Abhängigkeiten. Je Bereich drei Commits: **(1)** Dateie
 
 | Welle | Bereich |
 |---|---|
-| **B0** | Referenz bestätigen; vollständige Namenstabelle aus Glossar und Syntaxbaum erzeugen, auf Zusammenstöße prüfen |
-| **B1** | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
-| **B2** | `InstrumentModels`, `InstrumentMeasure`, je Klasse |
-| **B3** | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
-| **B4** | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
-| **B5** | App: `loop` |
-| **B6** | App: `composer`, `UI` |
-| **B7** | App: `visualizers` |
-| **B8** | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
-| **B9** | Python und Skripte |
-| **B10** | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
-| **B11** | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
+| **B0** — erledigt | Referenz bestätigen; vollständige Namenstabelle aus Glossar und Syntaxbaum erzeugen, auf Zusammenstöße prüfen |
+| **B1** — erledigt | `AudioCore`, `InstrumentCore`, `InstrumentBody` |
+| **B2** — erledigt | `InstrumentModels`, `InstrumentMeasure`, je Klasse |
+| **B3** — erledigt | `EelTranspiler`, `HlslTranspiler`, `AvsParser`, `MilkParser`, `projects/exec`, `tools/` |
+| **B4** — erledigt | App: `core`, `services`, `scripting`, `audio`, `paket`, `shape`, `sichttest` |
+| **B5** — erledigt | App: `loop` |
+| **B6** — erledigt | App: `composer`, `UI` |
+| **B7** — erledigt | App: `visualizers` |
+| **B8** — erledigt | Tests: Hilfen, Testdateien, Testnamen, Meldungen; Zuordnung alt → neu als Tabelle im Repo |
+| **B9** — erledigt | Python und Skripte |
+| **B10** — erledigt | Umgebungsvariablen und deutsche Kennungen nach EN4, eigener Schritt mit eigener Liste gewollter Änderungen |
+| **B11** — erledigt | Namen in der lebenden Doku nachführen; R1 ohne Befund; voller Vergleich |
 
 Ein Bezeichner wird im selben Commit überall umbenannt, auch in Tests; jeder Commit baut. Der Wechsel von B nach C ist ein eigener
 Commit mit der Marke `[part-B-complete]` in der Message (EN6 a), das Ende von C trägt `[part-C-complete]`. Echte Git-Tags kann die Cloud
@@ -210,14 +246,14 @@ laut Doku nicht pushen; Patrik setzt sie bei Bedarf auf diese Commits. Der Stand
 
 | Welle | Inhalt |
 |---|---|
-| **C1** | Logik von Anzeigetexten trennen; Texte außerhalb von `tr()` erfassen und anschließen; V1 mit `en` bleibt gleich |
-| **C2** | Laden der Sprache, Einstellung, `lumiviz_de.ts` im Bau, eigene Tests |
-| **C3** | Übersetzen: Menüs, Einstellungen, Player, Playlist |
-| **C4** | Übersetzen: Loop, Instrumente, Composer |
-| **C5** | Übersetzen: Effektkette, Feld-Tooltips, Referenzseiten |
-| **C6** | Übersetzen: Titel und Beschreibungen mitgelieferter Dateien |
-| **C7** | Vorgabe auf Deutsch; R2 bis R4; Handbuch mit deutschen Menünamen; Sichttest-Liste |
-| **C8** | voller Vergleich, Bericht |
+| **C1** — erledigt | Logik von Anzeigetexten trennen; Texte außerhalb von `tr()` erfassen und anschließen; V1 mit `en` bleibt gleich |
+| **C2** — erledigt | Laden der Sprache, Einstellung, `lumiviz_de.ts` im Bau, eigene Tests |
+| **C3** — erledigt | Übersetzen: Menüs, Einstellungen, Player, Playlist |
+| **C4** — erledigt | Übersetzen: Loop, Instrumente, Composer |
+| **C5** — erledigt | Übersetzen: Effektkette, Feld-Tooltips, Referenzseiten |
+| **C6** — erledigt | Übersetzen: Titel und Beschreibungen mitgelieferter Dateien |
+| **C7** — erledigt | Vorgabe auf Deutsch; R2 bis R4; Handbuch mit deutschen Menünamen; Sichttest-Liste |
+| **C8** — erledigt | voller Vergleich, Bericht |
 
 Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz vergleichbar bleibt.
 
@@ -233,10 +269,12 @@ Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz ve
 ## 7. Abnahme durch Patrik
 
 1. `UnitTests` und `IntegrationTests` ganz unter beiden Compilern. Gemessen in S304 unter Release-clang: 34 s und rund 8 min.
-2. `ReferenceTests` und Klang-Prüfsummen mit ganzen Stücken gegen die lokale Referenz aus A4. Letzter voller Lauf dieser Art (S298): 2 h 48 min
-   unter Release-clang, bestimmt durch einen einzigen Fall.
+2. `ReferenceTests` und Klang-Prüfsummen mit ganzen Stücken gegen die lokale Referenz aus A4. Aufruf
+   `local_run.py`, vorher `tests/sounds.txt` der Referenz in den neuen Ordner legen; dann `tests_diff.py --compare`. Gemessen in S308 unter
+   Release-clang: rund 1 h für die Referenztests (sechs Prozesse zugleich) und 12 min für die übrigen. Dazu die Bilder auf der RTX
+   (`images.py --gpu NVIDIA`, je Durchgang rund 25 min).
 3. Sichttest-Liste auf Deutsch und Englisch: abgeschnittene Texte, Begriffe, Umschalten.
-4. Merge **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
+4. Merge über einen Pull Request (Regel `protect master`), **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
    `.git-blame-ignore-revs`.
 5. Danach lokal nachziehen, weil nicht im Repo: `CLAUDE.md`, Handover-Skripte und Memory (Testnamen, Filter, Pfade, Variablen).
 

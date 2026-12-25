@@ -1,65 +1,65 @@
-"""Die mitgelieferten Formen schreiben (Klang aus einer Form, Stufe 19a, Session 120).
+"""Write the bundled shapes (sound from a shape, stage 19a, session 120).
 
-Aufruf (normales Python, ohne weitere Pakete):
+Usage (plain Python, no further packages):
 
     python asset/contours/make_contours.py
 
-Schreibt neben dieses Skript je Form eine `.lvcontour` (Fassung 1, das Format
-aus `projects/apps/LumiViz/include/shape/Kontur.hpp`). Die Koordinaten sind die
-der Zeichnung: y nach unten, eine Flaeche von rund 200 mal 200.
+Writes one `.lvcontour` per shape next to this script (version 1, the format
+from `projects/apps/LumiViz/include/shape/Contour.hpp`). The coordinates are those
+of the drawing: y downward, an area of about 200 by 200.
 
-Wer eine Form dazulegt, traegt sie hier ein und stellt im Test die Zahl nach
-(`test_ShapeKontur.cpp`).
+Whoever adds a shape enters it here and updates the number in the test
+(`test_ShapeContour.cpp`).
 """
 import json
 import math
 import pathlib
 
-ORDNER = pathlib.Path(__file__).parent
-KAPPA = 0.5522847498307936  # ein Viertelkreis als kubische Kurve
-FARBEN = ["#00e5ff", "#ff4fa3", "#ffb020", "#7f77dd"]
+FOLDER = pathlib.Path(__file__).parent
+KAPPA = 0.5522847498307936  # a quarter circle as a cubic curve
+COLORS = ["#00e5ff", "#ff4fa3", "#ffb020", "#7f77dd"]
 
 
-def z(wert):
-    """Eine Zahl kurz: drei Stellen hinter dem Komma, ohne ueberfluessige Nullen."""
-    text = f"{round(wert, 3):.3f}".rstrip("0").rstrip(".")
+def z(number_value):
+    """A number in short form: three decimal places, without superfluous zeros."""
+    text = f"{round(number_value, 3):.3f}".rstrip("0").rstrip(".")
     return "0" if text in ("-0", "") else text
 
 
-def vieleck(punkte):
-    teile = [f"M {z(punkte[0][0])} {z(punkte[0][1])}"]
-    teile += [f"L {z(x)} {z(y)}" for x, y in punkte[1:]]
-    teile.append(f"L {z(punkte[0][0])} {z(punkte[0][1])} Z")
-    return " ".join(teile)
+def polygon(points):
+    parts = [f"M {z(points[0][0])} {z(points[0][1])}"]
+    parts += [f"L {z(x)} {z(y)}" for x, y in points[1:]]
+    parts.append(f"L {z(points[0][0])} {z(points[0][1])} Z")
+    return " ".join(parts)
 
 
-def kreis(cx, cy, r):
+def circle(cx, cy, r):
     k = KAPPA * r
-    stuecke = [
+    pieces = [
         (cx + r, cy + k, cx + k, cy + r, cx, cy + r),
         (cx - k, cy + r, cx - r, cy + k, cx - r, cy),
         (cx - r, cy - k, cx - k, cy - r, cx, cy - r),
         (cx + k, cy - r, cx + r, cy - k, cx + r, cy),
     ]
-    teile = [f"M {z(cx + r)} {z(cy)}"]
-    teile += ["C " + " ".join(z(w) for w in s) for s in stuecke]
-    teile.append("Z")
-    return " ".join(teile)
+    parts = [f"M {z(cx + r)} {z(cy)}"]
+    parts += ["C " + " ".join(z(w) for w in s) for s in pieces]
+    parts.append("Z")
+    return " ".join(parts)
 
 
-def stern(cx, cy, aussen, innen, zacken=5):
-    punkte = []
-    for i in range(2 * zacken):
-        winkel = -math.pi / 2 + i * math.pi / zacken
-        r = aussen if i % 2 == 0 else innen
-        punkte.append((cx + r * math.cos(winkel), cy + r * math.sin(winkel)))
-    return vieleck(punkte)
+def star(cx, cy, outer, inner, tips=5):
+    points = []
+    for i in range(2 * tips):
+        angle_value = -math.pi / 2 + i * math.pi / tips
+        r = outer if i % 2 == 0 else inner
+        points.append((cx + r * math.cos(angle_value), cy + r * math.sin(angle_value)))
+    return polygon(points)
 
 
-def herz(cx, cy, groesse):
-    """Vier Kurven; die Vorlage ist auf eine Breite von 88 und eine Hoehe von 108 gezeichnet."""
-    f = groesse / 108.0
-    vorlage = [
+def heart(cx, cy, image_size):
+    """Four curves; the template is drawn to a width of 88 and a height of 108."""
+    f = image_size / 108.0
+    template_value = [
         (100, 28, 56, 24, 56, 58),
         (56, 90, 100, 104, 100, 132),
         (100, 104, 144, 90, 144, 58),
@@ -67,209 +67,209 @@ def herz(cx, cy, groesse):
     ]
     def p(x, y):
         return z(cx + (x - 100) * f), z(cy + (y - 78) * f)
-    teile = ["M {} {}".format(*p(100, 60))]
-    for x1, y1, x2, y2, x, y in vorlage:
-        teile.append("C {} {} {} {} {} {}".format(*p(x1, y1), *p(x2, y2), *p(x, y)))
-    teile.append("Z")
-    return " ".join(teile)
+    parts = ["M {} {}".format(*p(100, 60))]
+    for x1, y1, x2, y2, x, y in template_value:
+        parts.append("C {} {} {} {} {} {}".format(*p(x1, y1), *p(x2, y2), *p(x, y)))
+    parts.append("Z")
+    return " ".join(parts)
 
 
-def glatt(punkte):
-    """Ein geschlossener, glatter Pfad durch die Punkte: Catmull-Rom als kubische Kurven."""
-    n = len(punkte)
-    teile = [f"M {z(punkte[0][0])} {z(punkte[0][1])}"]
+def smooth(points):
+    """A closed, smooth path through the points: Catmull-Rom as cubic curves."""
+    n = len(points)
+    parts = [f"M {z(points[0][0])} {z(points[0][1])}"]
     for i in range(n):
-        p0, p1, p2, p3 = punkte[i - 1], punkte[i], punkte[(i + 1) % n], punkte[(i + 2) % n]
+        p0, p1, p2, p3 = points[i - 1], points[i], points[(i + 1) % n], points[(i + 2) % n]
         c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
         c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
-        teile.append("C " + " ".join(z(w) for w in (*c1, *c2, *p2)))
-    teile.append("Z")
-    return " ".join(teile)
+        parts.append("C " + " ".join(z(w) for w in (*c1, *c2, *p2)))
+    parts.append("Z")
+    return " ".join(parts)
 
 
-def ellipse(cx, cy, rx, ry, drehung=0.0, schritte=24):
-    c, s = math.cos(math.radians(drehung)), math.sin(math.radians(drehung))
-    punkte = []
-    for i in range(schritte):
-        w = 2 * math.pi * i / schritte
+def ellipse(cx, cy, rx, ry, rotation=0.0, steps=24):
+    c, s = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))
+    points = []
+    for i in range(steps):
+        w = 2 * math.pi * i / steps
         x, y = rx * math.cos(w), ry * math.sin(w)
-        punkte.append((cx + x * c - y * s, cy + x * s + y * c))
-    return glatt(punkte)
+        points.append((cx + x * c - y * s, cy + x * s + y * c))
+    return smooth(points)
 
 
-def bogen(cx, cy, r, von, bis, schritte):
-    """Punkte auf einem Kreisbogen, Winkel in Grad (y nach unten), beide Enden eingeschlossen."""
+def bow(cx, cy, r, from_, to, steps):
+    """Points on an arc of a circle, angles in degrees (y downward), both ends included."""
     return [
-        (cx + r * math.cos(math.radians(von + (bis - von) * i / schritte)),
-         cy + r * math.sin(math.radians(von + (bis - von) * i / schritte)))
-        for i in range(schritte + 1)
+        (cx + r * math.cos(math.radians(from_ + (to - from_) * i / steps)),
+         cy + r * math.sin(math.radians(from_ + (to - from_) * i / steps)))
+        for i in range(steps + 1)
     ]
 
 
-def mond(cx, cy, r):
-    """Eine Sichel: aussen ein Halbkreis nach links, innen ein flacherer Bogen zurueck."""
-    aussen = bogen(cx, cy, r, -70, -290, 22)
-    # der innere Bogen: ein groesserer Kreis rechts, der durch beide Spitzen geht
-    a, b = aussen[0], aussen[-1]
-    halbe = abs(b[1] - a[1]) / 2
+def moon(cx, cy, r):
+    """A crescent: outside a semicircle to the left, inside a flatter arc back."""
+    outer = bow(cx, cy, r, -70, -290, 22)
+    # the inner arc: a larger circle on the right that passes through both tips
+    a, b = outer[0], outer[-1]
+    half = abs(b[1] - a[1]) / 2
     mx = cx + r * 0.62
-    ri = math.hypot(a[0] - mx, halbe)
-    w = math.degrees(math.atan2(halbe, a[0] - mx))
-    innen = bogen(mx, cy, ri, w, 360 - w, 16)[1:-1]  # von der unteren Spitze ueber links zur oberen
-    return vieleck(aussen + innen)
+    ri = math.hypot(a[0] - mx, half)
+    w = math.degrees(math.atan2(half, a[0] - mx))
+    inner = bow(mx, cy, ri, w, 360 - w, 16)[1:-1]  # from the lower tip via the left to the upper one
+    return polygon(outer + inner)
 
 
-def tropfen(cx, cy, r):
-    return glatt([(cx, cy - 2.1 * r)] + bogen(cx, cy, r, -25, 205, 10))
+def drop(cx, cy, r):
+    return smooth([(cx, cy - 2.1 * r)] + bow(cx, cy, r, -25, 205, 10))
 
 
 def blitz():
-    return vieleck([(122, 14), (52, 112), (96, 112), (72, 188), (152, 82), (106, 82), (138, 14)])
+    return polygon([(122, 14), (52, 112), (96, 112), (72, 188), (152, 82), (106, 82), (138, 14)])
 
 
 def note():
-    """Eine Achtelnote als ein Umriss: Kopf, Hals, Faehnchen."""
+    """An eighth note as one outline: head, stem, flag."""
     cx, cy, rx, ry = 74, 152, 30, 21
-    links = 96  # linke Kante des Halses, rechte = cx + rx
-    w0 = math.degrees(math.acos((links - cx) / rx))  # hier trifft der Hals den Kopf oben
-    kopf = [(cx + rx * math.cos(math.radians(w)), cy + ry * math.sin(math.radians(w)))
-            for w in [i * (360 - w0) / 20 for i in range(21)]]  # von rechts unten herum bis an den Hals
-    rechts = cx + rx
-    teile = [f"M {z(kopf[0][0])} {z(kopf[0][1])}"]
-    teile += [f"L {z(x)} {z(y)}" for x, y in kopf[1:]]
-    teile += [f"L {z(links)} 26", f"L {z(rechts)} 26",
-              f"C {z(rechts + 6)} 52 {z(rechts + 44)} 62 {z(rechts + 36)} 112",
-              f"C {z(rechts + 30)} 86 {z(rechts + 18)} 74 {z(rechts)} 70",
-              f"L {z(kopf[0][0])} {z(kopf[0][1])} Z"]
-    return " ".join(teile)
+    left = 96  # left edge of the stem, right = cx + rx
+    w0 = math.degrees(math.acos((left - cx) / rx))  # here the stem meets the head at the top
+    header = [(cx + rx * math.cos(math.radians(w)), cy + ry * math.sin(math.radians(w)))
+            for w in [i * (360 - w0) / 20 for i in range(21)]]  # from the bottom right around to the stem
+    right = cx + rx
+    parts = [f"M {z(header[0][0])} {z(header[0][1])}"]
+    parts += [f"L {z(x)} {z(y)}" for x, y in header[1:]]
+    parts += [f"L {z(left)} 26", f"L {z(right)} 26",
+              f"C {z(right + 6)} 52 {z(right + 44)} 62 {z(right + 36)} 112",
+              f"C {z(right + 30)} 86 {z(right + 18)} 74 {z(right)} 70",
+              f"L {z(header[0][0])} {z(header[0][1])} Z"]
+    return " ".join(parts)
 
 
-def blume(cx, cy, r, blaetter=5):
-    punkte = []
-    for i in range(blaetter * 4):
-        w = -math.pi / 2 + 2 * math.pi * i / (blaetter * 4)
-        rr = r * (0.62 + 0.38 * math.cos(blaetter * (w + math.pi / 2)))
-        punkte.append((cx + rr * math.cos(w), cy + rr * math.sin(w)))
-    return glatt(punkte)
+def flower(cx, cy, r, petals=5):
+    points = []
+    for i in range(petals * 4):
+        w = -math.pi / 2 + 2 * math.pi * i / (petals * 4)
+        rr = r * (0.62 + 0.38 * math.cos(petals * (w + math.pi / 2)))
+        points.append((cx + rr * math.cos(w), cy + rr * math.sin(w)))
+    return smooth(points)
 
 
-def zahnrad(cx, cy, aussen, innen, zaehne=10):
-    punkte = []
-    teil = 2 * math.pi / zaehne
-    for i in range(zaehne):
-        w = -math.pi / 2 + i * teil
-        for anteil, r in ((-0.30, innen), (-0.18, aussen), (0.18, aussen), (0.30, innen)):
-            punkte.append((cx + r * math.cos(w + anteil * teil), cy + r * math.sin(w + anteil * teil)))
-    return vieleck(punkte)
+def gear(cx, cy, outer, inner, teeth=10):
+    points = []
+    part = 2 * math.pi / teeth
+    for i in range(teeth):
+        w = -math.pi / 2 + i * part
+        for share, r in ((-0.30, inner), (-0.18, outer), (0.18, outer), (0.30, inner)):
+            points.append((cx + r * math.cos(w + share * part), cy + r * math.sin(w + share * part)))
+    return polygon(points)
 
 
-def kreuz(cx, cy, arm, breite):
-    a, b = arm, breite / 2
-    return vieleck([(cx - b, cy - a), (cx + b, cy - a), (cx + b, cy - b), (cx + a, cy - b), (cx + a, cy + b),
+def cross(cx, cy, arm, breadth):
+    a, b = arm, breadth / 2
+    return polygon([(cx - b, cy - a), (cx + b, cy - a), (cx + b, cy - b), (cx + a, cy - b), (cx + a, cy + b),
                     (cx + b, cy + b), (cx + b, cy + a), (cx - b, cy + a), (cx - b, cy + b), (cx - a, cy + b),
                     (cx - a, cy - b), (cx - b, cy - b)])
 
 
-def haus():
-    return vieleck([(100, 22), (128, 46), (128, 30), (146, 30), (146, 62), (178, 92), (156, 92), (156, 178),
+def house():
+    return polygon([(100, 22), (128, 46), (128, 30), (146, 30), (146, 62), (178, 92), (156, 92), (156, 178),
                     (44, 178), (44, 92), (22, 92)])
 
 
-def unendlich(cx, cy, a):
-    """Die Lemniskate, als Acht gezeichnet: der Pfad kreuzt sich in der Mitte."""
-    punkte = []
+def infinity(cx, cy, a):
+    """The lemniscate, drawn as an eight: the path crosses itself in the center."""
+    points = []
     for i in range(24):
         t = 2 * math.pi * i / 24
         n = 1 + math.sin(t) ** 2
-        punkte.append((cx + a * math.cos(t) / n, cy + a * math.sin(t) * math.cos(t) / n))
-    return glatt(punkte)
+        points.append((cx + a * math.cos(t) / n, cy + a * math.sin(t) * math.cos(t) / n))
+    return smooth(points)
 
 
-def katze(cx, cy, r):
-    """Ein runder Kopf mit zwei spitzen Ohren."""
-    punkte = []
+def cat(cx, cy, r):
+    """A round head with two pointed ears."""
+    points = []
     for i in range(36):
         w = i * 10
-        # die Ohren: je eine Spitze ueber einem Bogen von 30 Grad (220 bis 250, 290 bis 320)
+        # the ears: one tip each above an arc of 30 degrees (220 to 250, 290 to 320)
         if w in (240, 300):
             continue
         if w in (230, 310):
-            spitze = 238 if w == 230 else 302
-            punkte.append((cx + 1.5 * r * math.cos(math.radians(spitze)), cy + 1.5 * r * math.sin(math.radians(spitze))))
+            peak = 238 if w == 230 else 302
+            points.append((cx + 1.5 * r * math.cos(math.radians(peak)), cy + 1.5 * r * math.sin(math.radians(peak))))
             continue
-        punkte.append((cx + r * math.cos(math.radians(w)), cy + r * math.sin(math.radians(w))))
-    return vieleck(punkte)
+        points.append((cx + r * math.cos(math.radians(w)), cy + r * math.sin(math.radians(w))))
+    return polygon(points)
 
 
-def mund(cx, cy, r):
-    """Ein laechelnder Mund: unten ein Bogen, oben ein flacherer zurueck."""
-    unten = bogen(cx, cy, r, 20, 160, 14)
-    oben = bogen(cx, cy - r * 0.55, r * 1.25, 150, 30, 12)[1:-1]
-    return vieleck(unten + oben)
+def mouth(cx, cy, r):
+    """A smiling mouth: an arc at the bottom, a flatter one back at the top."""
+    bottom = bow(cx, cy, r, 20, 160, 14)
+    top = bow(cx, cy - r * 0.55, r * 1.25, 150, 30, 12)[1:-1]
+    return polygon(bottom + top)
 
 
-def yin_welle(cx, cy, r):
-    """Die dunkle Haelfte des Yin-Yang: grosser Halbkreis links, zwei kleine Halbkreise in der Mitte."""
-    gross = bogen(cx, cy, r, -90, -270, 18)                  # oben ueber links nach unten
-    unten = bogen(cx, cy + r / 2, r / 2, 90, -90, 9)[1:]     # unten: kleiner Halbkreis rechts herum nach oben
-    oben = bogen(cx, cy - r / 2, r / 2, 90, 270, 9)[1:-1]    # oben: kleiner Halbkreis links herum
-    return glatt(gross + unten + oben)
+def yin_wave(cx, cy, r):
+    """The dark half of the yin-yang: large semicircle on the left, two small semicircles in the center."""
+    large = bow(cx, cy, r, -90, -270, 18)                  # from the top via the left to the bottom
+    bottom = bow(cx, cy + r / 2, r / 2, 90, -90, 9)[1:]     # bottom: small semicircle around the right to the top
+    top = bow(cx, cy - r / 2, r / 2, 90, 270, 9)[1:-1]    # top: small semicircle around the left
+    return smooth(large + bottom + top)
 
 
-def zeichnung(titel, konturen, nutzung="layers", spruenge="listOrder"):
+def drawing(title, contours, usage="layers", jumps="listOrder"):
     return {
         "format": "lumiviz-contour",
         "version": 1,
-        "title": titel,
-        "useAs": nutzung,
-        "jumps": spruenge,
-        "nextId": len(konturen) + 1,
+        "title": title,
+        "useAs": usage,
+        "jumps": jumps,
+        "nextId": len(contours) + 1,
         "contours": [
-            {"id": i + 1, "name": name, "color": FARBEN[i % len(FARBEN)], "selected": True, "path": pfad}
-            for i, (name, pfad) in enumerate(konturen)
+            {"id": i + 1, "name": name, "color": COLORS[i % len(COLORS)], "selected": True, "path": file_path}
+            for i, (name, file_path) in enumerate(contours)
         ],
         "bridges": [],
         "source": {"kind": "drawn", "file": "", "settings": {}},
     }
 
 
-FORMEN = {
-    "circle": zeichnung("Circle", [("Circle", kreis(100, 100, 80))]),
-    "square": zeichnung("Square", [("Square", vieleck([(30, 30), (170, 30), (170, 170), (30, 170)]))]),
-    "triangle": zeichnung("Triangle", [("Triangle", vieleck([(100, 24), (176, 160), (24, 160)]))]),
-    "star": zeichnung("Star", [("Star", stern(100, 104, 86, 36))]),
-    "heart": zeichnung("Heart", [("Heart", herz(100, 100, 160))]),
-    "heart_and_star": zeichnung(
-        "Heart and star", [("Heart", herz(100, 100, 140)), ("Star", stern(290, 102, 80, 33))], nutzung="onePath"
+SHAPES = {
+    "circle": drawing("Circle", [("Circle", circle(100, 100, 80))]),
+    "square": drawing("Square", [("Square", polygon([(30, 30), (170, 30), (170, 170), (30, 170)]))]),
+    "triangle": drawing("Triangle", [("Triangle", polygon([(100, 24), (176, 160), (24, 160)]))]),
+    "star": drawing("Star", [("Star", star(100, 104, 86, 36))]),
+    "heart": drawing("Heart", [("Heart", heart(100, 100, 160))]),
+    "heart_and_star": drawing(
+        "Heart and star", [("Heart", heart(100, 100, 140)), ("Star", star(290, 102, 80, 33))], usage="onePath"
     ),
-    # --- S123: vierzehn weitere, zehn mit einer Kontur und vier mit mehreren
-    "moon": zeichnung("Moon", [("Moon", mond(100, 100, 82))]),
-    "drop": zeichnung("Drop", [("Drop", tropfen(100, 120, 58))]),
-    "bolt": zeichnung("Bolt", [("Bolt", blitz())]),
-    "note": zeichnung("Note", [("Note", note())]),
-    "flower": zeichnung("Flower", [("Flower", blume(100, 100, 86))]),
-    "gear": zeichnung("Gear", [("Gear", zahnrad(100, 100, 84, 64))]),
-    "cross": zeichnung("Cross", [("Cross", kreuz(100, 100, 80, 46))]),
-    "house": zeichnung("House", [("House", haus())]),
-    "infinity": zeichnung("Infinity", [("Infinity", unendlich(100, 100, 90))]),
-    "cat": zeichnung("Cat", [("Cat", katze(100, 112, 62))]),
-    "smiley": zeichnung("Smiley", [
-        ("Face", kreis(100, 100, 84)),
+    # --- S123: fourteen more, ten with one contour and four with several
+    "moon": drawing("Moon", [("Moon", moon(100, 100, 82))]),
+    "drop": drawing("Drop", [("Drop", drop(100, 120, 58))]),
+    "bolt": drawing("Bolt", [("Bolt", blitz())]),
+    "note": drawing("Note", [("Note", note())]),
+    "flower": drawing("Flower", [("Flower", flower(100, 100, 86))]),
+    "gear": drawing("Gear", [("Gear", gear(100, 100, 84, 64))]),
+    "cross": drawing("Cross", [("Cross", cross(100, 100, 80, 46))]),
+    "house": drawing("House", [("House", house())]),
+    "infinity": drawing("Infinity", [("Infinity", infinity(100, 100, 90))]),
+    "cat": drawing("Cat", [("Cat", cat(100, 112, 62))]),
+    "smiley": drawing("Smiley", [
+        ("Face", circle(100, 100, 84)),
         ("Left eye", ellipse(72, 76, 10, 15)),
         ("Right eye", ellipse(128, 76, 10, 15)),
-        ("Mouth", mund(100, 108, 48)),
+        ("Mouth", mouth(100, 108, 48)),
     ]),
-    "yin_yang": zeichnung("Yin and yang", [
-        ("Circle", kreis(100, 100, 84)),
-        ("Wave", yin_welle(100, 100, 84)),
-        ("Dot 1", kreis(100, 58, 12)),
-        ("Dot 2", kreis(100, 142, 12)),
-    ], nutzung="onePath", spruenge="shortest"),
-    "rings": zeichnung("Rings", [
-        (f"Ring {i + 1}", kreis(x, y, 42)) for i, (x, y) in enumerate([(56, 80), (152, 80), (248, 80), (104, 126), (200, 126)])
-    ], nutzung="onePath", spruenge="shortest"),
-    "atom": zeichnung("Atom", [
-        ("Core", kreis(100, 100, 14)),
+    "yin_yang": drawing("Yin and yang", [
+        ("Circle", circle(100, 100, 84)),
+        ("Wave", yin_wave(100, 100, 84)),
+        ("Dot 1", circle(100, 58, 12)),
+        ("Dot 2", circle(100, 142, 12)),
+    ], usage="onePath", jumps="shortest"),
+    "rings": drawing("Rings", [
+        (f"Ring {i + 1}", circle(x, y, 42)) for i, (x, y) in enumerate([(56, 80), (152, 80), (248, 80), (104, 126), (200, 126)])
+    ], usage="onePath", jumps="shortest"),
+    "atom": drawing("Atom", [
+        ("Core", circle(100, 100, 14)),
         ("Orbit 1", ellipse(100, 100, 90, 32, 0)),
         ("Orbit 2", ellipse(100, 100, 90, 32, 60)),
         ("Orbit 3", ellipse(100, 100, 90, 32, 120)),
@@ -277,6 +277,6 @@ FORMEN = {
 }
 
 if __name__ == "__main__":
-    for name, inhalt in FORMEN.items():
-        (ORDNER / f"{name}.lvcontour").write_text(json.dumps(inhalt, indent=4) + "\n", encoding="utf-8")
-        print(f"{name}.lvcontour: {len(inhalt['contours'])} Kontur(en)")
+    for name, content in SHAPES.items():
+        (FOLDER / f"{name}.lvcontour").write_text(json.dumps(content, indent=4) + "\n", encoding="utf-8")
+        print(f"{name}.lvcontour: {len(content['contours'])} contour(s)")

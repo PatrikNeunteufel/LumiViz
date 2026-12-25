@@ -1,32 +1,32 @@
 /**
  ****************************************************************************************
  * @file   VideoFrameCache.hpp
- * @brief  Frame-genauer Video-Decoder-Cache ueber Qt Multimedia (FFmpeg-Backend)
+ * @brief  Frame-accurate video decoder cache via Qt Multimedia (FFmpeg backend)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026 (fps-Feld + Decoder-Thread August 2026, S70/S71)
+ * @date   July 2026 (fps field + decoder thread August 2026, S70/S71)
  * @version 1.3.0
  *
  * @details
- * Stufe 1 des Video-Wegs (Entscheid S59): der AVS-`avi`-Knoten dekodiert
- * weiterhin bevorzugt ueber VfW (bit-treu zur Referenz) — scheitert VfW aber
- * am Codec (64-Bit-Windows kennt keine Alt-Codecs wie Indeo 3.2 mehr),
- * springt dieser Cache ein: er dekodiert die Datei EINMAL vollstaendig in
- * eine Frame-Liste, aus der der Knoten deterministisch NACH INDEX liest —
- * die Frame-Schritt-Pflicht der Sondierung (Offene_Punkte §7): Qt liefert
- * Frames uhrzeitgetrieben, reproduzierbare Laeufe brauchen Index-Zugriff.
+ * Stage 1 of the video path (decision S59): the AVS `avi` node still
+ * prefers to decode via VfW (bit-faithful to the reference) — but if VfW fails
+ * on the codec (64-bit Windows no longer knows old codecs such as Indeo 3.2),
+ * this cache steps in: it decodes the file ONCE completely into
+ * a frame list from which the node reads deterministically BY INDEX —
+ * the frame step requirement of the exploration (Offene_Punkte §7): Qt delivers
+ * frames clock-driven, reproducible runs need index access.
  *
- * Threading: `hole()` ist render-thread-tauglich (Mutex + Queued-Invoke);
- * das Dekodieren laeuft seit S70 auf einem EIGENEN Decoder-Thread mit
- * Event-Loop (QMediaPlayer braucht eine — aber nicht die des GUI: der
- * Vollausbau eines laengeren Videos auf dem Main-Thread fror das UI ein,
- * Lag-Befund S70). Der Aufrufer pollt `Clip::status` und liest `frames`
- * erst bei FERTIG — danach ist der Clip unveraenderlich. `abbrechen()`
- * bricht laufende Ladevorgaenge ab — auch aus einer VERSCHACHTELTEN
- * Event-Loop heraus (Wachtimer in `warteAuf`; `QThread::quit()` beendet eine
- * solche Loop NICHT). Der Thread-Abbau laeuft ueber `herunterfahren()` aus
- * `Application::shutdown()`, nicht per aboutToQuit-Lambda
- * (Lebenszyklus-Vertrag 6.1, docs/core-services/Bootstrap_Integration.md).
+ * Threading: `hole()` is suitable for the render thread (mutex + queued invoke);
+ * since S70 decoding runs on a decoder thread of its OWN with an
+ * event loop (QMediaPlayer needs one — but not that of the GUI:
+ * fully decoding a longer video on the main thread froze the UI,
+ * lag finding S70). The caller polls `Clip::status` and reads `frames`
+ * only at DONE — after that the clip is immutable. `cancel()`
+ * cancels running load operations — also from within a NESTED
+ * event loop (guard timer in `waitFor`; `QThread::quit()` does NOT end such a
+ * loop). The thread teardown runs via `shutDown()` from
+ * `Application::shutdown()`, not via an aboutToQuit lambda
+ * (lifecycle contract 6.1, docs/core-services/Bootstrap_Integration.md).
  ****************************************************************************************
  */
 
@@ -48,60 +48,60 @@ namespace lumi::services {
 
 /**
  * @class VideoFrameCache
- * @brief Dekodiert Videodateien einmalig in QImage-Listen (ein Clip je Pfad)
+ * @brief Decodes video files once into QImage lists (one clip per path)
  */
 class VideoFrameCache : public QObject
 {
-    // bewusst OHNE Q_OBJECT: keine eigenen Signals/Slots — Queued-Invoke
-    // laeuft ueber das Lambda-Overload, Signal-Warten ueber fremde QObjects
+    // deliberately WITHOUT Q_OBJECT: no own signals/slots — the queued invoke
+    // uses the lambda overload, waiting for signals uses foreign QObjects
 public:
-    /// Zustand eines Clips (Werte von Clip::status)
+    /// State of a clip (values of Clip::status)
     enum Status
     {
-        LAEDT = 0,
-        FERTIG = 1,
-        FEHLGESCHLAGEN = -1
+        LOADING = 0,
+        DONE = 1,
+        LOAD_FAILED = -1
     };
 
     struct Clip
     {
-        /// RGBX8888, top-down; erst lesen, wenn status == FERTIG (danach
-        /// unveraenderlich — der Ladevorgang schreibt nur VOR dem Umschalten)
+        /// RGBX8888, top-down; read only when status == DONE (immutable
+        /// after that — loading writes only BEFORE switching over)
         std::vector<QImage> frames;
-        /// Bildrate der Quelle (S70, fuer Original-Tempo-Abspielen); wie
-        /// `frames` erst nach FERTIG lesen. 25 = Ausweichwert der Ladung.
+        /// Frame rate of the source (S70, for playback at the original tempo); like
+        /// `frames` read only after DONE. 25 = fallback value of the loading.
         double fps = 25.0;
-        std::atomic<int> status{LAEDT};
+        std::atomic<int> status{LOADING};
     };
 
     static VideoFrameCache& instance();
 
     /**
-     * @brief Laden anstossen (einmal je Pfad) und den Clip liefern
-     * @return nie nullptr; Zustand ueber Clip::status pollen
+     * @brief Trigger loading (once per path) and return the clip
+     * @return never nullptr; poll the state via Clip::status
      */
-    std::shared_ptr<Clip> hole(const QString& pfad);
+    std::shared_ptr<Clip> fetch(const QString& filePath);
 
-    /// Laufende Ladevorgaenge abbrechen (Clip wird FEHLGESCHLAGEN).
-    void abbrechen() { m_abbruch.store(true, std::memory_order_release); }
+    /// Cancel running load operations (the clip becomes FAILED).
+    void cancel() { m_cancel.store(true, std::memory_order_release); }
 
-    /// Abbruch + Decoder-Thread geordnet beenden. Aufruf aus
-    /// `Application::shutdown()` — bewusst NICHT per aboutToQuit-Lambda:
-    /// die Abbau-Position muss festliegen und darf nicht davon abhaengen,
-    /// wann der Dienst zufaellig zuerst gebraucht wurde
-    /// (Lebenszyklus-Vertrag 6.1, docs/core-services/Bootstrap_Integration.md).
-    void herunterfahren();
+    /// Cancel + orderly end of the decoder thread. Called from
+    /// `Application::shutdown()` — deliberately NOT via an aboutToQuit lambda:
+    /// the teardown position must be fixed and must not depend on
+    /// when the service happened to be needed first
+    /// (lifecycle contract 6.1, docs/core-services/Bootstrap_Integration.md).
+    void shutDown();
 
 private:
     explicit VideoFrameCache() = default;
 
-    /// Laeuft auf dem Decoder-Thread (Queued-Invoke aus hole(); S70)
-    void lade(const QString& pfad, std::shared_ptr<Clip> clip);
+    /// Runs on the decoder thread (queued invoke from hole(); S70)
+    void load(const QString& filePath, std::shared_ptr<Clip> clip);
 
     QMutex m_mutex;
     QHash<QString, std::shared_ptr<Clip>> m_clips;
-    std::atomic<bool> m_abbruch{false};  ///< s. abbrechen()
-    QThread* m_faden = nullptr;          ///< Decoder-Thread, s. herunterfahren()
+    std::atomic<bool> m_cancel{false};  ///< see cancel()
+    QThread* m_thread = nullptr;          ///< Decoder thread, see shutDown()
 };
 
 } // namespace lumi::services

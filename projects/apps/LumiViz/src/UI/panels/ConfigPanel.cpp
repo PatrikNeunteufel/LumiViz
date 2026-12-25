@@ -10,7 +10,7 @@
  */
 
 #include "UI/panels/ConfigPanel.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "UI/widgets/CollapsibleGroupBox.hpp"
 #include "UI/widgets/TapPreviewWidget.hpp"
 #include "UI/widgets/VisualizerWidget.hpp"
@@ -26,6 +26,7 @@
 #include "services/ICommandBus.hpp"
 #include "services/events/UIEvents.hpp"
 #include "services/events/CommandEvents.hpp"
+#include "core/Language.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -56,6 +57,8 @@
 
 #include <algorithm>
 
+using lumi::core::language::trTable;
+
 using namespace lumi::modules;
 
 // =============================================================================
@@ -67,7 +70,7 @@ namespace
 
 /// Display title + icon per pipeline stage — the UI follows the data flow.
 /// Single source of truth for stage naming/ordering in the panel; used as
-/// soon as a visualizer declares ModuleParamDesc::stage (Schritt 5 migration).
+/// soon as a visualizer declares ModuleParamDesc::stage (step 5 migration).
 struct StageInfo
 {
     QString icon;
@@ -236,7 +239,7 @@ ConfigPanel::ConfigPanel(ServiceContainer& services, QWidget* parent)
     m_contentLayout->addWidget(placeholder);
     m_contentLayout->addStretch();
 
-    // Shared preview timer (Schritt 6): 20 Hz, runs ONLY while a preview
+    // Shared preview timer (step 6): 20 Hz, runs ONLY while a preview
     // is visible (started/stopped in updatePreviewTimer, N7)
     m_previewTimer = new QTimer(this);
     m_previewTimer->setInterval(50);
@@ -322,7 +325,7 @@ void ConfigPanel::rebuildUI()
     {
         auto* placeholder = new QLabel(
             tr("Visualizer '%1' does not support configuration")
-                .arg(m_visualizer->visualizerName()),
+                .arg(trTable(m_visualizer->visualizerName())),
             m_scrollWidget);
         placeholder->setAlignment(Qt::AlignCenter);
         placeholder->setStyleSheet("color: gray;");
@@ -341,7 +344,7 @@ void ConfigPanel::rebuildUI()
 
     buildUIFromParams(params);
 
-    // Stage previews (Schritt 6): tap points + gradient strips per stage group
+    // Stage previews (step 6): tap points + gradient strips per stage group
     buildStagePreviews();
 
     // Refresh preset list for this visualizer
@@ -639,8 +642,8 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
             {
                 const StageInfo* info = stageInfo(stageIt->second);
                 groupKey = QStringLiteral("stage:%1").arg(static_cast<int>(stageIt->second));
-                groupTitle = info ? (info->icon + info->title)
-                                  : QString::fromStdString(desc.group);
+                groupTitle = info ? (info->icon + trTable(info->title))
+                                  : trTable(desc.group);
             }
             else
             {
@@ -650,7 +653,7 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
                     groupName = tr("General");
                 }
                 groupKey = groupName;
-                groupTitle = groupIcon(groupName) + groupName;
+                groupTitle = groupIcon(groupName) + trTable(groupName);
             }
 
             auto* group = getOrCreateGroup(groupKey, groupTitle);
@@ -669,7 +672,7 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
                 else
                 {
                     // Create new subGroup with frame
-                    subGroup = new QGroupBox(QString::fromStdString(desc.subGroup), m_scrollWidget);
+                    subGroup = new QGroupBox(trTable(desc.subGroup), m_scrollWidget);
                     subGroup->setStyleSheet(
                         "QGroupBox { "
                         "  border: 1px solid #555; "
@@ -696,7 +699,7 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
                             this, [this, subGroup, groupKey, subGroupKey](const QPoint& pos) {
                                 QMenu menu(this);
                                 QAction* resetAct = menu.addAction(tr("Reset group to defaults"));
-                                if (lumi::ui::zeigeMenue(menu, subGroup->mapToGlobal(pos)) == resetAct)
+                                if (lumi::ui::showMenu(menu, subGroup->mapToGlobal(pos)) == resetAct)
                                 {
                                     resetGroupToDefaults(groupKey, subGroupKey);
                                 }
@@ -731,7 +734,7 @@ void ConfigPanel::buildUIFromParams(const std::vector<ModuleParamDesc>& params)
     m_contentLayout->addStretch();
 
     auto* infoLabel = new QLabel(
-        tr("Visualizer: %1").arg(m_visualizer->visualizerName()),
+        tr("Visualizer: %1").arg(trTable(m_visualizer->visualizerName())),
         m_scrollWidget);
     infoLabel->setStyleSheet("color: gray; font-size: 10px;");
     infoLabel->setAlignment(Qt::AlignCenter);
@@ -758,7 +761,7 @@ CollapsibleGroupBox* ConfigPanel::getOrCreateGroup(const QString& groupKey, cons
             this, [this, group, groupKey](const QPoint& pos) {
                 QMenu menu(this);
                 QAction* resetAct = menu.addAction(tr("Reset group to defaults"));
-                if (lumi::ui::zeigeMenue(menu, group->mapToGlobal(pos)) == resetAct)
+                if (lumi::ui::showMenu(menu, group->mapToGlobal(pos)) == resetAct)
                 {
                     resetGroupToDefaults(groupKey, QString());
                 }
@@ -773,8 +776,8 @@ CollapsibleGroupBox* ConfigPanel::getOrCreateGroup(const QString& groupKey, cons
 
 QWidget* ConfigPanel::createBoolWidget(const ModuleParamDesc& desc)
 {
-    auto* checkbox = new QCheckBox(QString::fromStdString(desc.displayName), m_scrollWidget);
-    checkbox->setToolTip(QString::fromStdString(desc.tooltip));
+    auto* checkbox = new QCheckBox(trTable(desc.displayName), m_scrollWidget);
+    checkbox->setToolTip(trTable(desc.tooltip));
 
     // Get current value
     ParamValue value;
@@ -808,7 +811,7 @@ QWidget* ConfigPanel::createIntWidget(const ModuleParamDesc& desc)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    auto* label = new QLabel(QString::fromStdString(desc.displayName), container);
+    auto* label = new QLabel(trTable(desc.displayName), container);
     label->setMinimumWidth(100);
     layout->addWidget(label);
 
@@ -822,7 +825,7 @@ QWidget* ConfigPanel::createIntWidget(const ModuleParamDesc& desc)
         auto* spinbox = new QSpinBox(container);
         spinbox->setRange(static_cast<int>(desc.minValue), static_cast<int>(desc.maxValue));
         spinbox->setSingleStep(desc.step > 0 ? static_cast<int>(desc.step) : 1);
-        spinbox->setToolTip(QString::fromStdString(desc.tooltip));
+        spinbox->setToolTip(trTable(desc.tooltip));
         spinbox->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
         spinbox->setAccelerated(true);  // Accelerate when holding buttons
         spinbox->setKeyboardTracking(false);
@@ -849,7 +852,7 @@ QWidget* ConfigPanel::createIntWidget(const ModuleParamDesc& desc)
         // Slider + SpinBox combination for smaller ranges
         auto* slider = new QSlider(Qt::Horizontal, container);
         slider->setRange(static_cast<int>(desc.minValue), static_cast<int>(desc.maxValue));
-        slider->setToolTip(QString::fromStdString(desc.tooltip));
+        slider->setToolTip(trTable(desc.tooltip));
 
         auto* spinbox = new QSpinBox(container);
         spinbox->setRange(static_cast<int>(desc.minValue), static_cast<int>(desc.maxValue));
@@ -858,7 +861,7 @@ QWidget* ConfigPanel::createIntWidget(const ModuleParamDesc& desc)
         spinbox->setMaximumWidth(70);
         if (!desc.unit.empty())
         {
-            spinbox->setSuffix(QString::fromStdString(" " + desc.unit));
+            spinbox->setSuffix(QLatin1Char(' ') + trTable(desc.unit));
         }
 
         // Slider -> SpinBox + param change
@@ -909,14 +912,14 @@ QWidget* ConfigPanel::createFloatWidget(const ModuleParamDesc& desc)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    auto* label = new QLabel(QString::fromStdString(desc.displayName), container);
+    auto* label = new QLabel(trTable(desc.displayName), container);
     label->setMinimumWidth(100);
     layout->addWidget(label);
 
     // Use slider with 1000 steps for smooth control
     auto* slider = new QSlider(Qt::Horizontal, container);
     slider->setRange(0, 1000);
-    slider->setToolTip(QString::fromStdString(desc.tooltip));
+    slider->setToolTip(trTable(desc.tooltip));
 
     // Editable spinbox for direct value input
     auto* spinbox = new QDoubleSpinBox(container);
@@ -927,7 +930,7 @@ QWidget* ConfigPanel::createFloatWidget(const ModuleParamDesc& desc)
     spinbox->setMaximumWidth(90);
     if (!desc.unit.empty())
     {
-        spinbox->setSuffix(QString::fromStdString(" " + desc.unit));
+        spinbox->setSuffix(QLatin1Char(' ') + trTable(desc.unit));
     }
 
     float range = desc.maxValue - desc.minValue;
@@ -979,7 +982,7 @@ QWidget* ConfigPanel::createEnumWidget(const ModuleParamDesc& desc)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    auto* label = new QLabel(QString::fromStdString(desc.displayName), container);
+    auto* label = new QLabel(trTable(desc.displayName), container);
     label->setMinimumWidth(100);
     layout->addWidget(label);
 
@@ -987,7 +990,7 @@ QWidget* ConfigPanel::createEnumWidget(const ModuleParamDesc& desc)
     for (size_t i = 0; i < desc.enumOptions.size(); ++i)
     {
         const auto& option = desc.enumOptions[i];
-        combo->addItem(QString::fromStdString(option));
+        combo->addItem(trTable(option), QString::fromStdString(option));
         
         // Disable separator items ("---")
         if (option == "---")
@@ -1004,7 +1007,7 @@ QWidget* ConfigPanel::createEnumWidget(const ModuleParamDesc& desc)
             }
         }
     }
-    combo->setToolTip(QString::fromStdString(desc.tooltip));
+    combo->setToolTip(trTable(desc.tooltip));
     
     // Gradient preset dropdown? The matching gradient handle provides the
     // ColorGradientModule for the preview delegate — per channel, no casts.
@@ -1074,8 +1077,8 @@ QWidget* ConfigPanel::createStringWidget(const ModuleParamDesc& desc)
     if (isButton)
     {
         // Create a button instead of a text field
-        auto* button = new QPushButton(QString::fromStdString(desc.displayName), container);
-        button->setToolTip(QString::fromStdString(desc.tooltip));
+        auto* button = new QPushButton(trTable(desc.displayName), container);
+        button->setToolTip(trTable(desc.tooltip));
         
         // Special handling for gradient editor
         if (desc.id.find("editGradient") != std::string::npos)
@@ -1107,12 +1110,12 @@ QWidget* ConfigPanel::createStringWidget(const ModuleParamDesc& desc)
     else
     {
         // Standard text field
-        auto* label = new QLabel(QString::fromStdString(desc.displayName), container);
+        auto* label = new QLabel(trTable(desc.displayName), container);
         label->setMinimumWidth(100);
         layout->addWidget(label);
 
         auto* lineEdit = new QLineEdit(container);
-        lineEdit->setToolTip(QString::fromStdString(desc.tooltip));
+        lineEdit->setToolTip(trTable(desc.tooltip));
 
         connect(lineEdit, &QLineEdit::textChanged,
                 [this, id = desc.id](const QString& text) {
@@ -1139,13 +1142,13 @@ QWidget* ConfigPanel::createColorWidget(const ModuleParamDesc& desc)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    auto* label = new QLabel(QString::fromStdString(desc.displayName), container);
+    auto* label = new QLabel(trTable(desc.displayName), container);
     label->setMinimumWidth(100);
     layout->addWidget(label);
 
     auto* colorBtn = new QPushButton(container);
     colorBtn->setFixedSize(60, 24);
-    colorBtn->setToolTip(QString::fromStdString(desc.tooltip));
+    colorBtn->setToolTip(trTable(desc.tooltip));
 
     auto updateButtonColor = [colorBtn](const QColor& c) {
         colorBtn->setStyleSheet(
@@ -1405,7 +1408,7 @@ void ConfigPanel::updateVisibility()
         it.value()->setVisible(groupHasVisible.value(it.key(), true));
     }
 
-    // Color strips follow their handle's parameter visibility (Schritt 6) —
+    // Color strips follow their handle's parameter visibility (step 6) —
     // e.g. hiding a channel via channelMode hides its strip too
     updatePreviewVisibility();
 }
@@ -1432,7 +1435,7 @@ void ConfigPanel::showParamContextMenu(QWidget* anchor, const QPoint& pos, const
     // an empty variant) cannot be reset safely — disable instead of guessing.
     resetAct->setEnabled(hasUsableDefault(desc));
 
-    if (lumi::ui::zeigeMenue(menu, anchor->mapToGlobal(pos)) == resetAct)
+    if (lumi::ui::showMenu(menu, anchor->mapToGlobal(pos)) == resetAct)
     {
         // Routed through onParamChanged -> CommandBus, so the reset is
         // one undo step like any other edit.
@@ -1651,7 +1654,7 @@ void ConfigPanel::onPresetSelected(int index)
     
     // Index 2 = --- Separator - should not be selectable, but handle anyway
     QString presetName = m_presetCombo->currentText();
-    if (presetName == "---")
+    if (index == 2)
     {
         // Revert to Default
         m_presetCombo->blockSignals(true);
@@ -1867,14 +1870,14 @@ void ConfigPanel::refreshModulePresetDropdown(const std::string& paramId,
     QSignalBlocker blocker(combo);
     
     // Remember current selection
-    QString currentText = combo->currentText();
+    const QVariant current = combo->currentData();
     
     // Clear and repopulate
     combo->clear();
     for (size_t i = 0; i < presetNames.size(); ++i)
     {
         const auto& name = presetNames[i];
-        combo->addItem(QString::fromStdString(name));
+        combo->addItem(trTable(name), QString::fromStdString(name));
         
         // Disable separator items
         if (name == "---")
@@ -1893,7 +1896,7 @@ void ConfigPanel::refreshModulePresetDropdown(const std::string& paramId,
     }
     
     // Try to restore selection
-    int idx = combo->findText(currentText);
+    int idx = combo->findData(current);
     if (idx >= 0)
     {
         combo->setCurrentIndex(idx);
@@ -1901,7 +1904,7 @@ void ConfigPanel::refreshModulePresetDropdown(const std::string& paramId,
 }
 
 // =============================================================================
-// Stage Previews (Phase 4 Schritt 6)
+// Stage Previews (Phase 4 Step 6)
 // =============================================================================
 
 void ConfigPanel::buildStagePreviews()
@@ -1966,7 +1969,7 @@ void ConfigPanel::buildStagePreviews()
                               ? TapPreviewWidget::Mode::Curve
                               : TapPreviewWidget::Mode::Bars;
         auto* widget = new TapPreviewWidget(mode);
-        widget->setToolTip(QString::fromStdString(tap.displayName));
+        widget->setToolTip(trTable(tap.displayName));
         addPreview(groupKey, widget, tap.sample);
     }
 
@@ -1979,7 +1982,7 @@ void ConfigPanel::buildStagePreviews()
     {
         auto* widget = new TapPreviewWidget(TapPreviewWidget::Mode::ColorStrip);
         widget->setGradient(handle.gradient);
-        widget->setToolTip(QString::fromStdString(handle.displayName));
+        widget->setToolTip(trTable(handle.displayName));
         addPreview(colorKey, widget, {},
                    QString::fromStdString(handle.paramPrefix + "mode"));
     }
@@ -2081,7 +2084,7 @@ void ConfigPanel::updatePreviewTimer()
         }
     }
 
-    // Tap nur bei Abonnent aktiv (N7): no visible preview -> no timer
+    // Tap only active with a subscriber (N7): no visible preview -> no timer
     if (anyVisible && isVisible())
     {
         m_previewTimer->start();

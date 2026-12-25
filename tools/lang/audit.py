@@ -13,7 +13,9 @@ and tests, keys of files and data). --check looks at the first four unless --onl
 Hits that must stay are in allowed.txt, one rule per line:
     <file pattern> <kind> <regular expression> # reason
     <file pattern> <kind> words:<regular expression> # reason
-The first form covers a whole hit in which the expression is found, the second only the
+    <file pattern> <kind> text:<regular expression> # reason
+The third form takes the matching text out before the words are looked at, such as the name of
+a document in a comment: the rest of the comment still counts. The first form covers a whole hit in which the expression is found, the second only the
 German words that match completely: any other German word in the same hit still counts.
 A rule that matches nothing any more fails a check over everything.
 """
@@ -48,7 +50,7 @@ class Hit(NamedTuple):
 
 class Allowed:
     def __init__(self, listing: str) -> None:
-        self.rules: list[tuple[str, str, bool, re.Pattern, int]] = []
+        self.rules: list[tuple[str, str, str, re.Pattern, int]] = []
         self.used: set[int] = set()
         for no, line in enumerate(listing.splitlines(), 1):
             if not line.strip() or line.startswith("#"):
@@ -57,15 +59,21 @@ class Allowed:
             parts = rule.split(None, 2)
             if len(parts) != 3 or not reason.strip() or parts[1] not in (*KINDS, "*"):
                 raise SystemExit(f"{ALLOWED_FILE.name}:{no}: expected <files> <kind> <regex> # <reason>")
-            words = parts[2].startswith("words:")
-            self.rules.append((parts[0], parts[1], words, re.compile(parts[2].strip()[6 if words else 0:]), no))
+            form = next((f for f in ("words:", "text:") if parts[2].startswith(f)), "")
+            self.rules.append((parts[0], parts[1], form, re.compile(parts[2].strip()[len(form):]), no))
 
     def covers(self, hit: Hit) -> bool:
-        left, used = germanwords.german_words(hit.text), set()
-        for files, kind, words, rx, no in self.rules:
-            if kind not in ("*", hit.kind) or not fnmatch.fnmatchcase(hit.file, files):
+        rules = [r for r in self.rules if r[1] in ("*", hit.kind) and fnmatch.fnmatchcase(hit.file, r[0])]
+        text, used = hit.text, set()
+        for _, _, form, rx, no in rules:
+            if form == "text:" and rx.search(text):
+                text = rx.sub(" ", text)
+                used.add(no)
+        left = germanwords.german_words(text)
+        for _, _, form, rx, no in rules:
+            if form == "text:":
                 continue
-            if not words:
+            if not form:
                 if rx.search(hit.text):
                     self.used.add(no)
                     return True

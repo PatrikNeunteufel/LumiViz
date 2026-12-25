@@ -159,7 +159,7 @@ private:
     void refreshModulePresetDropdown(const std::string& paramId,
                                       const std::vector<std::string>& presetNames);
 
-    // Stage previews (Phase 4 Schritt 6 — tap points + gradient strips)
+    // Stage previews (Phase 4 step 6 — tap points + gradient strips)
     void buildStagePreviews();
     void onPreviewToggled(const QString& groupKey, bool visible);
     void onPreviewTick();
@@ -190,7 +190,7 @@ private:
     };
     QMap<QString, ParamWidgetInfo> m_paramWidgets;
     
-    // Stage previews (Phase 4 Schritt 6): one eye toggle per stage group,
+    // Stage previews (Phase 4 step 6): one eye toggle per stage group,
     // fed by a shared timer that only runs while a preview is visible (N7)
     struct PreviewEntry
     {

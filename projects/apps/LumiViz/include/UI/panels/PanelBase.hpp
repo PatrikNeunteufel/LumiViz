@@ -8,15 +8,15 @@
  * @version 1.0.0
  *
  * @details
- * ## Qt6 Tutorial: Panel-Basisklasse
+ * ## Qt6 Tutorial: Panel Base Class
  *
- * PanelBase bietet:
- *   - IPanel-Implementierung
- *   - ServiceContainer-Zugriff
- *   - EventBus-Convenience-Methoden
- *   - Automatische State-Persistenz
+ * PanelBase offers:
+ *   - IPanel implementation
+ *   - ServiceContainer access
+ *   - EventBus convenience methods
+ *   - Automatic state persistence
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
  * class PlayerPanel : public PanelBase {
@@ -91,12 +91,12 @@ public:
     void restoreState() override;
 
     /**
-     * @brief Vorzugsgroesse fuer frisch geoeffnete Panels (S66, Wunsch Patrik):
-     *        Qt-ADS nimmt beim ersten Oeffnen (Floating/Auto-Hide) den sizeHint
-     *        des Inhalts — der fiel je nach Layout winzig aus (Settings-Fenster
-     *        445x218, Import-Browser weiss mit ~370x360). Ein grosszuegiger
-     *        Default zeigt den Panel-Inhalt sofort vollstaendig; angedockt gilt
-     *        weiterhin die Layout-/Splitter-Groesse.
+     * @brief Preferred size for freshly opened panels (S66, Patrik's request):
+     *        on first opening (floating/auto-hide) Qt-ADS takes the sizeHint
+     *        of the content — which came out tiny depending on the layout (settings
+     *        window 445x218, import browser white at ~370x360). A generous
+     *        default shows the panel content completely right away; when docked,
+     *        the layout/splitter size still applies.
      */
     [[nodiscard]] QSize sizeHint() const override
     {

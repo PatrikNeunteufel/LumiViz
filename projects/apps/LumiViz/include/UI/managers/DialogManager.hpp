@@ -10,16 +10,16 @@
  * @details
  * ## Qt6 Tutorial: DialogManager
  *
- * Der DialogManager:
- *   - Zeigt Dialoge aus DialogRegistry an
- *   - Unterstützt modale und nicht-modale Dialoge
- *   - Verwaltet Dialog-Lebenszyklus
- *   - Reagiert auf OpenDialogEvent
+ * The DialogManager:
+ *   - Shows dialogs from DialogRegistry
+ *   - Supports modal and non-modal dialogs
+ *   - Manages the dialog life cycle
+ *   - Reacts to OpenDialogEvent
  *
- * ### Verwendung
+ * ### Usage
  *
  * ```cpp
- * // Direkt
+ * // Direct
  * dialogManager.show("about");
  *
  * // Via EventBus

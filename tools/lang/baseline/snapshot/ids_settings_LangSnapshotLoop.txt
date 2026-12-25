@@ -1,0 +1,2 @@
+setting	loop/lastFile
+setting	loop/recentFiles

@@ -1,61 +1,61 @@
 /**
  ****************************************************************************************
  * @file   main.cpp
- * @brief  AvsStandalone — isoliertes Testprogramm fuer den AVS-Renderpfad
- *         (Session 43, Vorbild MilkdropStandalone): treibt den ECHTEN
- *         MultiEffectVisualizer (loadAvsFile → uebersetzte Chain) in einem
- *         eigenen GL-3.3-Core-Fenster, ohne App-Infrastruktur (kein Docking,
- *         kein Panel, kein Render-Thread)
+ * @brief  AvsStandalone — isolated test program for the AVS render path
+ *         (Session 43, modelled on MilkdropStandalone): drives the REAL
+ *         MultiEffectVisualizer (loadAvsFile → translated chain) in its
+ *         own GL 3.3 core window, without app infrastructure (no docking,
+ *         no panel, no render thread)
  *
  * @author Patrik Neunteufel
- * @date   Juli 2026 (1.1.0: August 2026 — --audio-datei, echte Musik statt
- *         Sinus, S74)
+ * @date   July 2026 (1.1.0: August 2026 — --audio-file, real music instead of
+ *         a sine, S74)
  * @version 1.1.0
  *
  * @details
- * Aufruf:
- *   AvsStandalone [presetDateiOderOrdner] [--auto] [--frames N]
+ * Usage:
+ *   AvsStandalone [presetFileOrFolder] [--auto] [--frames N]
  *                 [--out DIR] [--size WxH] [--render-scale N]
- *   AvsStandalone preset.avs --audio-datei X.mp3 [--audio-start SEK]
- *                 [--audio-gain F] [--audio-stumm]
+ *   AvsStandalone preset.avs --audio-file X.mp3 [--audio-start SEC]
+ *                 [--audio-gain F] [--audio-mute]
  *
- * - `--render-scale N` (S73): Divisor des Import-Render-Scale-Knotens, das
- *   Gegenstueck zur App-Einstellung `import/avsRenderScaleDivisor`. **Bis S73
- *   fehlte er hier ganz** — der Standalone rendert dann ungeskaliert, und
- *   klassische AVS-Presets (feste Pixelgroessen) zerfallen bei grossen
- *   Fenstern in Streifen. Bei den ueblichen kleinen Fenstern faellt das nicht
- *   auf, weshalb die Luecke lange unbemerkt blieb. Wer das Bild der App
- *   nachstellen will, MUSS denselben Divisor setzen wie dort.
+ * - `--render-scale N` (S73): divisor of the import render scale node, the
+ *   counterpart of the app setting `import/avsRenderScaleDivisor`. **Until S73
+ *   it was missing here altogether** — the standalone then renders unscaled, and
+ *   classic AVS presets (fixed pixel sizes) fall apart into stripes in large
+ *   windows. With the usual small windows this does not show, which is why the
+ *   gap went unnoticed for so long. To reproduce the app's image you MUST set
+ *   the same divisor as there.
  *
- * - Ohne Argument wird der Referenz-Korpus gesucht
- *   (`../ref/vis_avs/avs/vis_avs/presets`, vom Exe-Pfad aufwaerts).
- * - Interaktiv: ←/→ Preset wechseln · R neu laden · S Screenshot · Esc beenden.
- * - `--auto`: jedes Preset N Frames rendern (Default 120), Screenshot +
- *   Pixel-Statistik, Import-Report auf Konsole (Zeilen OHNE ℹ-Praefix sind
- *   Warnungen) — Exit-Code 0 nur, wenn alle Presets geladen haben.
+ * - Without an argument the reference corpus is searched for
+ *   (`../ref/vis_avs/avs/vis_avs/presets`, upward from the exe path).
+ * - Interactive: ←/→ change preset · R reload · S screenshot · Esc quit.
+ * - `--auto`: render N frames of each preset (default 120), screenshot +
+ *   pixel statistics, import report on the console (lines WITHOUT the ℹ prefix are
+ *   warnings) — exit code 0 only if all presets have loaded.
  *
- * - `--audio-datei` (S74): echte Musik statt des synthetischen Signals —
- *   bild-indiziert abgetastet, also weiterhin deterministisch. Interaktiv
- *   laeuft die Datei zusaetzlich HOERBAR mit (im --auto-Lauf nicht).
- *   **Nur fuer Schaufenster und Augenschein:** AvsRef erzeugt sein Audio
- *   selbst, gegen echte Musik vergleicht man zwei verschiedene Eingaben.
+ * - `--audio-file` (S74): real music instead of the synthetic signal —
+ *   sampled by frame index, so still deterministic. In interactive mode
+ *   the file also plays AUDIBLY (not in the --auto run).
+ *   **For showcase and visual inspection only:** AvsRef generates its audio
+ *   itself; against real music you would compare two different inputs.
  *
- * - Fenster: `LUMIVIZ_REF_BILDSCHIRM=DISPLAYn` legt es auf einen festen
- *   Monitor (S81, RefBildschirm.hpp); Argumente und Variablen: README.md.
+ * - Window: `LUMIVIZ_REF_SCREEN=DISPLAYn` puts it on a fixed
+ *   monitor (S81, RefScreen.hpp); arguments and variables: README.md.
  *
- * Der Host laeuft hier im GUI-Thread (paintGL) — dieselben Methoden, die in
- * der App der Render-Thread aufruft. Audio kommt synthetisch (Sinus +
- * Beat-Puls), damit Scopes/Beat-Effekte leben — oder aus einer Datei
- * (`--audio-datei`).
+ * The host runs in the GUI thread here (paintGL) — the same methods that the
+ * render thread calls in the app. Audio is synthetic (sine +
+ * beat pulse) so that scopes/beat effects are alive — or comes from a file
+ * (`--audio-file`).
  ****************************************************************************************
  */
 
 #include "visualizers/MultiEffectVisualizer.hpp"
 #include "visualizers/multieffect/ChainSerializer.hpp"
-#include "services/LiveVideoFeed.hpp"  // Kamera-Freigabe + Teardown-Messung (S71)
+#include "services/LiveVideoFeed.hpp"  // Camera permission + teardown measurement (S71)
 
-#include "AudioDateiQuelle.hpp"
-#include "RefBildschirm.hpp"
+#include "AudioFileSource.hpp"
+#include "RefScreen.hpp"
 #include "SynthAudio.hpp"
 
 #include <QAudioDevice>
@@ -91,7 +91,7 @@ namespace
 
 constexpr double kPi = 3.14159265358979323846;
 
-/// Alle aus APEs uebersetzten Knoten abschalten; liefert deren Anzahl.
+/// Disables all nodes translated from APEs; returns their count.
 int disableApeNodes(lumi::multieffect::ChainNode& node)
 {
     int count = 0;
@@ -105,41 +105,41 @@ int disableApeNodes(lumi::multieffect::ChainNode& node)
     return count;
 }
 
-/// Fester Monitor fuer Referenzlaeufe (S81, `LUMIVIZ_REF_BILDSCHIRM`,
-/// RefBildschirm.hpp — derselbe Wert wie bei MilkdropRef/MilkdropStandalone).
-/// Zuordnung zum QScreen ueber die linke obere Ecke. Anders als der
-/// MilkdropStandalone schaltet dieses Werkzeug die High-DPI-Skalierung NICHT
-/// selbst ab (das tut compare_avsref.py per QT_ENABLE_HIGHDPI_SCALING=0) —
-/// die Zuordnung haelt trotzdem: Qt skaliert beim Mapping nur die GROESSE
-/// eines Bildschirms, sein Ursprung bleibt in physischen Pixeln stehen.
-void refBildschirmAnwenden(QWindow& window)
+/// Fixed monitor for reference runs (S81, `LUMIVIZ_REF_SCREEN`,
+/// RefScreen.hpp — the same value as in MilkdropRef/MilkdropStandalone).
+/// Mapped to the QScreen by the top left corner. Unlike MilkdropStandalone,
+/// this tool does NOT switch off high-DPI scaling itself
+/// (compare_avsref.py does that via QT_ENABLE_HIGHDPI_SCALING=0) —
+/// the mapping still holds: Qt scales only the SIZE of a screen when
+/// mapping, its origin stays in physical pixels.
+void applyRefScreen(QWindow& window)
 {
 #ifdef _WIN32
-    lumi::werkzeug::RefMonitor mon;
-    if (!lumi::werkzeug::refBildschirmSuchen(mon, "[Standalone]")) return;
-    const QPoint ecke(mon.monitor.left, mon.monitor.top);
+    lumi::tool::RefMonitor mon;
+    if (!lumi::tool::findRefScreen(mon, "[Standalone]")) return;
+    const QPoint corner(mon.monitor.left, mon.monitor.top);
     for (QScreen* screen : QGuiApplication::screens())
     {
-        if (screen->geometry().topLeft() != ecke) continue;
+        if (screen->geometry().topLeft() != corner) continue;
         window.setScreen(screen);
-        // ohne Fokus (Entscheid Patrik S129, F1 a): der Lauf soll die Arbeit am
-        // anderen Bildschirm nicht stoeren; das Werkzeug nimmt keine Tasten an.
-        // Vor create(): das Flag gehoert zum nativen Fenster.
+        // without focus (decision Patrik S129, F1 a): the run should not disturb work
+        // on the other screen; the tool takes no key input.
+        // Before create(): the flag belongs to the native window.
         window.setFlag(Qt::WindowDoesNotAcceptFocus);
-        // create() zuerst: erst das native Fenster kennt seine Rahmenmasse —
-        // sonst ragt die Titelleiste 31 px ueber den Monitor hinaus (S81)
+        // create() first: only the native window knows its frame metrics —
+        // otherwise the title bar sticks out 31 px beyond the monitor (S81)
         window.create();
         window.setFramePosition(screen->availableGeometry().topLeft());
         return;
     }
-    std::fprintf(stderr, "[Standalone] WARNUNG: kein QScreen an (%d,%d) — Standardort\n",
-                 ecke.x(), ecke.y());
+    std::fprintf(stderr, "[Standalone] WARNING: no QScreen at (%d,%d) — default position\n",
+                 corner.x(), corner.y());
 #else
     (void)window;
 #endif
 }
 
-/// Referenz-Korpus vom Exe-Verzeichnis aufwaerts suchen (../ref neben dem Repo)
+/// Search for the reference corpus upward from the exe directory (../ref next to the repo)
 QString locateCorpusDir()
 {
     QDir dir(QCoreApplication::applicationDirPath());
@@ -153,7 +153,7 @@ QString locateCorpusDir()
     return {};
 }
 
-/// Pixel-Statistik eines RGBA-Readbacks — belegt den Sichtbefund in Zahlen
+/// Pixel statistics of an RGBA readback — backs the visual finding with numbers
 struct FrameStats
 {
     double meanR = 0.0, meanG = 0.0, meanB = 0.0;
@@ -205,53 +205,53 @@ public:
         setTitle(QStringLiteral("LumiViz AvsStandalone"));
     }
 
-    /// Exit-Code des --auto-Laufs: 0 nur wenn alle Presets geladen haben
+    /// Exit code of the --auto run: 0 only if all presets have loaded
     [[nodiscard]] bool allLoaded() const { return m_allLoaded; }
 
-    /// --dump: uebersetzte Chain nach dem Laden als JSON ausgeben
+    /// --dump: print the translated chain as JSON after loading
     void setDumpChain(bool on) { m_dumpChain = on; }
-    /// Linken und rechten Spektrumkanal unterschiedlich fuellen (s.
-    /// feedSyntheticAudio). Aus = Vorgabe, damit bestehende Messungen gelten.
-    void setStereoSpektrum(bool on) { m_stereoSpektrum = on; }
+    /// Fill the left and right spectrum channel differently (see
+    /// feedSyntheticAudio). Off = default, so that existing measurements stay valid.
+    void setStereoSpectrum(bool on) { m_stereoSpectrum = on; }
 
-    /// --edit-nach DATEI: nach der HAELFTE der Frames die Parameter aus DATEI
-    /// uebernehmen — ohne Runtime-Reset, also genau so, wie das Panel ein Feld
-    /// aendert (`recompileChain()` == `compileChain(m_root)`; nur `loadChainFile`
-    /// setzt `m_pendingRuntimeReset`). Damit laesst sich messen, ob ein Feld
-    /// beim EDITIEREN dasselbe tut wie nach Speichern+Laden (Verdacht Patrik,
-    /// S55). Die Struktur beider Presets muss gleich sein — sonst waere es
-    /// kein Feld-Edit, sondern ein Preset-Wechsel.
-    void setEditNach(QString datei) { m_editNach = std::move(datei); }
+    /// --edit-after FILE: after HALF of the frames, apply the parameters from FILE
+    /// — without a runtime reset, i.e. exactly the way the panel changes a field
+    /// (`recompileChain()` == `compileChain(m_root)`; only `loadChainFile`
+    /// sets `m_pendingRuntimeReset`). This allows measuring whether a field does
+    /// the same when EDITED as after save+load (suspicion by Patrik,
+    /// S55). Both presets must have the same structure — otherwise it would be
+    /// a preset change, not a field edit.
+    void setEditAfter(QString file) { m_editAfter = std::move(file); }
 
-    /// --save-every M: im --auto-Lauf jeden M-ten Frame speichern (Frame-
-    /// Zaehlung wie AvsRef: 0-basiert, Dateiname f%04d 1-basiert) — fuer
-    /// Sequenz-/GIF-Vergleiche gegen den Referenz-Renderer (S46)
+    /// --save-every M: in the --auto run, save every Mth frame (frame
+    /// counting as in AvsRef: 0-based, file name f%04d 1-based) — for
+    /// sequence/GIF comparisons against the reference renderer (S46)
     void setSaveEvery(int every) { m_saveEvery = every; }
 
-    /// --beat-period N: deterministischer Beat alle N Frames statt des
-    /// Detektors — Gegenstueck zu AvsRef --beat-period (frame-exakte Diffs)
+    /// --beat-period N: deterministic beat every N frames instead of the
+    /// detector — counterpart of AvsRef --beat-period (frame-exact diffs)
     void setBeatPeriod(int frames) { m_beatPeriod = frames; }
-    /// Divisor des Import-Render-Scale-Knotens (1 = neutral) — die App holt
-    /// ihn aus `import/avsRenderScaleDivisor`, hier kommt er per Schalter.
+    /// Divisor of the import render scale node (1 = neutral) — the app gets
+    /// it from `import/avsRenderScaleDivisor`, here it comes from a switch.
     void setRenderScale(int divisor) { m_renderScale = divisor > 0 ? divisor : 1; }
 
-    /// --no-ape: aus APEs uebersetzte Knoten abschalten (AvsRef kennt sie nicht)
+    /// --no-ape: disable nodes translated from APEs (AvsRef does not know them)
     void setNoApe(bool on) { m_noApe = on; }
 
-    /// Echte Musik statt des synthetischen Signals (S74). Der Zeiger gehoert
-    /// dem Aufrufer und muss das Fenster ueberleben. NICHT fuer
-    /// Referenzvergleiche — AvsRef erzeugt sein Audio selbst.
-    void setAudioQuelle(const lumi::werkzeug::AudioDateiQuelle* quelle)
+    /// Real music instead of the synthetic signal (S74). The pointer belongs
+    /// to the caller and must outlive the window. NOT for
+    /// reference comparisons — AvsRef generates its audio itself.
+    void setAudioSource(const lumi::tool::AudioFileSource* source)
     {
-        m_audioQuelle = quelle;
+        m_audioSource = source;
     }
-    /// Die Datei zusaetzlich hoerbar ausgeben (nur interaktiv sinnvoll)
-    void setAudioHoerbar(bool an) { m_audioHoerbar = an; }
+    /// Also play the file audibly (only useful interactively)
+    void setAudioAudible(bool on) { m_audioAudible = on; }
 
-    /// Muster des synthetischen Signals (S74): klassisch = Sinus+Beat-Puls wie
-    /// bisher, musik = aus einer Aufnahme abgeleitete Huellkurven. Beides ist
-    /// deterministisch und auf der Referenz-Seite identisch erzeugbar.
-    void setMuster(lumi::synth::Muster m) { m_muster = m; }
+    /// Pattern of the synthetic signal (S74): classic = sine + beat pulse as
+    /// before, music = envelopes derived from a recording. Both are
+    /// deterministic and can be generated identically on the reference side.
+    void setPattern(lumi::synth::Pattern m) { m_pattern = m; }
 
 protected:
     void initializeGL() override
@@ -265,16 +265,16 @@ protected:
         m_viz->initialize();
         m_viz->resize(size());
         m_viz->setBeatPeriodOverride(m_beatPeriod);
-        // Im Musik-Muster liefert die Beat-SPUR der Vorlage den Beat — die
-        // Referenz-Seite rechnet mit demselben Feld (S74). Ein ausdrueckliches
-        // --beat-period schlaegt sie aber: nur mit konstantem Beat laesst sich
-        // messen, ob ein Befund am Renderpfad haengt oder am Pruefsignal.
-        if (m_muster == lumi::synth::Muster::Musik && m_beatPeriod <= 0)
+        // In the music pattern, the beat TRACK of the template supplies the beat — the
+        // reference side computes with the same array (S74). An explicit
+        // --beat-period overrides it, though: only a constant beat allows
+        // measuring whether a finding is due to the render path or the test signal.
+        if (m_pattern == lumi::synth::Pattern::Music && m_beatPeriod <= 0)
         {
-            const lumi::synth::MusikProfil& p = lumi::synth::eingebautesProfil();
-            if (p.bilder > 0) m_viz->setBeatTrackOverride(p.beats, p.bilder);
+            const lumi::synth::MusicProfile& p = lumi::synth::builtInProfile();
+            if (p.frames > 0) m_viz->setBeatTrackOverride(p.beats, p.frames);
         }
-        starteKlangausgabe();
+        startSoundOutput();
         loadPreset(0);
     }
 
@@ -294,28 +294,28 @@ protected:
                                                QLatin1Char('0')));
         }
         ++m_frameInPreset;
-        ++m_audioBild;
+        ++m_audioFrame;
         m_time += 1.0 / 60.0;
-        if (!m_editNach.isEmpty() && !m_editGetan
+        if (!m_editAfter.isEmpty() && !m_editDone
             && m_frameInPreset >= m_autoFrames / 2)
         {
-            wendeEditAn();
+            applyEdit();
         }
 
         if (m_auto && m_frameInPreset >= m_autoFrames)
         {
             finishAutoPreset();
         }
-        if (!m_closing) update();  // Dauerschleife (vsync-getaktet)
+        if (!m_closing) update();  // Endless loop (vsync-paced)
     }
 
     bool event(QEvent* ev) override
     {
-        // Klangausgabe VOR dem GL-Abbau stillegen (Lebenszyklus-Vertrag:
-        // erst die Zulieferer stoppen, dann die Verbraucher abbauen)
-        if (ev->type() == QEvent::Close) beendeKlangausgabe();
-        // GL-Aufraeumen SOLANGE das Plattform-Fenster noch lebt (s. Milkdrop-
-        // Standalone: danach greifen die GL-Wrapper-Dtoren ins Leere)
+        // Silence the audio output BEFORE the GL teardown (lifecycle contract:
+        // stop the suppliers first, then tear down the consumers)
+        if (ev->type() == QEvent::Close) finishSoundOutput();
+        // GL cleanup WHILE the platform window is still alive (see Milkdrop-
+        // Standalone: afterwards the GL wrapper dtors have nothing to act on)
         if (ev->type() == QEvent::Close && m_viz != nullptr)
         {
             makeCurrent();
@@ -358,22 +358,22 @@ private:
                     static_cast<int>(m_presets.size()),
                     qPrintable(QFileInfo(path).fileName()));
 
-        // Kein renderMutex noetig: Standalone hat keinen Render-Thread —
-        // Laden und render() laufen sequenziell im GUI-Thread.
-        // Endungs-Dispatch: .lvfx/.lvfx2 (Ketten-Bisektion!), .milk
-        // (Milkdrop-Node im Host — der App-Weg, Session 63) oder .avs
+        // No renderMutex needed: the standalone has no render thread —
+        // loading and render() run sequentially in the GUI thread.
+        // Dispatch by extension: .lvfx/.lvfx2 (chain bisection!), .milk
+        // (Milkdrop node in the host — the app's way, Session 63) or .avs
         QStringList report;
         const QString suffix = QFileInfo(path).suffix().toLower();
         const bool isChain = suffix == QStringLiteral("lvfx") ||
                              suffix == QStringLiteral("lvfx2");
         const bool isMilk = suffix == QStringLiteral("milk");
-        // Import-Render-Scale wie in der App (S73). Bis hierher kannte der
-        // Standalone den Divisor NICHT — er rendert dann ungeskaliert, und
-        // klassische AVS-Presets (feste Pixelgroessen) zerfallen bei grossen
-        // Fenstern in Balken. Bei kleinen Fenstern faellt es nicht auf, was
-        // die Luecke lange verdeckt hat. Die App holt den Wert aus
-        // `import/avsRenderScaleDivisor`; hier kommt er per --render-scale,
-        // damit das Werkzeug keine App-Einstellungen mitlesen muss.
+        // Import render scale as in the app (S73). Until then the standalone did
+        // NOT know the divisor — it then renders unscaled, and
+        // classic AVS presets (fixed pixel sizes) fall apart into bars in large
+        // windows. In small windows it does not show, which
+        // hid the gap for a long time. The app gets the value from
+        // `import/avsRenderScaleDivisor`; here it comes via --render-scale,
+        // so that the tool does not have to read app settings.
         m_viz->setImportRenderScaleDivisor(m_renderScale);
 
         const bool ok = isChain  ? m_viz->loadChainFile(path, &report)
@@ -382,26 +382,26 @@ private:
         int warnings = 0;
         for (const QString& line : report)
         {
-            // Konvention Import-Report: nur Zeilen OHNE ℹ-Praefix sind Warnungen
+            // Import report convention: only lines WITHOUT the ℹ prefix are warnings
             if (!line.startsWith(QStringLiteral("ℹ"))) ++warnings;
             std::printf("[Import] %s\n", qPrintable(line));
         }
         m_lastWarnings = warnings;
         if (!ok)
         {
-            std::printf("[Standalone] LADEN FEHLGESCHLAGEN\n");
+            std::printf("[Standalone] LOADING FAILED\n");
             m_allLoaded = false;
         }
         if (m_noApe && !isChain)
         {
-            // AvsRef laedt bewusst keine APE-DLLs (avsref_main.cpp:349-357) —
-            // fuer den Vergleich muessen wir sie ebenfalls stilllegen, sonst
-            // misst man den APE statt der Treue des restlichen Presets (S49).
+            // AvsRef deliberately loads no APE DLLs (avsref_main.cpp:349-357) —
+            // for the comparison we have to disable them as well, otherwise
+            // you measure the APE instead of the fidelity of the rest of the preset (S49).
             const int off = disableApeNodes(m_viz->chain());
             if (off > 0)
             {
                 m_viz->recompileChain();
-                std::printf("[Standalone] --no-ape: %d APE-Knoten abgeschaltet\n", off);
+                std::printf("[Standalone] --no-ape: %d APE nodes switched off\n", off);
             }
         }
         if (m_dumpChain)
@@ -415,123 +415,123 @@ private:
         update();
     }
 
-    /// Params rekursiv uebernehmen; false, wenn die Struktur abweicht.
-    static bool uebernehmeParams(lumi::multieffect::ChainNode& ziel,
-                                 const lumi::multieffect::ChainNode& quelle)
+    /// Apply params recursively; false if the structure differs.
+    static bool applyParams(lumi::multieffect::ChainNode& target,
+                                 const lumi::multieffect::ChainNode& source)
     {
-        if (ziel.children.size() != quelle.children.size()) return false;
-        if (ziel.params.index() != quelle.params.index()) return false;
-        ziel.params = quelle.params;
-        for (std::size_t i = 0; i < ziel.children.size(); ++i)
-            if (!uebernehmeParams(ziel.children[i], quelle.children[i])) return false;
+        if (target.children.size() != source.children.size()) return false;
+        if (target.params.index() != source.params.index()) return false;
+        target.params = source.params;
+        for (std::size_t i = 0; i < target.children.size(); ++i)
+            if (!applyParams(target.children[i], source.children[i])) return false;
         return true;
     }
 
-    /// Den Panel-Edit nachbilden: Params tauschen, neu uebersetzen, KEIN
-    /// Runtime-Reset.
-    void wendeEditAn()
+    /// Reproduce the panel edit: swap params, recompile, NO
+    /// runtime reset.
+    void applyEdit()
     {
-        m_editGetan = true;
-        lumi::multieffect::ChainNode neu;
+        m_editDone = true;
+        lumi::multieffect::ChainNode fresh;
         QStringList report;
-        if (!lumi::multieffect::loadChainFromFile(m_editNach, neu, &report))
+        if (!lumi::multieffect::loadChainFromFile(m_editAfter, fresh, &report))
         {
-            std::fprintf(stderr, "FEHLER: --edit-nach nicht lesbar: %s\n",
-                         qPrintable(m_editNach));
+            std::fprintf(stderr, "ERROR: --edit-after not readable: %s\n",
+                         qPrintable(m_editAfter));
             m_allLoaded = false;
             return;
         }
-        if (!uebernehmeParams(m_viz->chain(), neu))
+        if (!applyParams(m_viz->chain(), fresh))
         {
-            std::fprintf(stderr, "FEHLER: --edit-nach hat eine andere Struktur "
-                                 "(das waere ein Preset-Wechsel, kein Feld-Edit)\n");
+            std::fprintf(stderr, "ERROR: --edit-after has a different structure "
+                                 "(that would be a preset change, not a field edit)\n");
             m_allLoaded = false;
             return;
         }
         m_viz->recompileChain();
-        std::printf("[Standalone] Edit angewandt nach Frame %d\n", m_frameInPreset);
+        std::printf("[Standalone] Edit applied after frame %d\n", m_frameInPreset);
     }
 
-    /// Klangausgabe der Audiodatei starten (nur wenn ausdruecklich gewuenscht
-    /// und ein Ausgabegeraet passt). Scheitert das, laeuft der Lauf stumm
-    /// weiter — das Bild haengt nicht an der Tonausgabe.
-    void starteKlangausgabe()
+    /// Start the audio output of the audio file (only if explicitly requested
+    /// and an output device fits). If that fails, the run continues silently
+    /// — the image does not depend on the audio output.
+    void startSoundOutput()
     {
-        if (!m_audioHoerbar || m_audioQuelle == nullptr || !m_audioQuelle->bereit()) return;
+        if (!m_audioAudible || m_audioSource == nullptr || !m_audioSource->ready()) return;
         QAudioFormat fmt;
-        fmt.setSampleRate(lumi::werkzeug::AudioDateiQuelle::kAbtastrate);
-        fmt.setChannelCount(lumi::werkzeug::AudioDateiQuelle::kKanaele);
+        fmt.setSampleRate(lumi::tool::AudioFileSource::kSampleRate);
+        fmt.setChannelCount(lumi::tool::AudioFileSource::kChannels);
         fmt.setSampleFormat(QAudioFormat::Float);
-        const QAudioDevice geraet = QMediaDevices::defaultAudioOutput();
-        if (geraet.isNull() || !geraet.isFormatSupported(fmt))
+        const QAudioDevice device = QMediaDevices::defaultAudioOutput();
+        if (device.isNull() || !device.isFormatSupported(fmt))
         {
-            std::printf("[Audio] kein passendes Ausgabegeraet — Lauf bleibt stumm\n");
+            std::printf("[Audio] no suitable output device — the run stays silent\n");
             std::fflush(stdout);
             return;
         }
-        m_geber = std::make_unique<lumi::werkzeug::PcmGeber>(*m_audioQuelle);
-        m_geber->open(QIODevice::ReadOnly);
-        m_senke = std::make_unique<QAudioSink>(geraet, fmt);
-        m_senke->start(m_geber.get());
-        // Ausspuelen: der interaktive Lauf endet oft per Abbruch, und dann
-        // bliebe die Zeile im Puffer stehen — genau die will man aber sehen
-        std::printf("[Audio] Klangausgabe laeuft (%s)\n", qPrintable(geraet.description()));
+        m_provider = std::make_unique<lumi::tool::PcmProvider>(*m_audioSource);
+        m_provider->open(QIODevice::ReadOnly);
+        m_sink = std::make_unique<QAudioSink>(device, fmt);
+        m_sink->start(m_provider.get());
+        // Flush: the interactive run often ends by being aborted, and then
+        // the line would stay in the buffer — yet it is exactly the one you want to see
+        std::printf("[Audio] sound output running (%s)\n", qPrintable(device.description()));
         std::fflush(stdout);
     }
 
-    void beendeKlangausgabe()
+    void finishSoundOutput()
     {
-        if (m_senke != nullptr) m_senke->stop();
-        m_senke.reset();
-        if (m_geber != nullptr) m_geber->close();
-        m_geber.reset();
+        if (m_sink != nullptr) m_sink->stop();
+        m_sink.reset();
+        if (m_provider != nullptr) m_provider->close();
+        m_provider.reset();
     }
 
-    /// Audio-Weiche: echte Datei, wenn eine geladen ist — sonst das
-    /// synthetische Signal.
+    /// Audio switch: real file if one is loaded — otherwise the
+    /// synthetic signal.
     void feedAudio()
     {
-        if (m_audioQuelle != nullptr && m_audioQuelle->bereit())
+        if (m_audioSource != nullptr && m_audioSource->ready())
         {
             static std::vector<float> wave(
-                lumi::werkzeug::AudioDateiQuelle::kWaveFrames * 2);
-            static std::vector<float> spec(lumi::werkzeug::AudioDateiQuelle::kBins * 2);
-            m_audioQuelle->frameFuellen(m_audioBild, wave.data(), spec.data());
-            m_viz->updateAudioStereo(spec.data(), lumi::werkzeug::AudioDateiQuelle::kBins,
+                lumi::tool::AudioFileSource::kWaveFrames * 2);
+            static std::vector<float> spec(lumi::tool::AudioFileSource::kBins * 2);
+            m_audioSource->fillFrame(m_audioFrame, wave.data(), spec.data());
+            m_viz->updateAudioStereo(spec.data(), lumi::tool::AudioFileSource::kBins,
                                      wave.data(),
-                                     lumi::werkzeug::AudioDateiQuelle::kWaveFrames, 2);
+                                     lumi::tool::AudioFileSource::kWaveFrames, 2);
             return;
         }
         feedSyntheticAudio();
     }
 
-    /// Synthetisches Signal aus dem GEMEINSAMEN Erzeuger (S74). Die Formel
-    /// stand bis dahin viermal im Baum — hier, im MilkdropStandalone und in
-    /// beiden Referenz-Werkzeugen, jedes Mal als Kopie. Jetzt bindet jeder
-    /// dieselbe `SynthAudio.hpp` ein; Auseinanderlaufen ist baulich
-    /// ausgeschlossen. Vorgaben ergeben Bit fuer Bit das alte Signal.
+    /// Synthetic signal from the SHARED generator (S74). Until then the formula
+    /// existed four times in the tree — here, in MilkdropStandalone and in
+    /// both reference tools, each time as a copy. Now everyone includes
+    /// the same `SynthAudio.hpp`; drifting apart is ruled out by
+    /// construction. The defaults yield the old signal bit for bit.
     void feedSyntheticAudio()
     {
-        lumi::synth::Optionen opt;
-        opt.muster = m_muster;
-        opt.geschmack = lumi::synth::Geschmack::Avs;
-        // Vorgabe: BEIDE Spektrumkanaele gleich. Das ist Absicht — an diesem
-        // Signal haengen Matrix, Modul-Sonden und alle Feld-Sonden; wer es
-        // aendert, muss alles neu einmessen. `--stereo-spektrum` (S55) macht
-        // links/rechts unterscheidbar, damit Kanalfelder ueberhaupt etwas
-        // zeigen koennen.
-        opt.stereoSpektrum = m_stereoSpektrum;
-        static lumi::synth::Frame klang;
-        lumi::synth::erzeuge(m_audioBild, opt, klang);
-        m_viz->updateAudioStereo(klang.spec, lumi::synth::kBins, klang.wave,
+        lumi::synth::Options opt;
+        opt.pattern = m_pattern;
+        opt.flavor = lumi::synth::Flavor::Avs;
+        // Default: BOTH spectrum channels equal. This is intentional — the
+        // matrix, the module probes and all field probes depend on this signal; whoever
+        // changes it has to remeasure everything. `--stereo-spectrum` (S55) makes
+        // left/right distinguishable, so that channel fields can show
+        // anything at all.
+        opt.stereoSpectrum = m_stereoSpectrum;
+        static lumi::synth::Frame sound;
+        lumi::synth::create(m_audioFrame, opt, sound);
+        m_viz->updateAudioStereo(sound.spec, lumi::synth::kBins, sound.wave,
                                  lumi::synth::kWaveFrames, 2);
     }
 
     FrameStats saveShot(const QString& tag)
     {
-        // glReadPixels braucht PHYSISCHE Pixel (Merkregel) — mit logischer
-        // Groesse las der Shot bei DPI-Skalierung nur den linken unteren
-        // Ausschnitt (Befund Session 44, Text-Position wirkte verschoben).
+        // glReadPixels needs PHYSICAL pixels (rule to remember) — with the logical
+        // size the shot read only the bottom left part under DPI scaling
+        // (finding Session 44, text position seemed shifted).
         const qreal dpr = devicePixelRatio();
         const int w = std::max(1, static_cast<int>(width() * dpr));
         const int h = std::max(1, static_cast<int>(height() * dpr));
@@ -542,9 +542,9 @@ private:
 
         const FrameStats stats = computeStats(rgba, w, h);
         QImage img(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888);
-        // fileName inkl. Endung (Punkt -> Unterstrich): .avs und .lvfx-Zwilling
-        // teilen den Basisnamen — completeBaseName liess den Zwilling den
-        // Screenshot des .avs ueberschreiben (Befund Session 45).
+        // fileName incl. extension (dot -> underscore): .avs and its .lvfx twin
+        // share the base name — completeBaseName let the twin overwrite the
+        // screenshot of the .avs (finding Session 45).
         const QString base = m_presets.isEmpty()
                                  ? QStringLiteral("frame")
                                  : QFileInfo(m_presets[m_index])
@@ -552,9 +552,9 @@ private:
                                        .replace(QLatin1Char('.'), QLatin1Char('_'));
         QDir().mkpath(m_shotDir);
         const QString file = QStringLiteral("%1/%2_%3.png").arg(m_shotDir, base, tag);
-        // glReadPixels liefert Zeile 0 = unten → fuer die PNG-Ansicht spiegeln.
-        // RGB ohne Alpha speichern: FBO-Alpha ist kein Bildinhalt — Alpha-0-
-        // Pixel wurden im Viewer als "weisse" Phantom-Linien angezeigt (S45).
+        // glReadPixels returns row 0 = bottom → mirror for the PNG view.
+        // Save RGB without alpha: FBO alpha is not image content — alpha 0
+        // pixels were shown as "white" phantom lines in the viewer (S45).
         img.flipped(Qt::Vertical)
             .convertToFormat(QImage::Format_RGB888)
             .save(file);
@@ -567,9 +567,9 @@ private:
     {
         const FrameStats stats = saveShot(QStringLiteral("auto"));
         const bool looksBlack = stats.maxLuma < 0.02;
-        std::printf("[Standalone] Ergebnis %s: Warnungen=%d, schwarz=%s\n",
+        std::printf("[Standalone] Result %s: warnings=%d, black=%s\n",
                     qPrintable(QFileInfo(m_presets[m_index]).fileName()),
-                    m_lastWarnings, looksBlack ? "JA(!)" : "nein");
+                    m_lastWarnings, looksBlack ? "YES(!)" : "no");
 
         if (m_index + 1 < m_presets.size())
         {
@@ -577,11 +577,11 @@ private:
         }
         else
         {
-            std::printf("\n[Standalone] --auto abgeschlossen (%d Presets), Ende.\n",
+            std::printf("\n[Standalone] --auto finished (%d presets), end.\n",
                         static_cast<int>(m_presets.size()));
             std::fflush(stdout);
-            // NICHT direkt aus paintGL schliessen (Qt6Gui-Teardown-Crash) —
-            // erst den Event ausrollen lassen
+            // Do NOT close directly from paintGL (Qt6Gui teardown crash) —
+            // let the event run its course first
             m_closing = true;
             QTimer::singleShot(0, this, &QWindow::close);
         }
@@ -599,26 +599,26 @@ private:
     bool m_allLoaded = true;
     bool m_closing = false;
     bool m_dumpChain = false;
-    bool m_stereoSpektrum = false;
-    QString m_editNach;   // --edit-nach: Params zur Laufzeit uebernehmen
-    bool m_editGetan = false;
+    bool m_stereoSpectrum = false;
+    QString m_editAfter;   // --edit-after: apply params at runtime
+    bool m_editDone = false;
     int m_saveEvery = 0;
     int m_beatPeriod = 0;
     bool m_noApe = false;
     int m_lastWarnings = 0;
-    /// --render-scale: Divisor des Import-Render-Scale-Knotens (1 = neutral).
-    /// Gegenstueck zur App-Einstellung `import/avsRenderScaleDivisor`.
+    /// --render-scale: divisor of the import render scale node (1 = neutral).
+    /// Counterpart of the app setting `import/avsRenderScaleDivisor`.
     int m_renderScale = 1;
-    /// Echte Musik als Audioquelle (S74) — Eigentum des Aufrufers
-    const lumi::werkzeug::AudioDateiQuelle* m_audioQuelle = nullptr;
-    /// Bild-Zaehler der Audio-Zufuhr; ueber Preset-Wechsel hinweg fortlaufend
-    /// (m_frameInPreset startet je Preset neu und taugt dafuer nicht)
-    std::int64_t m_audioBild = 0;
-    bool m_audioHoerbar = false;
-    std::unique_ptr<lumi::werkzeug::PcmGeber> m_geber;
-    std::unique_ptr<QAudioSink> m_senke;
-    /// Muster des synthetischen Signals (S74); Vorgabe = das alte Verhalten
-    lumi::synth::Muster m_muster = lumi::synth::Muster::Klassisch;
+    /// Real music as audio source (S74) — owned by the caller
+    const lumi::tool::AudioFileSource* m_audioSource = nullptr;
+    /// Frame counter of the audio feed; continues across preset changes
+    /// (m_frameInPreset restarts for each preset and is no use for this)
+    std::int64_t m_audioFrame = 0;
+    bool m_audioAudible = false;
+    std::unique_ptr<lumi::tool::PcmProvider> m_provider;
+    std::unique_ptr<QAudioSink> m_sink;
+    /// Pattern of the synthetic signal (S74); default = the old behaviour
+    lumi::synth::Pattern m_pattern = lumi::synth::Pattern::Classic;
 };
 
 } // namespace
@@ -630,42 +630,42 @@ int main(int argc, char* argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Isolierter AVS-Renderpfad-Test (Session 43)"));
+        QStringLiteral("Isolated AVS render path test (session 43)"));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("preset"),
-                                 QStringLiteral(".avs-Datei oder Preset-Ordner "
-                                                "(Default: ref/vis_avs-Korpus)"));
+                                 QStringLiteral(".avs file or preset folder "
+                                                "(default: ref/vis_avs corpus)"));
     const QCommandLineOption optAuto(QStringLiteral("auto"),
-                                     QStringLiteral("Batch: alle Presets rendern, "
-                                                    "Screenshots + Statistik, beenden"));
+                                     QStringLiteral("Batch: render all presets, "
+                                                    "screenshots + statistics, quit"));
     const QCommandLineOption optFrames(QStringLiteral("frames"),
-                                       QStringLiteral("Frames je Preset im --auto-Modus"),
+                                       QStringLiteral("Frames per preset in --auto mode"),
                                        QStringLiteral("N"), QStringLiteral("120"));
     const QCommandLineOption optOut(QStringLiteral("out"),
-                                    QStringLiteral("Screenshot-Verzeichnis"),
+                                    QStringLiteral("Screenshot directory"),
                                     QStringLiteral("DIR"),
                                     QDir::tempPath() + QStringLiteral("/lumiviz_avs_standalone"));
     const QCommandLineOption optSize(QStringLiteral("size"),
-                                     QStringLiteral("Fenstergroesse WxH"),
+                                     QStringLiteral("Window size WxH"),
                                      QStringLiteral("WxH"), QStringLiteral("800x600"));
     const QCommandLineOption optDump(QStringLiteral("dump"),
-                                     QStringLiteral("uebersetzte Chain nach dem Laden "
-                                                    "als JSON ausgeben"));
+                                     QStringLiteral("print the translated chain as JSON "
+                                                    "after loading"));
     const QCommandLineOption optSaveEvery(
         QStringLiteral("save-every"),
-        QStringLiteral("im --auto-Lauf jeden M-ten Frame speichern"),
+        QStringLiteral("save every M-th frame in the --auto run"),
         QStringLiteral("M"), QStringLiteral("0"));
     const QCommandLineOption optBeatPeriod(
         QStringLiteral("beat-period"),
-        QStringLiteral("deterministischer Beat alle N Frames (wie AvsRef)"),
+        QStringLiteral("deterministic beat every N frames (as in AvsRef)"),
         QStringLiteral("N"), QStringLiteral("0"));
     const QCommandLineOption optRenderScale(
         QStringLiteral("render-scale"),
-        QStringLiteral("Divisor des Import-Render-Scale-Knotens (1 = neutral). "
-                       "Gegenstueck zur App-Einstellung "
-                       "import/avsRenderScaleDivisor — klassische AVS-Presets "
-                       "brauchen 2 oder 4, sonst zerfaellt das Bild bei "
-                       "grossen Fenstern"),
+        QStringLiteral("Divisor of the import render scale node (1 = neutral). "
+                       "Counterpart of the app setting "
+                       "import/avsRenderScaleDivisor — classic AVS presets "
+                       "need 2 or 4, otherwise the image falls apart in "
+                       "large windows"),
         QStringLiteral("N"), QStringLiteral("1"));
     parser.addOption(optRenderScale);
     parser.addOption(optSaveEvery);
@@ -674,133 +674,133 @@ int main(int argc, char* argv[])
     parser.addOption(optFrames);
     parser.addOption(optOut);
     parser.addOption(optSize);
-    const QCommandLineOption optStereoSpektrum(
-        QStringLiteral("stereo-spektrum"),
-        QStringLiteral("linken/rechten Spektrumkanal unterschiedlich fuellen "
-                       "(fuer Kanalfelder; Vorgabe: beide gleich)"));
+    const QCommandLineOption optStereoSpectrum(
+        QStringLiteral("stereo-spectrum"),
+        QStringLiteral("fill the left/right spectrum channel differently "
+                       "(for channel fields; default: both equal)"));
     parser.addOption(optDump);
-    parser.addOption(optStereoSpektrum);
-    const QCommandLineOption optEditNach(
-        QStringLiteral("edit-nach"),
-        QStringLiteral("nach der halben Lauflaenge die Parameter aus DATEI "
-                       "uebernehmen (bildet einen Panel-Edit nach)"),
-        QStringLiteral("DATEI"));
-    parser.addOption(optEditNach);
-    // MESS-SCHALTER (S71, Teardown-Untersuchung): gibt die Kamera fuer diesen
-    // Lauf frei. Der Kamera-Vertrag (Offene_Punkte §7) verlangt eine
-    // ausdrueckliche Nutzeraktion — das explizite Setzen dieses Flags IST
-    // sie. Ohne das Flag bleibt der Standalone wie bisher geraetefrei, damit
-    // Sonden-/Korpuslaeufe nie eine Kamera oeffnen.
-    const QCommandLineOption optKamera(
-        QStringLiteral("kamera-freigeben"),
-        QStringLiteral("Kamera fuer diesen Lauf freigeben (nur Messlaeufe!)"));
-    parser.addOption(optKamera);
-    // Feed-Abbau am Prozessende messen (Lebenszyklus-Vertrag 6.1)
-    const QCommandLineOption optFeedZeit(
-        QStringLiteral("feed-teardown-messen"),
-        QStringLiteral("Dauer von LiveVideoFeed::herunterfahren() ausgeben"));
-    parser.addOption(optFeedZeit);
-    // --- Echte Musik als Audioquelle (S74, Aufgabe 6) -----------------------------------
-    const QCommandLineOption optAudioDatei(
-        QStringLiteral("audio-datei"),
-        QStringLiteral("Audiodatei (MP3/WAV/FLAC/...) statt des synthetischen "
-                       "Signals. NUR fuer Schaufenster und Augenschein — "
-                       "AvsRef erzeugt sein Audio selbst, jeder "
-                       "Referenzvergleich mit echter Musik ist wertlos"),
-        QStringLiteral("PFAD"));
+    parser.addOption(optStereoSpectrum);
+    const QCommandLineOption optEditAfter(
+        QStringLiteral("edit-after"),
+        QStringLiteral("after half the run length, take over the parameters "
+                       "from FILE (reproduces a panel edit)"),
+        QStringLiteral("FILE"));
+    parser.addOption(optEditAfter);
+    // MEASUREMENT SWITCH (S71, teardown investigation): permits the camera for this
+    // run. The camera contract (Offene_Punkte §7) requires an
+    // explicit user action — setting this flag explicitly IS
+    // that action. Without the flag the standalone stays device-free as before, so
+    // that probe/corpus runs never open a camera.
+    const QCommandLineOption optCamera(
+        QStringLiteral("camera-allow"),
+        QStringLiteral("permit the camera for this run (measurement runs only!)"));
+    parser.addOption(optCamera);
+    // Measure the feed teardown at process end (lifecycle contract 6.1)
+    const QCommandLineOption optFeedTime(
+        QStringLiteral("feed-teardown-measure"),
+        QStringLiteral("print the duration of LiveVideoFeed::shutDown()"));
+    parser.addOption(optFeedTime);
+    // --- Real music as audio source (S74, task 6) ---------------------------------------
+    const QCommandLineOption optAudioFile(
+        QStringLiteral("audio-file"),
+        QStringLiteral("Audio file (MP3/WAV/FLAC/...) instead of the synthetic "
+                       "signal. ONLY for showcase and visual inspection — "
+                       "AvsRef generates its audio itself, any "
+                       "reference comparison with real music is worthless"),
+        QStringLiteral("PATH"));
     const QCommandLineOption optAudioStart(
         QStringLiteral("audio-start"),
-        QStringLiteral("Startversatz in der Audiodatei in Sekunden"),
-        QStringLiteral("SEK"), QStringLiteral("0"));
+        QStringLiteral("Start offset in the audio file in seconds"),
+        QStringLiteral("SEC"), QStringLiteral("0"));
     const QCommandLineOption optAudioGain(
         QStringLiteral("audio-gain"),
-        QStringLiteral("Faktor auf Wellenform und Spektrum der Audiodatei "
-                       "(Vorgabe 1). Echte Musik ist deutlich leiser als das "
-                       "synthetische Signal"),
+        QStringLiteral("Factor on waveform and spectrum of the audio file "
+                       "(default 1). Real music is much quieter than the "
+                       "synthetic signal"),
         QStringLiteral("F"), QStringLiteral("1"));
-    const QCommandLineOption optAudioStumm(
-        QStringLiteral("audio-stumm"),
-        QStringLiteral("die Audiodatei NICHT hoerbar ausgeben (im --auto-Lauf "
-                       "ohnehin die Vorgabe)"));
-    // --- Muster des synthetischen Signals (S74, Auftrag Patrik) --------------------------
-    const QCommandLineOption optMuster(
-        QStringLiteral("audio-muster"),
-        QStringLiteral("Muster des SYNTHETISCHEN Signals: klassisch|musik. "
-                       "klassisch = 220-Hz-Sinus + Beat-Puls (Vorgabe, "
-                       "bit-identisch seit S43) · musik = aus einer Aufnahme "
-                       "abgeleitete Bandhuellkurven samt Beat-Spur, neu "
-                       "synthetisiert. BEIDE sind deterministisch und von "
-                       "AvsRef identisch erzeugbar — anders als --audio-datei"),
-        QStringLiteral("NAME"), QStringLiteral("klassisch"));
-    const QCommandLineOption optProfilSchreiben(
-        QStringLiteral("audio-profil-schreiben"),
-        QStringLiteral("aus --audio-datei ein Musik-Profil rechnen und als "
-                       "C++-Kopf schreiben (Ziel: "
-                       "projects/exec/common/MusikProfil.hpp), dann beenden"),
-        QStringLiteral("DATEI"));
-    const QCommandLineOption optProfilDauer(
-        QStringLiteral("audio-profil-dauer"),
-        QStringLiteral("Laenge des Ausschnitts fuer --audio-profil-schreiben "
-                       "in Sekunden (wird auf ganze Schlaege gerundet)"),
-        QStringLiteral("SEK"), QStringLiteral("20"));
-    parser.addOption(optAudioDatei);
+    const QCommandLineOption optAudioMuted(
+        QStringLiteral("audio-mute"),
+        QStringLiteral("do NOT play the audio file audibly (in the --auto run "
+                       "the default anyway)"));
+    // --- Pattern of the synthetic signal (S74, job from Patrik) --------------------------
+    const QCommandLineOption optPattern(
+        QStringLiteral("audio-pattern"),
+        QStringLiteral("Pattern of the SYNTHETIC signal: classic|music. "
+                       "classic = 220 Hz sine + beat pulse (default, "
+                       "bit-identical since S43) · music = band envelopes "
+                       "derived from a recording with a beat track, newly "
+                       "synthesized. BOTH are deterministic and can be "
+                       "generated identically by AvsRef — unlike --audio-file"),
+        QStringLiteral("NAME"), QStringLiteral("classic"));
+    const QCommandLineOption optWriteProfile(
+        QStringLiteral("audio-profile-write"),
+        QStringLiteral("compute a music profile from --audio-file and write it "
+                       "as a C++ header (target: "
+                       "projects/exec/common/MusicProfile.hpp), then quit"),
+        QStringLiteral("FILE"));
+    const QCommandLineOption optProfileDuration(
+        QStringLiteral("audio-profile-duration"),
+        QStringLiteral("Length of the excerpt for --audio-profile-write "
+                       "in seconds (rounded to whole beats)"),
+        QStringLiteral("SEC"), QStringLiteral("20"));
+    parser.addOption(optAudioFile);
     parser.addOption(optAudioStart);
     parser.addOption(optAudioGain);
-    parser.addOption(optAudioStumm);
-    parser.addOption(optMuster);
-    parser.addOption(optProfilSchreiben);
-    parser.addOption(optProfilDauer);
+    parser.addOption(optAudioMuted);
+    parser.addOption(optPattern);
+    parser.addOption(optWriteProfile);
+    parser.addOption(optProfileDuration);
     parser.process(app);
 
-    // --- Profil schreiben: eigener Betrieb, kein Fenster ---------------------------------
-    if (parser.isSet(optProfilSchreiben))
+    // --- Write profile: separate mode, no window -----------------------------------------
+    if (parser.isSet(optWriteProfile))
     {
-        if (!parser.isSet(optAudioDatei))
+        if (!parser.isSet(optAudioFile))
         {
             std::fprintf(stderr,
-                         "FEHLER: --audio-profil-schreiben braucht --audio-datei\n");
+                         "ERROR: --audio-profile-write needs --audio-file\n");
             return 2;
         }
-        lumi::werkzeug::AudioDateiQuelle quelle;
-        QString fehler;
-        if (!quelle.laden(parser.value(optAudioDatei), &fehler))
+        lumi::tool::AudioFileSource source;
+        QString errorText;
+        if (!source.load(parser.value(optAudioFile), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Audiodatei nicht nutzbar — %s\n",
-                         qPrintable(fehler));
+            std::fprintf(stderr, "ERROR: audio file not usable — %s\n",
+                         qPrintable(errorText));
             return 2;
         }
-        quelle.setStartSekunden(parser.value(optAudioStart).toDouble());
-        if (!quelle.profilSchreiben(parser.value(optProfilSchreiben),
-                                    parser.value(optProfilDauer).toDouble(), &fehler))
+        source.setStartSeconds(parser.value(optAudioStart).toDouble());
+        if (!source.writeProfile(parser.value(optWriteProfile),
+                                    parser.value(optProfileDuration).toDouble(), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Profil nicht geschrieben — %s\n",
-                         qPrintable(fehler));
+            std::fprintf(stderr, "ERROR: profile not written — %s\n",
+                         qPrintable(errorText));
             return 2;
         }
         return 0;
     }
 
-    lumi::synth::Muster muster = lumi::synth::Muster::Klassisch;
-    if (!lumi::synth::musterAusText(qPrintable(parser.value(optMuster)), muster))
+    lumi::synth::Pattern pattern = lumi::synth::Pattern::Classic;
+    if (!lumi::synth::patternFromText(qPrintable(parser.value(optPattern)), pattern))
     {
-        std::fprintf(stderr, "FEHLER: --audio-muster erwartet klassisch|musik\n");
+        std::fprintf(stderr, "ERROR: --audio-pattern expects classic|music\n");
         return 2;
     }
 
-    if (parser.isSet(optKamera))
+    if (parser.isSet(optCamera))
     {
-        lumi::services::LiveVideoFeed::instance().erlaubeKamera();
-        std::printf("[Standalone] Kamera FREIGEGEBEN (Messlauf)\n");
+        lumi::services::LiveVideoFeed::instance().allowCamera();
+        std::printf("[Standalone] Camera RELEASED (measurement run)\n");
     }
 
-    // --- Preset-Liste aufbauen -------------------------------------------------------------
+    // --- Build preset list ----------------------------------------------------------------
     QString target = parser.positionalArguments().isEmpty()
                          ? locateCorpusDir()
                          : parser.positionalArguments().first();
     if (target.isEmpty())
     {
         std::fprintf(stderr,
-                     "FEHLER: kein Preset angegeben und ref/vis_avs-Korpus nicht gefunden\n");
+                     "ERROR: no preset given and ref/vis_avs corpus not found\n");
         return 2;
     }
     QStringList presets;
@@ -822,12 +822,12 @@ int main(int argc, char* argv[])
     }
     if (presets.isEmpty())
     {
-        std::fprintf(stderr, "FEHLER: keine .avs-Presets unter '%s'\n", qPrintable(target));
+        std::fprintf(stderr, "ERROR: no .avs presets below '%s'\n", qPrintable(target));
         return 2;
     }
     std::printf("[Standalone] %d Preset(s)\n", static_cast<int>(presets.size()));
 
-    // --- Fenster: GL 3.3 Core wie die App --------------------------------------------------
+    // --- Window: GL 3.3 Core like the app -------------------------------------------------
     QSurfaceFormat fmt;
     fmt.setVersion(3, 3);
     fmt.setProfile(QSurfaceFormat::CoreProfile);
@@ -841,91 +841,91 @@ int main(int argc, char* argv[])
     StandaloneWindow window(presets, parser.isSet(optAuto), parser.value(optFrames).toInt(),
                             parser.value(optOut));
     window.setDumpChain(parser.isSet(optDump));
-    window.setStereoSpektrum(parser.isSet(optStereoSpektrum));
-    window.setEditNach(parser.value(optEditNach));
+    window.setStereoSpectrum(parser.isSet(optStereoSpectrum));
+    window.setEditAfter(parser.value(optEditAfter));
     window.setSaveEvery(parser.value(optSaveEvery).toInt());
     window.setBeatPeriod(parser.value(optBeatPeriod).toInt());
     window.setRenderScale(parser.value(optRenderScale).toInt());
-    window.setMuster(muster);
-    if (muster == lumi::synth::Muster::Musik)
+    window.setPattern(pattern);
+    if (pattern == lumi::synth::Pattern::Music)
     {
-        const lumi::synth::MusikProfil& p = lumi::synth::eingebautesProfil();
-        std::printf("[Audio] Muster musik: %s, %d Bilder Schleife (%.2f s)\n", p.herkunft,
-                    p.bilder, p.bilder / lumi::synth::kBildrate);
-        if (p.bilder <= 0)
+        const lumi::synth::MusicProfile& p = lumi::synth::builtInProfile();
+        std::printf("[Audio] Pattern music: %s, loop of %d frames (%.2f s)\n", p.origin,
+                    p.frames, p.frames / lumi::synth::kFrameRate);
+        if (p.frames <= 0)
         {
-            std::fprintf(stderr, "FEHLER: kein Musik-Profil eingebaut — erst mit "
-                                 "--audio-profil-schreiben erzeugen\n");
+            std::fprintf(stderr, "ERROR: no music profile built in — create one first with "
+                                 "--audio-profile-write\n");
             return 2;
         }
     }
 
-    // --- Audiodatei laden, BEVOR das GL-Fenster steht (Dekodieren dauert) ---------------
-    lumi::werkzeug::AudioDateiQuelle audioQuelle;
-    if (parser.isSet(optAudioDatei))
+    // --- Load audio file BEFORE the GL window exists (decoding takes time) ----------
+    lumi::tool::AudioFileSource audioSource;
+    if (parser.isSet(optAudioFile))
     {
-        QString fehler;
-        audioQuelle.setVerstaerkung(parser.value(optAudioGain).toDouble());
-        if (!audioQuelle.laden(parser.value(optAudioDatei), &fehler))
+        QString errorText;
+        audioSource.setGain(parser.value(optAudioGain).toDouble());
+        if (!audioSource.load(parser.value(optAudioFile), &errorText))
         {
-            std::fprintf(stderr, "FEHLER: Audiodatei nicht nutzbar — %s\n",
-                         qPrintable(fehler));
+            std::fprintf(stderr, "ERROR: audio file not usable — %s\n",
+                         qPrintable(errorText));
             return 2;
         }
-        audioQuelle.setStartSekunden(parser.value(optAudioStart).toDouble());
-        std::printf("[Audio] '%s' geladen: %.1f s, Start bei %.1f s, Gain %.2f\n",
-                    qPrintable(audioQuelle.quelle()), audioQuelle.dauerSekunden(),
+        audioSource.setStartSeconds(parser.value(optAudioStart).toDouble());
+        std::printf("[Audio] '%s' loaded: %.1f s, start at %.1f s, gain %.2f\n",
+                    qPrintable(audioSource.source()), audioSource.durationSeconds(),
                     parser.value(optAudioStart).toDouble(),
                     parser.value(optAudioGain).toDouble());
-        // Unuebersehbar: mit echter Musik ist JEDER Referenzvergleich hinfaellig
-        std::printf("[Audio] ACHTUNG: echte Musik — NICHT fuer Referenzvergleiche "
-                    "gegen AvsRef (dessen Audio ist synthetisch)\n");
-        window.setAudioQuelle(&audioQuelle);
-        // Hoerbar nur im interaktiven Lauf: Stapellaeufe sollen deterministisch
-        // und still durchlaufen
-        const bool hoerbar = !parser.isSet(optAuto) && !parser.isSet(optAudioStumm);
-        window.setAudioHoerbar(hoerbar);
-        std::printf("[Audio] hoerbare Ausgabe: %s\n",
-                    hoerbar ? "ja"
-                            : (parser.isSet(optAuto) ? "nein (Stapellauf)"
-                                                     : "nein (--audio-stumm)"));
-        // Ausspuelen: der interaktive Lauf endet meist per Abbruch, und dann
-        // bliebe der ganze Audio-Block im Puffer stehen
+        // Impossible to miss: with real music EVERY reference comparison is void
+        std::printf("[Audio] CAUTION: real music — NOT for reference comparisons "
+                    "against AvsRef (its audio is synthetic)\n");
+        window.setAudioSource(&audioSource);
+        // Audible only in the interactive run: batch runs should be deterministic
+        // and run silently
+        const bool audible = !parser.isSet(optAuto) && !parser.isSet(optAudioMuted);
+        window.setAudioAudible(audible);
+        std::printf("[Audio] audible output: %s\n",
+                    audible ? "yes"
+                            : (parser.isSet(optAuto) ? "no (batch run)"
+                                                     : "no (--audio-mute)"));
+        // Flush: the interactive run usually ends by being aborted, and then
+        // the whole audio block would stay in the buffer
         std::fflush(stdout);
     }
-    refBildschirmAnwenden(window);  // vor resize: setScreen kann die Groesse anfassen
+    applyRefScreen(window);  // before resize: setScreen may touch the size
     window.resize(w, h);
     window.show();
 
     const int rc = app.exec();
 
-    // Feed-Abbau NACH der Event-Loop, wie Application::shutdown es tut
-    // (Lebenszyklus-Vertrag 6.1) — und messbar: genau hier hing die App.
+    // Feed teardown AFTER the event loop, as Application::shutdown does it
+    // (lifecycle contract 6.1) — and measurable: this is exactly where the app hung.
     {
-        QElapsedTimer uhr;
-        uhr.start();
-        lumi::services::LiveVideoFeed::instance().herunterfahren();
-        const qint64 ms = uhr.elapsed();
-        if (parser.isSet(optFeedZeit) || ms > 100)
+        QElapsedTimer clock;
+        clock.start();
+        lumi::services::LiveVideoFeed::instance().shutDown();
+        const qint64 ms = clock.elapsed();
+        if (parser.isSet(optFeedTime) || ms > 100)
         {
             std::printf("[Standalone] Feed-Teardown: %lld ms%s\n",
                         static_cast<long long>(ms),
-                        ms > 1000 ? "   << BLOCKIERT" : "");
+                        ms > 1000 ? "   << BLOCKED" : "");
             std::fflush(stdout);
         }
     }
 
     if (parser.isSet(optAuto) && !window.allLoaded())
     {
-        std::fprintf(stderr, "[Standalone] MINDESTENS EIN PRESET NICHT GELADEN\n");
+        std::fprintf(stderr, "[Standalone] AT LEAST ONE PRESET NOT LOADED\n");
         return 1;
     }
-    // Marker S71: kommt diese Zeile, liegt ein danach folgender Haenger im
-    // ~QGuiApplication bzw. in fremden statischen Destruktoren — NICHT mehr
-    // in unserem Code. Nur im Messlauf, damit Sondenlaeufe still bleiben.
-    if (parser.isSet(optFeedZeit))
+    // Marker S71: if this line appears, any hang after it is in
+    // ~QGuiApplication or in foreign static destructors — NO longer
+    // in our code. Only in the measurement run, so that probe runs stay quiet.
+    if (parser.isSet(optFeedTime))
     {
-        std::printf("[Standalone] main() fertig — ab hier ~QGuiApplication\n");
+        std::printf("[Standalone] main() done — from here on ~QGuiApplication\n");
         std::fflush(stdout);
     }
     return rc;

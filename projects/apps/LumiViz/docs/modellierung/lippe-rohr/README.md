@@ -4,7 +4,7 @@
 > **Zweck:** was LumiViz von der Klasse 7 rechnet, woher die Werte kommen, wie es geprüft ist, was es kostet und was offen ist.  
 > **Entscheide:** [`audio/Instrumente_IC_Konzept.md`](../../audio/Instrumente_IC_Konzept.md) §6 (Teilplan 34m, LR1 a bis RZ9 a); die
 > Übernahme je Baustein im [Übernahme-Journal](../anbindung-ic/Uebernahme_Journal.md) §6g (J91–J93, J95–J104).  
-> **Stand:** 2026-12-20 (S298) — Rechenfassung 4; Stufe 34m erledigt, voller Lauf mit `LUMIVIZ_GANZE_STUECKE=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün)
+> **Stand:** 2026-12-20 (S298) — Rechenfassung 4; Stufe 34m erledigt, voller Lauf mit `LUMIVIZ_WHOLE_PIECES=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün)
 
 ## Was LumiViz rechnet
 
@@ -12,7 +12,7 @@ Ein Kern für alle drei Instrumente: die Lippe als Ventil am Mundstück, angereg
 vermessene Bohrung. Die Lippe hat zwei Schwingungen (Cullen u. a. 2000); Posaune und Trompete laufen als Wellenschleife mit einem
 Zylinder, dessen Wellenfront sich bei großem Druck aufsteilt (Schmettern), das Alphorn als Summe seiner Pole, weil es keinen Zylinder
 hat. Ein Satz Lippenwerte gilt für alle drei. Die Herleitung steht in den Berichten unten, die Formeln im Kopf von
-`InstrumentModels/blech/Blech.hpp`.
+`InstrumentModels/brass/Brass.hpp`.
 
 | Datei | Bohrung | Umfang | Besonderes | Pegel der Datei |
 |---|---|---|---|---|
@@ -86,18 +86,18 @@ Die Grenze über den Umfang stand im Teilplan auf 15 LU; LR21 a hat sie für die
 
 - Beispiele unter `asset/loop/modelled_instruments/`: `brass_demo`, `alphorn_demo`, `alphorn_breath_demo`, je Instrument ein Loop der Nuancen.
 - Ganze Stücke unter `full/`: Arban *Fantaisie brillante* (Trompete, Klavier), Guilmant *Morceau symphonique* (Posaune, Klavier), Kühreihen der Appenzeller (Alphorn,
-  Gitarre, Klavier) — mit Atem und Bindebögen. Reihenfolge der Schreiber: `make_ganze_stuecke.py`, dann `LUMIVIZ_BLECH_GANZE_ATEM_SCHREIBEN=1`.
+  Gitarre, Klavier) — mit Atem und Bindebögen. Reihenfolge der Schreiber: `make_whole_pieces.py`, dann `LUMIVIZ_BRASS_WHOLE_BREATH_WRITE=1`.
 - Hörlisten, alle **ungehört**: `blech_34m` (63 Klänge, 57 Punkte), `alphorn_lippe_34m10g` (16 Paare alte gegen neue Lippe), `boegen_34m10h5` (15 Paare gebunden gegen
   gestoßen). `blech_34m` löst IC `07_lippe_rohr` ab (LG1 a).
 
 ## Prüfung
 
-- **Bezug:** `werte/blech_ic.txt`, seit Rechenfassung 2 vom Kern geschrieben (`LUMIVIZ_BLECH_BEZUG_SCHREIBEN=1`, rund 5 min; LR28 a), dazu `blech_periodisch.txt` und
+- **Bezug:** `werte/blech_ic.txt`, seit Rechenfassung 2 vom Kern geschrieben (`LUMIVIZ_BRASS_REFERENCE_WRITE=1`, rund 5 min; LR28 a), dazu `blech_periodisch.txt` und
   `blech_atem.txt`. Nach einer Änderung an Kern, `gemeinsam/` der Klasse 7 oder Stimmer in dieser Reihenfolge: Bezug, `InstrumentTuneTool` je Datei, Loop-Werte, Klangfassung.
 - **Tests:** `test_InstrumentModelsBlech`, `…BlechBausteine`, `…BlechBindung`, `test_InstrumentMeasureAnblasschwelle`, `test_LoopBlech`; enger Satz
   `*34m-*,*Loop Blech*,*Anblasschwelle*`.
-- **Messfälle:** `LUMIVIZ_34M_MESSUNG` (Zielgrößen), `LUMIVIZ_34M7C_ZEIT` (Rechenzeit), `LUMIVIZ_34M10G_MESSUNG` (Reichweite der Lippe), `LUMIVIZ_34M10G2C_MESSUNG`
-  (Blasdruck, Fluss), `LUMIVIZ_34M10H_MESSUNG` (Bindung), `LUMIVIZ_KIPPER_MESSUNG` (Töne, die in Stücken kippen), `LUMIVIZ_LUNGE_MESSUNG`, `LUMIVIZ_STREUUNG_MESSUNG`.
+- **Messfälle:** `LUMIVIZ_34M_MEASUREMENT` (Zielgrößen), `LUMIVIZ_34M7C_TIME` (Rechenzeit), `LUMIVIZ_34M10G_MEASUREMENT` (Reichweite der Lippe), `LUMIVIZ_34M10G2C_MEASUREMENT`
+  (Blasdruck, Fluss), `LUMIVIZ_34M10H_MEASUREMENT` (Bindung), `LUMIVIZ_FLIPS_MEASUREMENT` (Töne, die in Stücken kippen), `LUMIVIZ_LUNG_MEASUREMENT`, `LUMIVIZ_SPREAD_MEASUREMENT`.
 
 ## Offen
 

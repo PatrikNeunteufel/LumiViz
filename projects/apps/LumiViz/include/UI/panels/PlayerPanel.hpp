@@ -65,8 +65,8 @@ protected:
     void onActivate() override;
     void onDeactivate() override;
 
-    /// Audiodatei oder Playlist-Eintrag fallen lassen = abspielen bzw. zu
-    /// diesem Eintrag springen (S84, `UI/widgets/AudioDateien.hpp`).
+    /// Drop an audio file or playlist entry = play it or jump to
+    /// this entry (S84, `UI/widgets/AudioFiles.hpp`).
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
@@ -98,26 +98,26 @@ private:
     void onPlaybackPositionChanged(int positionMs, int durationMs);
     void onVolumeChangedEvent(float volume, bool muted);
 
-    /// @brief Kein Titel geladen: „No track loaded", Kuenstler leer, Balken und
-    ///        Zeit auf null (Composer-Naht N5, Anzeige).
-    void zeigeRuhezustand();
-    /// @brief Ein ausgeschalteter Clip des Composers an der Stelle (S130,
-    ///        Entscheid Patrik C1 c): „Composer - <Titel> (off)", der Balken
-    ///        laeuft durch ihn. Leere Datei = vorbei: wieder der laufende Song.
-    void zeigeAusgeschaltet(const TrackInfo& clip, int stelleMs);
-    /// @brief Balken und Zeit auf `positionMs` von `durationMs`.
-    void zeigeStelle(int positionMs, int durationMs);
+    /// @brief No title loaded: "No track loaded", artist empty, bar and
+    ///        time at zero (Composer seam N5, display).
+    void showIdleState();
+    /// @brief A switched-off clip of the Composer at the position (S130,
+    ///        Patrik's decision C1 c): "Composer - <title> (off)", the bar
+    ///        runs through it. Empty file = over: the running song again.
+    void showSwitchedOff(const TrackInfo& clip, int positionMs);
+    /// @brief Bar and time at `positionMs` of `durationMs`.
+    void showPosition(int positionMs, int durationMs);
 
     /**
-     * @brief Fuehrt einen Transport-Befehl aus (Hotkey, Menue oder eigener Knopf).
+     * @brief Executes a transport command (hotkey, menu or own button).
      *
-     * Einziger Ort, an dem eine Transport-Absicht auf `IAudioPlayer` trifft —
-     * die Knoepfe veroeffentlichen denselben Befehl, statt den Player direkt zu
-     * rufen (`docs/ui/Hotkey_Konzept.md` §3).
+     * The only place where a transport intent meets `IAudioPlayer` —
+     * the buttons publish the same command instead of calling the player
+     * directly (`docs/ui/Hotkey_Konzept.md` §3).
      */
     void onTransportCommand(TransportCommandEvent::Action action);
 
-    /// @brief Befehl auf den Bus geben (gemeinsamer Weg fuer alle Knoepfe).
+    /// @brief Put a command on the bus (shared path for all buttons).
     void publishTransport(TransportCommandEvent::Action action);
 
     // Helper
@@ -136,22 +136,22 @@ private:
     QPushButton* m_pNextButton = nullptr;
     QPushButton* m_pMuteButton = nullptr;
     QPushButton* m_pLoopButton = nullptr;
-    /// S88: „Resume playback" — nach dem Neustart dort weiterspielen
-    /// (`audio/Wiederaufnahme.hpp`; derselbe Schalter steht in Settings → Audio)
+    /// S88: "Resume playback" — continue playing there after the restart
+    /// (`audio/Resume.hpp`; the same switch is in Settings → Audio)
     QPushButton* m_pResumeButton = nullptr;
     void updateResumeButton(bool enabled);
     QSlider* m_pVolumeSlider = nullptr;
     QSlider* m_pProgressSlider = nullptr;
     
-    /// Permanentes Abo (ueberlebt onDeactivate): die Transport-Hotkeys muessen
-    /// auch wirken, wenn dieses Panel unsichtbar ist — genau dafuer sind sie da.
+    /// Permanent subscription (survives onDeactivate): the transport hotkeys must
+    /// also work when this panel is invisible — that is exactly what they are for.
     IEventBus::SubscriberHandle m_transportSubscription;
 
     // State
     bool m_isSeeking = false;           ///< True while user is dragging progress
     bool m_loopEnabled = false;         ///< True when single-track loop is active
     int m_currentDurationMs = 0;        ///< Current track duration
-    /// zeigt gerade einen ausgeschalteten Clip des Composers (S130, C1 c) —
-    /// ist er vorbei, holt das Panel den laufenden Song aus `tonStand()`
-    bool m_zeigtAus = false;
+    /// currently shows a switched-off clip of the Composer (S130, C1 c) —
+    /// once it is over, the panel gets the running song from `audioState()`
+    bool m_showsOff = false;
 };

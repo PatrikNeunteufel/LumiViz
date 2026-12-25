@@ -1,12 +1,12 @@
 /**
  ****************************************************************************************
  * @file   GpuPreference.cpp
- * @brief  Persistente GPU-Auswahl ueber die Windows-GpuPreference-Registrierung
+ * @brief  Persistent GPU selection via the Windows GpuPreference registration
  *
  * @author Patrik Neunteufel
  * @date   August 2026
  *
- * @see GpuPreference.hpp fuer die Schnittstelle, GpuPreference.md fuer die Doku
+ * @see GpuPreference.hpp for the interface, GpuPreference.md for the documentation
  ****************************************************************************************
  */
 
@@ -36,7 +36,7 @@ constexpr const wchar_t* kRegistryPath =
     L"Software\\Microsoft\\DirectX\\UserGpuPreferences";
 #endif
 
-/// Zerlegt "a=1;b=2;" in Tokens ohne die abschliessenden Semikola.
+/// Splits "a=1;b=2;" into tokens without the trailing semicolons.
 std::vector<std::string> splitTokens(const std::string& value)
 {
     std::vector<std::string> tokens;
@@ -65,7 +65,7 @@ bool isPreferenceToken(const std::string& token)
 } // anonymous namespace
 
 // =============================================================================
-// Token-Logik
+// Token logic
 // =============================================================================
 
 std::optional<GpuPreference::Mode> GpuPreference::parseToken(const std::string& value)
@@ -80,7 +80,7 @@ std::optional<GpuPreference::Mode> GpuPreference::parseToken(const std::string& 
         if (number == "0") { return Mode::Automatic; }
         if (number == "1") { return Mode::PowerSaving; }
         if (number == "2") { return Mode::HighPerformance; }
-        return std::nullopt;  // unbekannter Wert — nicht raten
+        return std::nullopt;  // unknown value — do not guess
     }
     return std::nullopt;
 }
@@ -138,7 +138,7 @@ std::optional<GpuPreference::Mode> GpuPreference::readForExecutable(
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kRegistryPath, 0, KEY_QUERY_VALUE,
                       &key) != ERROR_SUCCESS)
     {
-        return std::nullopt;  // Schluessel existiert noch nicht
+        return std::nullopt;  // Key does not exist yet
     }
 
     wchar_t buffer[256]{};
@@ -154,7 +154,7 @@ std::optional<GpuPreference::Mode> GpuPreference::readForExecutable(
         return std::nullopt;
     }
 
-    // Tokens sind reines ASCII — einfache Verengung genuegt.
+    // Tokens are pure ASCII — simple narrowing suffices.
     std::string narrow;
     for (const wchar_t* p = buffer; *p != L'\0'; ++p)
     {
@@ -170,12 +170,12 @@ bool GpuPreference::writeForExecutable(const std::wstring& exePath, Mode mode)
                         KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &key,
                         nullptr) != ERROR_SUCCESS)
     {
-        BasicLogger::logError("GpuPreference: UserGpuPreferences-Schluessel "
-                              "nicht anlegbar/oeffenbar");
+        BasicLogger::logError("GpuPreference: UserGpuPreferences key "
+                              "cannot be created/opened");
         return false;
     }
 
-    // Bestehenden Wert lesen, damit fremde Tokens erhalten bleiben.
+    // Read the existing value so that foreign tokens are preserved.
     std::string current;
     {
         wchar_t buffer[256]{};
@@ -204,17 +204,17 @@ bool GpuPreference::writeForExecutable(const std::wstring& exePath, Mode mode)
 
     if (status != ERROR_SUCCESS)
     {
-        BasicLogger::logError("GpuPreference: Schreiben fehlgeschlagen (Status " +
+        BasicLogger::logError("GpuPreference: writing failed (status " +
                               std::to_string(status) + ")");
         return false;
     }
 
     BasicLogger::logInfo(std::string("GpuPreference: ") + modeToString(mode) +
-                         " gespeichert (greift beim naechsten Start)");
+                         " saved (takes effect at the next start)");
     return true;
 }
 
-#else // !_WIN32 — die Praeferenz ist ein Windows-Mechanismus
+#else // !_WIN32 — the preference is a Windows mechanism
 
 std::optional<GpuPreference::Mode> GpuPreference::readForExecutable(
     const std::wstring& /*exePath*/)

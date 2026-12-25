@@ -1,0 +1,225 @@
+/**
+ ****************************************************************************************
+ * @file   test_LoopEditorStrings.cpp
+ * @brief  String instruments, stage 23f: the instrument editor shows the strings
+ *         (docs/audio/Saiten_Konzept.md §3; sketch approved, Patrik S133: S-U2 a, S-U2b a)
+ *
+ * @author Patrik Neunteufel
+ * @date   October 2026
+ *
+ * @details
+ * Without sound and without a shown window; the instrument is a file in a
+ * throwaway folder. The menu of the notes is caught by `setMenuObserverForTests`.
+ * `LUMIVIZ_EDITOR_STRINGS_IMAGE=<datei.png>` stores an image of the editor.
+ ****************************************************************************************
+ */
+
+#include <doctest.h>
+
+#include "loop/Instrument.hpp"
+#include "loop/InstrumentEditor.hpp"
+#include "loop/Loop.hpp"
+#include "loop/StringSets.hpp"
+#include "loop/StringRow.hpp"
+#include "UI/widgets/OperationHelp.hpp"
+
+#include <QAction>
+#include <QApplication>
+#include <QComboBox>
+#include <QContextMenuEvent>
+#include <QCoreApplication>
+#include <QDir>
+#include <QLabel>
+#include <QMenu>
+#include <QTemporaryDir>
+
+using namespace lumi::loop;
+
+namespace
+{
+
+struct Application
+{
+    int argc = 1;
+    char arg0[10] = "UnitTests";
+    char* argv[2] = {arg0, nullptr};
+    QApplication app{argc, argv};
+};
+
+/// A loop with a pattern "Mel" for this instrument: a chord E2 A2 D3 at the start,
+/// a C2 (not reachable on any string), an E3 on the D string (set by hand), an E2 alone.
+Loop probe(const QString& instrument)
+{
+    Loop loop;
+    Pattern mel;
+    mel.name = QStringLiteral("Mel");
+    mel.kind = PatternKind::Instrument;
+    mel.instrument = instrument;
+    mel.notes = {Note{0, 4, 40, 1.0, -1}, Note{0, 4, 45, 1.0, -1}, Note{0, 4, 50, 1.0, -1}, Note{4, 2, 36, 1.0, -1},
+                 Note{8, 4, 52, 1.0, 2},  Note{12, 2, 40, 1.0, -1}};
+    loop.pattern = {mel};
+    loop.channels = {{QStringLiteral("Lead"), true, {{QStringLiteral("Mel"), 0, 1}}}};
+    loop.sanitize();
+    return loop;
+}
+
+int slotOf(const Pattern& pattern, int step, int height)
+{
+    for (std::size_t i = 0; i < pattern.notes.size(); ++i)
+        if (pattern.notes[i].step == step && pattern.notes[i].height == height) return static_cast<int>(i);
+    return -1;
+}
+
+}  // namespace
+
+TEST_CASE("Loop instrument editor strings: String choice; the numbers; pin; out of reach; the menu String")
+{
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    Instrument guitar;
+    guitar.title = QStringLiteral("Nylon");
+    guitar.strings = StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 650.0};
+    guitar.layers[0].oscillation = Oscillation::String;
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("nylon.lvinst"));
+    REQUIRE(saveInstrument(guitar, file));
+
+    InstrumentEditor editor;  // not shown: no window
+    Loop loop = probe(file);
+    QStringList reported;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
+        loop = fresh;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.showState(loop, QStringLiteral("Mel")));
+    NoteGrid* grid = editor.grid();
+    auto* choice = editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"));
+    auto* hint = editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"));
+    REQUIRE(choice != nullptr);
+    REQUIRE(hint != nullptr);
+
+    // A and G: with strings, String choice and the hint line are there
+    CHECK_FALSE(choice->isHidden());
+    CHECK_FALSE(hint->isHidden());
+    CHECK(choice->currentText() == QStringLiteral("Per chord"));
+    CHECK(grid->strings().count() == 6);
+
+    // C: the numbers — counted as on the instrument, the high E string is 1 (S-U2b a)
+    CHECK(NoteGrid::stringNumber(grid->strings(), 5) == 1);
+    CHECK(NoteGrid::stringNumber(grid->strings(), 0) == 6);
+    const Pattern& mel = *loop.findPattern(QStringLiteral("Mel"));
+    std::vector<Handle> grips = grid->grips();
+    REQUIRE(grips.size() == mel.notes.size());
+    // the chord E2 A2 D3: three open strings 6, 5, 4
+    CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 40))].stringIndex) == 6);
+    CHECK(NoteGrid::stringNumber(grid->strings(), grips[static_cast<std::size_t>(slotOf(mel, 0, 45))].stringIndex) == 5);
+    // E: C2 lies below the lowest string — not reachable
+    CHECK_FALSE(grips[static_cast<std::size_t>(slotOf(mel, 4, 36))].playable);
+    // D: E3 on the D string (position 2), set by hand: string 4, fret 2
+    const Handle isSet = grips[static_cast<std::size_t>(slotOf(mel, 8, 52))];
+    CHECK(isSet.playable);
+    CHECK(isSet.stringIndex == 2);
+    CHECK(isSet.fret == 2);
+
+    // A: String choice sets the rule of this pattern (with undo)
+    choice->setCurrentIndex(choice->findData(static_cast<int>(StringChoice::Hand)));
+    Q_EMIT choice->activated(choice->currentIndex());
+    CHECK(loop.findPattern(QStringLiteral("Mel"))->stringChoice == StringChoice::Hand);
+    CHECK(reported.back() == QStringLiteral("Change string choice"));
+
+    // F: the menu String at the single E2 (step 12)
+    grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+                   NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
+    grid->showPitch(45);
+    grid->mark({NotePlace{12, 40}});
+    QStringList entries;
+    bool autoChecked = false;
+    int locked = 0;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        auto* stringIndex = menu.findChild<QMenu*>(QStringLiteral("instrumentStringMenu"));
+        if (stringIndex == nullptr) return nullptr;
+        QAction* choiceE2 = nullptr;
+        for (QAction* a : stringIndex->actions())
+        {
+            entries << a->text();
+            if (a->text().startsWith(QStringLiteral("Auto"))) autoChecked = a->isChecked();
+            if (!a->isEnabled()) ++locked;
+            if (a->text() == QString::fromUtf8("6 · E2")) choiceE2 = a;
+        }
+        return choiceE2;
+    });
+    const QPoint onNote(grid->xFromStep(12) + 4, grid->yOfPitch(40) + NoteGrid::kRowHeight / 2);
+    QContextMenuEvent right(QContextMenuEvent::Mouse, onNote, grid->mapToGlobal(onNote));
+    QCoreApplication::sendEvent(grid, &right);
+    lumi::ui::setMenuObserverForTests({});
+    MESSAGE("Menu String: " << entries.join(QStringLiteral(" | ")).toStdString());
+    REQUIRE(entries.size() == 7);
+    CHECK(entries.front() == QStringLiteral("Auto (now 6)"));
+    CHECK(autoChecked);
+    CHECK(entries[1] == QString::fromUtf8("1 · E4 (not playable)"));
+    CHECK(locked == 5);  // E2 only works on the low E string
+    // selected: string 6 — the note now carries it itself
+    const auto stringOfE2 = [&] {
+        const Pattern& now = *loop.findPattern(QStringLiteral("Mel"));
+        return now.notes[static_cast<std::size_t>(slotOf(now, 12, 40))].stringIndex;
+    };
+    CHECK(stringOfE2() == 0);
+    CHECK(reported.back() == QStringLiteral("String 6"));
+    // and back to Auto
+    CHECK(grid->setString(-1));
+    CHECK(stringOfE2() == -1);
+
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_STRINGS_IMAGE"); !target.isEmpty())
+    {
+        InstrumentEditor shown;
+        REQUIRE(shown.showState(probe(file), QStringLiteral("Mel")));
+        shown.setAttribute(Qt::WA_DontShowOnScreen);
+        shown.resize(1280, 520);
+        shown.show();  // the layout is only settled after showing; nothing appears on the screen
+        QCoreApplication::processEvents();
+        shown.grid()->showPitch(46);
+        QCoreApplication::processEvents();
+        CHECK(shown.grab().save(target));
+    }
+}
+
+TEST_CASE("Loop instrument editor strings: without strings everything stays as before — and the row Tuning names the strings")
+{
+    Application application;
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    Instrument piano;
+    piano.title = QStringLiteral("Keys");
+    const QString file = QDir(folder.path()).filePath(QStringLiteral("keys.lvinst"));
+    REQUIRE(saveInstrument(piano, file));
+
+    InstrumentEditor editor;
+    REQUIRE(editor.showState(probe(file), QStringLiteral("Mel")));
+    CHECK(editor.findChild<QComboBox*>(QStringLiteral("instrumentStringChoice"))->isHidden());
+    CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentStringHint"))->isHidden());
+    CHECK_FALSE(editor.grid()->strings().isStringInstrument());
+    // no String in the menu
+    NoteGrid* grid = editor.grid();
+    grid->resize(NoteGrid::kKeyboardWidth + 64 * NoteGrid::kStepWidth,
+                   NoteGrid::kHeaderHeight + 20 * NoteGrid::kRowHeight + NoteGrid::kLoudnessHeight);
+    grid->showPitch(45);
+    grid->mark({NotePlace{12, 40}});
+    bool hasString = true;
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        hasString = menu.findChild<QMenu*>(QStringLiteral("instrumentStringMenu")) != nullptr;
+        return nullptr;
+    });
+    const QPoint onNote(grid->xFromStep(12) + 4, grid->yOfPitch(40) + NoteGrid::kRowHeight / 2);
+    QContextMenuEvent right(QContextMenuEvent::Mouse, onNote, grid->mapToGlobal(onNote));
+    QCoreApplication::sendEvent(grid, &right);
+    lumi::ui::setMenuObserverForTests({});
+    CHECK_FALSE(hasString);
+    CHECK_FALSE(grid->setString(0));
+
+    // the row Tuning: each field names its number, the first string of the list is the highest number
+    StringRow row;
+    row.showState(StringSet{{40, 45, 50, 55, 59, 64}, 0, StringChoice::PerSound, 648.0});
+    CHECK(row.findChild<ToneField*>(QStringLiteral("creatorString1"))->toolTip().startsWith(QStringLiteral("String 6")));
+    CHECK(row.findChild<ToneField*>(QStringLiteral("creatorString6"))->toolTip().startsWith(QStringLiteral("String 1")));
+}

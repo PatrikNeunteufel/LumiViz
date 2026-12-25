@@ -1,45 +1,45 @@
 /**
  ****************************************************************************************
  * @file   test_LoopSalamanderProbe.cpp
- * @brief  Loop, Stufe 31d-7 B, 7.5.4: die Probe vor dem Setzen an den Kurven
- *         (docs/audio/Spielweisen_Konzept.md §4.1; Entscheide Patrik S154/S155: SM4 a, K1 a–K6 a,
+ * @brief  Loop, stage 31d-7 B, 7.5.4: the probe before fitting to the curves
+ *         (docs/audio/Spielweisen_Konzept.md §4.1; decisions Patrik S154/S155: SM4 a, K1 a–K6 a,
  *         K6-1 a, SQ1 a, SQ2 a, SW1 a)
  *
  * @author Patrik Neunteufel
  * @date   October 2026
  *
  * @details
- * `LUMIVIZ_75_PROBE=<Ordner>` faehrt die Probe nach SW1 a an den Tasten 33, 48, 60, 66, 81, 84 und legt
- * `probe75.txt` in den Ordner; ohne die Variable meldet der Fall das und prueft nichts. Mit
- * `LUMIVIZ_75_PROBE_TEIL=1` nur Teil (1), die Rechenzeit (SW1 a: die Dauer wird vorher angesagt).
- * Teile (5)–(7) messen *Salamander* selbst und brauchen `LUMIVIZ_SALAMANDER=<Ordner>`; ohne ihn stehen sie
- * als „nicht gemessen“ im Bericht.
+ * `LUMIVIZ_75_PROBE=<folder>` runs the probe after SW1 a at the keys 33, 48, 60, 66, 81, 84 and stores
+ * `probe75.txt` in the folder; without the variable the case reports that and checks nothing. With
+ * `LUMIVIZ_75_PROBE_PART=1` only part (1), the compute time (SW1 a: the duration is announced beforehand).
+ * Parts (5)–(7) measure *Salamander* itself and need `LUMIVIZ_SALAMANDER=<folder>`; without it they are
+ * in the report as "nicht gemessen".
  *
- * Die Groessen je Taste und ihre Grenzen nach SQ2 a: `decay`, `lateDecay` Faktor 3 um den Messwert (ohne
- * Quelle), `highDecay` im Streuband nach Bensa et al. 2003 (L aus der Vorgabe), Verstimmung 0–6 Cent (ab
- * MIDI 90 bis 7,5), δ 0–8 Cent, γ 0–25°, u leise und laut 0–1 (ohne Quelle). Eine Auswertung rechnet die
- * Taste an den Stufen der Ebenen v6–v16 wie im Programm (K4 a), so lang wie die Kurven von *Salamander*
- * reichen und 1,5 s mehr (K5 a), misst die Kurven (7.5.2) und nimmt den Abstand je Taste (7.5.3).
+ * The quantities per key and their limits after SQ2 a: `decay`, `lateDecay` factor 3 around the measured value (without a
+ * source), `highDecay` within the spread band after Bensa et al. 2003 (L from the default), detune 0–6 cents (from
+ * MIDI 90 up to 7.5), δ 0–8 cents, γ 0–25°, u soft and loud 0–1 (without a source). One evaluation computes the
+ * key at the velocity levels of the layers v6–v16 as in the program (K4 a), as long as the curves of *Salamander*
+ * reach and 1.5 s more (K5 a), measures the curves (7.5.2) and takes the distance per key (7.5.3).
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "InstrumentMeasure/Fluegelmessung.hpp"
-#include "InstrumentMeasure/Kurvenabstand.hpp"
-#include "ModellMessung.hpp"
-#include "Modellton.hpp"
+#include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/CurveDistance.hpp"
+#include "ModelMeasurement.hpp"
+#include "ModelTone.hpp"
 #include "InstrumentMeasure/NelderMead.hpp"
-#include "Suchkurven.hpp"
+#include "SearchCurves.hpp"
 
-#include "audio/WavDatei.hpp"
-#include "loop/Boden.hpp"
+#include "audio/WavFile.hpp"
+#include "loop/Soundboard.hpp"
 #include "InstrumentCore/Fft.hpp"
-#include "FluegelSchicht.hpp"
-#include "InstrumentModels/hammer/HammerTon.hpp"
+#include "GrandPianoLayer.hpp"
+#include "InstrumentModels/hammer/HammerTone.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/ToneCache.hpp"
 
 #include <QString>
 #include <QtGlobal>
@@ -60,262 +60,262 @@
 #include <thread>
 #include <vector>
 
-using namespace lumi::messung;
+using namespace lumi::measure;
 
 namespace
 {
 
-const std::filesystem::path kWerteDatei = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt";
-const std::filesystem::path kKurvenDatei = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_kurven.txt";
-constexpr int kProbeTasten[] = {33, 48, 60, 66, 81, 84};
-constexpr int kSchnittPunkte = 15;
-constexpr int kSucheHoechstens = 150;
+const std::filesystem::path kValuesFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_c5.txt";
+const std::filesystem::path kCurvesFile = "projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_kurven.txt";
+constexpr int kProbeKeys[] = {33, 48, 60, 66, 81, 84};
+constexpr int kCutPoints = 15;
+constexpr int kSearchMax = 150;
 
-using modelltest::bensaBand;
-using modelltest::fluegelMit;
-using modelltest::KurvenFeld;
-using lumi::kern::parallelJe;
+using modeltest::bensaBand;
+using modeltest::grandPianoWith;
+using modeltest::CurveField;
+using lumi::core_models::parallelPer;
 
-/// Eine freie Groesse einer Taste mit ihren Grenzen (SQ2 a).
-struct Groesse
+/// A free quantity of a key with its limits (SQ2 a).
+struct Quantity
 {
     std::string name;
-    KurvenFeld feld = nullptr;
+    CurveField field = nullptr;
     bool log = true;
-    double unten = 0.0;
-    double oben = 0.0;
+    double bottom = 0.0;
+    double top = 0.0;
     double start = 0.0;
-    std::string herkunft;
+    std::string origin;
 };
 
-std::vector<Groesse> groessenAn(int midi, const TastenWerte& z, const lumi::kern::hammer::HammerSaite& v)
+std::vector<Quantity> quantitiesAt(int midi, const KeyValues& z, const lumi::core_models::hammer::HammerString& v)
 {
-    using lumi::kern::hammer::HammerSaite;
-    std::vector<Groesse> g;
-    const int chor = lumi::kern::hammer::chorAn(v, midi);
-    const double d0 = z.t60Frueh.anzahl > 0 && z.t60Frueh.wert > 0.0 ? z.t60Frueh.wert : z.t60Ausgleich.wert;
-    g.push_back({"decay", &HammerSaite::abklingS, true, d0 / 3.0, 3.0 * d0, d0, "ohne Quelle, Faktor 3"});
-    const auto [hu, ho] = bensaBand(midi, lumi::kern::wertAn(v.saitenLaengeM, midi, lumi::kern::Skala::Logarithmisch));
-    const double h0 = std::clamp(z.highDecay.anzahl > 0 && z.highDecay.wert > 0.0 ? z.highDecay.wert : std::sqrt(hu * ho), hu, ho);
-    g.push_back({"highDecay", &HammerSaite::abklingHoch, true, hu, ho, h0, "Bensa 2003"});
-    const double s0 = z.zweiStufenAnteil.wert >= 0.5 && z.t60Spaet.wert > 0.0 ? std::max(z.t60Spaet.wert, d0) : 3.0 * d0;
-    g.push_back({"lateDecay", &HammerSaite::abklingSpaetS, true, s0 / 3.0, 3.0 * s0, s0, "ohne Quelle, Faktor 3"});
-    const double cent0 = z.schwebungCent.anzahl > 0 ? z.schwebungCent.wert : 1.0;
-    if (chor >= 2)
+    using lumi::core_models::hammer::HammerString;
+    std::vector<Quantity> g;
+    const int course = lumi::core_models::hammer::courseAt(v, midi);
+    const double d0 = z.t60Early.count > 0 && z.t60Early.value > 0.0 ? z.t60Early.value : z.t60LeastSquares.value;
+    g.push_back({"decay", &HammerString::decayS, true, d0 / 3.0, 3.0 * d0, d0, "ohne Quelle, Faktor 3"});
+    const auto [low, high] = bensaBand(midi, lumi::core_models::valueAtNote(v.stringLengthM, midi, lumi::core_models::Scale::Logarithmic));
+    const double h0 = std::clamp(z.highDecay.count > 0 && z.highDecay.value > 0.0 ? z.highDecay.value : std::sqrt(low * high), low, high);
+    g.push_back({"highDecay", &HammerString::decayHigh, true, low, high, h0, "Bensa 2003"});
+    const double s0 = z.twoStageShare.value >= 0.5 && z.t60Late.value > 0.0 ? std::max(z.t60Late.value, d0) : 3.0 * d0;
+    g.push_back({"lateDecay", &HammerString::decayLateS, true, s0 / 3.0, 3.0 * s0, s0, "ohne Quelle, Faktor 3"});
+    const double cent0 = z.beatingCent.count > 0 ? z.beatingCent.value : 1.0;
+    if (course >= 2)
     {
-        const double centOben = midi < 90 ? 6.0 : 7.5;
-        g.push_back({"Verstimmung", &HammerSaite::verstimmungCent, false, 0.0, centOben, std::clamp(cent0, 0.0, centOben), "Kirk, Cuenca, Plath"});
-        g.push_back({"u leise", &HammerSaite::stossLeise, false, 0.0, 1.0, 0.25, "ohne Quelle, 0-1"});
-        g.push_back({"u laut", &HammerSaite::stossLaut, false, 0.0, 1.0, 0.25, "ohne Quelle, 0-1"});
+        const double centTop = midi < 90 ? 6.0 : 7.5;
+        g.push_back({"Verstimmung", &HammerString::detuneCent, false, 0.0, centTop, std::clamp(cent0, 0.0, centTop), "Kirk, Cuenca, Plath"});
+        g.push_back({"u leise", &HammerString::impulseSoft, false, 0.0, 1.0, 0.25, "ohne Quelle, 0-1"});
+        g.push_back({"u laut", &HammerString::impulseLoud, false, 0.0, 1.0, 0.25, "ohne Quelle, 0-1"});
     }
     else
     {
-        g.push_back({"delta", &HammerSaite::polarisationCent, false, 0.0, 8.0, std::clamp(cent0, 0.0, 8.0), "Tan 2017, Mori 2004"});
-        g.push_back({"gamma", &HammerSaite::polarisationWinkelGrad, false, 0.0, 25.0, 10.0, "Tan 2017, Stegstifte"});
+        g.push_back({"delta", &HammerString::polarizationCent, false, 0.0, 8.0, std::clamp(cent0, 0.0, 8.0), "Tan 2017, Mori 2004"});
+        g.push_back({"gamma", &HammerString::polarizationAngleDegrees, false, 0.0, 25.0, 10.0, "Tan 2017, Stegstifte"});
     }
     return g;
 }
 
-/// Der Wert einer Groesse aus der Suchkoordinate (log: ln), in ihre Grenzen.
-double wertAus(const Groesse& g, double x)
+/// The value of a quantity from the search coordinate (log: ln), into its limits.
+double valueFrom(const Quantity& g, double x)
 {
-    return std::clamp(g.log ? std::exp(x) : x, g.unten, g.oben);
+    return std::clamp(g.log ? std::exp(x) : x, g.bottom, g.top);
 }
 
-double koordinate(const Groesse& g, double wert)
+double coordinate(const Quantity& g, double value)
 {
-    return g.log ? std::log(wert) : wert;
+    return g.log ? std::log(value) : value;
 }
 
-lumi::kern::hammer::HammerSaite saiteMit(const lumi::kern::hammer::HammerSaite& basis, int midi, const std::vector<Groesse>& groessen,
+lumi::core_models::hammer::HammerString stringWith(const lumi::core_models::hammer::HammerString& basis, int midi, const std::vector<Quantity>& quantities,
                                  const std::vector<double>& x)
 {
-    lumi::kern::hammer::HammerSaite saite = basis;
+    lumi::core_models::hammer::HammerString stringIndex = basis;
     double decay = 0.0;
-    for (std::size_t j = 0; j < groessen.size(); ++j)
+    for (std::size_t j = 0; j < quantities.size(); ++j)
     {
-        const double v = wertAus(groessen[j], x[j]);
-        (saite.*groessen[j].feld).abweichungen = {{midi, v}};
-        if (groessen[j].feld == &lumi::kern::hammer::HammerSaite::abklingS) decay = v;
+        const double v = valueFrom(quantities[j], x[j]);
+        (stringIndex.*quantities[j].field).deviations = {{midi, v}};
+        if (quantities[j].field == &lumi::core_models::hammer::HammerString::decayS) decay = v;
     }
-    // die spaete Stufe ist nie kuerzer als die fruehe (HammerSaite: kuerzer gilt als Decay)
-    for (std::size_t j = 0; j < groessen.size(); ++j)
-        if (groessen[j].feld == &lumi::kern::hammer::HammerSaite::abklingSpaetS && saite.abklingSpaetS.abweichungen[0].wert < decay)
-            saite.abklingSpaetS.abweichungen[0].wert = decay;
-    return saite;
+    // the late stage is never shorter than the early one (HammerString: shorter counts as Decay)
+    for (std::size_t j = 0; j < quantities.size(); ++j)
+        if (quantities[j].field == &lumi::core_models::hammer::HammerString::decayLateS && stringIndex.decayLateS.deviations[0].value < decay)
+            stringIndex.decayLateS.deviations[0].value = decay;
+    return stringIndex;
 }
 
-/// Der Abstand einer Taste aus ihren Kurven je Ebene v6–v16 (7.5.3).
-struct Bewertung
+/// The distance of a key from its curves per layer v6–v16 (7.5.3).
+struct Rating
 {
-    double gesamt = 1e9;     ///< tastenAbstand (Abklingen und Schwebung)
-    double abklingen = 1e9;  ///< nur Anteil (1), gewichtet
-    double schwebung = 1e9;  ///< nur Anteil (2), gewichtet
-    double anteilEnde = 0.0; ///< mittlerer Anteil der letzten 20 % am Anteil (1)
-    int kurven = 0;
+    double total = 1e9;     ///< keyDistance (decay and beating)
+    double decay = 1e9;  ///< only share (1), weighted
+    double beating = 1e9;  ///< only share (2), weighted
+    double endShare = 0.0; ///< mean share of the last 20 % in share (1)
+    int curves = 0;
 };
 
-Bewertung bewerte(int midi, const std::vector<TonKurven>& jeEbene, const KurvenBezug& bezug)
+Rating rate(int midi, const std::vector<ToneCurves>& perLayer, const CurveReference& reference)
 {
-    std::vector<KurvenAbstand> abstaende;
-    for (std::size_t j = 0; j < jeEbene.size(); ++j)
-        for (int k = 1; k <= kKurvenTeiltoene; ++k)
-            if (const auto it = bezug.find({midi, kKurvenEbeneAb + static_cast<int>(j), k}); it != bezug.end())
-                abstaende.push_back(kurvenAbstand(jeEbene[j][static_cast<std::size_t>(k - 1)], it->second));
-    Bewertung b;
-    double w = 0.0, a1 = 0.0, a2 = 0.0, ende = 0.0;
-    for (const KurvenAbstand& a : abstaende)
-        if (a.gilt)
+    std::vector<CurveDistance> distances;
+    for (std::size_t j = 0; j < perLayer.size(); ++j)
+        for (int k = 1; k <= kCurvePartials; ++k)
+            if (const auto it = reference.find({midi, kCurvesFromLayer + static_cast<int>(j), k}); it != reference.end())
+                distances.push_back(curveDistance(perLayer[j][static_cast<std::size_t>(k - 1)], it->second));
+    Rating b;
+    double w = 0.0, a1 = 0.0, a2 = 0.0, end = 0.0;
+    for (const CurveDistance& a : distances)
+        if (a.valid)
         {
-            w += a.gewicht;
-            a1 += a.gewicht * a.abklingenDb * a.abklingenDb;
-            a2 += a.gewicht * a.schwebungDb * a.schwebungDb;
-            ende += a.anteilEnde;
-            ++b.kurven;
+            w += a.weight;
+            a1 += a.weight * a.decayDb * a.decayDb;
+            a2 += a.weight * a.beatingDb * a.beatingDb;
+            end += a.endShare;
+            ++b.curves;
         }
-    if (const std::optional<double> d = tastenAbstand(abstaende); d && w > 0.0)
+    if (const std::optional<double> d = keyDistance(distances); d && w > 0.0)
     {
-        b.gesamt = *d;
-        b.abklingen = std::sqrt(a1 / w);
-        b.schwebung = std::sqrt(a2 / w);
-        b.anteilEnde = ende / b.kurven;
+        b.total = *d;
+        b.decay = std::sqrt(a1 / w);
+        b.beating = std::sqrt(a2 / w);
+        b.endShare = end / b.curves;
     }
     return b;
 }
 
-/// So viele Ebenen v6–v16 hat eine Auswertung.
-constexpr int kAuswertungEbenen = kEbenen - kKurvenEbeneAb + 1;
+/// This many layers v6–v16 one evaluation has.
+constexpr int kEvaluationLayers = kLayers - kCurvesFromLayer + 1;
 
-/// So viele Threads rechnen die Toene (S156, `LUMIVIZ_75_ZEIT`: am schnellsten, mehr werden langsamer — der
-/// Prozessor steht an der Waermegrenze); eine Auswertung so in einem Durchgang.
-const unsigned kPoolThreads = std::max(1u, std::min(static_cast<unsigned>(kAuswertungEbenen), std::thread::hardware_concurrency()));
+/// This many threads compute the tones (S156, `LUMIVIZ_75_TIME`: fastest, more become slower — the
+/// processor is at the thermal limit); one evaluation thus in one pass.
+const unsigned kPoolThreads = std::max(1u, std::min(static_cast<unsigned>(kEvaluationLayers), std::thread::hardware_concurrency()));
 
-/// Je Ebene v6–v16 parallel: `einer(e)` gibt die Kurven der Ebene.
-std::vector<TonKurven> jeEbene(const std::function<TonKurven(int)>& einer)
+/// Per layer v6–v16 in parallel: `single(e)` gives the curves of the layer.
+std::vector<ToneCurves> perLayer(const std::function<ToneCurves(int)>& single)
 {
-    std::vector<TonKurven> kurven(static_cast<std::size_t>(kAuswertungEbenen));
-    parallelJe(static_cast<std::size_t>(kAuswertungEbenen),
-               [&](std::size_t i) { kurven[i] = einer(kKurvenEbeneAb + static_cast<int>(i)); }, kPoolThreads);
-    return kurven;
+    std::vector<ToneCurves> curves(static_cast<std::size_t>(kEvaluationLayers));
+    parallelPer(static_cast<std::size_t>(kEvaluationLayers),
+               [&](std::size_t i) { curves[i] = single(kCurvesFromLayer + static_cast<int>(i)); }, kPoolThreads);
+    return curves;
 }
 
-/// Die Kurven einer Ebene des gerechneten Tons wie im Programm (K4 a), gehalten `dauerMs`.
-TonKurven kurvenEbene(const lumi::loop::Instrument& instrument, int midi, int e, int dauerMs)
+/// The curves of one layer of the computed tone as in the program (K4 a), held `durationMs`.
+ToneCurves curvesLayer(const lumi::loop::Instrument& instrument, int midi, int e, int durationMs)
 {
-    lumi::loop::TonAngabe a;
-    a.hoehe = midi;
-    a.dauerMs = dauerMs;
-    a.anschlagStufe = modelltest::stufeVonEbene(e);
-    const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, a, modelltest::kRate);
-    TonKurven k;
-    (void)messeTon(klang.daten, modelltest::kRate, tastenFrequenz(midi), lumi::kern::fft(), false, &k);
+    lumi::loop::ToneSpec a;
+    a.height = midi;
+    a.durationMs = durationMs;
+    a.velocityLevel = modeltest::velocityLevelOfLayer(e);
+    const lumi::loop::Sound sound = lumi::loop::renderTone(instrument, a, modeltest::kRate);
+    ToneCurves k;
+    (void)measureTone(sound.data, modeltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
     return k;
 }
 
-/// So lange reichen die Kurven von *Salamander* an der Taste, und 1,5 s mehr (K5 a).
-int dauerAn(int midi, const KurvenBezug& bezug)
+/// How long the curves of *Salamander* reach at the key, and 1.5 s more (K5 a).
+int durationAt(int midi, const CurveReference& reference)
 {
-    std::size_t bis = 0;
-    for (const auto& [s, z] : bezug)
-        if (s.midi == midi) bis = std::max(bis, z.bereichBis);
-    return static_cast<int>(static_cast<double>(bis) * Einstellungen{}.schrittS * 1000.0) + 1500;
+    std::size_t to = 0;
+    for (const auto& [s, z] : reference)
+        if (s.midi == midi) to = std::max(to, z.rangeTo);
+    return static_cast<int>(static_cast<double>(to) * Settings{}.stepS * 1000.0) + 1500;
 }
 
-/// Die Kurven des gerechneten Tons wie im Programm (K4 a), gehalten `dauerMs`, je Ebene v6–v16.
-std::vector<TonKurven> kurvenTon(const lumi::kern::hammer::HammerSaite& saite, int midi, int dauerMs)
+/// The curves of the computed tone as in the program (K4 a), held `durationMs`, per layer v6–v16.
+std::vector<ToneCurves> curvesTone(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs)
 {
-    const lumi::loop::Instrument instrument = fluegelMit(saite);
-    return jeEbene([&](int e) { return kurvenEbene(instrument, midi, e, dauerMs); });
+    const lumi::loop::Instrument instrument = grandPianoWith(stringIndex);
+    return perLayer([&](int e) { return curvesLayer(instrument, midi, e, durationMs); });
 }
 
-Bewertung bewerteTon(const lumi::kern::hammer::HammerSaite& saite, int midi, int dauerMs, const KurvenBezug& bezug)
+Rating rateTone(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs, const CurveReference& reference)
 {
-    return bewerte(midi, kurvenTon(saite, midi, dauerMs), bezug);
+    return rate(midi, curvesTone(stringIndex, midi, durationMs), reference);
 }
 
-/// Viele Auswertungen am Ton zugleich (S156): die Ebenen aller Saiten auf einem Pool — jeder Ton rechnet fuer sich,
-/// die Bewertungen sind dieselben wie mit `bewerteTon` nacheinander.
-std::vector<Bewertung> bewerteToene(const std::vector<lumi::kern::hammer::HammerSaite>& saiten, int midi, int dauerMs, const KurvenBezug& bezug)
+/// Many evaluations on the tone at once (S156): the layers of all strings on one pool — every tone computes on its own,
+/// the ratings are the same as with `rateTone` one after the other.
+std::vector<Rating> rateTones(const std::vector<lumi::core_models::hammer::HammerString>& strings, int midi, int durationMs, const CurveReference& reference)
 {
-    std::vector<lumi::loop::Instrument> instrumente;
-    for (const lumi::kern::hammer::HammerSaite& s : saiten) instrumente.push_back(fluegelMit(s));
-    const auto ebenen = static_cast<std::size_t>(kAuswertungEbenen);
-    std::vector<TonKurven> kurven(saiten.size() * ebenen);
-    parallelJe(kurven.size(), [&](std::size_t j) {
-        kurven[j] = kurvenEbene(instrumente[j / ebenen], midi, kKurvenEbeneAb + static_cast<int>(j % ebenen), dauerMs);
+    std::vector<lumi::loop::Instrument> instruments;
+    for (const lumi::core_models::hammer::HammerString& s : strings) instruments.push_back(grandPianoWith(s));
+    const auto layers = static_cast<std::size_t>(kEvaluationLayers);
+    std::vector<ToneCurves> curves(strings.size() * layers);
+    parallelPer(curves.size(), [&](std::size_t j) {
+        curves[j] = curvesLayer(instruments[j / layers], midi, kCurvesFromLayer + static_cast<int>(j % layers), durationMs);
     }, kPoolThreads);
-    std::vector<Bewertung> bewertungen;
-    for (std::size_t q = 0; q < saiten.size(); ++q)
+    std::vector<Rating> ratings;
+    for (std::size_t q = 0; q < strings.size(); ++q)
     {
-        const auto ab = kurven.begin() + static_cast<std::ptrdiff_t>(q * ebenen);
-        bewertungen.push_back(bewerte(midi, std::vector<TonKurven>(ab, ab + static_cast<std::ptrdiff_t>(ebenen)), bezug));
+        const auto from = curves.begin() + static_cast<std::ptrdiff_t>(q * layers);
+        ratings.push_back(rate(midi, std::vector<ToneCurves>(from, from + static_cast<std::ptrdiff_t>(layers)), reference));
     }
-    return bewertungen;
+    return ratings;
 }
 
-/// Die Summe der Moden (Startpunkt nach K4 a): ohne Hammerkontakt, Laengskraft und Boden.
-Bewertung bewerteModen(const lumi::kern::hammer::HammerSaite& saite, int midi, int dauerMs, const KurvenBezug& bezug)
+/// The sum of the modes (starting point after K4 a): without hammer contact, longitudinal force and soundboard.
+Rating rateModes(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs, const CurveReference& reference)
 {
-    const lumi::kern::Fft& fft = lumi::kern::fft();
-    return bewerte(midi,
-                   jeEbene([&](int e) {
-                       const std::vector<double> ton = modelltest::modenTon(saite, midi, modelltest::stufeVonEbene(e), dauerMs / 1000.0, 30);
-                       std::vector<Teilton> h;
-                       (void)messeKanal(ton, modelltest::kRate, tastenFrequenz(midi), fft, false, &h);
-                       return kurvenAus(h, h, Einstellungen{}.schrittS);
+    const lumi::core_models::Fft& fft = lumi::core_models::fft();
+    return rate(midi,
+                   perLayer([&](int e) {
+                       const std::vector<double> tone = modeltest::modeTone(stringIndex, midi, modeltest::velocityLevelOfLayer(e), durationMs / 1000.0, 30);
+                       std::vector<Partial> h;
+                       (void)measureChannel(tone, modeltest::kRate, keyFrequency(midi), fft, false, &h);
+                       return curvesFrom(h, h, Settings{}.stepS);
                    }),
-                   bezug);
+                   reference);
 }
 
-/// Ein Schnitt (SW1 a (2)): hoechstens ein Minimum, kein Sprung ueber das Dreifache der mittleren Nachbaraenderung.
-struct Schnitt
+/// A cut (SW1 a (2)): at most one minimum, no jump above three times the mean change between neighbors.
+struct Cut
 {
     int minima = 0;
-    double groessterSchritt = 0.0;
-    double mittlererSchritt = 0.0;
-    [[nodiscard]] bool glatt() const { return minima <= 1 && groessterSchritt <= 3.0 * mittlererSchritt; }
+    double largestStep = 0.0;
+    double meanStep = 0.0;
+    [[nodiscard]] bool smooth() const { return minima <= 1 && largestStep <= 3.0 * meanStep; }
 };
 
-Schnitt urteile(const std::vector<double>& d)
+Cut judge(const std::vector<double>& d)
 {
-    Schnitt s;
+    Cut s;
     const std::size_t n = d.size();
     for (std::size_t i = 0; i < n; ++i)
         if ((i == 0 || d[i] < d[i - 1]) && (i + 1 == n || d[i] < d[i + 1])) ++s.minima;
     for (std::size_t i = 1; i < n; ++i)
     {
-        const double schritt = std::abs(d[i] - d[i - 1]);
-        s.mittlererSchritt += schritt / static_cast<double>(n - 1);
-        s.groessterSchritt = std::max(s.groessterSchritt, schritt);
+        const double step = std::abs(d[i] - d[i - 1]);
+        s.meanStep += step / static_cast<double>(n - 1);
+        s.largestStep = std::max(s.largestStep, step);
     }
     return s;
 }
 
-std::string zahl(double v, int stellen = 3)
+std::string number(double v, int positions = 3)
 {
     std::ostringstream s;
-    s << std::fixed << std::setprecision(stellen) << v;
+    s << std::fixed << std::setprecision(positions) << v;
     return s.str();
 }
 
-/// Je Kurve eine Zeile: Ebene/Teilton, Abklingen, Schwebung, Gewicht, ob sie gilt, verglichene Punkte, Anfang und Ende
-/// (Punkte zu 50 ms) — Modell und Salamander mit ihrem eigenen ersten und letzten Punkt.
-std::string kurvenZeilen(const lumi::kern::hammer::HammerSaite& saite, int midi, int dauerMs, const KurvenBezug& bezug)
+/// One line per curve: layer/partial, decay, beating, weight, whether it applies, compared points, beginning and end
+/// (points of 50 ms) — model and Salamander with their own first and last point.
+std::string curveLines(const lumi::core_models::hammer::HammerString& stringIndex, int midi, int durationMs, const CurveReference& reference)
 {
     std::ostringstream z;
-    const std::vector<TonKurven> k = kurvenTon(saite, midi, dauerMs);
+    const std::vector<ToneCurves> k = curvesTone(stringIndex, midi, durationMs);
     for (std::size_t j = 0; j < k.size(); ++j)
-        for (int tk = 1; tk <= kKurvenTeiltoene; ++tk)
+        for (int tk = 1; tk <= kCurvePartials; ++tk)
         {
-            const auto it = bezug.find({midi, kKurvenEbeneAb + static_cast<int>(j), tk});
-            if (it == bezug.end()) continue;
-            const TeiltonKurven& m = k[j][static_cast<std::size_t>(tk - 1)];
-            const KurvenAbstand a = kurvenAbstand(m, it->second);
-            z << "    v" << kKurvenEbeneAb + static_cast<int>(j) << " T" << tk << ": " << zahl(a.abklingenDb, 2) << " / " << zahl(a.schwebungDb, 2)
-              << " dB, Gewicht " << zahl(a.gewicht, 2) << (a.gilt ? "" : " (gilt nicht)") << ", Punkte " << a.punkte << " (" << a.vonPunkt << "-"
-              << a.endePunkt << "); Modell " << m.kurve.ersterPunkt << "-" << m.kurve.ersterPunkt + m.kurve.db.size()
-              << (m.erkannt ? "" : " (nicht erkannt)") << ", Salamander " << it->second.kurve.ersterPunkt << "-"
-              << it->second.kurve.ersterPunkt + it->second.kurve.db.size() << '\n';
+            const auto it = reference.find({midi, kCurvesFromLayer + static_cast<int>(j), tk});
+            if (it == reference.end()) continue;
+            const PartialCurves& m = k[j][static_cast<std::size_t>(tk - 1)];
+            const CurveDistance a = curveDistance(m, it->second);
+            z << "    v" << kCurvesFromLayer + static_cast<int>(j) << " T" << tk << ": " << number(a.decayDb, 2) << " / " << number(a.beatingDb, 2)
+              << " dB, Gewicht " << number(a.weight, 2) << (a.valid ? "" : " (gilt nicht)") << ", Punkte " << a.points << " (" << a.fromPoint << "-"
+              << a.endPoint << "); Modell " << m.curve.firstPoint << "-" << m.curve.firstPoint + m.curve.db.size()
+              << (m.detected ? "" : " (nicht erkannt)") << ", Salamander " << it->second.curve.firstPoint << "-"
+              << it->second.curve.firstPoint + it->second.curve.db.size() << '\n';
         }
     std::string s = z.str();
     if (!s.empty()) s.pop_back();
@@ -324,524 +324,525 @@ std::string kurvenZeilen(const lumi::kern::hammer::HammerSaite& saite, int midi,
 
 }  // namespace
 
-/// S156, Gegenprobe zu (2): an den groessten Spruengen der Schnitte je Kurve, was sich zwischen zwei Nachbarpunkten
-/// aendert — 48 `decay` 0,61 / 0,71 s und Verstimmung 4,71 / 5,14 Cent, 60 Verstimmung 0 / 0,43 Cent (die anderen Groessen am
-/// Start). Nur Bericht, keine Pruefung.
-TEST_CASE("Loop Salamander 31d-7 B Probe Spruenge (LUMIVIZ_75_SPRUNG)")
+/// S156, cross-check to (2): at the largest jumps of the cuts, per curve, what changes between two neighboring points
+/// — 48 `decay` 0.61 / 0.71 s and detune 4.71 / 5.14 cents, 60 detune 0 / 0.43 cents (the other quantities at the
+/// start). Only a report, no check.
+TEST_CASE("Loop Salamander 31d-7 B probe jumps (LUMIVIZ_75_JUMP)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_SPRUNG");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_JUMP");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_SPRUNG=<Ordner> schreibt an den Spruengen der Probe den Abstand je Kurve aus");
+        MESSAGE("LUMIVIZ_75_JUMP=<folder> writes out the distance per curve at the jumps of the probe");
         return;
     }
-    const std::filesystem::path ziel = variable.toStdU16String();
-    std::filesystem::create_directories(ziel);
-    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
-    REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — aus dem Projekt-Root starten");
-    const std::optional<KurvenBezug> bezug = liesKurven(kKurvenDatei);
-    REQUIRE(bezug.has_value());
-    REQUIRE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")));
-    lumi::loop::tonspeicher().leere();
-    const std::vector<TastenWerte> alle = tastenWerteAus(*gelesen);
-    const lumi::kern::hammer::HammerSaite basis = lumi::kern::hammer::hammerSaiteVorgabe();
-    std::ofstream datei(ziel / "spruenge75.txt", std::ios::binary);
+    const std::filesystem::path target = variable.toStdU16String();
+    std::filesystem::create_directories(target);
+    const std::optional<SalamanderValues> loaded = readValues(kValuesFile);
+    REQUIRE_MESSAGE(loaded.has_value(), "werte/salamander_c5.txt not found — start from the project root");
+    const std::optional<CurveReference> reference = readCurves(kCurvesFile);
+    REQUIRE(reference.has_value());
+    REQUIRE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")));
+    lumi::loop::toneCache().clear();
+    const std::vector<KeyValues> all = keyValuesFrom(*loaded);
+    const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
+    std::ofstream file(target / "spruenge75.txt", std::ios::binary);
 
-    struct Sprung
+    struct Jump
     {
         int midi;
-        std::string groesse;
-        int punkt;  ///< der erste der beiden Nachbarpunkte im Schnitt
+        std::string size;
+        int point;  ///< the first of the two neighboring points in the cut
     };
-    for (const Sprung& s : {Sprung{48, "decay", 4}, Sprung{48, "Verstimmung", 11}, Sprung{60, "Verstimmung", 0}})
+    for (const Jump& s : {Jump{48, "decay", 4}, Jump{48, "Verstimmung", 11}, Jump{60, "Verstimmung", 0}})
     {
-        TastenWerte z;
-        for (const TastenWerte& w : alle)
+        KeyValues z;
+        for (const KeyValues& w : all)
             if (w.midi == s.midi) z = w;
-        const std::vector<Groesse> groessen = groessenAn(s.midi, z, basis);
-        const int dauerMs = dauerAn(s.midi, *bezug);
+        const std::vector<Quantity> quantities = quantitiesAt(s.midi, z, basis);
+        const int durationMs = durationAt(s.midi, *reference);
         std::vector<double> x0;
-        for (const Groesse& g : groessen) x0.push_back(koordinate(g, g.start));
+        for (const Quantity& g : quantities) x0.push_back(coordinate(g, g.start));
         std::size_t j = 0;
-        while (j < groessen.size() && groessen[j].name != s.groesse) ++j;
-        REQUIRE(j < groessen.size());
-        const Groesse& g = groessen[j];
-        for (int p = s.punkt; p <= s.punkt + 1; ++p)
+        while (j < quantities.size() && quantities[j].name != s.size) ++j;
+        REQUIRE(j < quantities.size());
+        const Quantity& g = quantities[j];
+        for (int p = s.point; p <= s.point + 1; ++p)
         {
             std::vector<double> x = x0;
-            const double a = koordinate(g, g.unten), b = koordinate(g, g.oben);
-            x[j] = a + (b - a) * p / (kSchnittPunkte - 1);
-            const lumi::kern::hammer::HammerSaite saite = saiteMit(basis, s.midi, groessen, x);
-            const Bewertung bw = bewerteTon(saite, s.midi, dauerMs, *bezug);
-            datei << "MIDI " << s.midi << ' ' << g.name << ' ' << zahl(wertAus(g, x[j])) << ": Abklingen " << zahl(bw.abklingen, 2) << ", Schwebung "
-                  << zahl(bw.schwebung, 2) << ", " << bw.kurven << " Kurven gelten\n"
-                  << kurvenZeilen(saite, s.midi, dauerMs, *bezug) << "\n\n";
-            datei.flush();
+            const double a = coordinate(g, g.bottom), b = coordinate(g, g.top);
+            x[j] = a + (b - a) * p / (kCutPoints - 1);
+            const lumi::core_models::hammer::HammerString stringIndex = stringWith(basis, s.midi, quantities, x);
+            const Rating bw = rateTone(stringIndex, s.midi, durationMs, *reference);
+            file << "MIDI " << s.midi << ' ' << g.name << ' ' << number(valueFrom(g, x[j])) << ": Abklingen " << number(bw.decay, 2) << ", Schwebung "
+                  << number(bw.beating, 2) << ", " << bw.curves << " Kurven gelten\n"
+                  << curveLines(stringIndex, s.midi, durationMs, *reference) << "\n\n";
+            file.flush();
         }
     }
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
 }
 
-TEST_CASE("Loop Salamander 31d-7 B Probe 7.5.4 (LUMIVIZ_75_PROBE)")
+TEST_CASE("Loop Salamander 31d-7 B probe 7.5.4 (LUMIVIZ_75_PROBE)")
 {
     const QString variable = qEnvironmentVariable("LUMIVIZ_75_PROBE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_PROBE=<Ordner> faehrt die Probe 7.5.4 nach SW1 a (LUMIVIZ_75_PROBE_TEIL=1 nur die Rechenzeit)");
+        MESSAGE("LUMIVIZ_75_PROBE=<folder> runs the probe 7.5.4 after SW1 a (LUMIVIZ_75_PROBE_PART=1 only the compute time)");
         return;
     }
-    const std::filesystem::path ziel = variable.toStdU16String();
-    std::filesystem::create_directories(ziel);
-    const bool nurZeit = qEnvironmentVariable("LUMIVIZ_75_PROBE_TEIL") == QStringLiteral("1");
-    const std::optional<SalamanderWerte> gelesen = liesWerte(kWerteDatei);
-    REQUIRE_MESSAGE(gelesen.has_value(), "werte/salamander_c5.txt nicht gefunden — aus dem Projekt-Root starten");
-    const std::optional<KurvenBezug> bezug = liesKurven(kKurvenDatei);
-    REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
-    const std::vector<TastenWerte> alle = tastenWerteAus(*gelesen);
-    const lumi::kern::hammer::HammerSaite basis = lumi::kern::hammer::hammerSaiteVorgabe();
+    const std::filesystem::path target = variable.toStdU16String();
+    std::filesystem::create_directories(target);
+    const bool timeOnly = qEnvironmentVariable("LUMIVIZ_75_PROBE_PART") == QStringLiteral("1");
+    const std::optional<SalamanderValues> loaded = readValues(kValuesFile);
+    REQUIRE_MESSAGE(loaded.has_value(), "werte/salamander_c5.txt not found — start from the project root");
+    const std::optional<CurveReference> reference = readCurves(kCurvesFile);
+    REQUIRE_MESSAGE(reference.has_value(), "werte/salamander_kurven.txt not found");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d not found — start from the project root");
+    lumi::loop::toneCache().clear();
+    const std::vector<KeyValues> all = keyValuesFrom(*loaded);
+    const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
 
-    std::ostringstream bericht;
-    std::ofstream datei(ziel / (nurZeit ? "probe75_zeit.txt" : "probe75.txt"), std::ios::binary);
-    const auto schreibe = [&](const std::string& zeile) {
-        bericht << zeile << '\n';
-        datei << zeile << '\n';
-        datei.flush();
+    std::ostringstream report;
+    std::ofstream file(target / (timeOnly ? "probe75_zeit.txt" : "probe75.txt"), std::ios::binary);
+    const auto write = [&](const std::string& row) {
+        report << row << '\n';
+        file << row << '\n';
+        file.flush();
     };
-    schreibe("Probe 7.5.4 (SW1 a) an den Tasten 33, 48, 60, 66, 81, 84 — Werte, dann je Zeile das Urteil");
+    write("Probe 7.5.4 (SW1 a) an den Tasten 33, 48, 60, 66, 81, 84 — Werte, dann je Zeile das Urteil");
 
-    struct Taste
+    struct Key
     {
         int midi = 0;
-        TastenWerte z;
-        std::vector<Groesse> groessen;
-        int dauerMs = 0;
-        double sekundenJeAuswertung = 0.0;
+        KeyValues z;
+        std::vector<Quantity> quantities;
+        int durationMs = 0;
+        double secondsPerEvaluation = 0.0;
     };
-    std::vector<Taste> tasten;
-    for (const int midi : kProbeTasten)
+    std::vector<Key> keys;
+    for (const int midi : kProbeKeys)
     {
-        Taste t;
+        Key t;
         t.midi = midi;
-        for (const TastenWerte& w : alle)
+        for (const KeyValues& w : all)
             if (w.midi == midi) t.z = w;
-        t.groessen = groessenAn(midi, t.z, basis);
-        t.dauerMs = dauerAn(midi, *bezug);
+        t.quantities = quantitiesAt(midi, t.z, basis);
+        t.durationMs = durationAt(midi, *reference);
         std::ostringstream g;
-        g << "MIDI " << midi << " (Chor " << lumi::kern::hammer::chorAn(basis, midi) << ", gehalten " << t.dauerMs << " ms):";
-        for (const Groesse& gr : t.groessen)
-            g << ' ' << gr.name << ' ' << zahl(gr.start) << " [" << zahl(gr.unten) << ", " << zahl(gr.oben) << "] (" << gr.herkunft << ");";
-        schreibe(g.str());
-        tasten.push_back(std::move(t));
+        g << "MIDI " << midi << " (Chor " << lumi::core_models::hammer::courseAt(basis, midi) << ", gehalten " << t.durationMs << " ms):";
+        for (const Quantity& gr : t.quantities)
+            g << ' ' << gr.name << ' ' << number(gr.start) << " [" << number(gr.bottom) << ", " << number(gr.top) << "] (" << gr.origin << ");";
+        write(g.str());
+        keys.push_back(std::move(t));
     }
 
-    // (1) Rechenzeit: eine Auswertung je Taste am Start, auf acht Threads ueber die Ebenen
-    schreibe("\n(1) Rechenzeit einer Auswertung am Ton (Startwerte), Abstand dort:");
-    double summeZeit = 0.0;
-    for (Taste& t : tasten)
+    // (1) compute time: one evaluation per key at the start, on eight threads over the layers
+    write("\n(1) Rechenzeit einer Auswertung am Ton (Startwerte), Abstand dort:");
+    double sumTime = 0.0;
+    for (Key& t : keys)
     {
         std::vector<double> x0;
-        for (const Groesse& g : t.groessen) x0.push_back(koordinate(g, g.start));
+        for (const Quantity& g : t.quantities) x0.push_back(coordinate(g, g.start));
         const auto start = std::chrono::steady_clock::now();
-        const Bewertung b = bewerteTon(saiteMit(basis, t.midi, t.groessen, x0), t.midi, t.dauerMs, *bezug);
-        t.sekundenJeAuswertung = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-        summeZeit += t.sekundenJeAuswertung;
-        schreibe("  MIDI " + std::to_string(t.midi) + ": " + zahl(t.sekundenJeAuswertung, 2) + " s, Abstand " + zahl(b.gesamt) + " dB (Abklingen " +
-                 zahl(b.abklingen) + ", Schwebung " + zahl(b.schwebung) + ", " + std::to_string(b.kurven) + " Kurven)");
-        if (nurZeit) schreibe(kurvenZeilen(saiteMit(basis, t.midi, t.groessen, x0), t.midi, t.dauerMs, *bezug));
+        const Rating b = rateTone(stringWith(basis, t.midi, t.quantities, x0), t.midi, t.durationMs, *reference);
+        t.secondsPerEvaluation = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        sumTime += t.secondsPerEvaluation;
+        write("  MIDI " + std::to_string(t.midi) + ": " + number(t.secondsPerEvaluation, 2) + " s, Abstand " + number(b.total) + " dB (Abklingen " +
+                 number(b.decay) + ", Schwebung " + number(b.beating) + ", " + std::to_string(b.curves) + " Kurven)");
+        if (timeOnly) write(curveLines(stringWith(basis, t.midi, t.quantities, x0), t.midi, t.durationMs, *reference));
     }
-    const double mittel = summeZeit / static_cast<double>(tasten.size());
-    const double setzenStunden = mittel * kSucheHoechstens * 30.0 * 2.0 / 3600.0;
-    const double probeStunden = mittel * (static_cast<double>(tasten.size()) * 6.0 * kSchnittPunkte + static_cast<double>(tasten.size()) * 2.0 * kSucheHoechstens) / 3600.0;
-    schreibe("  Mittel " + zahl(mittel, 2) + " s je Auswertung. Hochgerechnet (hoechstens " + std::to_string(kSucheHoechstens) +
-             " Auswertungen je Suche): Setzen 30 Tasten x 2 Startpunkte " + zahl(setzenStunden, 1) + " h (Schwelle 12 h); diese Probe ohne Teil 1 hoechstens " +
-             zahl(probeStunden, 1) + " h");
-    if (nurZeit)
+    const double mean = sumTime / static_cast<double>(keys.size());
+    const double fittingHours = mean * kSearchMax * 30.0 * 2.0 / 3600.0;
+    const double probeHours = mean * (static_cast<double>(keys.size()) * 6.0 * kCutPoints + static_cast<double>(keys.size()) * 2.0 * kSearchMax) / 3600.0;
+    write("  Mittel " + number(mean, 2) + " s je Auswertung. Hochgerechnet (hoechstens " + std::to_string(kSearchMax) +
+             " Auswertungen je Suche): Setzen 30 Tasten x 2 Startpunkte " + number(fittingHours, 1) + " h (Schwelle 12 h); diese Probe ohne Teil 1 hoechstens " +
+             number(probeHours, 1) + " h");
+    if (timeOnly)
     {
-        MESSAGE(bericht.str());
+        MESSAGE(report.str());
         return;
     }
 
-    struct Zaehlung
+    struct Tally
     {
-        std::vector<int> schnittGlattAbklingen, schnittGlattSchwebung;  // je Taste 1/0
-        int eindeutig = 0, ohneGrenze = 0, modenAbweichend = 0, tasten = 0;
-        double anteilEndeMittel = 0.0;
-        double auswertungenMittel = 0.0;
-    } ergebnis;
+        std::vector<int> cutSmoothDecay, cutSmoothBeating;  // per key 1/0
+        int unique = 0, withoutLimit = 0, modesDeviating = 0, keys = 0;
+        double shareEndMean = 0.0;
+        double evaluationsMean = 0.0;
+    } result;
 
-    for (Taste& t : tasten)
+    for (Key& t : keys)
     {
-        ++ergebnis.tasten;
-        const std::size_t d = t.groessen.size();
+        ++result.keys;
+        const std::size_t d = t.quantities.size();
         std::vector<double> x0;
-        for (const Groesse& g : t.groessen) x0.push_back(koordinate(g, g.start));
-        const auto beiTon = [&](const std::vector<double>& x) { return bewerteTon(saiteMit(basis, t.midi, t.groessen, x), t.midi, t.dauerMs, *bezug); };
+        for (const Quantity& g : t.quantities) x0.push_back(coordinate(g, g.start));
+        const auto atTone = [&](const std::vector<double>& x) { return rateTone(stringWith(basis, t.midi, t.quantities, x), t.midi, t.durationMs, *reference); };
 
-        // (2) Schnitte je Groesse, die anderen am Start
-        schreibe("\nMIDI " + std::to_string(t.midi) + " — (2) Schnitte (" + std::to_string(kSchnittPunkte) + " Punkte ueber den Bereich):");
-        bool glattA = true, glattS = true;
-        // alle Punkte aller Schnitte auf einem Pool (S156)
-        const auto punkt = [&](std::size_t j, int p) {
+        // (2) cuts per quantity, the others at the start
+        write("\nMIDI " + std::to_string(t.midi) + " — (2) Schnitte (" + std::to_string(kCutPoints) + " Punkte ueber den Bereich):");
+        bool smoothA = true, smoothS = true;
+        // all points of all cuts on one pool (S156)
+        const auto point = [&](std::size_t j, int p) {
             std::vector<double> x = x0;
-            const double a = koordinate(t.groessen[j], t.groessen[j].unten), b = koordinate(t.groessen[j], t.groessen[j].oben);
-            x[j] = a + (b - a) * p / (kSchnittPunkte - 1);
+            const double a = coordinate(t.quantities[j], t.quantities[j].bottom), b = coordinate(t.quantities[j], t.quantities[j].top);
+            x[j] = a + (b - a) * p / (kCutPoints - 1);
             return x;
         };
-        std::vector<lumi::kern::hammer::HammerSaite> schnittSaiten;
+        std::vector<lumi::core_models::hammer::HammerString> cutStrings;
         for (std::size_t j = 0; j < d; ++j)
-            for (int p = 0; p < kSchnittPunkte; ++p) schnittSaiten.push_back(saiteMit(basis, t.midi, t.groessen, punkt(j, p)));
-        const std::vector<Bewertung> schnittWerte = bewerteToene(schnittSaiten, t.midi, t.dauerMs, *bezug);
+            for (int p = 0; p < kCutPoints; ++p) cutStrings.push_back(stringWith(basis, t.midi, t.quantities, point(j, p)));
+        const std::vector<Rating> cutValues = rateTones(cutStrings, t.midi, t.durationMs, *reference);
         for (std::size_t j = 0; j < d; ++j)
         {
-            const Groesse& g = t.groessen[j];
+            const Quantity& g = t.quantities[j];
             std::vector<double> dA, dS, dG;
-            std::ostringstream zeile;
-            zeile << "  " << g.name << ':';
-            for (int p = 0; p < kSchnittPunkte; ++p)
+            std::ostringstream row;
+            row << "  " << g.name << ':';
+            for (int p = 0; p < kCutPoints; ++p)
             {
-                const std::vector<double> x = punkt(j, p);
-                const Bewertung& bw = schnittWerte[j * kSchnittPunkte + static_cast<std::size_t>(p)];
-                dA.push_back(bw.abklingen);
-                dS.push_back(bw.schwebung);
-                dG.push_back(bw.gesamt);
-                zeile << ' ' << zahl(wertAus(g, x[j]), 3) << '=' << zahl(bw.abklingen, 2) << '/' << zahl(bw.schwebung, 2);
+                const std::vector<double> x = point(j, p);
+                const Rating& bw = cutValues[j * kCutPoints + static_cast<std::size_t>(p)];
+                dA.push_back(bw.decay);
+                dS.push_back(bw.beating);
+                dG.push_back(bw.total);
+                row << ' ' << number(valueFrom(g, x[j]), 3) << '=' << number(bw.decay, 2) << '/' << number(bw.beating, 2);
             }
-            const Schnitt sa = urteile(dA), ss = urteile(dS);
-            glattA = glattA && sa.glatt();
-            glattS = glattS && ss.glatt();
-            zeile << "  | Abklingen: Minima " << sa.minima << ", groesster/mittlerer Schritt " << zahl(sa.groessterSchritt, 2) << '/'
-                  << zahl(sa.mittlererSchritt, 2) << (sa.glatt() ? " glatt" : " NICHT glatt") << " | Schwebung: Minima " << ss.minima << ", "
-                  << zahl(ss.groessterSchritt, 2) << '/' << zahl(ss.mittlererSchritt, 2) << (ss.glatt() ? " glatt" : " NICHT glatt");
-            schreibe(zeile.str());
+            const Cut sa = judge(dA), ss = judge(dS);
+            smoothA = smoothA && sa.smooth();
+            smoothS = smoothS && ss.smooth();
+            row << "  | Abklingen: Minima " << sa.minima << ", groesster/mittlerer Schritt " << number(sa.largestStep, 2) << '/'
+                  << number(sa.meanStep, 2) << (sa.smooth() ? " glatt" : " NICHT glatt") << " | Schwebung: Minima " << ss.minima << ", "
+                  << number(ss.largestStep, 2) << '/' << number(ss.meanStep, 2) << (ss.smooth() ? " glatt" : " NICHT glatt");
+            write(row.str());
         }
-        ergebnis.schnittGlattAbklingen.push_back(glattA ? 1 : 0);
-        ergebnis.schnittGlattSchwebung.push_back(glattS ? 1 : 0);
+        result.cutSmoothDecay.push_back(smoothA ? 1 : 0);
+        result.cutSmoothBeating.push_back(smoothS ? 1 : 0);
 
-        // (3) Startpunkt aus den Moden (K4 a, nur Anteil Abklingen), dann zwei Suchen am Ton
-        std::vector<double> schritte;
-        for (const Groesse& g : t.groessen) schritte.push_back(g.log ? 0.3 : 0.1 * (g.oben - g.unten));
-        const NelderMead moden = nelderMead(
-            [&](const std::vector<double>& x) { return bewerteModen(saiteMit(basis, t.midi, t.groessen, x), t.midi, t.dauerMs, *bezug).abklingen; },
-            x0, schritte, kSucheHoechstens);
-        std::vector<double> startA = moden.x;
-        for (std::size_t j = 0; j < d; ++j) startA[j] = koordinate(t.groessen[j], wertAus(t.groessen[j], startA[j]));
+        // (3) starting point from the modes (K4 a, only the share decay), then two searches on the tone
+        std::vector<double> steps;
+        for (const Quantity& g : t.quantities) steps.push_back(g.log ? 0.3 : 0.1 * (g.top - g.bottom));
+        const NelderMead modes = nelderMead(
+            [&](const std::vector<double>& x) { return rateModes(stringWith(basis, t.midi, t.quantities, x), t.midi, t.durationMs, *reference).decay; },
+            x0, steps, kSearchMax);
+        std::vector<double> startA = modes.x;
+        for (std::size_t j = 0; j < d; ++j) startA[j] = coordinate(t.quantities[j], valueFrom(t.quantities[j], startA[j]));
         std::vector<double> startB = startA;
         for (std::size_t j = 0; j < d; ++j)
         {
-            const Groesse& g = t.groessen[j];
-            startB[j] = g.log ? startA[j] + std::log(1.6) : std::min(g.oben, std::max(1.6 * startA[j], g.unten + 0.1 * (g.oben - g.unten)));
+            const Quantity& g = t.quantities[j];
+            startB[j] = g.log ? startA[j] + std::log(1.6) : std::min(g.top, std::max(1.6 * startA[j], g.bottom + 0.1 * (g.top - g.bottom)));
         }
-        const auto abstand = [&](const std::vector<double>& x) { return beiTon(x).gesamt; };
-        // die beiden Suchen nebeneinander (S156): jede fuer sich, wie nacheinander
+        const auto distance = [&](const std::vector<double>& x) { return atTone(x).total; };
+        // the two searches side by side (S156): each on its own, as one after the other
         NelderMead b;
-        std::thread sucheB([&] { b = nelderMead(abstand, startB, schritte, kSucheHoechstens); });
-        const NelderMead a = nelderMead(abstand, startA, schritte, kSucheHoechstens);
-        sucheB.join();
-        ergebnis.auswertungenMittel += 0.5 * (a.auswertungen + b.auswertungen) / static_cast<double>(std::size(kProbeTasten));
-        bool gleich = std::abs(a.rest / b.rest - 1.0) <= 0.05;
-        bool grenze = false;
+        std::thread searchB([&] { b = nelderMead(distance, startB, steps, kSearchMax); });
+        const NelderMead a = nelderMead(distance, startA, steps, kSearchMax);
+        searchB.join();
+        result.evaluationsMean += 0.5 * (a.evaluations + b.evaluations) / static_cast<double>(std::size(kProbeKeys));
+        bool same = std::abs(a.rest / b.rest - 1.0) <= 0.05;
+        bool limit = false;
         std::ostringstream z3;
-        z3 << "  (3) Moden-Start (" << moden.auswertungen << " Auswertungen, Abklingen " << zahl(moden.rest) << " dB); Ton A: Rest " << zahl(a.rest)
-           << " dB (" << a.auswertungen << "), Ton B: Rest " << zahl(b.rest) << " dB (" << b.auswertungen << ")\n     ";
+        z3 << "  (3) Moden-Start (" << modes.evaluations << " Auswertungen, Abklingen " << number(modes.rest) << " dB); Ton A: Rest " << number(a.rest)
+           << " dB (" << a.evaluations << "), Ton B: Rest " << number(b.rest) << " dB (" << b.evaluations << ")\n     ";
         for (std::size_t j = 0; j < d; ++j)
         {
-            const Groesse& g = t.groessen[j];
-            const double va = wertAus(g, a.x[j]), vb = wertAus(g, b.x[j]);
-            const bool ok = g.log ? std::abs(va / vb - 1.0) <= 0.10 : std::abs(va - vb) <= 0.10 * (g.oben - g.unten);
-            gleich = gleich && ok;
-            const double spanne = g.log ? std::log(g.oben / g.unten) : g.oben - g.unten;
-            const double lage = g.log ? std::log(va / g.unten) : va - g.unten;
-            const bool amRand = lage <= 1e-3 * spanne || lage >= (1.0 - 1e-3) * spanne;
-            grenze = grenze || amRand;
-            z3 << g.name << ' ' << zahl(va) << " / " << zahl(vb) << (ok ? "" : " (!)") << (amRand ? " [an der Grenze]" : "") << "; ";
+            const Quantity& g = t.quantities[j];
+            const double va = valueFrom(g, a.x[j]), vb = valueFrom(g, b.x[j]);
+            const bool ok = g.log ? std::abs(va / vb - 1.0) <= 0.10 : std::abs(va - vb) <= 0.10 * (g.top - g.bottom);
+            same = same && ok;
+            const double span = g.log ? std::log(g.top / g.bottom) : g.top - g.bottom;
+            const double placement = g.log ? std::log(va / g.bottom) : va - g.bottom;
+            const bool atRim = placement <= 1e-3 * span || placement >= (1.0 - 1e-3) * span;
+            limit = limit || atRim;
+            z3 << g.name << ' ' << number(va) << " / " << number(vb) << (ok ? "" : " (!)") << (atRim ? " [an der Grenze]" : "") << "; ";
         }
-        ergebnis.eindeutig += gleich ? 1 : 0;
-        ergebnis.ohneGrenze += grenze ? 0 : 1;
-        schreibe(z3.str() + (gleich ? "\n     eindeutig" : "\n     NICHT eindeutig"));
+        result.unique += same ? 1 : 0;
+        result.withoutLimit += limit ? 0 : 1;
+        write(z3.str() + (same ? "\n     eindeutig" : "\n     NICHT eindeutig"));
 
-        // (8) Moden gegen Ton am Moden-Start, voller Abstand; (K6-1 a) Anteil der letzten 20 %
-        const lumi::kern::hammer::HammerSaite saiteA = saiteMit(basis, t.midi, t.groessen, startA);
-        const Bewertung mo = bewerteModen(saiteA, t.midi, t.dauerMs, *bezug);
-        const Bewertung to = bewerteTon(saiteMit(basis, t.midi, t.groessen, a.x), t.midi, t.dauerMs, *bezug);
-        const Bewertung toStart = bewerteTon(saiteA, t.midi, t.dauerMs, *bezug);
-        const double abw = std::abs(mo.gesamt / toStart.gesamt - 1.0);
-        ergebnis.modenAbweichend += abw > 0.05 ? 1 : 0;
-        ergebnis.anteilEndeMittel += to.anteilEnde / static_cast<double>(std::size(kProbeTasten));
-        schreibe("  (8) am Moden-Start: Moden " + zahl(mo.gesamt) + " dB, Ton " + zahl(toStart.gesamt) + " dB (" + zahl(100.0 * abw, 1) +
-                 " %); (K6-1 a) am Ende von Suche A: letzte 20 % tragen " + zahl(100.0 * to.anteilEnde, 1) + " % des Anteils Abklingen");
+        // (8) modes against tone at the modes start, full distance; (K6-1 a) share of the last 20 %
+        const lumi::core_models::hammer::HammerString stringA = stringWith(basis, t.midi, t.quantities, startA);
+        const Rating mo = rateModes(stringA, t.midi, t.durationMs, *reference);
+        const Rating to = rateTone(stringWith(basis, t.midi, t.quantities, a.x), t.midi, t.durationMs, *reference);
+        const Rating toStart = rateTone(stringA, t.midi, t.durationMs, *reference);
+        const double deviation = std::abs(mo.total / toStart.total - 1.0);
+        result.modesDeviating += deviation > 0.05 ? 1 : 0;
+        result.shareEndMean += to.endShare / static_cast<double>(std::size(kProbeKeys));
+        write("  (8) am Moden-Start: Moden " + number(mo.total) + " dB, Ton " + number(toStart.total) + " dB (" + number(100.0 * deviation, 1) +
+                 " %); (K6-1 a) am Ende von Suche A: letzte 20 % tragen " + number(100.0 * to.endShare, 1) + " % des Anteils Abklingen");
     }
 
-    // (5)–(7) an Salamander selbst
+    // (5)–(7) on Salamander itself
     const QString salamander = qEnvironmentVariable("LUMIVIZ_SALAMANDER");
-    int raum = 0, zweiStufig = 0, abzugWirkt = 0, abzugNegativ = 0, kurvenGesamt = 0, ebenenMehr = 0;
+    int space = 0, twoStageCount = 0, subtractionEffective = 0, subtractionNegative = 0, curvesTotal = 0, layersMore = 0;
     std::ostringstream z567;
     if (!salamander.isEmpty())
     {
-        const std::filesystem::path ordner = salamander.toStdU16String();
-        const lumi::kern::Fft& fft = lumi::kern::fft();
-        const double schritt = Einstellungen{}.schrittS;
-        for (const int midi : kProbeTasten)
+        const std::filesystem::path folder = salamander.toStdU16String();
+        const lumi::core_models::Fft& fft = lumi::core_models::fft();
+        const double step = Settings{}.stepS;
+        for (const int midi : kProbeKeys)
         {
-            SalamanderTaste taste{midi, {}};
-            for (const SalamanderTaste& st : salamanderTasten())
-                if (st.midi == midi) taste = st;
-            std::vector<TonKurven> gemittelt, nurL, nurR;
-            for (int e = kKurvenEbeneAb; e <= kEbenen; ++e)
+            SalamanderKey key{midi, {}};
+            for (const SalamanderKey& st : salamanderKeys())
+                if (st.midi == midi) key = st;
+            std::vector<ToneCurves> averaged, onlyL, onlyR;
+            for (int e = kCurvesFromLayer; e <= kLayers; ++e)
             {
-                const std::optional<lumi::audio::WavInhalt> wav = lumi::audio::liesWavDatei(salamanderDatei(ordner, taste, e));
+                const std::optional<lumi::audio::WavContent> wav = lumi::audio::readWavFile(salamanderFile(folder, key, e));
                 REQUIRE(wav.has_value());
-                auto [links, rechts] = trenne(wav->stereo);
-                std::vector<double> summe(links.size());
-                for (std::size_t i = 0; i < summe.size(); ++i) summe[i] = links[i] + rechts[i];
-                const std::size_t ende = endeVorBlende(summe, wav->rate);
-                links.resize(ende);
-                rechts.resize(ende);
-                const lumi::messung::Ergebnis el = miss(links, wav->rate, tastenFrequenz(midi), fft);
-                const lumi::messung::Ergebnis er = miss(rechts, wav->rate, tastenFrequenz(midi), fft);
-                std::vector<Teilton> hl, hr;
-                for (const Teilton& t : el.teiltoene)
-                    if (t.k <= kKurvenTeiltoene) hl.push_back(t);
-                for (const Teilton& t : er.teiltoene)
-                    if (t.k <= kKurvenTeiltoene) hr.push_back(t);
-                // (5) Raum: die spaete Stufe so schnell wie der Boden?
-                for (const std::vector<Teilton>* kanal : {&hl, &hr})
-                    for (const Teilton& t : *kanal)
+                auto [left, right] = separate(wav->stereo);
+                std::vector<double> sum(left.size());
+                for (std::size_t i = 0; i < sum.size(); ++i) sum[i] = left[i] + right[i];
+                const std::size_t end = endBeforeFade(sum, wav->rate);
+                left.resize(end);
+                right.resize(end);
+                const lumi::measure::Result el = measureTone(left, wav->rate, keyFrequency(midi), fft);
+                const lumi::measure::Result er = measureTone(right, wav->rate, keyFrequency(midi), fft);
+                std::vector<Partial> hl, hr;
+                for (const Partial& t : el.partials)
+                    if (t.k <= kCurvePartials) hl.push_back(t);
+                for (const Partial& t : er.partials)
+                    if (t.k <= kCurvePartials) hr.push_back(t);
+                // (5) room: the late stage as fast as the floor?
+                for (const std::vector<Partial>* channel : {&hl, &hr})
+                    for (const Partial& t : *channel)
                     {
-                        if (!t.abklingen.zweiStufen || t.bereichBis <= t.bereichVon) continue;
-                        const auto knick = static_cast<std::size_t>(std::lround(t.abklingen.knickS / schritt));
-                        if (knick + 20 >= t.bereichBis) continue;
-                        ++zweiStufig;
-                        std::vector<double> zeit(t.bodenDb.size());
-                        for (std::size_t i = 0; i < zeit.size(); ++i) zeit[i] = static_cast<double>(i) * schritt;
-                        const double boden = detail::Geraden(zeit, t.bodenDb).ueber(knick, t.bereichBis).steigung;
-                        const double spaet = -60.0 / t.abklingen.t60Spaet;
-                        if (boden < 0.0 && std::abs(boden / spaet - 1.0) <= 0.2) ++raum;
+                        if (!t.decay.twoStage || t.rangeTo <= t.rangeFrom) continue;
+                        const auto kink = static_cast<std::size_t>(std::lround(t.decay.kinkS / step));
+                        if (kink + 20 >= t.rangeTo) continue;
+                        ++twoStageCount;
+                        std::vector<double> time(t.floorDb.size());
+                        for (std::size_t i = 0; i < time.size(); ++i) time[i] = static_cast<double>(i) * step;
+                        const double noiseFloor = detail::StraightLines(time, t.floorDb).fitOver(kink, t.rangeTo).slope;
+                        const double late = -60.0 / t.decay.t60Late;
+                        if (noiseFloor < 0.0 && std::abs(noiseFloor / late - 1.0) <= 0.2) ++space;
                     }
-                // (6) Abzug des Bodens an den gemittelten Kurven
-                for (int k = 1; k <= kKurvenTeiltoene; ++k)
+                // (6) subtraction of the floor from the averaged curves
+                for (int k = 1; k <= kCurvePartials; ++k)
                 {
-                    const auto finde = [k](const std::vector<Teilton>& v) {
-                        for (const Teilton& t : v)
+                    const auto find = [k](const std::vector<Partial>& v) {
+                        for (const Partial& t : v)
                             if (t.k == k) return t;
-                        return Teilton{};
+                        return Partial{};
                     };
-                    const Teilton m = kanalMittel(finde(hl), finde(hr));
-                    if (m.bereichBis <= m.bereichVon) continue;
-                    const Abklingkurve mit = schroederKurve(m, schritt, m.bereichVon, m.bereichBis);
-                    const Abklingkurve ohne = schroederKurve(m, schritt, m.bereichVon, m.bereichBis, 0.05, false);
-                    double groesste = 0.0;
-                    for (std::size_t j = 0; j < std::min(mit.gueltig, ohne.gueltig); ++j) groesste = std::max(groesste, std::abs(mit.db[j] - ohne.db[j]));
-                    std::size_t negativ = 0;
-                    for (std::size_t i = m.bereichVon; i < m.bereichBis; ++i)
-                        if (std::pow(10.0, m.pegelDb[i] / 10.0) < std::pow(10.0, m.bodenDb[i] / 10.0)) ++negativ;
-                    ++kurvenGesamt;
-                    abzugWirkt += groesste > 0.5 ? 1 : 0;
-                    abzugNegativ += static_cast<double>(negativ) > 0.05 * static_cast<double>(m.bereichBis - m.bereichVon) ? 1 : 0;
+                    const Partial m = channelMean(find(hl), find(hr));
+                    if (m.rangeTo <= m.rangeFrom) continue;
+                    const DecayCurve with = schroederCurve(m, step, m.rangeFrom, m.rangeTo);
+                    const DecayCurve without = schroederCurve(m, step, m.rangeFrom, m.rangeTo, 0.05, false);
+                    double largest = 0.0;
+                    for (std::size_t j = 0; j < std::min(with.validCount, without.validCount); ++j) largest = std::max(largest, std::abs(with.db[j] - without.db[j]));
+                    std::size_t negative = 0;
+                    for (std::size_t i = m.rangeFrom; i < m.rangeTo; ++i)
+                        if (std::pow(10.0, m.levelDb[i] / 10.0) < std::pow(10.0, m.floorDb[i] / 10.0)) ++negative;
+                    ++curvesTotal;
+                    subtractionEffective += largest > 0.5 ? 1 : 0;
+                    subtractionNegative += static_cast<double>(negative) > 0.05 * static_cast<double>(m.rangeTo - m.rangeFrom) ? 1 : 0;
                 }
-                gemittelt.push_back(kurvenAus(hl, hr, schritt));
-                nurL.push_back(kurvenAus(hl, hl, schritt));
-                nurR.push_back(kurvenAus(hr, hr, schritt));
+                averaged.push_back(curvesFrom(hl, hr, step));
+                onlyL.push_back(curvesFrom(hl, hl, step));
+                onlyR.push_back(curvesFrom(hr, hr, step));
             }
-            // (7) Ebenen gegen Kanaele: mittlerer Abstand d = √(Abklingen² + Schwebung²)
-            const auto d = [](const TeiltonKurven& a, const TeiltonKurven& b) {
-                const KurvenAbstand x = kurvenAbstand(a, b);
-                return x.gilt ? std::optional<double>(std::sqrt(x.abklingenDb * x.abklingenDb + x.schwebungDb * x.schwebungDb)) : std::nullopt;
+            // (7) layers against channels: mean distance d = √(decay² + beating²)
+            const auto d = [](const PartialCurves& a, const PartialCurves& b) {
+                const CurveDistance x = curveDistance(a, b);
+                return x.valid ? std::optional<double>(std::sqrt(x.decayDb * x.decayDb + x.beatingDb * x.beatingDb)) : std::nullopt;
             };
-            double kanalSumme = 0.0, ebenenSumme = 0.0;
-            int kanalZahl = 0, ebenenZahl = 0;
-            for (std::size_t e = 0; e < gemittelt.size(); ++e)
-                for (std::size_t k = 0; k < static_cast<std::size_t>(kKurvenTeiltoene); ++k)
+            double channelSum = 0.0, layerSum = 0.0;
+            int channelCount = 0, layerCount = 0;
+            for (std::size_t e = 0; e < averaged.size(); ++e)
+                for (std::size_t k = 0; k < static_cast<std::size_t>(kCurvePartials); ++k)
                 {
-                    if (const auto v = d(nurL[e][k], nurR[e][k]))
+                    if (const auto v = d(onlyL[e][k], onlyR[e][k]))
                     {
-                        kanalSumme += *v;
-                        ++kanalZahl;
+                        channelSum += *v;
+                        ++channelCount;
                     }
-                    for (std::size_t e2 = e + 1; e2 < gemittelt.size(); ++e2)
-                        if (const auto v = d(gemittelt[e2][k], gemittelt[e][k]))
+                    for (std::size_t e2 = e + 1; e2 < averaged.size(); ++e2)
+                        if (const auto v = d(averaged[e2][k], averaged[e][k]))
                         {
-                            ebenenSumme += *v;
-                            ++ebenenZahl;
+                            layerSum += *v;
+                            ++layerCount;
                         }
                 }
-            const double kanal = kanalZahl > 0 ? kanalSumme / kanalZahl : 0.0;
-            const double ebenen = ebenenZahl > 0 ? ebenenSumme / ebenenZahl : 0.0;
-            ebenenMehr += ebenen > kanal ? 1 : 0;
-            z567 << "  MIDI " << midi << ": Ebenen untereinander " << zahl(ebenen, 2) << " dB, Kanaele untereinander " << zahl(kanal, 2) << " dB\n";
+            const double channel = channelCount > 0 ? channelSum / channelCount : 0.0;
+            const double layers = layerCount > 0 ? layerSum / layerCount : 0.0;
+            layersMore += layers > channel ? 1 : 0;
+            z567 << "  MIDI " << midi << ": Ebenen untereinander " << number(layers, 2) << " dB, Kanaele untereinander " << number(channel, 2) << " dB\n";
         }
     }
 
-    // Urteile nach SW1 a
-    const auto zaehle = [](const std::vector<int>& v) {
+    // Verdicts after SW1 a
+    const auto count = [](const std::vector<int>& v) {
         int s = 0;
         for (const int x : v) s += x;
         return s;
     };
-    const int n = ergebnis.tasten;
-    const double setzenNeu = mittel * ergebnis.auswertungenMittel * 30.0 * 2.0 / 3600.0;
-    schreibe("\nUrteile nach SW1 a:");
-    schreibe(std::string("(1) Rechenzeit: ") + zahl(mittel, 2) + " s je Auswertung, im Mittel " + zahl(ergebnis.auswertungenMittel, 0) +
-             " Auswertungen je Suche → Setzen " + zahl(setzenNeu, 1) + " h — " + (setzenNeu <= 12.0 ? "haelt (<= 12 h)" : "VERFEHLT → K4 b bzw. K5 b"));
-    schreibe(std::string("(2) Glaette: Anteil Abklingen glatt an ") + std::to_string(zaehle(ergebnis.schnittGlattAbklingen)) + " von " + std::to_string(n) +
-             ", Anteil Schwebung an " + std::to_string(zaehle(ergebnis.schnittGlattSchwebung)) + " von " + std::to_string(n) + " — " +
-             (zaehle(ergebnis.schnittGlattSchwebung) >= 5 ? "Schwebung haelt" : "Schwebung VERFEHLT → K3 b") + ", " +
-             (zaehle(ergebnis.schnittGlattAbklingen) >= 5 ? "Abklingen haelt" : "Abklingen VERFEHLT → SM4 b"));
-    schreibe(std::string("(3) Eindeutig an ") + std::to_string(ergebnis.eindeutig) + " von " + std::to_string(n) + " — " +
-             (ergebnis.eindeutig >= 5 ? "haelt" : "VERFEHLT → SM4 b"));
-    schreibe(std::string("(4) Ohne Parameter an der Grenze an ") + std::to_string(ergebnis.ohneGrenze) + " von " + std::to_string(n) + " — " +
-             (ergebnis.ohneGrenze >= 5 ? "haelt" : "VERFEHLT → Befund je Taste, Entscheid"));
+    const int n = result.keys;
+    const double fittingNew = mean * result.evaluationsMean * 30.0 * 2.0 / 3600.0;
+    write("\nUrteile nach SW1 a:");
+    write(std::string("(1) Rechenzeit: ") + number(mean, 2) + " s je Auswertung, im Mittel " + number(result.evaluationsMean, 0) +
+             " Auswertungen je Suche → Setzen " + number(fittingNew, 1) + " h — " + (fittingNew <= 12.0 ? "haelt (<= 12 h)" : "VERFEHLT → K4 b bzw. K5 b"));
+    write(std::string("(2) Glaette: Anteil Abklingen glatt an ") + std::to_string(count(result.cutSmoothDecay)) + " von " + std::to_string(n) +
+             ", Anteil Schwebung an " + std::to_string(count(result.cutSmoothBeating)) + " von " + std::to_string(n) + " — " +
+             (count(result.cutSmoothBeating) >= 5 ? "Schwebung haelt" : "Schwebung VERFEHLT → K3 b") + ", " +
+             (count(result.cutSmoothDecay) >= 5 ? "Abklingen haelt" : "Abklingen VERFEHLT → SM4 b"));
+    write(std::string("(3) Eindeutig an ") + std::to_string(result.unique) + " von " + std::to_string(n) + " — " +
+             (result.unique >= 5 ? "haelt" : "VERFEHLT → SM4 b"));
+    write(std::string("(4) Ohne Parameter an der Grenze an ") + std::to_string(result.withoutLimit) + " von " + std::to_string(n) + " — " +
+             (result.withoutLimit >= 5 ? "haelt" : "VERFEHLT → Befund je Taste, Entscheid"));
     if (salamander.isEmpty())
-        schreibe("(5)–(7) nicht gemessen (LUMIVIZ_SALAMANDER fehlt)");
+        write("(5)–(7) nicht gemessen (LUMIVIZ_SALAMANDER fehlt)");
     else
     {
-        schreibe(std::string("(5) Raum: spaete Stufe so schnell wie der Boden (±20 %) an ") + std::to_string(raum) + " von " + std::to_string(zweiStufig) +
-                 " zweistufigen Kurven — " + (3 * raum < zweiStufig ? "haelt (< 1/3)" : "VERFEHLT → SM4 b"));
-        schreibe(std::string("(6) Abzug aendert > 0,5 dB an ") + std::to_string(abzugWirkt) + " von " + std::to_string(kurvenGesamt) +
-                 " Kurven — " + (10 * abzugWirkt >= kurvenGesamt ? "haelt" : "VERFEHLT → K6 b") + "; mehr als 5 % Rahmen unter 0 an " +
-                 std::to_string(abzugNegativ) + " — " + (10 * abzugNegativ < kurvenGesamt ? "haelt" : "VERFEHLT → K6 c"));
-        schreibe("(7) Ebenen gegen Kanaele (je Taste):\n" + z567.str() + "    Ebenen unterscheiden sich mehr an " + std::to_string(ebenenMehr) + " von " +
+        write(std::string("(5) Raum: spaete Stufe so schnell wie der Boden (±20 %) an ") + std::to_string(space) + " von " + std::to_string(twoStageCount) +
+                 " zweistufigen Kurven — " + (3 * space < twoStageCount ? "haelt (< 1/3)" : "VERFEHLT → SM4 b"));
+        write(std::string("(6) Abzug aendert > 0,5 dB an ") + std::to_string(subtractionEffective) + " von " + std::to_string(curvesTotal) +
+                 " Kurven — " + (10 * subtractionEffective >= curvesTotal ? "haelt" : "VERFEHLT → K6 b") + "; mehr als 5 % Rahmen unter 0 an " +
+                 std::to_string(subtractionNegative) + " — " + (10 * subtractionNegative < curvesTotal ? "haelt" : "VERFEHLT → K6 c"));
+        write("(7) Ebenen gegen Kanaele (je Taste):\n" + z567.str() + "    Ebenen unterscheiden sich mehr an " + std::to_string(layersMore) + " von " +
                  std::to_string(n) + " Tasten (SW1 a nennt keine Zahl; berichtet)");
     }
-    schreibe(std::string("(8) Moden gegen Ton weicht > 5 % ab an ") + std::to_string(ergebnis.modenAbweichend) + " von " + std::to_string(n) + " — " +
-             (ergebnis.modenAbweichend >= 2 ? "haelt (Ton noetig)" : "VERFEHLT → K4 b"));
-    schreibe(std::string("(K6-1 a) letzte 20 % tragen im Mittel ") + zahl(100.0 * ergebnis.anteilEndeMittel, 1) + " % des Anteils Abklingen — " +
-             (ergebnis.anteilEndeMittel <= 0.5 ? "haelt" : "VERFEHLT → laengere Spanne"));
-    MESSAGE(bericht.str());
+    write(std::string("(8) Moden gegen Ton weicht > 5 % ab an ") + std::to_string(result.modesDeviating) + " von " + std::to_string(n) + " — " +
+             (result.modesDeviating >= 2 ? "haelt (Ton noetig)" : "VERFEHLT → K4 b"));
+    write(std::string("(K6-1 a) letzte 20 % tragen im Mittel ") + number(100.0 * result.shareEndMean, 1) + " % des Anteils Abklingen — " +
+             (result.shareEndMean <= 0.5 ? "haelt" : "VERFEHLT → laengere Spanne"));
+    MESSAGE(report.str());
 }
 
-/// S156: Auswertungen auf dem Pool (`bewerteToene`) geben Bit fuer Bit dieselben Bewertungen wie nacheinander
-/// (`bewerteTon`) — an einer Taste mit zwei Saiten und einer mit drei, je am Start und mit anderer Verstimmung.
-TEST_CASE("Loop Salamander Probe S156 Pool wie nacheinander")
+/// S156: evaluations on the pool (`rateTones`) give bit for bit the same ratings as one after the other
+/// (`rateTone`) — at one key with two strings and one with three, each at the start and with another detune.
+TEST_CASE("Loop Salamander probe S156 pool as one after the other")
 {
-    const std::optional<KurvenBezug> bezug = liesKurven(kKurvenDatei);
-    REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
-    const lumi::kern::hammer::HammerSaite basis = lumi::kern::hammer::hammerSaiteVorgabe();
+    const std::optional<CurveReference> reference = readCurves(kCurvesFile);
+    REQUIRE_MESSAGE(reference.has_value(), "werte/salamander_kurven.txt not found — start from the project root");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d not found — start from the project root");
+    lumi::loop::toneCache().clear();
+    const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
     for (const int midi : {48, 84})
     {
         CAPTURE(midi);
-        constexpr int kDauerMs = 2500;
-        lumi::kern::hammer::HammerSaite anders = basis;
-        anders.verstimmungCent.abweichungen = {{midi, 3.0}};
-        const std::vector<lumi::kern::hammer::HammerSaite> saiten{basis, anders};
-        const std::vector<Bewertung> pool = bewerteToene(saiten, midi, kDauerMs, *bezug);
-        REQUIRE(pool.size() == saiten.size());
-        for (std::size_t q = 0; q < saiten.size(); ++q)
+        constexpr int kDurationMs = 2500;
+        lumi::core_models::hammer::HammerString different = basis;
+        different.detuneCent.deviations = {{midi, 3.0}};
+        const std::vector<lumi::core_models::hammer::HammerString> strings{basis, different};
+        const std::vector<Rating> pool = rateTones(strings, midi, kDurationMs, *reference);
+        REQUIRE(pool.size() == strings.size());
+        for (std::size_t q = 0; q < strings.size(); ++q)
         {
-            const Bewertung einzeln = bewerteTon(saiten[q], midi, kDauerMs, *bezug);
-            CHECK(einzeln.kurven > 0);
-            CHECK(pool[q].kurven == einzeln.kurven);
-            CHECK(pool[q].gesamt == einzeln.gesamt);
-            CHECK(pool[q].abklingen == einzeln.abklingen);
-            CHECK(pool[q].schwebung == einzeln.schwebung);
-            CHECK(pool[q].anteilEnde == einzeln.anteilEnde);
+            const Rating single = rateTone(strings[q], midi, kDurationMs, *reference);
+            CHECK(single.curves > 0);
+            CHECK(pool[q].curves == single.curves);
+            CHECK(pool[q].total == single.total);
+            CHECK(pool[q].decay == single.decay);
+            CHECK(pool[q].beating == single.beating);
+            CHECK(pool[q].endShare == single.endShare);
         }
-        CHECK(pool[0].gesamt != pool[1].gesamt);  // die Verstimmung wirkt: zwei verschiedene Auswertungen
+        CHECK(pool[0].total != pool[1].total);  // the detune has an effect: two different evaluations
     }
-    lumi::loop::tonspeicher().leere();
+    lumi::loop::toneCache().clear();
 }
 
-/// Vor dem Pool (S156): wohin die Zeit einer Auswertung geht. Je Taste 33, 60, 84 an Ebene v11 auf einem
-/// Thread: der Ton wie im Programm, darin die Hammer-Saite mit und ohne Laengskraft (Stegwinkel 0), der Rest
-/// (Boden und Rahmen), die Messung; danach der Durchsatz von drei Auswertungen an Taste 60 je Zahl der Threads.
-/// Nur Zeiten, keine Pruefung.
-TEST_CASE("Loop Salamander 31d-7 B Probe Zeit (LUMIVIZ_75_ZEIT)")
+/// Before the pool (S156): where the time of an evaluation goes. Per key 33, 60, 84 at layer v11 on one
+/// thread: the tone as in the program, in it the hammer string with and without the longitudinal force (bridge angle
+/// 0), the rest (soundboard and frame), the measurement; then the throughput of three evaluations at key 60 per number
+/// of threads. Only times, no check.
+TEST_CASE("Loop Salamander 31d-7 B probe time (LUMIVIZ_75_TIME)")
 {
-    const QString variable = qEnvironmentVariable("LUMIVIZ_75_ZEIT");
+    const QString variable = qEnvironmentVariable("LUMIVIZ_75_TIME");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_75_ZEIT=<Ordner> misst die Zeit je Phase einer Auswertung und den Durchsatz je Zahl der Threads");
+        MESSAGE("LUMIVIZ_75_TIME=<folder> measures the time per phase of an evaluation and the throughput per number of threads");
         return;
     }
-    const std::filesystem::path ziel = variable.toStdU16String();
-    std::filesystem::create_directories(ziel);
-    const std::optional<KurvenBezug> bezug = liesKurven(kKurvenDatei);
-    REQUIRE_MESSAGE(bezug.has_value(), "werte/salamander_kurven.txt nicht gefunden — aus dem Projekt-Root starten");
-    REQUIRE_MESSAGE(lumi::loop::bodenVon(QStringLiteral("lib:steinway_d")), "steinway_d nicht gefunden — aus dem Projekt-Root starten");
-    lumi::loop::tonspeicher().leere();
-    const lumi::kern::hammer::HammerSaite basis = lumi::kern::hammer::hammerSaiteVorgabe();
-    lumi::loop::Instrument instrument = modelltest::fluegel(QStringLiteral("lib:steinway_d"), &basis);
-    fluegeltest::setzeUngedaempftAb(instrument.schichten[0], 89);  // D1 a
-    const lumi::kern::hammer::HammerSaite saite = fluegeltest::saiteVon(instrument.schichten[0]);
+    const std::filesystem::path target = variable.toStdU16String();
+    std::filesystem::create_directories(target);
+    const std::optional<CurveReference> reference = readCurves(kCurvesFile);
+    REQUIRE_MESSAGE(reference.has_value(), "werte/salamander_kurven.txt not found — start from the project root");
+    REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d not found — start from the project root");
+    lumi::loop::toneCache().clear();
+    const lumi::core_models::hammer::HammerString basis = lumi::core_models::hammer::defaultHammerString();
+    lumi::loop::Instrument instrument = modeltest::grandPiano(QStringLiteral("lib:steinway_d"), &basis);
+    grandpianotest::setUndampedFrom(instrument.layers[0], 89);  // D1 a
+    const lumi::core_models::hammer::HammerString stringIndex = grandpianotest::stringOf(instrument.layers[0]);
 
-    std::ofstream datei(ziel / "zeit75.txt", std::ios::binary);
-    std::ostringstream bericht;
-    const auto schreibe = [&](const std::string& zeile) {
-        bericht << zeile << '\n';
-        datei << zeile << '\n';
-        datei.flush();
+    std::ofstream file(target / "zeit75.txt", std::ios::binary);
+    std::ostringstream report;
+    const auto write = [&](const std::string& row) {
+        report << row << '\n';
+        file << row << '\n';
+        file.flush();
     };
-    using Uhr = std::chrono::steady_clock;
-    const auto sekunden = [](Uhr::time_point von) { return std::chrono::duration<double>(Uhr::now() - von).count(); };
-    constexpr int kEbene = 11;
-    constexpr int kDurchgaenge = 3;
-    schreibe("Zeit einer Auswertung je Phase (Ebene v11, ein Thread, je " + std::to_string(kDurchgaenge) + " Durchgaenge), hardware_concurrency " +
+    using Clock = std::chrono::steady_clock;
+    const auto seconds = [](Clock::time_point from) { return std::chrono::duration<double>(Clock::now() - from).count(); };
+    constexpr int kLayer = 11;
+    constexpr int kPasses = 3;
+    write("Zeit einer Auswertung je Phase (Ebene v11, ein Thread, je " + std::to_string(kPasses) + " Durchgaenge), hardware_concurrency " +
              std::to_string(std::thread::hardware_concurrency()));
 
     for (const int midi : {33, 60, 84})
     {
-        const int dauerMs = dauerAn(midi, *bezug);
-        lumi::loop::TonAngabe angabe;
-        angabe.hoehe = midi;
-        angabe.dauerMs = dauerMs;
-        angabe.anschlagStufe = modelltest::stufeVonEbene(kEbene);
-        (void)lumi::loop::rendereTon(instrument, angabe, modelltest::kRate);  // die Antwort des Bodens liegt danach bereit
+        const int durationMs = durationAt(midi, *reference);
+        lumi::loop::ToneSpec spec;
+        spec.height = midi;
+        spec.durationMs = durationMs;
+        spec.velocityLevel = modeltest::velocityLevelOfLayer(kLayer);
+        (void)lumi::loop::renderTone(instrument, spec, modeltest::kRate);  // the response of the soundboard is ready
+                                                                           // after this
 
-        lumi::kern::hammer::HammerAnschlag hammer;
-        hammer.taste = midi;
-        hammer.hz = tastenFrequenz(midi);
-        hammer.stufe = angabe.anschlagStufe;
-        hammer.rate = modelltest::kRate;
-        hammer.gedaempft = midi < 89;
-        const auto frames = static_cast<std::int64_t>(std::llround(dauerMs / 1000.0 * modelltest::kRate));
-        hammer.halten = frames;
-        lumi::kern::hammer::HammerSaite ohneLaengs = saite;
-        ohneLaengs.stegWinkelGrad.abweichungen = {{midi, 0.0}};
-        std::size_t moden = 0;
-        for (const lumi::kern::hammer::TeiltonModen& t : lumi::kern::hammer::hammerTeiltonModen(saite, hammer)) moden += t.moden.size();
+        lumi::core_models::hammer::HammerStrike hammer;
+        hammer.key = midi;
+        hammer.hz = keyFrequency(midi);
+        hammer.velocityLevel = spec.velocityLevel;
+        hammer.rate = modeltest::kRate;
+        hammer.damped = midi < 89;
+        const auto frames = static_cast<std::int64_t>(std::llround(durationMs / 1000.0 * modeltest::kRate));
+        hammer.hold = frames;
+        lumi::core_models::hammer::HammerString withoutLongitudinal = stringIndex;
+        withoutLongitudinal.bridgeAngleDegrees.deviations = {{midi, 0.0}};
+        std::size_t modes = 0;
+        for (const lumi::core_models::hammer::PartialModes& t : lumi::core_models::hammer::hammerPartialModes(stringIndex, hammer)) modes += t.modes.size();
 
-        for (int d = 1; d <= kDurchgaenge; ++d)
+        for (int d = 1; d <= kPasses; ++d)
         {
-            auto t0 = Uhr::now();
-            const lumi::loop::Klang klang = lumi::loop::rendereTon(instrument, angabe, modelltest::kRate);
-            const double ton = sekunden(t0);
-            t0 = Uhr::now();
-            TonKurven k;
-            (void)messeTon(klang.daten, modelltest::kRate, tastenFrequenz(midi), lumi::kern::fft(), false, &k);
-            const double messung = sekunden(t0);
+            auto t0 = Clock::now();
+            const lumi::loop::Sound sound = lumi::loop::renderTone(instrument, spec, modeltest::kRate);
+            const double tone = seconds(t0);
+            t0 = Clock::now();
+            ToneCurves k;
+            (void)measureTone(sound.data, modeltest::kRate, keyFrequency(midi), lumi::core_models::fft(), false, &k);
+            const double measurement = seconds(t0);
             std::vector<float> mono;
-            t0 = Uhr::now();
-            lumi::kern::hammer::rechneHammerTon(saite, hammer, mono, frames);
-            const double mitLaengs = sekunden(t0);
-            t0 = Uhr::now();
-            lumi::kern::hammer::rechneHammerTon(ohneLaengs, hammer, mono, frames);
-            const double ohne = sekunden(t0);
-            schreibe("  MIDI " + std::to_string(midi) + " (" + std::to_string(dauerMs) + " ms, " + std::to_string(moden) + " Moden) Durchgang " +
-                     std::to_string(d) + ": Ton " + zahl(ton, 3) + " s = Hammer-Saite " + zahl(mitLaengs, 3) + " (davon Laengskraft " +
-                     zahl(mitLaengs - ohne, 3) + ", ohne sie " + zahl(ohne, 3) + ") + Boden und Rest " + zahl(ton - mitLaengs, 3) +
-                     "; Messung " + zahl(messung, 3) + " s; zusammen " + zahl(ton + messung, 3) + " s");
+            t0 = Clock::now();
+            lumi::core_models::hammer::computeHammerTone(stringIndex, hammer, mono, frames);
+            const double withLongitudinal = seconds(t0);
+            t0 = Clock::now();
+            lumi::core_models::hammer::computeHammerTone(withoutLongitudinal, hammer, mono, frames);
+            const double without = seconds(t0);
+            write("  MIDI " + std::to_string(midi) + " (" + std::to_string(durationMs) + " ms, " + std::to_string(modes) + " Moden) Durchgang " +
+                     std::to_string(d) + ": Ton " + number(tone, 3) + " s = Hammer-Saite " + number(withLongitudinal, 3) + " (davon Laengskraft " +
+                     number(withLongitudinal - without, 3) + ", ohne sie " + number(without, 3) + ") + Boden und Rest " + number(tone - withLongitudinal, 3) +
+                     "; Messung " + number(measurement, 3) + " s; zusammen " + number(tone + measurement, 3) + " s");
         }
     }
 
-    // der Durchsatz: drei Auswertungen (3 × 11 Ebenen) an Taste 60 auf einem gemeinsamen Pool
+    // the throughput: three evaluations (3 × 11 layers) at key 60 on a shared pool
     const int midi = 60;
-    const int dauerMs = dauerAn(midi, *bezug);
-    constexpr int kAuswertungen = 3;
-    const int ebenen = kEbenen - kKurvenEbeneAb + 1;
-    schreibe("\nDurchsatz an MIDI 60: " + std::to_string(kAuswertungen) + " Auswertungen zu je " + std::to_string(ebenen) +
+    const int durationMs = durationAt(midi, *reference);
+    constexpr int kEvaluations = 3;
+    const int layers = kLayers - kCurvesFromLayer + 1;
+    write("\nDurchsatz an MIDI 60: " + std::to_string(kEvaluations) + " Auswertungen zu je " + std::to_string(layers) +
              " Ebenen auf einem Pool (heute: 8 Threads je Auswertung, nacheinander)");
     for (const unsigned threads : {1u, 8u, 11u, 16u, 22u, 32u})
     {
         if (threads > std::thread::hardware_concurrency()) continue;
-        const auto t0 = Uhr::now();
-        parallelJe(static_cast<std::size_t>(kAuswertungen * ebenen),
-                   [&](std::size_t i) { (void)kurvenEbene(instrument, midi, kKurvenEbeneAb + static_cast<int>(i) % ebenen, dauerMs); },
+        const auto t0 = Clock::now();
+        parallelPer(static_cast<std::size_t>(kEvaluations * layers),
+                   [&](std::size_t i) { (void)curvesLayer(instrument, midi, kCurvesFromLayer + static_cast<int>(i) % layers, durationMs); },
                    threads);
-        const double s = sekunden(t0);
-        schreibe("  " + std::to_string(threads) + " Threads: " + zahl(s, 2) + " s, " + zahl(s / kAuswertungen, 2) + " s je Auswertung");
+        const double s = seconds(t0);
+        write("  " + std::to_string(threads) + " Threads: " + number(s, 2) + " s, " + number(s / kEvaluations, 2) + " s je Auswertung");
     }
-    MESSAGE(bericht.str());
+    MESSAGE(report.str());
 }

@@ -197,7 +197,7 @@ liefert `INVALID_STREAM`, und wer ihn braucht, lässt dann alles, wie es war.
 | `getSourcePositionMs` / `setSourcePositionMs` | Die Stelle einer Quelle — die, die gerade zu hören ist |
 | `setSourcePaused(quelle, an)` | Eine Quelle hält, der Mixer läuft weiter |
 | `mixerAddGenerator(mixer, generator)` | Eine **selbst rechnende** Quelle: `IAudioGenerator::render(out, frames)` wird im Ton-Thread gerufen. Sie kommt angehalten in den Mixer; ihre Stelle führt der Generator selbst (`setSourcePositionMs` ändert an ihr nichts). Der Generator gehört dem Aufrufer und muss länger leben als die Quelle |
-| `decodeStereo(datei, rate, maxSekunden)` | Eine Datei ganz dekodiert, Stereo, auf die Abtastrate umgerechnet — die Klänge eines Loops |
+| `decodeStereo(datei, rate, maxSeconds)` | Eine Datei ganz dekodiert, Stereo, auf die Abtastrate umgerechnet — die Klänge eines Loops |
 | `probeDurationMs(datei)`, `probePeaks(datei, …)` | Länge und Hüllkurve einer Datei, ohne sie zu spielen (Clips und Wellenform im Composer) |
 
 **Drei, die spielen können — einer hat den Ton** (Rangfolge: Composer,
@@ -225,7 +225,7 @@ und [Loop_Konzept.md](Loop_Konzept.md) (Rechenkern, Klangerzeuger, Messungen).
 
 **Welcher Stream gelesen wird:** `MainWindow::onAudioUpdate` holt Spektrum und
 Wellenform von dem, der den Ton hat — vom Mixer des Composers
-(`composer::tonMixer`), sonst vom Mixer des Loops (`loop::tonMixer`), sonst
+(`composer::audioMixer`), sonst vom Mixer des Loops (`loop::audioMixer`), sonst
 vom Stream des Players. Die Visuals reagieren so immer auf das, was zu hören
 ist; alles ab dem Pull ist für alle drei gleich.
 

@@ -112,7 +112,7 @@ vorgesehen) und einer belegten Schalentiefe.
 
 ## 7 Mit Luftraum (KQ8 a)
 
-`InstrumentBody` koppelt die Moden der Platte über den Hohlraum (`Luftraum.hpp`, F-K1 a; im Bauplan der Block
+`InstrumentBody` koppelt die Moden der Platte über den Hohlraum (`AirCavity.hpp`, F-K1 a; im Bauplan der Block
 `cavity`). Geprüft gegen die geschlossenen Lösungen (Helmholtz, Kasten, zwei gekoppelte Schwinger) und gegen den
 dichten Löser von Eigen.
 

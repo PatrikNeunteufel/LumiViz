@@ -47,7 +47,7 @@ def main() -> int:
     files = folder / "files.lst"
     files.write_bytes(listed.stdout)
     env = dict(os.environ, LUMIVIZ_LANG_SNAPSHOT=str(folder), LUMIVIZ_LANG_FILES=str(files))
-    env.setdefault("LUMIVIZ_REF_BILDSCHIRM", "DISPLAY2")
+    env.setdefault("LUMIVIZ_REF_SCREEN", "DISPLAY2")
 
     def run(case: str) -> tuple[str, int, float, str]:
         start = time.time()

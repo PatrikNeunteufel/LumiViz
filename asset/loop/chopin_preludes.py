@@ -1,22 +1,22 @@
-"""Chopin, Préludes Op. 28 Nr. 4 (e-Moll, Largo) und Nr. 15 (Des-Dur, Sostenuto) als Daten — uebertragen aus der
-Gesamtausgabe *Friedrich Chopin's Werke*, Band VI (Präludien), hg. von Woldemar Bargiel, Breitkopf & Haertel, Leipzig
-[1878–80], Plate C. VI. 1-24 (IMSLP #254000; Nr. 4 S. 4, Nr. 15 S. 16–18), gegen die deutsche Erstausgabe Breitkopf &
-Haertel 1839, Platte 6088 (IMSLP #85374) geprueft. Beide gemeinfrei. Gelesen Takt fuer Takt am Seitenbild 300 dpi mit
-den Koepfen der Notenerkennung (Audiveris 5.11.0) als Lesehilfe, je Stueck ein Agent (ZA1 a, S264), zusammengefuehrt
-und gegengelesen in der Hauptsitzung. Auswahl nach CH5 a (beide im Tempo durchgehend; Tempoangaben unter `anm` fuer
-die Tempo-Spur TP1 a), Tempo nach CH6 a ueber Auftrag 52 der Werkbank: keine Ausgabe traegt eine Zahl, belegt sind
-Cortots Aufnahmen 1926–1933 — Nr. 4 ♩ = 59 (CH6-1 a), Nr. 15 ♩ = 75 mit dem Mittelteil ♩ = 87 als `tempo` ab Takt 28
-und a tempo ab Takt 76 (CH6-2 a, als `bpm` die Tempo-Spur seit SPT-6a). Bericht unter
+"""Chopin, Préludes Op. 28 No. 4 (E minor, Largo) and No. 15 (D-flat major, Sostenuto) as data — transcribed from the
+complete edition *Friedrich Chopin's Werke*, Volume VI (Präludien), ed. by Woldemar Bargiel, Breitkopf & Haertel, Leipzig
+[1878–80], Plate C. VI. 1-24 (IMSLP #254000; No. 4 p. 4, No. 15 pp. 16–18), checked against the German first edition Breitkopf &
+Haertel 1839, plate 6088 (IMSLP #85374). Both public domain. Read bar by bar from the page image at 300 dpi with
+the heads of the note recognition (Audiveris 5.11.0) as a reading aid, one agent per piece (ZA1 a, S264), merged
+and proofread in the main session. Selection after CH5 a (both steady in tempo; tempo markings under `anm` for
+the tempo lane TP1 a), tempo after CH6 a through job 52 of the workbench: no edition carries a number, sourced are
+Cortot's recordings 1926–1933 — No. 4 ♩ = 59 (CH6-1 a), No. 15 ♩ = 75 with the middle section ♩ = 87 as `tempo` from bar 28
+and a tempo from bar 76 (CH6-2 a, as `bpm` the tempo lane since SPT-6a). Report under
 `docs/modellierung/hammer-saite/recherche/2026-12-11_S265_chopin_preludes_tempo_werkbank.md`.
 
-Einheiten: Schritte zu je einem Sechzehntel; ein Takt hat 16 Schritte (Nr. 4 Alla breve, Nr. 15 4/4). Felder wie
-`nocturne_op9_2.py`: `rh`, `lh` = Liste (Anfang, Dauer, [Tonnamen klingend, mit Vorzeichen], optional ">" Akzent);
-Bruchteile fuer Vorschlaege und freie Laeufe (N1 a); `ped` = Liste (Anfang, 1|0) nach *Ped.* und Stern; `dyn` = Liste
-(Anfang, Zeichen), ">" / "<" sind Gabeln; `anm` = Bemerkungen zur Lesung (EA: Abweichung der Erstausgabe);
-`unsicher` = was die Lesung offen laesst und wie es entschieden ist. Nr. 4: Takt 0 ist der Auftakt (ein Viertel).
+Units: steps of one sixteenth each; a bar has 16 steps (No. 4 alla breve, No. 15 4/4). Fields as in
+`nocturne_op9_2.py`: `rh`, `lh` = list (start, duration, [tone names sounding, with accidentals], optional ">" accent);
+fractions for grace notes and free runs (N1 a); `ped` = list (start, 1|0) after *Ped.* and star; `dyn` = list
+(start, sign), ">" / "<" are hairpins; `anm` = remarks on the reading (EA: deviation of the first edition);
+`uncertain` = what the reading leaves open and how it was decided. No. 4: bar 0 is the pickup (one quarter).
 """
 
-TAKTE_4 = {
+BARS_4 = {
     0: dict(
         rh=[(12, 3, ['B3']), (15, 1, ['B4'])],
         lh=[],
@@ -50,7 +50,7 @@ TAKTE_4 = {
         ped=[],
         dyn=[],
         anm='Aufloesungszeichen vor G3 auf 8; Kreuz vor C4 auf 12 (EA ebenso, Takt 5 mit Aufloesungszeichen vor C)',
-        unsicher='auf 0 zwei Zeichen vor den unteren Koepfen, als Kreuz vor G3 gelesen (E3+G#3+D4 wie das Ende von Takt 3); das zweite Zeichen nicht zugeordnet',
+        uncertain='auf 0 zwei Zeichen vor den unteren Koepfen, als Kreuz vor G3 gelesen (E3+G#3+D4 wie das Ende von Takt 3); das zweite Zeichen nicht zugeordnet',
     ),
     5: dict(
         rh=[(0, 12, ['A4']), (12, 4, ['B4'])],
@@ -105,7 +105,7 @@ TAKTE_4 = {
         ped=[],
         dyn=[(0, '>'), (4, '<')],
         anm='rechts Kreuz vor D4 (8), Aufloesungszeichen vor D5 (12); D5 C5 B4 als Triole; links nach dem Viertel Viertel- und Halbe Pause (Fermate nicht gedruckt)',
-        unsicher='Rhythmus der ersten Gruppe: Balken mit kurzem zweitem Balken am Ende, gelesen G F# C. B (8, 8, punktiertes 8, 16); EA zeigt dieselbe Gruppe',
+        uncertain='Rhythmus der ersten Gruppe: Balken mit kurzem zweitem Balken am Ende, gelesen G F# C. B (8, 8, punktiertes 8, 16); EA zeigt dieselbe Gruppe',
     ),
     13: dict(
         rh=[(0, 12, ['B4']), (12, 4, ['C5'])],
@@ -127,7 +127,7 @@ TAKTE_4 = {
         ped=[],
         dyn=[],
         anm='Be und Aufloesungszeichen auf 0 (wie Takt 3)',
-        unsicher='Zeichen vor dem Akkord auf 8 als Kreuz vor G3 gelesen (wie Takt 4, Takt 16 setzt ein Aufloesungszeichen vor G); EA ebenso ein Zeichen am Ende',
+        uncertain='Zeichen vor dem Akkord auf 8 als Kreuz vor G3 gelesen (wie Takt 4, Takt 16 setzt ein Aufloesungszeichen vor G); EA ebenso ein Zeichen am Ende',
     ),
     16: dict(
         rh=[(0, 3, ['B4']), (3, 1, ['A#4']), (4, 4, ['A4']), (8, 4, ['G5']), (12, 3, ['F#5']), (15, 1, ['E5'])],
@@ -142,7 +142,7 @@ TAKTE_4 = {
         ped=[(0, 1), (6, 0)],
         dyn=[(0, 'f'), (8, '>')],
         anm='Kreuz vor D5 (2), gilt bis Taktende; Kreuz vor D4 links (8); Bass B1+B2 staccato',
-        unsicher='oberste Koepfe der Akkorde 2–6 auf Hilfslinien gemessen 32,3 (G4) und 30,6 (E4), die Erkennung nennt teils A4/F4; Akkord auf 8 G3+B3+D#4+F#4 aus der Messung (31,5 / 29,2 / 27 / 24,8)',
+        uncertain='oberste Koepfe der Akkorde 2–6 auf Hilfslinien gemessen 32,3 (G4) und 30,6 (E4), die Erkennung nennt teils A4/F4; Akkord auf 8 G3+B3+D#4+F#4 aus der Messung (31,5 / 29,2 / 27 / 24,8)',
     ),
     18: dict(
         rh=[(0, 2, ['D5']), (2, 2, ['C5']), (4, 1.333, ['E5']), (5.333, 1.334, ['E4']), (6.667, 1.333, ['A4']), (8, 6, ['F#4']), (14, 2, ['A4'])],
@@ -150,7 +150,7 @@ TAKTE_4 = {
         ped=[(4, 1), (7, 0)],
         dyn=[(0, '>'), (10, 'dim.')],
         anm='Aufloesungszeichen vor D5 (0); E5 E4 A4 als Triole; A4 auf 14 mit Faehnchen, Bogen in Takt 19',
-        unsicher='Akkord links auf 6 (nach A2): zwei versetzte Koepfe E3 / F#3 und D4 oben, gelesen E3+F#3+D4',
+        uncertain='Akkord links auf 6 (nach A2): zwei versetzte Koepfe E3 / F#3 und D4 oben, gelesen E3+F#3+D4',
     ),
     19: dict(
         rh=[(0, 12, ['F#4']), (12, 0.5, ['B4']), (12.5, 3.5, ['A4'])],
@@ -186,7 +186,7 @@ TAKTE_4 = {
         ped=[],
         dyn=[],
         anm='zweite Haelfte Halbe Pause mit Fermate in beiden Haenden (Schritt 8)',
-        unsicher='Akkord links: Be vor dem tiefsten Kopf (Bb2), daneben versetzt ein Kopf C3 (Sekunde), oben G3 — gelesen Bb2+C3+G3 (C7 ohne Terz als uebermaessiger Sextakkord vor H-Dur); ob ein E3 dabei steht, laesst der Druck nicht erkennen',
+        uncertain='Akkord links: Be vor dem tiefsten Kopf (Bb2), daneben versetzt ein Kopf C3 (Sekunde), oben G3 — gelesen Bb2+C3+G3 (C7 ohne Terz als uebermaessiger Sextakkord vor H-Dur); ob ein E3 dabei steht, laesst der Druck nicht erkennen',
     ),
     24: dict(
         rh=[(0, 8, ['E4']), (8, 8, ['D#4'])],
@@ -194,7 +194,7 @@ TAKTE_4 = {
         ped=[],
         dyn=[(0, 'pp')],
         anm='Kreuz vor D4 rechts (8) und D3 links (8); Aufloesungszeichen vor B2 links (0) nach dem Bb in Takt 23',
-        unsicher='beide Akkorde links dicht mit versetzten Koepfen; gelesen als Quartsextakkord e-Moll ueber H und H7 — die Mittelstimmen (G3, A2, F#3) nicht einzeln getrennt gemessen',
+        uncertain='beide Akkorde links dicht mit versetzten Koepfen; gelesen als Quartsextakkord e-Moll ueber H und H7 — die Mittelstimmen (G3, A2, F#3) nicht einzeln getrennt gemessen',
     ),
     25: dict(
         rh=[(0, 16, ['E4'])],
@@ -205,7 +205,7 @@ TAKTE_4 = {
     ),
 }
 
-TAKTE_15 = {
+BARS_15 = {
     1: dict(
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
         lh=[(0, 2, ['Db3']), (2, 2, ['Ab3']), (4, 8, ['Db4', 'F4']), (6, 2, ['Ab3']), (8, 2, ['Ab3']), (10, 2, ['Ab3']), (12, 4, ['Db4', 'F4']), (14, 2, ['Ab3'])],
@@ -226,7 +226,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (12, 0), (12.25, 1)],
         dyn=[],
         anm='C4 hohl mit Hilfslinie an den Achteln; EA: links auf Schlag 1 nach dem Akkord zwei Sechzehntel Ab3 (B&H nicht vermessen, Achtel gelassen)',
-        unsicher='Innenstimme Gb4-Ab4-Bb4 und Akkord auf 12 (Ab4 Db4) aus Erkennung und Bild, nicht je Kopf vermessen',
+        uncertain='Innenstimme Gb4-Ab4-Bb4 und Akkord auf 12 (Ab4 Db4) aus Erkennung und Bild, nicht je Kopf vermessen',
     ),
     4: dict(
         rh=[(0, 4, ['F5', 'Ab4']), (4, 2, ['F5']), (4, 4, ['Gb4']), (6, 2, ['Eb5']), (8, 3.75, ['Db5']), (11.75, 0.25, ['Eb5']), (12, 0.571, ['Eb5']), (12.571, 0.571, ['F5']), (13.143, 0.571, ['Eb5']), (13.714, 0.571, ['D5']), (14.286, 0.571, ['Eb5']), (14.857, 0.571, ['F5']), (15.429, 0.571, ['Gb5']), (12, 4, ['Gb4'])],
@@ -234,7 +234,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1), (12, 0), (12.25, 1)],
         dyn=[],
         anm='F5 punktierte Viertel (0-6), Eb5 Achtel; Vorschlag (durchgestrichen) vor dem Lauf; Lauf 7 Noten Eb F Eb D♮ Eb F Gb unter einem Balken ueber Schlag 3-4 (Bruchteile 4/7); Bogen; EA: Lauf Eb F Eb D♮ Eb F Gb und Unterstimme Ab4 Gb4 / Db4 F4 / C4 Gb4 gleich',
-        unsicher='Vorschlag vor dem Lauf als Eb5 gelesen (Erkennung; EA zeigt ihn, Hoehe nicht trennbar)',
+        uncertain='Vorschlag vor dem Lauf als Eb5 gelesen (Erkennung; EA zeigt ihn, Hoehe nicht trennbar)',
     ),
     5: dict(
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
@@ -256,7 +256,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (12, 0), (12.25, 1)],
         dyn=[],
         anm='wie Takt 3; EA: links auf Schlag 1 nach dem Akkord zwei Sechzehntel Ab3 (B&H nicht vermessen, Achtel gelassen)',
-        unsicher='wie Takt 3',
+        uncertain='wie Takt 3',
     ),
     8: dict(
         rh=[(0, 4, ['F5', 'Ab4']), (4, 2, ['F5']), (4, 4, ['Gb4']), (6, 2, ['Eb5']), (8, 4, ['Db5']), (12, 2, ['C5']), (14, 2, ['Db5'])],
@@ -271,7 +271,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1), (12, 0), (12.25, 1)],
         dyn=[],
         anm='Eb5 Viertel, dann Eb5 Halbe ohne Haltebogen; Gabel > ueber Schlag 3',
-        unsicher='Ton auf 14 (Ab3) zwischen Ab3 und Cb4 gemessen; EA bei der Aufloesung nicht trennbar',
+        uncertain='Ton auf 14 (Ab3) zwischen Ab3 und Cb4 gemessen; EA bei der Aufloesung nicht trennbar',
     ),
     10: dict(
         rh=[(0, 2, ['Gb5']), (2, 2, ['F5']), (4, 2, ['Eb5']), (6, 2, ['Db5']), (8, 8, ['F5'])],
@@ -279,7 +279,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1)],
         dyn=[],
         anm='Bogen ueber 11',
-        unsicher='linke Hand Schlag 1-2: EA zeigt Gb3+Bb3, Bb3, Db4+Gb4 (hoch), Db4 — B&H-Lesung Gb3+Bb3 Db4 Bb3 Db4 gelassen',
+        uncertain='linke Hand Schlag 1-2: EA zeigt Gb3+Bb3, Bb3, Db4+Gb4 (hoch), Db4 — B&H-Lesung Gb3+Bb3 Db4 Bb3 Db4 gelassen',
     ),
     11: dict(
         rh=[(0, 2, ['Eb5']), (2, 2, ['Cb5']), (4, 2, ['Bb4']), (6, 2, ['Ab4']), (8, 3.5, ['Bb4']), (11.5, 0.25, ['Ab4']), (11.75, 0.25, ['Bb4']), (12, 3, ['Bb4']), (15, 1, ['C5'])],
@@ -287,7 +287,7 @@ TAKTE_15 = {
         ped=[(0, 1), (10, 0), (10.25, 1), (15, 0)],
         dyn=[],
         anm='Seite 17 der Ausgabe; Cb5 mit Be; G♮3 mit Aufloesungszeichen (gilt bis Taktende); zwei Vorschlaege (durchgestrichen) vor Schritt 12; EA: Akkord Eb4+F4 auf 12 und G♮3 bestaetigt',
-        unsicher='Vorschlaege als Ab4 Bb4 gelesen (EA ebenso zwei kleine Noten)',
+        uncertain='Vorschlaege als Ab4 Bb4 gelesen (EA ebenso zwei kleine Noten)',
     ),
     12: dict(
         rh=[(0, 4, ['Ab4']), (4, 4, ['Eb5']), (8, 4, ['Db5']), (12, 4, ['Fb5'])],
@@ -295,7 +295,7 @@ TAKTE_15 = {
         ped=[(0, 1), (6, 0)],
         dyn=[],
         anm='Fb5 und Fb4 mit Be',
-        unsicher='Akkord auf 8: B&H Bb3+Db4 gelesen, EA eher Db4+F4 (nicht trennbar)',
+        uncertain='Akkord auf 8: B&H Bb3+Db4 gelesen, EA eher Db4+F4 (nicht trennbar)',
     ),
     13: dict(
         rh=[(0, 4, ['Eb5']), (4, 8, ['Eb5']), (12, 4, ['F5'])],
@@ -310,7 +310,7 @@ TAKTE_15 = {
         ped=[(0, 1), (8, 0), (8.25, 1), (14, 0)],
         dyn=[],
         anm='Bogen F5 zu Takt 15',
-        unsicher='Akkord auf 4 hoch mit Hilfslinien (Bb3 Eb4), EA nicht trennbar',
+        uncertain='Akkord auf 4 hoch mit Hilfslinien (Bb3 Eb4), EA nicht trennbar',
     ),
     15: dict(
         rh=[(0, 2, ['F5']), (2, 2, ['Db5']), (4, 2, ['C5']), (6, 2, ['Bb4']), (8, 3.5, ['C5']), (11.5, 0.25, ['Bb4']), (11.75, 0.25, ['C5']), (12, 3, ['C5']), (15, 1, ['Db5'])],
@@ -318,7 +318,7 @@ TAKTE_15 = {
         ped=[(0, 1), (8, 0), (8.25, 1), (15, 0)],
         dyn=[],
         anm='wie Takt 11 eine Stufe hoeher; A♮3 mit Aufloesungszeichen (F7); EA: A♮3 auf 12 bestaetigt',
-        unsicher='Vorschlaege als Bb4 C5 gelesen',
+        uncertain='Vorschlaege als Bb4 C5 gelesen',
     ),
     16: dict(
         rh=[(0, 4, ['Bb4']), (4, 4, ['F5']), (8, 4, ['Eb5']), (12, 4, ['Gb5'])],
@@ -368,7 +368,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1), (12, 0), (12.25, 1)],
         dyn=[],
         anm='wie Takt 3; EA: links auf Schlag 1 nach dem Akkord zwei Sechzehntel Ab3 (B&H nicht vermessen, Achtel gelassen)',
-        unsicher='wie Takt 3; Innenstimme auf 0 von der Erkennung als Eb4 gelesen, gesetzt wie Takt 3 (Gb4)',
+        uncertain='wie Takt 3; Innenstimme auf 0 von der Erkennung als Eb4 gelesen, gesetzt wie Takt 3 (Gb4)',
     ),
     23: dict(
         rh=[(0, 4, ['F5', 'Ab4']), (4, 2, ['F5']), (4, 4, ['Gb4']), (6, 2, ['Eb5']), (8, 4, ['Db5']), (12, 0.571, ['D5']), (12.571, 0.571, ['Eb5']), (13.143, 0.571, ['E5']), (13.714, 0.571, ['F5']), (14.286, 0.571, ['Ab5']), (14.857, 0.571, ['G5']), (15.429, 0.571, ['Gb5']), (12, 4, ['Gb4'])],
@@ -376,7 +376,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (4, 0), (4.25, 1), (8, 0), (8.25, 1), (12, 0)],
         dyn=[],
         anm='wie Takt 4, Lauf chromatisch D♮ Eb E♮ F Ab G♮ Gb (7 Noten, Aufloesungszeichen vor D, E, G; Be vor dem letzten G) ueber Schritt 12-16; Bogen; EA: Lauf D♮ Eb E♮ F Ab G♮ Gb gleich',
-        unsicher='Ab5 im Lauf zwischen G5 und A5 gemessen; EA zeigt As vor G♮ G♭ ebenso',
+        uncertain='Ab5 im Lauf zwischen G5 und A5 gemessen; EA zeigt As vor G♮ G♭ ebenso',
     ),
     24: dict(
         rh=[(0, 3, ['F5']), (3, 1, ['Db5']), (4, 8, ['Ab4']), (12, 4, ['Bb4'])],
@@ -398,7 +398,7 @@ TAKTE_15 = {
         ped=[(0, 1), (8, 0), (8.25, 1)],
         dyn=[],
         anm='wie Takt 3, Schlag 4 C5 mit Eb4; Bogen C5 zu Takt 27; EA: links auf Schlag 1 nach dem Akkord zwei Sechzehntel Ab3 (B&H nicht vermessen, Achtel gelassen)',
-        unsicher='C4 hohl links (Erkennung Db4) wie Takt 3 gesetzt',
+        uncertain='C4 hohl links (Erkennung Db4) wie Takt 3 gesetzt',
     ),
     27: dict(
         rh=[(0, 8, ['Eb5', 'Gb4'])],
@@ -498,7 +498,7 @@ TAKTE_15 = {
         ped=[(0, 1), (8, 0), (8.25, 1)],
         dyn=[(0, 'ff')],
         anm='ff; Oktaven B3/B4 in Achteln, Halbe der Innenstimme mit Akzent >',
-        unsicher='Innenstimme auf 8 (D#4 G#4) nach Takt 56; EA bei der Aufloesung nicht trennbar',
+        uncertain='Innenstimme auf 8 (D#4 G#4) nach Takt 56; EA bei der Aufloesung nicht trennbar',
     ),
     41: dict(
         rh=[(0, 2, ['B3', 'B4']), (2, 2, ['B3', 'B4']), (4, 2, ['B3', 'B4']), (6, 2, ['B3', 'B4']), (8, 2, ['B3', 'B4']), (10, 2, ['B3', 'B4']), (12, 2, ['B3', 'B4']), (14, 2, ['B3', 'B4']), (0, 8, ['E4', 'G#4']), (8, 8, ['D#4', 'G#4'])],
@@ -513,7 +513,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1)],
         dyn=[],
         anm='F##4 mit Doppelkreuz; Akzente >',
-        unsicher='linke Hand auf 0 (G#1 F#2) nach Erkennung; EA nicht trennbar',
+        uncertain='linke Hand auf 0 (G#1 F#2) nach Erkennung; EA nicht trennbar',
     ),
     43: dict(
         rh=[(0, 2, ['B3', 'D#4', 'G#4', 'B4'])],
@@ -563,7 +563,7 @@ TAKTE_15 = {
         ped=[],
         dyn=[],
         anm='wie Takt 33',
-        unsicher='Akkord auf 8 (D#2 B#2) nach Kreuz und Erkennung',
+        uncertain='Akkord auf 8 (D#2 B#2) nach Kreuz und Erkennung',
     ),
     50: dict(
         rh=[],
@@ -627,7 +627,7 @@ TAKTE_15 = {
         ped=[(0, 0), (0.25, 1), (8, 0), (8.25, 1)],
         dyn=[],
         anm='wie Takt 42',
-        unsicher='linke Hand auf 0 (G#1 F#2) nach Erkennung; EA nicht trennbar',
+        uncertain='linke Hand auf 0 (G#1 F#2) nach Erkennung; EA nicht trennbar',
     ),
     59: dict(
         rh=[(0, 2, ['B3', 'D#4', 'G#4', 'B4'], '>'), (2, 2, ['G#4']), (4, 2, ['G#4']), (6, 2, ['G#4']), (8, 2, ['G#4']), (10, 2, ['G#4']), (12, 2, ['G#4']), (14, 2, ['G#4'])],
@@ -648,7 +648,7 @@ TAKTE_15 = {
         lh=[(0, 12, ['G#1', 'G#2']), (12, 4, ['G#2', 'G#3'])],
         ped=[(0, 0), (0.25, 1), (15, 0)],
         dyn=[],
-        unsicher='Akkord auf 0: oben ein Sekundpaar (C#5 D#5, in B&H Takt 69 gemessen), hier wie dort gesetzt',
+        uncertain='Akkord auf 0: oben ein Sekundpaar (C#5 D#5, in B&H Takt 69 gemessen), hier wie dort gesetzt',
     ),
     62: dict(
         rh=[(0, 2, ['E4', 'G#4', 'D#5', 'E5']), (2, 2, ['G#4']), (4, 2, ['E4', 'G#4', 'C#5', 'E5']), (6, 2, ['G#4']), (8, 2, ['D#4', 'G#4', 'C#5', 'D#5']), (10, 2, ['G#4']), (12, 2, ['D#4', 'G#4', 'B#4', 'D#5']), (14, 2, ['G#4'])],
@@ -747,7 +747,7 @@ TAKTE_15 = {
         ped=[(2, 0), (4, 1), (10, 0), (12, 1)],
         dyn=[(8, 'dim.')],
         anm='dim.; rechts ab 8 Pause; links ab 8 enharmonisch As (Be vor A, Aufloesungszeichen vor F, Be vor E); Doppelstrich, Des-Dur',
-        unsicher='linke Hand 8-16: EA zeigt Ab3 F3 Gb3? Ab3 — nicht trennbar, B&H gelassen',
+        uncertain='linke Hand 8-16: EA zeigt Ab3 F3 Gb3? Ab3 — nicht trennbar, B&H gelassen',
     ),
     76: dict(
         tempo=[(0, 'a tempo — ♩ = 75 wie Takt 1 (CH6-2 a)')],
@@ -834,7 +834,7 @@ TAKTE_15 = {
         ped=[],
         dyn=[],
         anm='Ganze',
-        unsicher='Ganze: drei Koepfe Db4 F4 Ab4 in B&H; EA zeigt den Akkord anders (nicht trennbar)',
+        uncertain='Ganze: drei Koepfe Db4 F4 Ab4 in B&H; EA zeigt den Akkord anders (nicht trennbar)',
     ),
     88: dict(
         rh=[(0, 16, ['Db4', 'F4'])],
@@ -853,24 +853,26 @@ TAKTE_15 = {
 }
 
 
-# --- Agogik (SPT-6b, S267): Faktoren zum Grundtempo (Nr. 4 ♩ = 59, Nr. 15 ♩ = 75; AG3 a), gemessen nach AG6 a an Cortot
-# (Nr. 4 drei Aufnahmen, Nr. 15 1926 und 1933), Bericht 53 (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); Mittel ueber die Strecke gegen dieselbe Strecke davor, Median,
-# Rampe mit q = 3 gleicher Dauer.
-# Nr. 4: Takte 14-16 bis zum stretto Mittel 1,304 (Bezug T. 5-11) -> Ende 1,566; Takt 17 fest 1,191, Takt 18 wieder 1;
-# smorz. Takte 21-22 Mittel 0,861 (Bezug T. 18-20) -> Ende 0,705; Takt 23 (Halbe und Pause mit Fermate, keine Dehnung)
-# 1,062 des Mittels von T. 21-22 = 0,913; Takt 24 0,763 dieses Mittels = 0,657; Schlussfermate (Ganze) x 1,28 (AG4 a,
-# Schlussfermaten der Messung) = 0,513.
-TAKTE_4[14]["agogik"] = [(0, 1.0)]
-TAKTE_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
-TAKTE_4[18]["agogik"] = [(0, 1.0)]
-TAKTE_4[21]["agogik"] = [(0, 1.0)]
-TAKTE_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
-TAKTE_4[24]["agogik"] = [(0, 0.657)]
-TAKTE_4[25]["agogik"] = [(0, 0.513)]
-# Nr. 15: smorzando Takte 79-80 Mittel 0,818 -> Ende 0,604; slentando 81.1-82.3 fest 0,599; Takte 83-86 (nur 1933) fest
-# 0,852, bis zum ritenuto; ritenuto Takt 88 (nur 1933) 0,631 davon = 0,538; Schlussfermate x 1,28 = 0,420.
-TAKTE_15[79]["agogik"] = [(0, 1.0)]
-TAKTE_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
-TAKTE_15[82]["agogik"] = [(8, 0.852)]
-TAKTE_15[88]["agogik"] = [(0, 0.538)]
-TAKTE_15[89]["agogik"] = [(0, 0.420)]
+# --- Agogics (SPT-6b, S267): factors to the base tempo (No. 4 ♩ = 59, No. 15 ♩ = 75; AG3 a), measured after AG6 a on Cortot
+# (No. 4 three recordings, No. 15 1926 and 1933), report 53
+# (docs/modellierung/hammer-saite/recherche/2026-12-12_S267_agogik_ganze_stuecke_werkbank.md); mean over the stretch
+# against the same stretch before, median,
+# ramp with q = 3 of the same duration.
+# No. 4: bars 14-16 up to the stretto mean 1.304 (reference bars 5-11) -> end 1.566; bar 17 fixed 1.191, bar 18 again 1;
+# smorz. bars 21-22 mean 0.861 (reference bars 18-20) -> end 0.705; bar 23 (half note and rest with fermata, no stretching)
+# 1.062 of the mean of bars 21-22 = 0.913; bar 24 0.763 of this mean = 0.657; final fermata (whole note) x 1.28 (AG4 a,
+# final fermatas of the measurement) = 0.513.
+BARS_4[14]["agogik"] = [(0, 1.0)]
+BARS_4[17]["agogik"] = [(0, 1.566, 3), (0, 1.191)]
+BARS_4[18]["agogik"] = [(0, 1.0)]
+BARS_4[21]["agogik"] = [(0, 1.0)]
+BARS_4[23]["agogik"] = [(0, 0.705, 3), (0, 0.913)]
+BARS_4[24]["agogik"] = [(0, 0.657)]
+BARS_4[25]["agogik"] = [(0, 0.513)]
+# No. 15: smorzando bars 79-80 mean 0.818 -> end 0.604; slentando 81.1-82.3 fixed 0.599; bars 83-86 (1933 only) fixed
+# 0.852, up to the ritenuto; ritenuto bar 88 (1933 only) 0.631 of it = 0.538; final fermata x 1.28 = 0.420.
+BARS_15[79]["agogik"] = [(0, 1.0)]
+BARS_15[81]["agogik"] = [(0, 0.604, 3), (0, 0.599)]
+BARS_15[82]["agogik"] = [(8, 0.852)]
+BARS_15[88]["agogik"] = [(0, 0.538)]
+BARS_15[89]["agogik"] = [(0, 0.420)]

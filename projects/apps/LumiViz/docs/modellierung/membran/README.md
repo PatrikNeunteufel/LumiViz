@@ -13,7 +13,7 @@ Ein Kern für alle Trommeln: die Felle modal (Galerkin über die idealen Besselm
 Luftfeder, zwei Felle über dasselbe Volumen gekoppelt; `InstrumentModels/gemeinsam/Membran`), der Schlag mit
 Hertz-Kontakt (`InstrumentCore/Modal`), das Tonhöhengleiten aus der Energie des Fells (Marogna, Avanzini & Bank 2010
 Gl. 20), der Teppich der Snare als Rauschen, getastet vom Resonanzfell, ein statistischer Teil über `modesUpTo`, der Klick
-des Reifens, Wirbel und Prellen. Die Herleitung steht im Kopf von `InstrumentModels/trommel/Trommel.hpp`.
+des Reifens, Wirbel und Prellen. Die Herleitung steht im Kopf von `InstrumentModels/drum/Drum.hpp`.
 
 | Datei | Instrument | Note / Umfang | Besonderes | Art |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Note 36.
 
 - **Stärke:** die Geschwindigkeit des Kopfes folgt der Anschlagstufe in dB wie bei Hammer und Stab: tempoFf ·
   10^(Stufe/20). Gemessen (RMS über 1 s, Stufe −20 gegen 0): −20,0 bis −23,9 dB; Umfang von Stufe −40 bis 0
-  30,9–49,8 dB (die IC-Abbildung über `staerke` gab nur −9,1 bis −11,3 dB und 18,2–23,9 dB).
+  30,9–49,8 dB (die IC-Abbildung über `strength` gab nur −9,1 bis −11,3 dB und 18,2–23,9 dB).
 - **Spielweisen** als Spuren am Beginn der Note: `stroke` (0 normal, 1 Mitte, 2 Rand, 3 Randschlag, 4 Reifen/Cross-Stick,
   5 gedämpft), `roll` (Wirbel über die Länge der Note), `snaresOff`; `pitch` ist das Pedal der Pauke. Feste Werte je
   Kit-Rolle und Drum-Spur (`coreTracks` in `.lvkit` Fassung 2 und `.lvloop` Fassung 18); Werte je Schritt mit 31g.
@@ -52,7 +52,7 @@ Note 36.
 | perc 3 | `tabla` | 0,616 |
 
 Hats, Ride und Crash kommen mit Klasse 6; bis dahin behält eine Spur sie beim Kitwechsel (K2 a). Alle sieben Trommeln
-stehen wie jedes Kern-Instrument auf dem Bezug (−13,4 LUFS, `instrument_pegel.py`), die Kit-Trommeln eingeschlossen — das
+stehen wie jedes Kern-Instrument auf dem Bezug (−13,4 LUFS, `instrument_levels.py`), die Kit-Trommeln eingeschlossen — das
 Kit regelt nur nach unten. Das Beispiel `membrane_demo.lvloop` (8 Takte, 100 bpm) spielt das Kit, einen Wirbel als eigene
 Spur, die Pauke (C3 / G3) und die Tabla als Instrument mit wechselnder Stärke.
 
@@ -74,9 +74,9 @@ Spur, die Pauke (C3 / G3) und die Tabla als Instrument mit wechselnder Stärke.
 ## Befunde
 
 - **Der Cross-Stick ist leise:** rund 15 dB unter der Snare (Schlag M max −28,7 gegen −13,4 LUFS bei Volume 1). IC rechnet
-  ihn als Stock mit 0,15 der Geschwindigkeit und einen Klick (`clickLevel` 0,3, „offen“, `Trommel.cpp:143`). Im Kit
+  ihn als Stock mit 0,15 der Geschwindigkeit und einen Klick (`clickLevel` 0,3, „offen“, `Drum.cpp:143`). Im Kit
   gekappt; zu klären mit der Messung (IC-A5).
-- **Der Teppich folgt der Stärke nicht:** IC teilt sein Rauschen durch die Geschwindigkeit (`Trommel.cpp:194`, „offen“) —
+- **Der Teppich folgt der Stärke nicht:** IC teilt sein Rauschen durch die Geschwindigkeit (`Drum.cpp:194`, „offen“) —
   unter etwa Stufe −20 wird die Snare kaum leiser (−40 gegen −30: 3 dB, Schwerpunkt 5,4–5,9 kHz).
 - **Plattform:** die Bits hängen an der Laufzeit — mit `clang++` und statischer ucrt weicht die Bongo in einem Wert um ein
   float-ULP ab; MSVC `/MD` und der LumiViz-Bau unter clang (dynamische ucrt) sind gleich.
@@ -93,7 +93,7 @@ Mitte, 2 s Ton, das Beste aus drei Läufen.
 | Tom, Conga, Pauke | rund 2,2–2,3 % |
 | Bongo, Tabla | unter 0,9 % |
 
-Grenze 4,6 % (IK2-6 a) eingehalten; `*31b-3 Rechenzeit*` im Bass 2,61–2,67 %. Die Moden eines Instruments rechnet der Kern
+Grenze 4,6 % (IK2-6 a) eingehalten; `*31b-3 ComputeTime*` im Bass 2,61–2,67 %. Die Moden eines Instruments rechnet der Kern
 beim Bau (alle sieben mit Bezug 1,4 s).
 
 ## Aus InstrumentsCalculation (S182)

@@ -41,8 +41,8 @@ int commonMain(int argc, char* argv[])
     // Initialization (Qt, Audio, Config, etc.)
     if (!app.init(argc, argv))
     {
-        // S101: LumiViz laeuft schon und hat die Datei dieses Starts bekommen —
-        // kein Fehler
+        // S101: LumiViz is already running and has received the file of this start —
+        // not an error
         return app.handedOver() ? 0 : 1;
     }
 

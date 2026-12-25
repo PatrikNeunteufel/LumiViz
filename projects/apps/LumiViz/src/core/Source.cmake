@@ -12,10 +12,12 @@ set(_local_sources
     # (no sources - *.c; *.cpp)
     "${CMAKE_CURRENT_LIST_DIR}/GpuInfo.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/GpuPreference.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/EinzelInstanz.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Mitgeliefert.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/ZipArchiv.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Datensicherung.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SingleInstance.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Bundled.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ZipArchive.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/DataBackup.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/SettingNames.cpp"
 )
 set(_local_headers
     # (headers - *.h; *.hpp)

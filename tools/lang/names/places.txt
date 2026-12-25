@@ -1,0 +1,15 @@
+# Places that stay: the interface of the Sichttest control DLL, which other programs share (Anbindung.cpp).
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:727 Steuerung
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:856 Steuerung
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:865 Steuerung
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:868 lade
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1099 aktion
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1133 Ergebnis
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1233 ok
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1253 fehler
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1276 ungueltig
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1402 verbinde
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1656 zustand
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1721 letzterFehler
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1752 Fassung
+projects/apps/LumiViz/src/sichttest/Anbindung.cpp:1761 fassung

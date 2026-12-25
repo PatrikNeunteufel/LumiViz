@@ -10,11 +10,11 @@
  * @details
  * ## Qt6 Tutorial: Widget Interface
  *
- * Alle über WidgetRegistry registrierbaren Widgets implementieren dieses Interface.
- * Im Gegensatz zu Panels sind Widgets:
- *   - Nicht dockbar
- *   - Einbettbar in andere Widgets/Layouts
- *   - Oft kleiner und spezialisierter
+ * All widgets that can be registered via WidgetRegistry implement this interface.
+ * In contrast to panels, widgets are:
+ *   - Not dockable
+ *   - Embeddable in other widgets/layouts
+ *   - Often smaller and more specialized
  ****************************************************************************************
  */
 

@@ -1,33 +1,33 @@
 /**
  ****************************************************************************************
  * @file   test_LoopMidiExport.cpp
- * @brief  Loop, Stufe 35f: ein Loop als MIDI-Datei — Schreiben, Export, hin und zurueck
- *         durch den Import, und ueber das Panel (docs/audio/Loop_Konzept.md §4r; ME1 a bis ME5 a)
+ * @brief  Loop, stage 35f: a loop as a MIDI file: writing, export, there and back
+ *         through the import, and through the panel (docs/audio/Loop_Konzept.md §4r; ME1 a to ME5 a)
  *
  * @author Patrik Neunteufel
  * @date   December 2026
  *
  * @details
- * Ohne Ton. Die Instrumente und Kits liest der Test vom Arbeitsordner aus. Der letzte Fall geht
- * durch das Panel wie im Programm (Knopf, Rechtsklick, Dateiwahl ersetzt); kein Fenster erscheint.
- * `LUMIVIZ_MIDI_EXPORT_BILD=<datei.png>` legt ein Bild des Panels ab und eines des Kanal-Menues
+ * Without sound. The test reads the instruments and kits from the working directory. The last case goes
+ * through the panel as in the program (button, right click, file choice replaced); no window appears.
+ * `LUMIVIZ_MIDI_EXPORT_IMAGE=<datei.png>` stores an image of the panel and one of the channel menu
  * (`_menu`).
  ****************************************************************************************
  */
 
 #include <doctest.h>
 
-#include "PappTon.hpp"
-#include "UI/widgets/Bedienhilfe.hpp"
+#include "FakeTone.hpp"
+#include "UI/widgets/OperationHelp.hpp"
 #include "loop/DrumKit.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/LoopPanel.hpp"
 #include "loop/MidiExport.hpp"
-#include "loop/MidiFenster.hpp"
+#include "loop/MidiWindow.hpp"
 #include "loop/MidiLoop.hpp"
-#include "loop/MidiSchreiben.hpp"
-#include "loop/Taktachse.hpp"
-#include "loop/Tonspeicher.hpp"
+#include "loop/MidiWriter.hpp"
+#include "loop/BarRuler.hpp"
+#include "loop/ToneCache.hpp"
 #include "services/CommandBus.hpp"
 #include "services/ICommandBus.hpp"
 #include "services/ServiceContainer.hpp"
@@ -58,592 +58,592 @@ using namespace lumi::loop::midi;
 namespace
 {
 
-/// Wie in test_LoopMidiFenster: Generatoren und Dekodieren aus Pappe.
-class ExportPappEngine : public papp::PappMischEngine
+/// As in test_LoopMidiWindow: fake generators and fake decoding.
+class FakeExportEngine : public fake::FakeMixEngine
 {
 public:
     [[nodiscard]] AudioStreamHandle mixerAddGenerator(AudioStreamHandle, IAudioGenerator*) override
     {
         Stream s;
-        s.datei = QStringLiteral("<generator>");
-        s.dauer = INT_MAX;
-        s.haelt = true;
+        s.file = QStringLiteral("<generator>");
+        s.duration = INT_MAX;
+        s.holds = true;
         m_streams.push_back(s);
-        return letzter();
+        return last();
     }
     [[nodiscard]] std::vector<float> decodeStereo(const QString&, int, double) override { return std::vector<float>(200, 0.5f); }
 };
 
-/// Eine Note, wie sie klingt: Anfang und Dauer in Schritten ab dem Anfang des Loops.
-struct Gespielt
+/// A note as it sounds: start and duration in steps from the start of the loop.
+struct Played
 {
-    double anfang = 0.0;
-    double dauer = 0.0;
-    int hoehe = 60;
-    double laut = 1.0;
+    double start = 0.0;
+    double duration = 0.0;
+    int height = 60;
+    double loudness = 1.0;
 };
 
-std::vector<Gespielt> gespielt(const Loop& loop, const QString& kanalName)
+std::vector<Played> played(const Loop& loop, const QString& channelName)
 {
-    std::vector<Gespielt> aus;
-    const int jeTakt = loop.schritteJeTakt();
-    for (const Kanal& k : loop.kanaele)
+    std::vector<Played> out;
+    const int perBar = loop.stepsPerBar();
+    for (const Channel& k : loop.channels)
     {
-        if (k.name != kanalName) continue;
+        if (k.name != channelName) continue;
         for (const LoopClip& clip : k.clips)
         {
-            const Muster* m = loop.findeMuster(clip.muster);
-            if (m == nullptr || m->art != MusterArt::Instrument) continue;
-            for (int r = 0; r < clip.wiederholungen; ++r)
-                for (const Note& n : m->noten)
-                    aus.push_back({static_cast<double>((clip.startTakt + r * m->takte) * jeTakt) + notenAnfang(n), notenDauer(n), n.hoehe,
-                                   n.laut * m->laut});
+            const Pattern* m = loop.findPattern(clip.pattern);
+            if (m == nullptr || m->kind != PatternKind::Instrument) continue;
+            for (int r = 0; r < clip.repeats; ++r)
+                for (const Note& n : m->notes)
+                    out.push_back({static_cast<double>((clip.startBar + r * m->bars) * perBar) + noteStart(n), noteDuration(n), n.height,
+                                   n.loudness * m->loudness});
         }
     }
-    std::sort(aus.begin(), aus.end(), [](const Gespielt& a, const Gespielt& b) { return a.anfang != b.anfang ? a.anfang < b.anfang : a.hoehe < b.hoehe; });
-    return aus;
+    std::sort(out.begin(), out.end(), [](const Played& a, const Played& b) { return a.start != b.start ? a.start < b.start : a.height < b.height; });
+    return out;
 }
 
-/// Je Schlag eines Drum-Kanals: Schritt ab dem Anfang, Art der Rolle, Lautstaerke.
-struct DrumSchlag
+/// Per strike of a drum channel: step from the start, kind of the role, volume.
+struct DrumStrike
 {
-    int schritt = 0;
-    QString art;
-    double laut = 1.0;
+    int step = 0;
+    QString kind;
+    double loudness = 1.0;
 };
 
-std::vector<DrumSchlag> schlaege(const Loop& loop, const QString& kanalName)
+std::vector<DrumStrike> beats(const Loop& loop, const QString& channelName)
 {
-    std::vector<DrumSchlag> aus;
-    const int jeTakt = loop.schritteJeTakt();
-    for (const Kanal& k : loop.kanaele)
+    std::vector<DrumStrike> out;
+    const int perBar = loop.stepsPerBar();
+    for (const Channel& k : loop.channels)
     {
-        if (k.name != kanalName) continue;
+        if (k.name != channelName) continue;
         for (const LoopClip& clip : k.clips)
         {
-            const Muster* m = loop.findeMuster(clip.muster);
-            if (m == nullptr || m->art != MusterArt::Drumkit) continue;
-            for (int r = 0; r < clip.wiederholungen; ++r)
-                for (std::size_t s = 0; s < m->zeilen.size() && s < m->spuren.size(); ++s)
-                    for (std::size_t i = 0; i < m->zeilen[s].size(); ++i)
-                        if (m->zeilen[s][i] > 0.0)
-                            aus.push_back({(clip.startTakt + r * m->takte) * jeTakt + static_cast<int>(i), leseRolle(m->spuren[s].rolle)->art,
-                                           m->zeilen[s][i]});
+            const Pattern* m = loop.findPattern(clip.pattern);
+            if (m == nullptr || m->kind != PatternKind::Drumkit) continue;
+            for (int r = 0; r < clip.repeats; ++r)
+                for (std::size_t s = 0; s < m->rows.size() && s < m->lanes.size(); ++s)
+                    for (std::size_t i = 0; i < m->rows[s].size(); ++i)
+                        if (m->rows[s][i] > 0.0)
+                            out.push_back({(clip.startBar + r * m->bars) * perBar + static_cast<int>(i), readRole(m->lanes[s].role)->kind,
+                                           m->rows[s][i]});
         }
     }
-    std::sort(aus.begin(), aus.end(), [](const DrumSchlag& a, const DrumSchlag& b) { return a.schritt != b.schritt ? a.schritt < b.schritt : a.art < b.art; });
-    return aus;
+    std::sort(out.begin(), out.end(), [](const DrumStrike& a, const DrumStrike& b) { return a.step != b.step ? a.step < b.step : a.kind < b.kind; });
+    return out;
 }
 
-const Muster& erstesMuster(const Loop& loop, const QString& kanalName)
+const Pattern& firstPattern(const Loop& loop, const QString& channelName)
 {
-    for (const Kanal& k : loop.kanaele)
-        if (k.name == kanalName && !k.clips.empty())
-            if (const Muster* m = loop.findeMuster(k.clips[0].muster)) return *m;
-    FAIL("kein Muster fuer " << kanalName.toStdString());
-    static const Muster kLeer;
-    return kLeer;
+    for (const Channel& k : loop.channels)
+        if (k.name == channelName && !k.clips.empty())
+            if (const Pattern* m = loop.findPattern(k.clips[0].pattern)) return *m;
+    FAIL("no pattern for " << channelName.toStdString());
+    static const Pattern kEmpty;
+    return kEmpty;
 }
 
-/// Die Zeit eines Ticks in Millisekunden nach dem Tempo der Datei.
-double msVon(const MidiDatei& d, double tick)
+/// The time of a tick in milliseconds according to the tempo of the file.
+double msOf(const MidiFile& d, double tick)
 {
     double ms = 0.0;
-    double bis = 0.0;
+    double to = 0.0;
     double bpm = 120.0;
     for (const MidiTempo& t : d.tempo)
     {
         if (static_cast<double>(t.tick) >= tick) break;
-        ms += (static_cast<double>(t.tick) - bis) * 60000.0 / bpm / d.ticksJeViertel;
-        bis = static_cast<double>(t.tick);
+        ms += (static_cast<double>(t.tick) - to) * 60000.0 / bpm / d.ticksPerQuarter;
+        to = static_cast<double>(t.tick);
         bpm = t.bpm;
     }
-    return ms + (tick - bis) * 60000.0 / bpm / d.ticksJeViertel;
+    return ms + (tick - to) * 60000.0 / bpm / d.ticksPerQuarter;
 }
 
-Spur spurAusKit(const DrumKit& kit, const char* art)
+Track trackFromKit(const DrumKit& kit, const char* kind)
 {
-    const KitKlang* klang = kit.fuer(Rolle{QString::fromLatin1(art), 1});
-    REQUIRE(klang != nullptr);
-    return spurAusKitKlang(*klang);
+    const KitSound* sound = kit.findFor(Role{QString::fromLatin1(kind), 1});
+    REQUIRE(sound != nullptr);
+    return trackFromKitSound(*sound);
 }
 
-/// Klavier (2 Takte, zweimal, mit Sustain, Expression, Una corda), Floete (1 Takt, dreimal ab Takt 2, mit Pitch), Drums
-/// aus dem Kit `classic` (1 Takt, viermal), ein ausgeschalteter Kanal; 100 BPM, ab Takt 3 ein Sprung auf 120.
+/// Piano (2 bars, twice, with sustain, expression, una corda), flute (1 bar, three times from bar 2, with pitch), drums
+/// from the kit `classic` (1 bar, four times), a channel switched off; 100 BPM, from bar 3 a jump to 120.
 Loop probe()
 {
     Loop loop;
-    loop.tags.titel = QStringLiteral("Probe");
+    loop.tags.title = QStringLiteral("Probe");
     loop.bpm = 100.0;
     loop.tempo = {{32.0, 100.0}, {32.0, 120.0}};
 
-    Muster klavier;
-    klavier.name = QStringLiteral("Klavier");
-    klavier.art = MusterArt::Instrument;
-    klavier.instrument = QStringLiteral("grand_piano");
-    klavier.takte = 2;
-    klavier.pan = 0.5;
+    Pattern piano;
+    piano.name = QStringLiteral("Klavier");
+    piano.kind = PatternKind::Instrument;
+    piano.instrument = QStringLiteral("grand_piano");
+    piano.bars = 2;
+    piano.pan = 0.5;
     Note n1{0, 4, 60};
-    n1.laut = 0.5;
+    n1.loudness = 0.5;
     Note n2{2, 2, 64};
-    n2.laut = 0.81;
-    n2.versatzAnfang = 0.3;
+    n2.loudness = 0.81;
+    n2.startOffset = 0.3;
     Note n3{5, 3, 67};
-    n3.versatzEnde = -0.5;
+    n3.endOffset = -0.5;
     Note n4{16, 8, 48};
-    n4.laut = 0.2;
-    klavier.noten = {n1, n2, n3, n4};
-    klavier.zeitspuren.von(Steuerspur::Sustain) = {{4.0, 0.0}, {4.0, 1.0}, {20.0, 1.0}, {20.0, 0.0}};
-    klavier.zeitspuren.von(Steuerspur::Expression) = {{0.0, 1.0}, {8.0, 0.5}, {16.0, 0.5}, {16.0, 1.0}};
-    klavier.zeitspuren.schalter = {{QStringLiteral("unaCorda"), {{8.0, 1.0}, {24.0, 0.0}}}};
+    n4.loudness = 0.2;
+    piano.notes = {n1, n2, n3, n4};
+    piano.timeLanes.from(ControlLane::Sustain) = {{4.0, 0.0}, {4.0, 1.0}, {20.0, 1.0}, {20.0, 0.0}};
+    piano.timeLanes.from(ControlLane::Expression) = {{0.0, 1.0}, {8.0, 0.5}, {16.0, 0.5}, {16.0, 1.0}};
+    piano.timeLanes.switchControl = {{QStringLiteral("unaCorda"), {{8.0, 1.0}, {24.0, 0.0}}}};
 
-    Muster floete;
-    floete.name = QStringLiteral("Floete");
-    floete.art = MusterArt::Instrument;
-    floete.instrument = QStringLiteral("flute");
-    floete.takte = 1;
+    Pattern flute;
+    flute.name = QStringLiteral("Floete");
+    flute.kind = PatternKind::Instrument;
+    flute.instrument = QStringLiteral("flute");
+    flute.bars = 1;
     Note f1{0, 4, 72};
     Note f2{8, 8, 74};
-    f2.laut = 0.6;
-    floete.noten = {f1, f2};
-    floete.zeitspuren.von(Steuerspur::Pitch) = {{4.0, 0.0}, {12.0, 1.0}};
+    f2.loudness = 0.6;
+    flute.notes = {f1, f2};
+    flute.timeLanes.from(ControlLane::Pitch) = {{4.0, 0.0}, {12.0, 1.0}};
 
     DrumKit kit;
-    REQUIRE(holeKit(QStringLiteral("classic"), kit));
-    Muster drums;
+    REQUIRE(fetchKit(QStringLiteral("classic"), kit));
+    Pattern drums;
     drums.name = QStringLiteral("Drums");
-    drums.art = MusterArt::Drumkit;
+    drums.kind = PatternKind::Drumkit;
     drums.kit = QStringLiteral("classic");
-    drums.takte = 1;
-    drums.spuren = {spurAusKit(kit, "kick"), spurAusKit(kit, "snare"), spurAusKit(kit, "hat")};
-    drums.zeilen = {std::vector<double>(16, 0.0), std::vector<double>(16, 0.0), std::vector<double>(16, 0.0)};
-    drums.zeilen[0][0] = drums.zeilen[0][8] = 1.0;
-    drums.zeilen[1][4] = drums.zeilen[1][12] = 0.7;
-    for (std::size_t i = 0; i < 16; i += 2) drums.zeilen[2][i] = 0.5;
+    drums.bars = 1;
+    drums.lanes = {trackFromKit(kit, "kick"), trackFromKit(kit, "snare"), trackFromKit(kit, "hat")};
+    drums.rows = {std::vector<double>(16, 0.0), std::vector<double>(16, 0.0), std::vector<double>(16, 0.0)};
+    drums.rows[0][0] = drums.rows[0][8] = 1.0;
+    drums.rows[1][4] = drums.rows[1][12] = 0.7;
+    for (std::size_t i = 0; i < 16; i += 2) drums.rows[2][i] = 0.5;
 
-    loop.muster = {klavier, floete, drums};
-    loop.kanaele = {{QStringLiteral("Klavier"), true, {{QStringLiteral("Klavier"), 0, 2}}},
+    loop.pattern = {piano, flute, drums};
+    loop.channels = {{QStringLiteral("Klavier"), true, {{QStringLiteral("Klavier"), 0, 2}}},
                     {QStringLiteral("Floete"), true, {{QStringLiteral("Floete"), 1, 3}}},
                     {QStringLiteral("Drums"), true, {{QStringLiteral("Drums"), 0, 4}}},
                     {QStringLiteral("Aus"), false, {{QStringLiteral("Floete"), 0, 1}}}};
-    loop.kanaele[0].gainDb = -6.0;
-    loop.richte();
+    loop.channels[0].gainDb = -6.0;
+    loop.sanitize();
     return loop;
 }
 
 }  // namespace
 
-TEST_CASE("Loop MIDI 35f: Schreiben und Lesen geben dieselbe Datei")
+TEST_CASE("Loop MIDI 35f: writing and reading give the same file")
 {
-    MidiDatei d;
+    MidiFile d;
     d.format = 1;
-    d.spuren = 3;
-    d.ticksJeViertel = 960;
-    d.titel = "Titel mit Ümlaut";
-    d.stimmen = {{1, 0, 0, "Piano", {{0, 960, 60, 100}, {0, 1920, 64, 90}, {960, 2880, 60, 1}}, {"lumiviz:instrument=grand_piano"}},
+    d.lanes = 3;
+    d.ticksPerQuarter = 960;
+    d.title = "Titel mit Ümlaut";
+    d.voices = {{1, 0, 0, "Piano", {{0, 960, 60, 100}, {0, 1920, 64, 90}, {960, 2880, 60, 1}}, {"lumiviz:instrument=grand_piano"}},
                  {2, 0, 2, "Mix", {{100, 200, 40, 127}}, {"lumiviz:instrument=bass", "lumiviz:kit=classic"}},
                  {2, 0, 9, "Mix", {{0, 240, 36, 80}, {480, 720, 38, 70}}, {"lumiviz:instrument=bass", "lumiviz:kit=classic"}}};
-    MidiKanal piano;
-    piano.regler = {{0, 7, 100}, {0, 101, 0}, {0, 100, 0}, {0, 6, 12}, {0, 38, 50}, {480, 64, 127}, {480, 64, 0}, {960, 11, 3}};
-    piano.biegung = {{0, 0, -8192}, {500, 0, 8191}, {600, 0, 0}};
+    MidiChannel piano;
+    piano.controllers = {{0, 7, 100}, {0, 101, 0}, {0, 100, 0}, {0, 6, 12}, {0, 38, 50}, {480, 64, 127}, {480, 64, 0}, {960, 11, 3}};
+    piano.bend = {{0, 0, -8192}, {500, 0, 8191}, {600, 0, 0}};
     piano.programme = {{0, 0, 5}, {1500, 0, 7}};
-    MidiKanal bass;
-    bass.kanal = 2;
+    MidiChannel bass;
+    bass.channel = 2;
     bass.programme = {{0, 0, 33}};
-    MidiKanal leer;  // ein Kanal ohne Noten: seine Werte stehen in Spur 0
-    leer.kanal = 5;
-    leer.regler = {{10, 10, 0}};
-    d.kanaele = {piano, bass, leer};
+    MidiChannel empty;  // a channel without notes: its values are in track 0
+    empty.channel = 5;
+    empty.controllers = {{10, 10, 0}};
+    d.channels = {piano, bass, empty};
     d.tempo = {{0, 60'000'000.0 / 500'000.0}, {1920, 60'000'000.0 / 428'571.0}};
-    d.taktarten = {{0, 3, 4}, {2880, 6, 8}};
-    d.ende = 2880;
+    d.timeSignatures = {{0, 3, 4}, {2880, 6, 8}};
+    d.end = 2880;
 
-    const std::string bytes = schreibeMidi(d);
-    MidiFehler fehler = MidiFehler::Keiner;
-    const auto gelesen = liesMidi(bytes, &fehler);
-    REQUIRE(gelesen);
-    CHECK(fehler == MidiFehler::Keiner);
-    CHECK(gelesen->titel == d.titel);
-    CHECK(gelesen->stimmen == d.stimmen);
-    CHECK(gelesen->kanaele == d.kanaele);
-    CHECK(gelesen->tempo == d.tempo);
-    CHECK(gelesen->taktarten == d.taktarten);
-    CHECK(*gelesen == d);
-    CHECK(bytes.substr(8, 6) == std::string("\0\x01\0\x03\x03\xC0", 6));  // Format 1, drei Spuren, 960
+    const std::string bytes = writeMidi(d);
+    MidiError errorText = MidiError::None;
+    const auto loaded = readMidi(bytes, &errorText);
+    REQUIRE(loaded);
+    CHECK(errorText == MidiError::None);
+    CHECK(loaded->title == d.title);
+    CHECK(loaded->voices == d.voices);
+    CHECK(loaded->channels == d.channels);
+    CHECK(loaded->tempo == d.tempo);
+    CHECK(loaded->timeSignatures == d.timeSignatures);
+    CHECK(*loaded == d);
+    CHECK(bytes.substr(8, 6) == std::string("\0\x01\0\x03\x03\xC0", 6));  // format 1, three tracks, 960
 }
 
-TEST_CASE("Loop MIDI 35f: ein Loop als MIDI und zurueck durch den Import")
+TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
 {
     const Loop loop = probe();
-    const MidiExport e = alsMidi(loop);
-    const MidiDatei& d = e.datei;
-    CHECK(e.meldungen == MidiExportMeldungen{});
+    const MidiExport e = asMidi(loop);
+    const MidiFile& d = e.file;
+    CHECK(e.messages == MidiExportMessages{});
 
-    // --- die Datei: Spur 0 und je eingeschaltetem Kanal eine; Drums auf 10
-    CHECK(d.titel == "Probe");
-    CHECK(d.spuren == 4);
-    REQUIRE(d.stimmen.size() == 3);
-    CHECK(d.stimmen[0].name == "Klavier");
-    CHECK(d.stimmen[0].kanal == 0);
-    CHECK(d.stimmen[0].texte == std::vector<std::string>{"lumiviz:instrument=grand_piano"});
-    CHECK(d.stimmen[1].kanal == 1);
-    CHECK(d.stimmen[2].kanal == kSchlagzeugKanal);
-    CHECK(d.stimmen[2].texte == std::vector<std::string>{"lumiviz:kit=classic"});
-    CHECK(d.stimmen[0].noten.size() == 8);  // zwei Wiederholungen
-    CHECK(d.stimmen[1].noten.size() == 6);  // drei
-    CHECK(d.stimmen[2].noten.size() == 4 * (2 + 2 + 8));
+    // --- the file: track 0 and one per enabled channel; drums on 10
+    CHECK(d.title == "Probe");
+    CHECK(d.lanes == 4);
+    REQUIRE(d.voices.size() == 3);
+    CHECK(d.voices[0].name == "Klavier");
+    CHECK(d.voices[0].channel == 0);
+    CHECK(d.voices[0].texts == std::vector<std::string>{"lumiviz:instrument=grand_piano"});
+    CHECK(d.voices[1].channel == 1);
+    CHECK(d.voices[2].channel == kDrumChannel);
+    CHECK(d.voices[2].texts == std::vector<std::string>{"lumiviz:kit=classic"});
+    CHECK(d.voices[0].notes.size() == 8);  // two repeats
+    CHECK(d.voices[1].notes.size() == 6);  // three
+    CHECK(d.voices[2].notes.size() == 4 * (2 + 2 + 8));
     REQUIRE(d.tempo.size() == 2);
     CHECK(d.tempo[0].bpm == doctest::Approx(100.0));
     CHECK(d.tempo[1].tick == 32 * 240);
     CHECK(d.tempo[1].bpm == doctest::Approx(120.0));
-    CHECK(d.taktarten == std::vector<MidiTaktart>{{0, 4, 4}});
-    // Staerke v = round(127 · √laut): 0,5 → 90, 0,81 → 114, 1 → 127, 0,2 → 57
-    CHECK(d.stimmen[0].noten[0].staerke == 90);
-    // RPN 0 vor dem ersten Pitch Bend der Floete
-    const MidiKanal* floete = d.findeKanal(0, 1);
-    REQUIRE(floete != nullptr);
-    const double bereich = [] {
+    CHECK(d.timeSignatures == std::vector<MidiTimeSignature>{{0, 4, 4}});
+    // velocity v = round(127 · √loud): 0.5 → 90, 0.81 → 114, 1 → 127, 0.2 → 57
+    CHECK(d.voices[0].notes[0].strength == 90);
+    // RPN 0 before the first pitch bend of the flute
+    const MidiChannel* flute = d.findChannel(0, 1);
+    REQUIRE(flute != nullptr);
+    const double range = [] {
         Instrument f;
-        REQUIRE(holeInstrument(QStringLiteral("flute"), f));
-        return pitchBereichHt(f);
+        REQUIRE(fetchInstrument(QStringLiteral("flute"), f));
+        return instrumentPitchRangeHt(f);
     }();
-    REQUIRE(bereich > 0.0);
-    CHECK(std::count_if(floete->regler.begin(), floete->regler.end(), [](const MidiWert& w) { return w.nummer == 101; }) == 2);
-    CHECK(floete->programme == std::vector<MidiWert>{{0, 0, programmFuer(QStringLiteral("flute"))}});
+    REQUIRE(range > 0.0);
+    CHECK(std::count_if(flute->controllers.begin(), flute->controllers.end(), [](const MidiValue& w) { return w.number == 101; }) == 2);
+    CHECK(flute->programme == std::vector<MidiValue>{{0, 0, programFor(QStringLiteral("flute"))}});
 
-    // --- geschrieben und gelesen: dieselbe Datei
-    const std::string bytes = schreibeMidi(d);
-    const auto gelesen = liesMidi(bytes);
-    REQUIRE(gelesen);
-    CHECK(*gelesen == d);
+    // --- written and read: the same file
+    const std::string bytes = writeMidi(d);
+    const auto loaded = readMidi(bytes);
+    REQUIRE(loaded);
+    CHECK(*loaded == d);
 
-    // --- durch den Import: dieselben Instrumente (ueber die Texte), dieselben Noten, Verlaeufe, Fader, Tempo
-    MidiOptionen o = vorschlag(*gelesen);
-    REQUIRE(o.stimmen.size() == 3);
-    CHECK(o.stimmen[0].instrument == QStringLiteral("grand_piano"));
-    CHECK(o.stimmen[1].instrument == QStringLiteral("flute"));
-    CHECK(o.stimmen[2].kit == QStringLiteral("classic"));
-    o.schritteJeSchlag = 4;
-    const auto [wieder, m] = alsLoop(*gelesen, o);
-    CHECK(m == MidiMeldungen{});
-    CHECK(wieder.bpm == 100.0);
-    REQUIRE(wieder.tempo.size() == 2);
-    CHECK(wieder.tempo[0].stelle == doctest::Approx(32.0));
-    CHECK(wieder.tempo[1].bpm == doctest::Approx(120.0));
-    CHECK(wieder.tags.titel == QStringLiteral("Probe"));
-    REQUIRE(wieder.kanaele.size() == 3);
-    CHECK(wieder.kanaele[0].name == QStringLiteral("Klavier"));
-    CHECK(std::abs(wieder.kanaele[0].gainDb - -6.0) < 0.1);
-    CHECK(wieder.kanaele[1].gainDb == 0.0);
-    CHECK(std::abs(erstesMuster(wieder, QStringLiteral("Klavier")).pan - 0.5) <= 1.0 / 63.0);
+    // --- through the import: the same instruments (via the texts), the same notes, contours, faders, tempo
+    MidiOptions o = suggestion(*loaded);
+    REQUIRE(o.voices.size() == 3);
+    CHECK(o.voices[0].instrument == QStringLiteral("grand_piano"));
+    CHECK(o.voices[1].instrument == QStringLiteral("flute"));
+    CHECK(o.voices[2].kit == QStringLiteral("classic"));
+    o.stepsPerBeat = 4;
+    const auto [again, m] = asLoop(*loaded, o);
+    CHECK(m == MidiMessages{});
+    CHECK(again.bpm == 100.0);
+    REQUIRE(again.tempo.size() == 2);
+    CHECK(again.tempo[0].position == doctest::Approx(32.0));
+    CHECK(again.tempo[1].bpm == doctest::Approx(120.0));
+    CHECK(again.tags.title == QStringLiteral("Probe"));
+    REQUIRE(again.channels.size() == 3);
+    CHECK(again.channels[0].name == QStringLiteral("Klavier"));
+    CHECK(std::abs(again.channels[0].gainDb - -6.0) < 0.1);
+    CHECK(again.channels[1].gainDb == 0.0);
+    CHECK(std::abs(firstPattern(again, QStringLiteral("Klavier")).pan - 0.5) <= 1.0 / 63.0);
 
-    double zeitFehler = 0.0;
-    double staerkeFehler = 0.0;
+    double timeError = 0.0;
+    double strengthError = 0.0;
     for (const QString& name : {QStringLiteral("Klavier"), QStringLiteral("Floete")})
     {
-        const std::vector<Gespielt> vorher = gespielt(loop, name);
-        const std::vector<Gespielt> nachher = gespielt(wieder, name);
-        REQUIRE(vorher.size() == nachher.size());
-        for (std::size_t i = 0; i < vorher.size(); ++i)
+        const std::vector<Played> previous = played(loop, name);
+        const std::vector<Played> after = played(again, name);
+        REQUIRE(previous.size() == after.size());
+        for (std::size_t i = 0; i < previous.size(); ++i)
         {
-            CHECK(nachher[i].hoehe == vorher[i].hoehe);
-            zeitFehler = std::max({zeitFehler, std::abs(nachher[i].anfang - vorher[i].anfang),
-                                   std::abs(nachher[i].anfang + nachher[i].dauer - vorher[i].anfang - vorher[i].dauer)});
-            staerkeFehler = std::max(staerkeFehler, std::abs(std::sqrt(nachher[i].laut) - std::sqrt(vorher[i].laut)));
+            CHECK(after[i].height == previous[i].height);
+            timeError = std::max({timeError, std::abs(after[i].start - previous[i].start),
+                                   std::abs(after[i].start + after[i].duration - previous[i].start - previous[i].duration)});
+            strengthError = std::max(strengthError, std::abs(std::sqrt(after[i].loudness) - std::sqrt(previous[i].loudness)));
         }
     }
-    MESSAGE("groesster Zeitfehler " << zeitFehler * 240.0 << " Ticks, Staerke " << staerkeFehler * 127.0 << " Stufen von 127");
-    CHECK(zeitFehler <= 0.5 / 240.0 + 1e-9);   // ein halber Tick
-    CHECK(staerkeFehler <= 0.5 / 127.0 + 1e-9);  // eine halbe Stufe
+    MESSAGE("largest time error " << timeError * 240.0 << " ticks, strength " << strengthError * 127.0 << " steps of 127");
+    CHECK(timeError <= 0.5 / 240.0 + 1e-9);   // half a tick
+    CHECK(strengthError <= 0.5 / 127.0 + 1e-9);  // half a step
 
-    // Drums: dieselben Schlaege mit denselben Rollen
-    const std::vector<DrumSchlag> vorherSchlaege = schlaege(loop, QStringLiteral("Drums"));
-    const std::vector<DrumSchlag> nachherSchlaege = schlaege(wieder, QStringLiteral("Drums"));
-    REQUIRE(vorherSchlaege.size() == nachherSchlaege.size());
-    for (std::size_t i = 0; i < vorherSchlaege.size(); ++i)
+    // drums: the same strikes with the same roles
+    const std::vector<DrumStrike> strikesBefore = beats(loop, QStringLiteral("Drums"));
+    const std::vector<DrumStrike> strikesAfter = beats(again, QStringLiteral("Drums"));
+    REQUIRE(strikesBefore.size() == strikesAfter.size());
+    for (std::size_t i = 0; i < strikesBefore.size(); ++i)
     {
-        CHECK(nachherSchlaege[i].schritt == vorherSchlaege[i].schritt);
-        CHECK(nachherSchlaege[i].art == vorherSchlaege[i].art);
-        CHECK(std::abs(std::sqrt(nachherSchlaege[i].laut) - std::sqrt(vorherSchlaege[i].laut)) <= 0.5 / 127.0 + 1e-9);
+        CHECK(strikesAfter[i].step == strikesBefore[i].step);
+        CHECK(strikesAfter[i].kind == strikesBefore[i].kind);
+        CHECK(std::abs(std::sqrt(strikesAfter[i].loudness) - std::sqrt(strikesBefore[i].loudness)) <= 0.5 / 127.0 + 1e-9);
     }
 
-    // Verlaeufe: an jeder Stelle wie vorher (neben einem Sprung nicht genau auf ihm)
-    const Muster& klavier = erstesMuster(wieder, QStringLiteral("Klavier"));
-    const Muster& klavierVorher = erstesMuster(loop, QStringLiteral("Klavier"));
-    const auto vergleiche = [&](const Muster& a, const Muster& b, Steuerspur spur, double von, double bis, double laenge, double grenze) {
-        double fehler = 0.0;
-        for (double x = von; x < bis; x += 0.25)
+    // contours: the same as before at every position (next to a jump, not exactly on it)
+    const Pattern& piano = firstPattern(again, QStringLiteral("Klavier"));
+    const Pattern& pianoBefore = firstPattern(loop, QStringLiteral("Klavier"));
+    const auto compare = [&](const Pattern& a, const Pattern& b, ControlLane lane, double from, double to, double length, double limit) {
+        double errorText = 0.0;
+        for (double x = from; x < to; x += 0.25)
         {
-            if (std::abs(x - std::round(x)) < 1e-9 && std::fmod(x, 4.0) == 0.0) continue;  // Spruenge liegen auf Schlaegen
-            const double soll = kurveBei(b.zeitspuren.von(spur), std::fmod(x - von, laenge), spurVorgabe(spur));
-            const double ist = kurveBei(a.zeitspuren.von(spur), x, spurVorgabe(spur));
-            fehler = std::max(fehler, std::abs(ist - soll));
+            if (std::abs(x - std::round(x)) < 1e-9 && std::fmod(x, 4.0) == 0.0) continue;  // jumps lie on beats
+            const double target = curveAt(b.timeLanes.from(lane), std::fmod(x - from, length), laneDefault(lane));
+            const double actual = curveAt(a.timeLanes.from(lane), x, laneDefault(lane));
+            errorText = std::max(errorText, std::abs(actual - target));
         }
-        CHECK(fehler <= grenze);
-        return fehler;
+        CHECK(errorText <= limit);
+        return errorText;
     };
-    CHECK(vergleiche(klavier, klavierVorher, Steuerspur::Sustain, 0.0, 64.0, 32.0, 0.0) == 0.0);
-    MESSAGE("Expression: groesster Fehler " << vergleiche(klavier, klavierVorher, Steuerspur::Expression, 0.0, 64.0, 32.0, 0.01));
-    const Muster& floeteMuster = erstesMuster(wieder, QStringLiteral("Floete"));
-    const Muster& floeteVorher = erstesMuster(loop, QStringLiteral("Floete"));
-    // die Floete beginnt bei Takt 2 (Schritt 16); das Muster des Imports zaehlt ab dem Anfang des Loops
-    MESSAGE("Pitch: groesster Fehler " << vergleiche(floeteMuster, floeteVorher, Steuerspur::Pitch, 16.0, 64.0, 16.0, 0.01 * bereich));
-    REQUIRE(klavier.zeitspuren.schalter.size() == 1);
-    const std::vector<SpurPunkt>& una = klavier.zeitspuren.schalter[0].punkte;
-    CHECK(stufeBei(una, 7.5) == 0.0);
-    CHECK(stufeBei(una, 8.5) == 1.0);
-    CHECK(stufeBei(una, 24.5) == 0.0);
-    CHECK(stufeBei(una, 40.5) == 1.0);  // zweite Wiederholung
+    CHECK(compare(piano, pianoBefore, ControlLane::Sustain, 0.0, 64.0, 32.0, 0.0) == 0.0);
+    MESSAGE("Expression: largest error " << compare(piano, pianoBefore, ControlLane::Expression, 0.0, 64.0, 32.0, 0.01));
+    const Pattern& flutePattern = firstPattern(again, QStringLiteral("Floete"));
+    const Pattern& fluteBefore = firstPattern(loop, QStringLiteral("Floete"));
+    // the flute starts at bar 2 (step 16); the import's pattern counts from the start of the loop
+    MESSAGE("Pitch: largest error " << compare(flutePattern, fluteBefore, ControlLane::Pitch, 16.0, 64.0, 16.0, 0.01 * range));
+    REQUIRE(piano.timeLanes.switchControl.size() == 1);
+    const std::vector<LanePoint>& una = piano.timeLanes.switchControl[0].points;
+    CHECK(levelAt(una, 7.5) == 0.0);
+    CHECK(levelAt(una, 8.5) == 1.0);
+    CHECK(levelAt(una, 24.5) == 0.0);
+    CHECK(levelAt(una, 40.5) == 1.0);  // second repeat
 }
 
-TEST_CASE("Loop MIDI 35f: Swing und Tempo-Rampe — jede Note zur Zeit des Rechenkerns")
+TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the loop core")
 {
     Loop loop;
     loop.bpm = 90.0;
     loop.swing = 0.6;
     loop.tempo = {{0.0, 90.0, 3}, {32.0, 150.0, 3}};
-    Muster m;
+    Pattern m;
     m.name = QStringLiteral("Lauf");
-    m.art = MusterArt::Instrument;
+    m.kind = PatternKind::Instrument;
     m.instrument = QStringLiteral("flute");
-    m.takte = 3;
+    m.bars = 3;
     for (int s = 0; s < 48; ++s)
     {
         Note n{s, 1, 60 + s % 12};
-        n.versatzAnfang = (s % 3) * 0.2;
-        m.noten.push_back(n);
+        n.startOffset = (s % 3) * 0.2;
+        m.notes.push_back(n);
     }
-    loop.muster = {m};
-    loop.kanaele = {{QStringLiteral("Lauf"), true, {{QStringLiteral("Lauf"), 0, 1}}}};
-    loop.richte();
+    loop.pattern = {m};
+    loop.channels = {{QStringLiteral("Lauf"), true, {{QStringLiteral("Lauf"), 0, 1}}}};
+    loop.sanitize();
 
-    const MidiExport e = alsMidi(loop);
-    const MidiDatei& d = e.datei;
-    REQUIRE(d.stimmen.size() == 1);
-    CHECK(d.tempo.size() == 33);  // je Schritt der Rampe eines, danach fest
-    const Tempoachse achse = loop.zeitachse();
-    double schrittFehler = 0.0;
-    for (int k = 0; k <= 48; ++k) schrittFehler = std::max(schrittFehler, std::abs(msVon(d, k * 240.0) - achse.msBei(k)));
-    double notenFehler = 0.0;
-    for (std::size_t i = 0; i < m.noten.size(); ++i)
+    const MidiExport e = asMidi(loop);
+    const MidiFile& d = e.file;
+    REQUIRE(d.voices.size() == 1);
+    CHECK(d.tempo.size() == 33);  // one per step of the ramp, fixed after that
+    const TempoMap axis = loop.timeline();
+    double stepError = 0.0;
+    for (int k = 0; k <= 48; ++k) stepError = std::max(stepError, std::abs(msOf(d, k * 240.0) - axis.msAt(k)));
+    double noteError = 0.0;
+    for (std::size_t i = 0; i < m.notes.size(); ++i)
     {
-        const Note& n = loop.muster[0].noten[i];
-        const double schritt = n.schritt;
-        const bool versetzt = n.schritt % 2 == 1;
-        const double soll =
-            achse.msBei(schritt) + (versetzt ? loop.swing * 0.5 * achse.schrittMsBei(schritt) : 0.0) + n.versatzAnfang * achse.schrittMsBei(schritt);
-        notenFehler = std::max(notenFehler, std::abs(msVon(d, static_cast<double>(d.stimmen[0].noten[i].anfang)) - soll));
+        const Note& n = loop.pattern[0].notes[i];
+        const double step = n.step;
+        const bool shifted = n.step % 2 == 1;
+        const double target =
+            axis.msAt(step) + (shifted ? loop.swing * 0.5 * axis.stepMsAt(step) : 0.0) + n.startOffset * axis.stepMsAt(step);
+        noteError = std::max(noteError, std::abs(msOf(d, static_cast<double>(d.voices[0].notes[i].start)) - target));
     }
-    MESSAGE("Tempo-Rampe: Schritte bis " << schrittFehler << " ms, Noten bis " << notenFehler << " ms neben dem Rechenkern");
-    CHECK(schrittFehler < 0.01);
-    CHECK(notenFehler < 0.4);  // ein halber Tick bei 150 BPM: 0,21 ms
+    MESSAGE("Tempo ramp: steps up to " << stepError << " ms, notes up to " << noteError << " ms off the loop core");
+    CHECK(stepError < 0.01);
+    CHECK(noteError < 0.4);  // half a tick at 150 BPM: 0.21 ms
 }
 
-TEST_CASE("Loop MIDI 35f: Meldungen, ausgeschaltete Kanaele, ein Kanal allein, mehr als 15 Kanaele")
+TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; more than 15 channels")
 {
     Loop loop;
-    Muster ton;
-    ton.name = QStringLiteral("Ton");
-    ton.art = MusterArt::Instrument;
-    ton.instrument = QStringLiteral("flute");
-    ton.takte = 1;
+    Pattern tone;
+    tone.name = QStringLiteral("Ton");
+    tone.kind = PatternKind::Instrument;
+    tone.instrument = QStringLiteral("flute");
+    tone.bars = 1;
     Note a{0, 2, 60};
-    a.artikulationen = 1;
+    a.articulations = 1;
     Note b{4, 2, 62};
     b.bend = {{0.0, 0.0}, {1.0, 2.0}};
-    ton.noten = {a, b, Note{8, 2, 64}};
-    ton.zeitspuren.von(Steuerspur::Vibrato) = {{0.0, 30.0}};
-    Muster welle;
-    welle.name = QStringLiteral("Welle");
-    welle.art = MusterArt::Wave;
-    welle.takte = 1;
-    welle.wave.datei = QStringLiteral("gibt_es_nicht.wav");
-    LoopClip mitHall(QStringLiteral("Ton"), 0, 2);
-    mitHall.effekte.reihe = {ClipHall{true}};
-    loop.muster = {ton, welle};
-    loop.kanaele = {{QStringLiteral("Eins"), true, {mitHall}},
+    tone.notes = {a, b, Note{8, 2, 64}};
+    tone.timeLanes.from(ControlLane::Vibrato) = {{0.0, 30.0}};
+    Pattern waveform;
+    waveform.name = QStringLiteral("Welle");
+    waveform.kind = PatternKind::Wave;
+    waveform.bars = 1;
+    waveform.wave.file = QStringLiteral("gibt_es_nicht.wav");
+    LoopClip withReverb(QStringLiteral("Ton"), 0, 2);
+    withReverb.effects.series = {ClipHall{true}};
+    loop.pattern = {tone, waveform};
+    loop.channels = {{QStringLiteral("Eins"), true, {withReverb}},
                     {QStringLiteral("Welle"), true, {{QStringLiteral("Welle"), 0, 1}}},
                     {QStringLiteral("Aus"), false, {{QStringLiteral("Ton"), 0, 1}}}};
-    loop.richte();
+    loop.sanitize();
 
-    const MidiExport e = alsMidi(loop);
-    MidiExportMeldungen erwartet;
-    erwartet.waveClips = 1;
-    erwartet.effekte = 1;
-    erwartet.artikulationen = 2;  // je gespielte Note
-    erwartet.saitenBend = 2;
-    erwartet.andereSpuren = 1;
-    CHECK(e.meldungen == erwartet);
-    CHECK(exportTexte(e.meldungen).size() == 5);
-    REQUIRE(e.datei.stimmen.size() == 1);  // die Welle traegt keine Noten, der ausgeschaltete Kanal fehlt
-    CHECK(e.datei.stimmen[0].name == "Eins");
+    const MidiExport e = asMidi(loop);
+    MidiExportMessages expected;
+    expected.waveClips = 1;
+    expected.effects = 1;
+    expected.articulations = 2;  // per played note
+    expected.stringBend = 2;
+    expected.otherLanes = 1;
+    CHECK(e.messages == expected);
+    CHECK(exportTexts(e.messages).size() == 5);
+    REQUIRE(e.file.voices.size() == 1);  // the wave carries no notes, the channel switched off is missing
+    CHECK(e.file.voices[0].name == "Eins");
 
-    // ein Kanal allein — auch ausgeschaltet
-    const MidiExport allein = alsMidi(loop, QStringLiteral("Titel"), 2);
-    REQUIRE(allein.datei.stimmen.size() == 1);
-    CHECK(allein.datei.stimmen[0].name == "Aus");
-    CHECK(allein.datei.titel == "Titel");
-    CHECK(alsMidi(loop, {}, 1).datei.stimmen.empty());
+    // a channel alone, even when switched off
+    const MidiExport alone = asMidi(loop, QStringLiteral("Titel"), 2);
+    REQUIRE(alone.file.voices.size() == 1);
+    CHECK(alone.file.voices[0].name == "Aus");
+    CHECK(alone.file.title == "Titel");
+    CHECK(asMidi(loop, {}, 1).file.voices.empty());
 
-    // 17 Kanaele mit Noten und Drums: 1 … 9, 11 … 16, dann wieder 1 und 2; die Drums auf 10
-    Loop viele;
-    viele.muster = {ton};
-    Muster drums;
+    // 17 channels with notes and drums: 1 … 9, 11 … 16, then 1 and 2 again; the drums on 10
+    Loop many;
+    many.pattern = {tone};
+    Pattern drums;
     drums.name = QStringLiteral("Drums");
-    drums.art = MusterArt::Drumkit;
-    drums.takte = 1;
-    drums.spuren = {{QStringLiteral("Kick"), QStringLiteral("kit:kick")}};
-    drums.zeilen = {std::vector<double>(16, 0.0)};
-    drums.zeilen[0][0] = 1.0;
-    viele.muster.push_back(drums);
-    for (int i = 0; i < 17; ++i) viele.kanaele.push_back({QStringLiteral("K%1").arg(i), true, {{QStringLiteral("Ton"), 0, 1}}});
-    viele.kanaele.push_back({QStringLiteral("Drums"), true, {{QStringLiteral("Drums"), 0, 1}}});
-    viele.richte();
-    const MidiExport v = alsMidi(viele);
-    CHECK(v.meldungen.geteilteKanaele == 2);
-    REQUIRE(v.datei.stimmen.size() == 18);
-    std::vector<int> kanaele;
-    for (const MidiStimme& s : v.datei.stimmen) kanaele.push_back(s.kanal);
-    CHECK(kanaele == std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 0, 1, 9});
-    CHECK(v.datei.stimmen.back().noten.at(0).hoehe == 36);  // Kick auf seiner Taste
+    drums.kind = PatternKind::Drumkit;
+    drums.bars = 1;
+    drums.lanes = {{QStringLiteral("Kick"), QStringLiteral("kit:kick")}};
+    drums.rows = {std::vector<double>(16, 0.0)};
+    drums.rows[0][0] = 1.0;
+    many.pattern.push_back(drums);
+    for (int i = 0; i < 17; ++i) many.channels.push_back({QStringLiteral("K%1").arg(i), true, {{QStringLiteral("Ton"), 0, 1}}});
+    many.channels.push_back({QStringLiteral("Drums"), true, {{QStringLiteral("Drums"), 0, 1}}});
+    many.sanitize();
+    const MidiExport v = asMidi(many);
+    CHECK(v.messages.sharedChannels == 2);
+    REQUIRE(v.file.voices.size() == 18);
+    std::vector<int> channels;
+    for (const MidiVoice& s : v.file.voices) channels.push_back(s.channel);
+    CHECK(channels == std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 0, 1, 9});
+    CHECK(v.file.voices.back().notes.at(0).height == 36);  // the kick on its key
 }
 
-TEST_CASE("Loop MIDI 35f: das Programm nach dem Instrument")
+TEST_CASE("Loop MIDI 35f: the program by the instrument")
 {
-    CHECK(programmFuer(QStringLiteral("grand_piano")) == 0);
-    CHECK(programmFuer(QStringLiteral("flute")) == 72);  // das erste der Tabelle, das zur Floete fuehrt (Piccolo)
-    CHECK(programmFuer(QStringLiteral("finger_bass")) == 33);
-    CHECK(programmFuer(QStringLiteral("gibt_es_nicht")) == 0);
-    // die Rolle einer Taste und zurueck
-    CHECK(rolleDerTaste(42) == Rolle{QStringLiteral("hat"), 1});
-    CHECK(rolleDerTaste(46) == Rolle{QStringLiteral("open hat"), 1});
+    CHECK(programFor(QStringLiteral("grand_piano")) == 0);
+    CHECK(programFor(QStringLiteral("flute")) == 72);  // the first in the table that leads to the flute (Piccolo)
+    CHECK(programFor(QStringLiteral("finger_bass")) == 33);
+    CHECK(programFor(QStringLiteral("gibt_es_nicht")) == 0);
+    // the role of a key and back
+    CHECK(roleForKey(42) == Role{QStringLiteral("hat"), 1});
+    CHECK(roleForKey(46) == Role{QStringLiteral("open hat"), 1});
 }
 
-TEST_CASE("Loop MIDI 35f: Export MIDI... und Export track as MIDI... im Panel, Speichern schlaegt den Namen der MIDI-Datei vor")
+TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the panel; saving suggests the name of the MIDI file")
 {
     int argc = 1;
     char arg0[10] = "UnitTests";
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
-    QTemporaryDir ordner;
-    REQUIRE(ordner.isValid());
+    QTemporaryDir folder;
+    REQUIRE(folder.isValid());
 
     const QString org = QCoreApplication::organizationName();
     const QString appName = QCoreApplication::applicationName();
     QCoreApplication::setOrganizationName(QStringLiteral("LumiVizTest"));
     QCoreApplication::setApplicationName(QStringLiteral("LoopMidiExport"));
     QSettings().clear();
-    ServiceContainer dienste;
-    dienste.registerSingleton<IAudioEngine>([](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new ExportPappEngine); });
-    dienste.registerSingleton<IAudioPlayer>([](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new papp::PappPlayer); });
-    dienste.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
+    ServiceContainer services;
+    services.registerSingleton<IAudioEngine>([](ServiceContainer&) { return std::unique_ptr<IAudioEngine>(new FakeExportEngine); });
+    services.registerSingleton<IAudioPlayer>([](ServiceContainer&) { return std::unique_ptr<IAudioPlayer>(new fake::FakePlayer); });
+    services.registerSingleton<ICommandBus>([](ServiceContainer&) { return std::make_unique<CommandBus>(); });
 
-    QString antwort;
-    QString vorschlag;
+    QString response;
+    QString suggestion;
     QString filter;
-    bool speichern = false;
-    QString waehle;
-    QStringList meldungen;
-    Taktachse::setzeDateiwahlFuerTests([&](bool s, const QString&, const QString& v, const QString& f) {
-        speichern = s;
-        vorschlag = v;
+    bool saving = false;
+    QString select;
+    QStringList messages;
+    BarRuler::setFileChoiceForTests([&](bool s, const QString&, const QString& v, const QString& f) {
+        saving = s;
+        suggestion = v;
         filter = f;
-        return antwort;
+        return response;
     });
-    lumi::ui::setzeDialogBeobachterFuerTests([&](QDialog& dialog) {
-        if (auto* box = qobject_cast<QMessageBox*>(&dialog)) meldungen << box->text();
-        // das Fenster des Imports: so, wie es vorschlaegt
-        return static_cast<int>(qobject_cast<MidiFenster*>(&dialog) != nullptr ? QDialog::Accepted : QDialog::Rejected);
+    lumi::ui::setDialogObserverForTests([&](QDialog& dialog) {
+        if (auto* box = qobject_cast<QMessageBox*>(&dialog)) messages << box->text();
+        // the import window: the way it suggests
+        return static_cast<int>(qobject_cast<MidiWindow*>(&dialog) != nullptr ? QDialog::Accepted : QDialog::Rejected);
     });
-    lumi::ui::setzeMenueBeobachterFuerTests([&](QMenu& menue) -> QAction* {
-        QString bild = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD");
-        if (!bild.isEmpty())
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_IMAGE");
+        if (!image.isEmpty())
         {
-            bild.insert(bild.lastIndexOf(QLatin1Char('.')), QStringLiteral("_menu"));
-            menue.adjustSize();
-            CHECK(menue.grab().save(bild));
+            image.insert(image.lastIndexOf(QLatin1Char('.')), QStringLiteral("_menu"));
+            menu.adjustSize();
+            CHECK(menu.grab().save(image));
         }
-        for (QAction* a : menue.actions())
-            if (a->text() == waehle) return a;
+        for (QAction* a : menu.actions())
+            if (a->text() == select) return a;
         return nullptr;
     });
 
     {
-        LoopPanel panel(dienste);  // nicht gezeigt
+        LoopPanel panel(services);  // not shown
         panel.resize(1100, 320);
-        auto* knopf = panel.findChild<QPushButton*>(QStringLiteral("loopExportMidi"));
-        REQUIRE(knopf != nullptr);
-        CHECK(knopf->text() == QStringLiteral("Export MIDI..."));
-        knopf->click();  // ohne Loop: nichts
-        CHECK(vorschlag.isEmpty());
+        auto* button = panel.findChild<QPushButton*>(QStringLiteral("loopExportMidi"));
+        REQUIRE(button != nullptr);
+        CHECK(button->text() == QStringLiteral("Export MIDI..."));
+        button->click();  // without a loop: nothing
+        CHECK(suggestion.isEmpty());
 
-        // --- die Probe als MIDI-Datei, ohne Titel: der Import nimmt den Namen der Datei
-        Loop quelle = probe();
-        quelle.tags.titel.clear();
-        const std::string bytes = schreibeMidi(alsMidi(quelle).datei);
-        const QString midiPfad = ordner.filePath(QStringLiteral("meine probe.mid"));
+        // --- the probe as a MIDI file, without a title: the import takes the name of the file
+        Loop source = probe();
+        source.tags.title.clear();
+        const std::string bytes = writeMidi(asMidi(source).file);
+        const QString midiPath = folder.filePath(QStringLiteral("meine probe.mid"));
         {
-            QFile f(midiPfad);
+            QFile f(midiPath);
             REQUIRE(f.open(QIODevice::WriteOnly));
             f.write(bytes.data(), static_cast<qint64>(bytes.size()));
         }
-        QSettings().setValue(QStringLiteral("loop/lastDir"), ordner.path());
-        REQUIRE(panel.ladeMidi(midiPfad));
-        CHECK(panel.loop().tags.titel == QStringLiteral("meine probe"));
-        CHECK(panel.vorschlagName() == QStringLiteral("meine probe"));
-        REQUIRE(panel.loop().kanaele.size() == 3);
-        CHECK(panel.loop().findeMuster(panel.loop().kanaele[1].clips[0].muster)->instrument == QStringLiteral("flute"));
+        QSettings().setValue(QStringLiteral("loop/lastDir"), folder.path());
+        REQUIRE(panel.loadMidi(midiPath));
+        CHECK(panel.loop().tags.title == QStringLiteral("meine probe"));
+        CHECK(panel.suggestedName() == QStringLiteral("meine probe"));
+        REQUIRE(panel.loop().channels.size() == 3);
+        CHECK(panel.loop().findPattern(panel.loop().channels[1].clips[0].pattern)->instrument == QStringLiteral("flute"));
 
-        if (QString bild = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_BILD"); !bild.isEmpty()) CHECK(panel.grab().save(bild));
+        if (QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_IMAGE"); !image.isEmpty()) CHECK(panel.grab().save(image));
 
-        // --- Save As...: der Name der MIDI-Datei im letzten Ordner der Loops
-        antwort.clear();
+        // --- Save As...: the name of the MIDI file in the last folder of the loops
+        response.clear();
         panel.findChild<QPushButton*>(QStringLiteral("loopSaveAs"))->click();
-        CHECK(speichern);
-        CHECK(QFileInfo(vorschlag) == QFileInfo(ordner.filePath(QStringLiteral("meine probe.lvloop"))));
+        CHECK(saving);
+        CHECK(QFileInfo(suggestion) == QFileInfo(folder.filePath(QStringLiteral("meine probe.lvloop"))));
 
-        // --- Export MIDI...: der Name des Loops, Filter MIDI; die Datei liest sich wie die Quelle
-        antwort = ordner.filePath(QStringLiteral("export.mid"));
-        knopf->click();
-        CHECK(speichern);
-        CHECK(QFileInfo(vorschlag).fileName() == QStringLiteral("meine probe.mid"));
+        // --- Export MIDI...: the name of the loop, filter MIDI; the file reads like the source
+        response = folder.filePath(QStringLiteral("export.mid"));
+        button->click();
+        CHECK(saving);
+        CHECK(QFileInfo(suggestion).fileName() == QStringLiteral("meine probe.mid"));
         CHECK(filter.contains(QStringLiteral("*.mid")));
-        CHECK(meldungen.isEmpty());  // nichts weggelassen
-        QString meldung;
-        const auto exportiert = liesMidiDatei(antwort, &meldung);
-        INFO(meldung.toStdString());
-        REQUIRE(exportiert);
-        CHECK(exportiert->stimmen.size() == 3);
-        CHECK(exportiert->titel == "meine probe");
+        CHECK(messages.isEmpty());  // nothing left out
+        QString message;
+        const auto exported = readMidiFile(response, &message);
+        INFO(message.toStdString());
+        REQUIRE(exported);
+        CHECK(exported->voices.size() == 3);
+        CHECK(exported->title == "meine probe");
 
-        // --- Export track as MIDI... am Namen der Floete: vorgeschlagen im Ordner des letzten Exports
-        waehle = QStringLiteral("Export track as MIDI...");
-        antwort = ordner.filePath(QStringLiteral("floete"));  // ohne Endung: .mid kommt dazu
-        Taktachse* achse = panel.taktachse();
-        achse->resize(1100, 300);
-        const QPoint ort(10, achse->clipRechteck(1, 0).center().y());
-        QContextMenuEvent ereignis(QContextMenuEvent::Mouse, ort, achse->mapToGlobal(ort));
-        QCoreApplication::sendEvent(achse, &ereignis);
-        CHECK(QFileInfo(vorschlag) == QFileInfo(ordner.filePath(QStringLiteral("meine probe - Floete.mid"))));
-        const auto spur = liesMidiDatei(antwort + QStringLiteral(".mid"));
-        REQUIRE(spur);
-        REQUIRE(spur->stimmen.size() == 1);
-        CHECK(spur->stimmen[0].name == "Floete");
+        // --- Export track as MIDI... on the name of the flute: suggested in the folder of the last export
+        select = QStringLiteral("Export track as MIDI...");
+        response = folder.filePath(QStringLiteral("floete"));  // without an extension: .mid is added
+        BarRuler* axis = panel.barRuler();
+        axis->resize(1100, 300);
+        const QPoint place(10, axis->clipRectangle(1, 0).center().y());
+        QContextMenuEvent event(QContextMenuEvent::Mouse, place, axis->mapToGlobal(place));
+        QCoreApplication::sendEvent(axis, &event);
+        CHECK(QFileInfo(suggestion) == QFileInfo(folder.filePath(QStringLiteral("meine probe - Floete.mid"))));
+        const auto lane = readMidiFile(response + QStringLiteral(".mid"));
+        REQUIRE(lane);
+        REQUIRE(lane->voices.size() == 1);
+        CHECK(lane->voices[0].name == "Floete");
 
-        // --- Save: danach gilt die Datei, nicht mehr der Name des MIDI
-        antwort = ordner.filePath(QStringLiteral("gespeichert.lvloop"));
+        // --- Save: after that the file counts, no longer the name of the MIDI
+        response = folder.filePath(QStringLiteral("gespeichert.lvloop"));
         panel.findChild<QPushButton*>(QStringLiteral("loopSave"))->click();
-        CHECK(panel.datei() == antwort);
-        antwort.clear();
+        CHECK(panel.file() == response);
+        response.clear();
         panel.findChild<QPushButton*>(QStringLiteral("loopSaveAs"))->click();
-        CHECK(QFileInfo(vorschlag) == QFileInfo(ordner.filePath(QStringLiteral("gespeichert.lvloop"))));
-        CHECK(panel.vorschlagName() == QStringLiteral("gespeichert"));
+        CHECK(QFileInfo(suggestion) == QFileInfo(folder.filePath(QStringLiteral("gespeichert.lvloop"))));
+        CHECK(panel.suggestedName() == QStringLiteral("gespeichert"));
     }
 
-    Taktachse::setzeDateiwahlFuerTests({});
-    lumi::ui::setzeDialogBeobachterFuerTests({});
-    lumi::ui::setzeMenueBeobachterFuerTests({});
-    tonspeicher().leere();
+    BarRuler::setFileChoiceForTests({});
+    lumi::ui::setDialogObserverForTests({});
+    lumi::ui::setMenuObserverForTests({});
+    toneCache().clear();
     QSettings().clear();
     QCoreApplication::setOrganizationName(org);
     QCoreApplication::setApplicationName(appName);

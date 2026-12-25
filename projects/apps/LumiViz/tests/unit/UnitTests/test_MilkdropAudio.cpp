@@ -1,15 +1,15 @@
 /**
  ****************************************************************************************
  * @file   test_MilkdropAudio.cpp
- * @brief  MilkdropAudio gegen den Original-Kern: Wellen-Ausrichtung (AlignWaves) und
- *         die Bandenergien fuer bass/mid/treb (DoCustomSoundAnalysis) ueber eine
- *         Folge von Frames
+ * @brief  MilkdropAudio against the original core: wave alignment (AlignWaves) and
+ *         the band energies for bass/mid/treb (DoCustomSoundAnalysis) over a
+ *         sequence of frames
  *
  * @author Patrik Neunteufel
  * @date   September 2026
  *
- * Sollwerte: MilkdropAudioSoll.inc (MilkdropRef, MILKDROPREF_AUDIO_SEQ). Die
- * Ausrichtung haengt am Vorframe — deshalb wird die ganze Folge nachgespielt.
+ * Expected values: MilkdropAudioExpected.inc (MilkdropRef, MILKDROPREF_AUDIO_SEQ). The
+ * alignment depends on the previous frame — that is why the whole sequence is replayed.
  ****************************************************************************************
  */
 
@@ -20,14 +20,14 @@
 #include <algorithm>
 #include <cmath>
 
-#include "MilkdropAudioSoll.inc"
+#include "MilkdropAudioExpected.inc"
 
 using lumi::milkdrop::MilkdropAudio;
 
 namespace
 {
-/// Die Referenz gab lround(x*127) weiter; x = pcm/127 fuehrt exakt dorthin zurueck.
-MilkdropAudio nachgespielt()
+/// The reference passed on lround(x*127); x = pcm/127 leads back exactly there.
+MilkdropAudio replayed()
 {
     MilkdropAudio audio;
     float l[576];
@@ -45,28 +45,28 @@ MilkdropAudio nachgespielt()
 }
 }  // namespace
 
-TEST_CASE("MilkdropAudio: ausgerichtete Wellenform wie der Original-Kern (AlignWaves)")
+TEST_CASE("MilkdropAudio: aligned waveform like the original core (AlignWaves)")
 {
-    const MilkdropAudio audio = nachgespielt();
+    const MilkdropAudio audio = replayed();
     for (int ch = 0; ch < 2; ++ch)
     {
-        int abweichend = 0;
+        int deviating = 0;
         for (int i = 0; i < 576; ++i)
-            if (audio.welle(ch)[static_cast<std::size_t>(i)] != kSollAusgerichtet[ch][i])
-                ++abweichend;
-        INFO("Kanal " << ch);
-        CHECK(abweichend == 0);
+            if (audio.waveform(ch)[static_cast<std::size_t>(i)] != kExpectedAligned[ch][i])
+                ++deviating;
+        INFO("channel " << ch);
+        CHECK(deviating == 0);
     }
 }
 
-TEST_CASE("MilkdropAudio: Bandenergien imm (Quelle von bass/mid/treb) wie der Original-Kern")
+TEST_CASE("MilkdropAudio: band energies imm (source of bass/mid/treb) like the original core")
 {
-    const MilkdropAudio audio = nachgespielt();
+    const MilkdropAudio audio = replayed();
     for (int i = 0; i < 3; ++i)
     {
-        INFO("Band " << i << ": " << audio.imm()[static_cast<std::size_t>(i)] << " gegen "
-                     << kSollImm[i]);
+        INFO("Band " << i << ": " << audio.imm()[static_cast<std::size_t>(i)] << " against "
+                     << kExpectedImm[i]);
         CHECK(audio.imm()[static_cast<std::size_t>(i)] ==
-              doctest::Approx(kSollImm[i]).epsilon(1e-5));
+              doctest::Approx(kExpectedImm[i]).epsilon(1e-5));
     }
 }

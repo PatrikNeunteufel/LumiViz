@@ -1,29 +1,29 @@
 /**
  ****************************************************************************************
  * @file   main.cpp
- * @brief  InstrumentTuneTool — stimmt die gestimmten Werte einer `.lvinst` und setzt ihren Bezug
- *         (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a; Stufe 34f-3, S177)
+ * @brief  InstrumentTuneTool — tunes the tuned values of an `.lvinst` and sets their reference
+ *         (docs/audio/Instrumente_IC_Konzept.md IK2-10 a, IK2-11 a; stage 34f-3, S177)
  *
  * @author Patrik Neunteufel
  * @date   November 2026
  *
  * @details
- * Konsole, ohne Fenster. Je Kern-Schicht der Datei: die Werte nach der Tafel lesen (`loop/KernDatei`), mit dem
- * Stimmer des Kerns (`messung::stimmer()`) die veralteten gestimmten Werte neu rechnen (mit `--all` jeden), ihre
- * Abdruecke merken, mit `--reference` den Bezug ueber `kern::normiereNachTafel` setzen und die Datei schreiben. Ohne
- * Aenderung wird nichts geschrieben; `--check` schreibt nie und gibt 1 zurueck, wenn etwas veraltet ist (wie der
- * Waechter `*Instrument Stimmen*`). `--threads <n>` begrenzt den Pool (`kern::setzePoolHoechstens`; S243, fuer lange
- * Laeufe wie die Tafel des Umlauf-Filters der gezupften Instrumente).
+ * Console, no window. Per core layer of the file: read the values according to the table (`loop/CoreFile`), recompute
+ * the stale tuned values with the core's tuner (`measurement::tuners()`) (with `--all` every one), remember their
+ * fingerprints, with `--reference` set the reference via `core::normalizeByTable`, and write the file. Without a
+ * change nothing is written; `--check` never writes and returns 1 if something is stale (like the
+ * guard `*Instrument tuning*`). `--threads <n>` limits the pool (`core::setPoolMax`; S243, for long
+ * runs such as the table of the round-trip filter of the plucked instruments).
  *
- * Geschrieben wird mit Qt eingerueckt — fuer die mitgelieferten danach `python asset/loop/instrument_katalog.py`, das
- * die Form und den Kopf aus dem Katalog setzt (Befehl in `asset/loop/README.md`).
+ * Written indented with Qt — for the bundled ones, run `python asset/loop/instrument_catalog.py` afterwards, which
+ * sets the layout and the header from the catalog (command in `asset/loop/README.md`).
  ****************************************************************************************
  */
 
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentMeasure/Stimmen.hpp"
-#include "InstrumentModels/Kerne.hpp"
-#include "loop/KernDatei.hpp"
+#include "InstrumentMeasure/Tuning.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "loop/CoreFile.hpp"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -45,110 +45,110 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription(QStringLiteral("Tunes the tuned values of an instrument (.lvinst) and sets its output reference."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("instrument"), QStringLiteral("The instrument (.lvinst)."));
-    const QCommandLineOption alleOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
-    const QCommandLineOption bezugOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normiere)."));
-    const QCommandLineOption pruefOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
+    const QCommandLineOption allOpt(QStringLiteral("all"), QStringLiteral("Tune every tuned value, not only the outdated ones."));
+    const QCommandLineOption referenceOpt(QStringLiteral("reference"), QStringLiteral("Set the output reference anew (normalize)."));
+    const QCommandLineOption checkOpt(QStringLiteral("check"), QStringLiteral("Write nothing; exit 1 if anything is outdated."));
     const QCommandLineOption threadsOpt(QStringLiteral("threads"), QStringLiteral("At most this many threads (default: as many as the pool allows)."),
                                         QStringLiteral("n"));
-    parser.addOptions({alleOpt, bezugOpt, pruefOpt, threadsOpt});
+    parser.addOptions({allOpt, referenceOpt, checkOpt, threadsOpt});
     parser.process(app);
-    QTextStream aus(stdout);
-    QTextStream fehlerAus(stderr);
+    QTextStream out(stdout);
+    QTextStream errorOut(stderr);
     if (parser.positionalArguments().size() != 1)
     {
         parser.showHelp(2);
     }
     if (parser.isSet(threadsOpt))
     {
-        // S243 (34k-9, TH1 a): lange Laeufe auf CCD2 mit weniger Threads; das Ergebnis haengt nicht an der Zahl
-        bool zahl = false;
-        const int n = parser.value(threadsOpt).toInt(&zahl);
-        if (!zahl || n < 1)
+        // S243 (34k-9, TH1 a): long runs on CCD2 with fewer threads; the result does not depend on the number
+        bool number = false;
+        const int n = parser.value(threadsOpt).toInt(&number);
+        if (!number || n < 1)
         {
-            fehlerAus << "--threads needs a number of at least 1\n";
+            errorOut << "--threads needs a number of at least 1\n";
             return 2;
         }
-        lumi::kern::setzePoolHoechstens(static_cast<unsigned>(n));
+        lumi::core_models::setPoolMax(static_cast<unsigned>(n));
     }
-    const QString pfad = parser.positionalArguments().front();
-    QFile f(pfad);
+    const QString filePath = parser.positionalArguments().front();
+    QFile f(filePath);
     if (!f.open(QIODevice::ReadOnly))
     {
-        fehlerAus << "cannot read " << pfad << "\n";
+        errorOut << "cannot read " << filePath << "\n";
         return 2;
     }
-    QJsonParseError leseFehler{};
-    QJsonObject instrument = QJsonDocument::fromJson(f.readAll(), &leseFehler).object();
+    QJsonParseError readError{};
+    QJsonObject instrument = QJsonDocument::fromJson(f.readAll(), &readError).object();
     f.close();
-    if (leseFehler.error != QJsonParseError::NoError)
+    if (readError.error != QJsonParseError::NoError)
     {
-        fehlerAus << pfad << ": " << leseFehler.errorString() << "\n";
+        errorOut << filePath << ": " << readError.errorString() << "\n";
         return 2;
     }
 
-    const lumi::kern::Fabrik& fabrik = lumi::kern::kerne();
-    bool geaendert = false, veraltet = false, fehler = false;
-    QJsonArray schichten = instrument.value(QStringLiteral("layers")).toArray();
-    for (qsizetype i = 0; i < schichten.size(); ++i)
+    const lumi::core_models::Factory& factory = lumi::core_models::cores();
+    bool changed = false, stale = false, errorText = false;
+    QJsonArray layers = instrument.value(QStringLiteral("layers")).toArray();
+    for (qsizetype i = 0; i < layers.size(); ++i)
     {
-        QJsonObject schicht = schichten[i].toObject();
-        if (!schicht.contains(QStringLiteral("core"))) continue;
-        const std::string kern = schicht.value(QStringLiteral("core")).toString().toStdString();
-        const lumi::kern::KernTyp* typ = fabrik.typ(kern);
-        if (typ == nullptr)
+        QJsonObject layer = layers[i].toObject();
+        if (!layer.contains(QStringLiteral("core"))) continue;
+        const std::string core = layer.value(QStringLiteral("core")).toString().toStdString();
+        const lumi::core_models::CoreType* type = factory.type(core);
+        if (type == nullptr)
         {
-            fehlerAus << "layer " << i << ": unknown core " << QString::fromStdString(kern) << "\n";
-            fehler = true;
+            errorOut << "layer " << i << ": unknown core " << QString::fromStdString(core) << "\n";
+            errorText = true;
             continue;
         }
-        lumi::kern::Werte werte = lumi::loop::werteAusJson(typ->tafel, schicht.value(QStringLiteral("coreParams")).toObject());
-        if (parser.isSet(pruefOpt))
+        lumi::core_models::Values values = lumi::loop::valuesFromJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
+        if (parser.isSet(checkOpt))
         {
-            for (const std::string& n : lumi::messung::veralteteWerte(fabrik, kern, werte))
+            for (const std::string& n : lumi::measure::staleValues(factory, core, values))
             {
-                aus << "layer " << i << ": " << QString::fromStdString(n) << " outdated\n";
-                veraltet = true;
+                out << "layer " << i << ": " << QString::fromStdString(n) << " outdated\n";
+                stale = true;
             }
-            if (lumi::messung::bezugVeraltet(fabrik, kern, werte))
+            if (lumi::measure::referenceStale(factory, core, values))
             {
-                aus << "layer " << i << ": " << QString::fromStdString(typ->tafel.bezugWert) << " outdated\n";
-                veraltet = true;
+                out << "layer " << i << ": " << QString::fromStdString(type->table.referenceValue) << " outdated\n";
+                stale = true;
             }
             continue;
         }
-        const lumi::messung::StimmBericht b =
-            lumi::messung::stimmeUndNormiere(fabrik, lumi::messung::stimmer(), kern, werte, parser.isSet(alleOpt), parser.isSet(bezugOpt));
-        for (const std::string& e : b.fehler)
+        const lumi::measure::TuningReport b =
+            lumi::measure::tuneAndNormalize(factory, lumi::measure::tuners(), core, values, parser.isSet(allOpt), parser.isSet(referenceOpt));
+        for (const std::string& e : b.errorText)
         {
-            fehlerAus << "layer " << i << ": " << QString::fromStdString(e) << "\n";
-            fehler = true;
+            errorOut << "layer " << i << ": " << QString::fromStdString(e) << "\n";
+            errorText = true;
         }
-        for (const std::string& n : b.gestimmt) aus << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
-        if (b.mitBezug && parser.isSet(bezugOpt))
-            aus << "layer " << i << ": " << QString::fromStdString(typ->tafel.bezugWert) << " " << b.bezugVorher << " -> " << b.bezug << "\n";
-        if (!b.geaendert()) continue;
-        schicht[QStringLiteral("coreParams")] = lumi::loop::werteAlsJson(typ->tafel, werte);
-        schichten[i] = schicht;
-        geaendert = true;
+        for (const std::string& n : b.tuned) out << "layer " << i << ": tuned " << QString::fromStdString(n) << "\n";
+        if (b.withReference && parser.isSet(referenceOpt))
+            out << "layer " << i << ": " << QString::fromStdString(type->table.referenceValue) << " " << b.referenceBefore << " -> " << b.reference << "\n";
+        if (!b.changed()) continue;
+        layer[QStringLiteral("coreParams")] = lumi::loop::valuesToJson(type->table, values);
+        layers[i] = layer;
+        changed = true;
     }
-    if (parser.isSet(pruefOpt))
+    if (parser.isSet(checkOpt))
     {
-        aus << (veraltet ? "outdated\n" : "up to date\n");
-        return fehler ? 2 : (veraltet ? 1 : 0);
+        out << (stale ? "outdated\n" : "up to date\n");
+        return errorText ? 2 : (stale ? 1 : 0);
     }
-    if (fehler) return 2;
-    if (!geaendert)
+    if (errorText) return 2;
+    if (!changed)
     {
-        aus << "nothing to do\n";
+        out << "nothing to do\n";
         return 0;
     }
-    instrument[QStringLiteral("layers")] = schichten;
-    QSaveFile s(pfad);
+    instrument[QStringLiteral("layers")] = layers;
+    QSaveFile s(filePath);
     if (!s.open(QIODevice::WriteOnly) || s.write(QJsonDocument(instrument).toJson(QJsonDocument::Indented)) < 0 || !s.commit())
     {
-        fehlerAus << "cannot write " << pfad << "\n";
+        errorOut << "cannot write " << filePath << "\n";
         return 2;
     }
-    aus << "written " << pfad << "\n";
+    out << "written " << filePath << "\n";
     return 0;
 }
