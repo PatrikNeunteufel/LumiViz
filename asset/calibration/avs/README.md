@@ -69,7 +69,7 @@ Je Preset ein AvsRef- und ein AvsStandalone-Prozess, Endbild-Vergleich
 | `--ape-dir DIR` | `…\cmake\VisualsPresets\avs` | APE-Sammlung für AvsRef (leer = keine APEs) |
 | `--beat-period N` | 30 | deterministischer Beat auf beiden Seiten; 0 = eigene Detektoren (**nicht reproduzierbar**) |
 | `--tick-hz N` | 60 | gettime()-Frame-Uhr für AvsRef; 0 = Wanduhr (bei gettime-Presets nicht vergleichbar) |
-| `--audio-pattern classic\|musik` | klassisch | synthetisches Signal (beide Seiten gleich) |
+| `--audio-pattern classic\|music` | `classic` | synthetisches Signal (beide Seiten gleich) |
 | `--out DIR` | `out/avsref_compare` | Ausgabe |
 
 **Formate (S81).** `--formats` nimmt Komma-getrennte Bausteine aus

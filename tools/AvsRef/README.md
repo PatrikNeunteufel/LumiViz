@@ -20,7 +20,7 @@ cmake --build tools/AvsRef/build --config Release
 ## Nutzung
 
 ```bash
-tools/AvsRef/build/Release/AvsRef.exe <preset.avs|ordner> [--frames N] [--out DIR] [--size WxH] [--save-every M] [--beat-period N] [--tick-hz N] [--silence] [--ape-dir DIR] [--audio-pattern classic|musik]
+tools/AvsRef/build/Release/AvsRef.exe <preset.avs|ordner> [--frames N] [--out DIR] [--size WxH] [--save-every M] [--beat-period N] [--tick-hz N] [--silence] [--ape-dir DIR] [--audio-pattern classic|music]
 ```
 
 Ohne Preset-Argument gibt die Exe eine Kurzform der Liste aus. Die
@@ -36,11 +36,11 @@ Mess-Skripte, die diese Exe aufrufen:
 | `--out DIR` | `.` | Zielordner für `<datei_mit_unterstrich>_f<NNNN>_ref.bmp` |
 | `--size WxH` | 800x600 | Rendergröße (min. 64×64) |
 | `--save-every M` | 0 = nur letzter | zusätzlich jeden M-ten Frame speichern (0-basiert gezählt, Dateiname 1-basiert — wie AvsStandalone) |
-| `--beat-period N` | 0 = Detektor | exakt alle N Frames ein Beat statt Original-Onset + `refineBeat`; schlägt auch die Beat-Spur des Musters `musik` |
+| `--beat-period N` | 0 = Detektor | exakt alle N Frames ein Beat statt Original-Onset + `refineBeat`; schlägt auch die Beat-Spur des Musters `music` |
 | `--tick-hz N` | 0 = Wanduhr | EEL-`gettime()` und AVI-Vorschub als Frame-Uhr (`frame·1000/N` ms) — ohne sie messen gettime-Presets die Batch-Geschwindigkeit (S59/S60) |
 | `--silence` | aus | Stille statt Kalibrier-Signal |
 | `--ape-dir DIR` | `<exe>\ape` (leer) | APE-Sammlung, deren Plugin-DLLs der Kern lädt; ohne sie rendert die Referenz keine APEs |
-| `--audio-pattern classic\|musik` | klassisch | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit AvsStandalone); im Muster `musik` kommt der Beat aus der Beat-Spur der Vorlage |
+| `--audio-pattern classic\|music` | `classic` | Muster des synthetischen Signals (`SynthAudio.hpp`, gemeinsam mit AvsStandalone); im Muster `music` kommt der Beat aus der Beat-Spur der Vorlage |
 
 ### Umgebungsvariablen
 
