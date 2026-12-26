@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.574.0  
-> **Datum:** 2026-12-26 (Sessions 164 bis 309)  
+> **Version:** 1.575.0  
+> **Datum:** 2026-12-26 (Sessions 164 bis 310)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -3030,6 +3030,19 @@ ganzen Loop, die Rechenzeit bleibt bei verworfenen Klängen, Schätzung mit „~
 
 ## 7. Backlog (bewusst nichts tun)
 
+### ⚪ Flügel: Suche im Bass, die Sprünge mitbewertet (aus FW1-1 a, S310)
+
+Unter Taste 51 gelten weiter die Kurven aus 31d-4. Die Suche 31i-1 trifft die Aufnahme dort besser, stellt aber jede Taste für sich;
+an 48 springt sie um 7,3 LU. Nötig wäre ein drittes Zielmaß für Sprünge (Kipppunkt c von FW1 a). Fable-Kandidat (Herleitung), nur mit
+Freigabe.
+
+### ⚪ Hörtests mit mehreren Personen (Patrik S310)
+
+Ein einzelner Hörer trägt keinen Entscheid. Um eine Vorliebe von 65 zu 35 sicher zu erkennen, braucht eine Frage rund 85 Urteile. Patrik
+will das später machen, vielleicht mit bezahlten Hörern, wenn es sich lohnt; Preise sind nicht recherchiert. Vorher fehlen im Programm
+Hoertest die Kontrollen der Stufe S3 (gleiche Paare, Wiederholungen). Bis dahin entscheiden Messwerte, und die Hörlisten bleiben zum
+Nachstimmen liegen. Erste Kandidaten: der Bass des Flügels (33, 45) und `fluegel_31i_bespannt` (27 Punkte offen).
+
 ### ⚪ Flügel: Helligkeit je Stärke im Diskant (HS-4, seit FW5 a außerhalb von Stufe 31)
 
 Ab Taste 66 klingt der leise Anschlag zu hell und der laute zu dunkel; der Hammer liegt dort zu lange an. Daran hängt auch, dass
@@ -3548,7 +3561,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, 31i-1 bis 31i-4 und 31i-8 erledigt, 31i-5 wartet auf das Hören der Liste `fluegel_31i_bespannt`) | 31h |
+  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S310, offen 31i-7) | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
   Ursprung: Anschlag **down** und **up** klingen verschieden und spielen
@@ -4510,12 +4523,12 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 Auf `master`. Tests, Klang, Bilder und Bau auf Patriks Rechner sind geprüft, Ergebnis im
 [Plan §7](core-services/Englische_Codebasis_Plan.md). Offen:
 
-- [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md) (Patrik), dazu der Neustart nach dem Sprachwechsel
+- [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md): soweit geprüft in Ordnung (Patrik 2026-12-26)
 - Ton am Gerät anhören (Patrik)
 - Benutzerhandbuch: 103 englische Stellen einzeln durchsehen, ob dort heute ein deutscher Name der Oberfläche steht
 - Bilder im Handbuch zeigen die englische Oberfläche; bei Gelegenheit deutsch neu aufnehmen
 - `Loop core editor 31g` ist unter Testing-MSVC rot (3,4 bis 3,5 s, Grenze 2 s), schon vor der Umstellung
-- Korpus-Tests melden grün, wenn ihr Ordner fehlt; so liefen sie seit der Umbenennung von `../ref` unbemerkt leer
+- ✅ Korpus-Tests sind rot, wenn ihr Ordner fehlt (S310, `CorpusFolder.hpp`; auf GitHub `LUMIVIZ_CORPUS_OPTIONAL=1`)
 
 ### ⚪ Idee: Video Source — nur die Felder der gewählten Quelle zeigen (Befund S83)
 
@@ -6648,6 +6661,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests und Sprachwahl erledigt. |
 | 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |
 | 1.573.0 | 2026-12-25 | Session 308 (Opus 5.6). §7: Code englisch und Sprachwahl gemergt, Abnahme offen. |
 | 1.572.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i-8 gebaut (LT2 a, LT3 a). |

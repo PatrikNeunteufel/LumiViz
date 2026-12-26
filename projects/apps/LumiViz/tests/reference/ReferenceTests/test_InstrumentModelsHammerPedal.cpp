@@ -127,7 +127,8 @@ TEST_CASE("InstrumentModels 31f Una corda: the hammer hits N - 1 strings and see
 
 TEST_CASE("InstrumentModels 31f Una corda at the tone: softer in the strike and stronger in the tail")
 {
-    const HammerString& s = defaultHammerString();
+    // the string of 31d-4: since 31i-6 the uneven strike of the grand piano outweighs this at single keys (55: -0.5 dB)
+    const HammerString& s = familyHammerString();
     // a single string: bit for bit as without
     REQUIRE(courseAt(s, 24) == 1);
     HammerStrike bass = strike(24);

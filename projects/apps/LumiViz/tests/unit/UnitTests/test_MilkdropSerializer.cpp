@@ -206,11 +206,7 @@ TEST_CASE("MilkdropSerializer: file round trip + type detection")
 TEST_CASE("MilkdropSerializer: corpus round trip (if present locally)")
 {
     const std::filesystem::path dir = repoRoot() / "asset" / "calibration" / "milkdrop";
-    if (!std::filesystem::exists(dir))
-    {
-        MESSAGE("calibration corpus not present — gate skipped");
-        return;
-    }
+    REQUIRE(std::filesystem::exists(dir));  // committed mandatory corpus
     int files = 0;
     int mismatches = 0;
     for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))

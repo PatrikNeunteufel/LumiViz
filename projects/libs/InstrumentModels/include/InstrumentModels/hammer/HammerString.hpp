@@ -118,9 +118,13 @@ struct CurveSpec
 /// The defaults of a new hammer string (findings S146, S152, S159): hammer after Stulov & Kartofelev 2009 Eq. 9
 /// (HU3-1 c); B up to E2 measured on *Salamander*, above after Rigaud Eq. 5; length, mass, longitudinal ratio and
 /// strike position from RT-0425 appendix A; Decay, High decay, Detune and Bridge angle measured on *Salamander* through the
-/// model (31d-4); Late decay, Damper, the second plane and the impulse provisional. Every curve with evidence level
-/// and origin.
+/// model (31d-4); from MIDI 51 on decay, detune, the second plane and the impulse from the search 31i-1 (FW1-1 a, S310);
+/// Damper after Lehtonen et al. 2009 (FW2 a). Every curve with evidence level and origin.
 [[nodiscard]] const HammerString& defaultHammerString();
+
+/// The string of 31d-4, before the search 31i-1: what upright, honky-tonk, CP-70 and the dulcimers start from. They have
+/// no soundboard; the curves of the search hold only on the strung soundboard of the grand piano (S310).
+[[nodiscard]] const HammerString& familyHammerString();
 
 /// Every curve into its limits (`curveSpecs()`); an empty one gets the default.
 void sanitizeHammerString(HammerString& string);

@@ -13,7 +13,7 @@
  * the guard over `asset/loop/instruments/grand_piano.lvinst` (31d-8, SP1 a) reads from the
  * working directory — start the test exe from the project root.
  * `LUMIVIZ_GRAND_PIANO_WRITE=1` writes the file anew from the default (after every new
- * default in `buildDefaults()`); then `python asset/loop/instrument_catalog.py`.
+ * default in `buildGrandPiano()`); then `python asset/loop/instrument_catalog.py`.
  *
  * - Curves across the keyboard (HK1 a): edge value, deviation per key, monotone cubic
  *   without overshoot, the logarithmic scale, sanitizing.

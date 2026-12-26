@@ -13,6 +13,8 @@
 
 #include <doctest.h>
 
+#include "CorpusFolder.hpp"
+
 #include <MilkParser.hpp>
 #include <MilkShaderClassifier.hpp>
 
@@ -263,7 +265,7 @@ TEST_CASE("ShaderClassifier: noise/texture/random detection incl. fc/pc/fw/pw pr
 }
 
 // =============================================================================
-// Corpus gate: classification over both packs (if present locally)
+// Corpus gate: classification over both packs (fails without the folders, see CorpusFolder.hpp)
 // =============================================================================
 
 namespace {
@@ -314,11 +316,9 @@ TEST_CASE("ShaderClassifier: corpus classification of both packs (statistics gat
 {
     const std::filesystem::path md3 = milkdrop3CorpusDir();
     const std::filesystem::path winamp = winampCorpusDir();
-    if (!std::filesystem::exists(md3) || !std::filesystem::exists(winamp))
-    {
-        MESSAGE("corpus not completely present — gate skipped");
-        return;
-    }
+    const bool hasMd3 = testcorpus::available("Milkdrop3", md3, ".milk");
+    const bool hasWinamp = testcorpus::available("winamp", winamp, ".milk");
+    if (!hasMd3 || !hasWinamp) return;
     ClassCounts total = classifyCorpus(md3);
     const ClassCounts w = classifyCorpus(winamp);
     total.files += w.files;

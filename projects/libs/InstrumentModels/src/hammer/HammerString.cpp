@@ -36,7 +36,7 @@ Curve curveFrom(const int (&keys)[N], Formula formula, EvidenceLevel evidenceLev
 
 constexpr std::string_view kSalamander = "measured at Salamander (Yamaha C5) through the model, 31d-4";
 
-HammerString buildDefaults()
+HammerString buildFamily()
 {
     HammerString s;
     // B: in the bass up to E2 measured on Salamander (Yamaha C5), set through the model (31d-4, S2 a);
@@ -135,6 +135,90 @@ HammerString buildDefaults()
     return s;
 }
 
+/// The curves the search 31i-1 sets (S307, on the strung soundboard, all 30 keys of Salamander at once per key).
+constexpr std::string_view kSearchFrom51 =
+    "measured at Salamander (Yamaha C5) through the model: below MIDI 51 31d-4, from there on the search 31i-1 (FW1-1 a)";
+constexpr std::string_view kSearchLate =
+    "from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, three times Decay (HT3 a)";
+constexpr std::string_view kSearchPlane =
+    "from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, no second plane (31d-7 A)";
+constexpr std::string_view kSearchImpulse =
+    "from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, even strike (US4 a)";
+
+/// The grand piano (31i-6, S310): from MIDI 51 on the nine curves of the search, below it those of 31d-4 — in the bass
+/// the search makes the loudness jump from key to key (largest jump 7.3 LU at 48; with the border at 51 5.3 LU).
+HammerString buildGrandPiano()
+{
+    HammerString s = familyHammerString();
+    s.decayS = curveFromPoints(
+        {{21, 15.99}, {24, 13.71}, {27, 18.04}, {30, 18.77}, {33, 11.99}, {36, 14.86}, {39, 12.02}, {42, 7.494},
+         {45, 8.793}, {48, 5.843}, {51, 5.739}, {54, 6.309}, {57, 11.31}, {60, 3.162}, {63, 2.95}, {66, 3.877},
+         {69, 2.861}, {72, 1.559}, {75, 3.08}, {78, 1.431}, {81, 1.921}, {84, 3.098}, {87, 3.936}, {90, 1.375},
+         {93, 4.556}, {96, 1.025}, {99, 1.078}, {102, 1.691}, {105, 0.6123}, {108, 2.413}},
+        EvidenceLevel::Measured, std::string(kSearchFrom51));
+    s.decayLateS = curveFromPoints(
+        {{21, 47.96}, {24, 41.14}, {27, 54.11}, {30, 56.32}, {33, 35.98}, {36, 44.57}, {39, 36.07}, {42, 22.48},
+         {45, 26.38}, {48, 17.53}, {51, 20.26}, {54, 32.84}, {57, 17.22}, {60, 35.79}, {63, 18.48}, {66, 31.69},
+         {69, 33.42}, {72, 18.54}, {75, 15.49}, {78, 15.88}, {81, 13.17}, {84, 3.098}, {87, 11.47}, {90, 6.235},
+         {93, 4.556}, {96, 2.832}, {99, 4.645}, {102, 3.156}, {105, 1.837}, {108, 2.413}},
+        EvidenceLevel::Open, std::string(kSearchLate));
+    s.decayHigh = curveFromPoints(
+        {{21, 0.9791}, {24, 0.9888}, {27, 0.9689}, {30, 0.9549}, {33, 0.9718}, {36, 0.9409}, {39, 0.9154},
+         {42, 0.9577}, {45, 0.9504}, {48, 0.9342}, {51, 0.8736}, {54, 0.9527}, {57, 0.454}, {60, 0.9155},
+         {63, 0.888}, {66, 0.3459}, {69, 0.4786}, {72, 0.188}, {75, 0.1182}, {78, 0.2638}, {81, 0.147},
+         {84, 0.4638}, {87, 0.04956}, {90, 0.04144}, {93, 0.02745}, {96, 0.06758}, {99, 0.03627}, {102, 0.02289},
+         {105, 0.09108}, {108, 0.07649}},
+        EvidenceLevel::Measured, std::string(kSearchFrom51));
+    s.detuneCent = curveFromPoints(
+        {{33, 3.014}, {36, 1.926}, {39, 0.9654}, {42, 4.268}, {45, 3.919}, {48, 2.254}, {51, 1.568},
+         {54, 0.1407}, {57, 1.828}, {60, 1.293}, {63, 1.146}, {66, 0.9333}, {69, 1.369}, {72, 1.896},
+         {75, 0.4492}, {78, 0.5074}, {81, 0.5516}, {84, 1.695}, {87, 0.8494}, {90, 0.9374}, {93, 2.458},
+         {96, 3.243}, {99, 0.6804}, {102, 0.8176}, {105, 1.092}, {108, 0.817}},
+        EvidenceLevel::Measured, std::string(kSearchFrom51));
+    s.polarizationAngleDegrees = curveFromPoints(
+        {{21, 0.0}, {48, 0.0}, {51, 26.35}, {54, 0.0}, {57, 45.0}, {60, 45.0}, {63, 43.06}, {66, 27.89},
+         {69, 32.88}, {72, 13.5}, {75, 36.02}, {78, 24.67}, {81, 0.0}, {84, 22.43}, {87, 30.67}, {90, 42.06},
+         {93, 33.33}, {96, 27.86}, {99, 42.0}, {102, 0.0}, {105, 0.0}, {108, 30.0}},
+        EvidenceLevel::Open, std::string(kSearchPlane));
+    s.polarizationCent = curveFromPoints(
+        {{21, 0.0}, {48, 0.0}, {51, 1.509}, {54, 0.2581}, {57, 0.0118}, {60, 0.137}, {63, 1.071}, {66, 0.9782},
+         {69, 1.418}, {72, 1.639}, {75, 0.3444}, {78, 0.7127}, {81, 0.6239}, {84, 1.517}, {87, 1.28},
+         {90, 1.151}, {93, 2.695}, {96, 2.886}, {99, 0.7202}, {102, 0.8518}, {105, 1.908}, {108, 0.3106}},
+        EvidenceLevel::Open, std::string(kSearchPlane));
+    s.horizontalRatio = curveFromPoints(
+        {{21, 0.0}, {48, 0.0}, {51, 0.0}, {54, 1.0}, {57, 0.0}, {60, 0.0007527}, {63, 0.0}, {66, 0.06513},
+         {69, 0.02822}, {72, 0.0}, {75, 0.0}, {78, 0.0}, {81, 1.0}, {84, 0.0}, {87, 0.5362}, {90, 0.0},
+         {93, 0.4557}, {96, 0.9997}, {99, 0.3285}, {102, 0.0}, {105, 0.0}, {108, 0.0}},
+        EvidenceLevel::Open, std::string(kSearchPlane));
+    s.impulseSoft = curveFromPoints(
+        {{21, 0.0}, {48, 0.0}, {51, 0.5397}, {54, 0.05842}, {57, 0.985}, {60, 0.2443}, {63, 1.0}, {66, 0.6971},
+         {69, 0.9233}, {72, 0.7842}, {75, 0.2183}, {78, 0.5171}, {81, 0.0}, {84, 0.1878}, {87, 0.1452},
+         {90, 0.5388}, {93, 0.632}, {96, 0.5238}, {99, 0.3524}, {102, 0.339}, {105, 1.0}, {108, 0.0}},
+        EvidenceLevel::Open, std::string(kSearchImpulse));
+    s.impulseLoud = curveFromPoints(
+        {{21, 0.0}, {48, 0.0}, {51, 0.8773}, {54, 0.6542}, {57, 1.0}, {60, 0.658}, {63, 1.0}, {66, 0.5338},
+         {69, 0.999}, {72, 0.004286}, {75, 0.9855}, {78, 0.0}, {81, 0.6392}, {84, 0.6743}, {87, 0.2449},
+         {90, 0.8333}, {93, 0.1065}, {96, 0.1086}, {99, 0.3387}, {102, 1.0}, {105, 1.0}, {108, 0.7798}},
+        EvidenceLevel::Open, std::string(kSearchImpulse));
+    // set again for these curves on the strung soundboard (31i-6): the phantoms hit within 3 dB at 8 of 9 keys, at MIDI 33
+    // they stay 14 dB too weak even at the limit
+    s.bridgeAngleDegrees = curveFromPoints({{21, 1.272}, {24, 0.6763}, {27, 0.6648}, {30, 1.325}, {33, 10.0}, {36, 1.011},
+                                            {39, 2.0}, {42, 4.591}, {45, 8.431}, {48, 4.432}, {108, 4.432}},
+                                           EvidenceLevel::Open,
+                                           "to A2 measured at Salamander at the phantom partials (31i-6); above the value "
+                                           "of 31d-4 held (open)");
+    s.bridgeAngleDegrees.sources = {"salamander", "lumiviz"};
+    s.damperS = curveFromPoints({{21, 0.8}, {43, 0.6}, {55, 0.38}, {90, 0.2}}, EvidenceLevel::Open,
+                                "G2 and G3 measured at a Steinway C (Lehtonen, Askenfelt & Valimaki 2009, fig. 3); the ends "
+                                "estimated (FW2 a)");
+    for (Curve* k : {&s.decayLateS, &s.polarizationAngleDegrees, &s.polarizationCent, &s.horizontalRatio, &s.impulseSoft,
+                     &s.impulseLoud})
+        k->sources = {"salamander", "lumiviz"};
+    for (Curve* k : {&s.decayS, &s.decayHigh, &s.detuneCent}) k->sources = {"salamander"};
+    s.damperS.sources = {"lehtonen2009", "lumiviz"};
+    return s;
+}
+
 }  // namespace
 
 const std::vector<CurveSpec>& curveSpecs()
@@ -175,8 +259,14 @@ int courseAt(const HammerString& string, int key)
 
 const HammerString& defaultHammerString()
 {
-    static const HammerString defaultValue = buildDefaults();
+    static const HammerString defaultValue = buildGrandPiano();
     return defaultValue;
+}
+
+const HammerString& familyHammerString()
+{
+    static const HammerString family = buildFamily();
+    return family;
 }
 
 void sanitizeHammerString(HammerString& string)

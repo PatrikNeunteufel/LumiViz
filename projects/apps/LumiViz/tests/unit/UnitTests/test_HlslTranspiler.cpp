@@ -12,6 +12,8 @@
 
 #include <doctest.h>
 
+#include "CorpusFolder.hpp"
+
 #include <HlslTranspiler.hpp>
 #include <MilkParser.hpp>
 
@@ -555,7 +557,7 @@ TEST_CASE("HlslTranspiler: calibration set c1 — without warnings + 100% compil
 }
 
 // =============================================================================
-// Corpus measurement (if present locally) — C1 coverage over both packs
+// Corpus measurement (fails without the folders, see CorpusFolder.hpp) — C1 coverage over both packs
 // =============================================================================
 
 TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
@@ -564,11 +566,9 @@ TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
     const std::filesystem::path winamp = repoRoot().parent_path() / "ref-2026-08-07" / "winamp_orig" /
                                          "Src" / "resources" / "data" / "Milkdrop2" /
                                          "presets";
-    if (!std::filesystem::exists(md3) || !std::filesystem::exists(winamp))
-    {
-        MESSAGE("corpus not completely present — gate skipped");
-        return;
-    }
+    const bool hasMd3 = testcorpus::available("Milkdrop3", md3, ".milk");
+    const bool hasWinamp = testcorpus::available("winamp", winamp, ".milk");
+    if (!hasMd3 || !hasWinamp) return;
 
     int warpTotal = 0;
     int warpOk = 0;

@@ -65,9 +65,10 @@ const SympatheticBody& steinway()
     return k;
 }
 
+/// With the string of 31d-4 the prototype computed with (S302); the default of the grand piano has moved on (31i-6).
 const SympatheticResonance& model()
 {
-    static const SympatheticResonance m(defaultHammerString(), kDefaultUndampedFrom, steinway());
+    static const SympatheticResonance m(familyHammerString(), kDefaultUndampedFrom, steinway());
     return m;
 }
 
@@ -89,7 +90,7 @@ const Scenario& fourNotes()
             double loudness;
         };
         const std::vector<N> notes = {{0, 600, 2000, 48, 0.5}, {0, 600, 2000, 64, 0.5}, {500, 900, 2000, 67, 0.6}, {2500, 3000, 3000, 72, 0.5}};
-        const HammerString& stringIndex = defaultHammerString();
+        const HammerString& stringIndex = familyHammerString();
         Scenario z;
         for (const N& n : notes)
         {
@@ -296,7 +297,7 @@ TEST_CASE("InstrumentModels 31e-2 sympathetic resonance: linear; silent without 
     const auto place = std::find(without.bridgeKeys.begin(), without.bridgeKeys.end(), 60);
     REQUIRE(place != without.bridgeKeys.end());
     *place = 200;  // not a key
-    const SympatheticResonance m2(defaultHammerString(), kDefaultUndampedFrom, without);
+    const SympatheticResonance m2(familyHammerString(), kDefaultUndampedFrom, without);
     SympatheticSource q{60, 0, std::vector<float>(kR / 10, 1.0f)};
     const std::vector<float> silent = m2.compute({q}, s.open, kR);
     CHECK(energy(silent) == 0.0);

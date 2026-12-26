@@ -1,7 +1,7 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.66.0  
-> **Datum:** 2026-12-23  
+> **Version:** 0.67.0  
+> **Datum:** 2026-12-26  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
@@ -216,6 +216,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.67.0 | 2026-12-26 | Session 310 (31i-6, FW1-1 a, FW2 a): **neue Vorgaben des Flügels** am Kern `hammerString`. Ab MIDI 51 gelten die neun Kurven der Suche 31i-1, darunter weiter die aus 31d-4; der Winkel am Steg ist dafür neu gesetzt (21–45), `damper` folgt an G2 und G3 der Messung von Lehtonen u. a. 2009. Neu `familyHammerString()`: die Saite aus 31d-4, von der Upright, Honky-tonk, CP-70 und das Hackbrett ausgehen; sie klingen wie vorher. |
 | 0.66.0 | 2026-12-23 | Session 307 (31i-8, LT2 a, ändert UF8 a): **der Boden bremst die Saite** am Kern `hammerString`. Neu `hammer/Rueckwirkung.hpp`; `kernTyp()` nennt die Last der Saiten (`saitenlastAus`); mit einem Körper im Auftrag (`Tonauftrag::steg`) legt der Kern je Teilton die Abweichung vom üblichen Verlust auf den Steg (`HammerAnschlag::bremsung`), ohne ihn rechnet er Bit für Bit wie vorher. `Mitschwingen` nimmt den Steg und rechnet mit denselben Moden. |
 | 0.65.1 | 2026-12-23 | Session 306: `gemeinsam/Balken.hpp` gibt Breite und Höhe über benannte Funktionen vor statt über Lambdas; MSVC verwechselte die beiden beim Linken, sobald eine zweite Übersetzungseinheit den Kopf einband (nur im Testprogramm). Werte gleich. |
 | 0.65.0 | 2026-12-23 | Session 306 (31f, HP7-2 a bis HP7-4 a): **das halbe Pedal** am Kern `hammerString`. Spur `damper` (`kSpurDaempfer`, über `KernAuskunft::daempferSpur`): eine Treppe aus der Stellung des Dämpfers, ihr erster Punkt ist das Loslassen der Taste. Der Verlust des Dämpfers gilt in der Berührung (0,16 s) mal (1 − u), danach mal (1 − u)^2,5; die Schwingung läuft an jeder Grenze weiter. `hammer/Mitschwingen` rechnet je Strecke eine Stufe. Ohne Verlauf, bei Stufe 0 und bei Stufe 16 Bit für Bit wie 0.64.0. Getestet in `test_InstrumentModelsHammerPedal.cpp`, `test_InstrumentModelsMitschwingen.cpp`. |

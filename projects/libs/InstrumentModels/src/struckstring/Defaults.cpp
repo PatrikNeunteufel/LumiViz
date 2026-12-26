@@ -100,7 +100,7 @@ StringPerformance dulcimerLike(const std::string& name, int from, int to)
     s.diameterMm.origin = "2r mit r aus " + peterson + "; ausserhalb G♯3–G5 der Randwert (offen)";
     s.inharmonicity.evidenceLevel = EvidenceLevel::Calculation;
     s.inharmonicity.origin = "B = π³Ed⁴/(64TL²) (Lehrbuch) mit d, T, L aus " + peterson + " (Rechnung)";
-    const hammer::HammerString& f = hammer::defaultHammerString();
+    const hammer::HammerString& f = hammer::familyHammerString();
     s.t60S = fromGrandPiano(f.decayLateS, "„sustain … comparable to that of an undamped piano“ (Peterson 2005, nur Bericht): T60 der zweiten Stufe");
     s.t60LateS = s.t60S;
     s.decayHigh = fromGrandPiano(f.decayHigh, "hohe Teiltoene");

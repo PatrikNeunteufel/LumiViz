@@ -12,6 +12,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
 )
 
 list(APPEND ${TARGET_NAME}_HEADERS
+    "${CMAKE_CURRENT_LIST_DIR}/CorpusFolder.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/GrandPianoLayer.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ListeningListStore.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ListeningListLevel.hpp"

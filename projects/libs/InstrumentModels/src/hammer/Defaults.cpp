@@ -70,9 +70,9 @@ std::vector<std::string> merged(std::vector<std::string> a, std::initializer_lis
 
 HammerString buildDefaultUpright()
 {
-    HammerString s = defaultHammerString();
+    HammerString s = familyHammerString();
     fromGrandPiano(s);
-    const HammerString& f = defaultHammerString();
+    const HammerString& f = familyHammerString();
     // the length: truncated to the bass string of the U1; at equal tension T = 4L²f0²µ, µ becomes ∝ 1/L², B ∝ 1/L²
     const auto length = [&](int t) { return std::min(valueAtNote(f.stringLengthM, t, Scale::Logarithmic), kUprightBassM); };
     const auto factor = [&](int t) {
@@ -100,7 +100,7 @@ HammerString buildDefaultUpright()
 HammerString buildDefaultHonkytonk()
 {
     HammerString s = buildDefaultUpright();
-    const HammerString& f = defaultHammerString();
+    const HammerString& f = familyHammerString();
     // ±1 Hz at A4, 2 Hz between the outer strings: 1200·log2(441/439) = 7.87 cents; only the plain strings (from the
     // bass bridge MIDI 41 on, where the length of the grand piano jumps — RT-0425); constant in cents over the key
     // range (open)
@@ -115,7 +115,7 @@ HammerString buildDefaultHonkytonk()
 
 HammerString buildDefaultCp70()
 {
-    HammerString s = defaultHammerString();
+    HammerString s = familyHammerString();
     fromGrandPiano(s);
     s.course = curveFromPoints({{21, 1.0}, {42, 1.0}, {43, 2.0}, {108, 2.0}}, EvidenceLevel::Open,
                              "eine Saite bis MIDI 42, darueber zwei (smem, Modartt — nur Bericht)");

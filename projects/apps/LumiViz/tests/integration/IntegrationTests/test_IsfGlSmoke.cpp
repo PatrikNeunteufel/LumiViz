@@ -12,7 +12,7 @@
  * at the driver).
  *
  * Two layers as with the header reader: fixtures from the repo (always run) and
- * the Vidvox corpus under `../ref-2026-08-07/isf`, if cloned.
+ * the Vidvox corpus under `../ref-2026-08-07/isf` (fails without it, CorpusFolder.hpp).
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -20,6 +20,8 @@
  */
 
 #include <doctest.h>
+
+#include "CorpusFolder.hpp"
 
 #include "visualizers/multieffect/IsfFilterWrapper.hpp"
 #include "visualizers/multieffect/IsfImport.hpp"
@@ -156,11 +158,7 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
 TEST_CASE("IsfGlSmoke: reference corpus links (Vidvox ISF files)")
 {
     const std::filesystem::path dir = repoRoot() / ".." / "ref-2026-08-07" / "isf" / "ISF";
-    if (!std::filesystem::is_directory(dir))
-    {
-        MESSAGE("ISF corpus not present — skipped.");
-        return;
-    }
+    if (!testcorpus::available("ISF", dir, ".fs")) return;
 
     static int argc = 1;
     static char arg0[] = "UnitTests";
@@ -210,7 +208,7 @@ TEST_CASE("IsfGlSmoke: reference corpus links (Vidvox ISF files)")
     }
     MESSAGE("ISF-GL-Smoke: ", ok, " of ", total, " files compiled and linked");
     for (const auto& f : errorText) MESSAGE("  ", f);
-    CHECK(total > 0);
+    REQUIRE(total > 0);
     // No claim of 100 %, but a SHARP lower limit: with the multipass extension
     // (S72) the rate rose from 251 to 321 of 327 (98 %).
     // The remaining ones need things we do not have —

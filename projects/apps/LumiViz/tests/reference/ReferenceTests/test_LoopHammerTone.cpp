@@ -89,7 +89,9 @@ Sound tone(const Instrument& instrument, int height, double durationMs, int velo
     return renderTone(instrument, spec, kStringRate);
 }
 
-/// One tone of the grand piano with this string (the pedal values of the default).
+/// One tone of the grand piano with this string (the pedal values of the default). The cases on planes, impulse and detune
+/// take `familyHammerString()` (S310): it has one plane and an even strike, each case adds only what it proves; the
+/// default of the grand piano carries both from MIDI 51 on since 31i-6.
 Sound toneWith(const HammerString& stringIndex, int height, double durationMs, int velocityLevel = 0)
 {
     Instrument instrument = grandPiano();
@@ -207,7 +209,7 @@ TEST_CASE("Loop hammer tone 31b decay: one string with Decay; three in two stage
     {
         const int key = 60;
         const double hz = toneHz(key);
-        HammerString h = grandpianotest::stringOf(instrument.layers[0]);
+        HammerString h = familyHammerString();  // one plane and an even strike: only the detune makes the stages
         h.detuneCent = {{{21, 2.0}, {108, 2.0}}, {}};
         grandpianotest::setString(instrument.layers[0], h);
         const Sound sound = tone(instrument, key, 8000.0);
@@ -921,7 +923,7 @@ TEST_CASE("Loop hammer tone 31d-7 modes in two planes")
 TEST_CASE("Loop hammer tone 31d-7 one string: two stages only with γ and δ")
 {
     // C4 with one string: no beating of the course in the way; δ = 3 cents beats at 0.45 Hz
-    HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
+    HammerString h = familyHammerString();
     h.course = everywhere(1.0);
     const int key = 60;
     const double hz = toneHz(key);
@@ -944,7 +946,7 @@ TEST_CASE("Loop hammer tone 31d-7 one string: two stages only with γ and δ")
 TEST_CASE("Loop hammer tone 31d-7 the second plane fills the dips")
 {
     // C4 with three strings: in one plane the modes almost cancel at the dips (31d-6)
-    HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
+    HammerString h = familyHammerString();
     const int key = 60;
     const double hz = toneHz(key);
     // measured S153 (31d-7 A): in one plane 30.7 dB; with γ = 20°, δ = 2 cents 9.6 dB (Salamander 10–20 dB);
@@ -964,7 +966,7 @@ TEST_CASE("Loop hammer tone 31d-7 phantoms in the second stage from both planes"
     // weakly coupled direction carries: transversely only its vertical share c arrives at the bridge, the tension comes
     // from both planes (P5 a). The ratio phantom / (partial 10 · partial 11) grows from early
     // to late by about 1/c² — with γ = 0 it stays.
-    HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
+    HammerString h = familyHammerString();
     const int key = 28;
     const double hz = toneHz(key);
     const double b = valueAtNote(h.inharmonicity, key, lumi::core_models::Scale::Logarithmic);
@@ -996,7 +998,7 @@ TEST_CASE("Loop hammer tone 31d-7 the horizontal ratio: as computed and never sl
     // P3-1 a: σ_H = h·σ_V, the inner loss stays σ_s = σ_late. (Finding S153 on P3 a: with
     // σ_s = (1 − h)·σ_late, σ_s dropped out entirely with one string, in the course the antiphase modes decayed more slowly
     // than *Late decay*.)
-    HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
+    HammerString h = familyHammerString();
     const int key = 60;
     const double hz = toneHz(key);
     SUBCASE("in the course: with and without h nothing sounds slower than σ_late")
@@ -1068,7 +1070,7 @@ TEST_CASE("Loop hammer tone 31d-7 B impulse per string: the modes")
 TEST_CASE("Loop hammer tone 31d-7 B impulse per string: at the tone")
 {
     // US5 a 3: shallower dips in the course; with one string u changes nothing; soft and loud at their velocity levels
-    HammerString h = grandpianotest::stringOf(grandPiano().layers[0]);
+    HammerString h = familyHammerString();
     const int key = 60;
     const double hz = toneHz(key);
     SUBCASE("C4 with three strings: the unequal impulse fills the dips")

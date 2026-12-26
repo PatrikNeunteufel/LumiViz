@@ -94,13 +94,19 @@ LEVELS = {
     "flute": (0.8, 0.5298),
     "ghost": (0.7, 0.4897),
     "glockenspiel": (0.6842, 0.6842),  # S178 (34g): new, the loops written for the reference (old = new)
-    "grand_piano": (4.7215, 4.7215),  # S225 (VB1 a, pre-roll of the soundboard response): -13.834 LUFS at 4.4916 ->
+    "grand_piano": (4.8098, 4.8098),  # S310 (31i-6, curves of the search from MIDI 51 on): -13.561 LUFS at 4.7215 ->
+                                      # 4.8098 (old = new);
+                                      # S225 (VB1 a, pre-roll of the soundboard response): -13.834 LUFS at 4.4916 ->
                                       # 4.7215 (old = new); S187 (HS-3 a, hammer after Kartofelev & Stulov 2014):
                                       # -13.897 LUFS at 4.2418 -> 4.4916 (old = new); S160 (HU4-1 a, soundboard with c =
                                       # 4.5): -13.833 LUFS at 4.0355 -> 4.2418; the loops are written for the reference,
                                       # hence old = new (S159: 4.1788 -> 4.0355)
-    "grand_piano_glass": (7.3119, 7.3119),  # S302 (31h-1): new, -17.199 LUFS at 4.7215 -> 7.3119 (old = new)
-    "grand_piano_glass_thin": (4.0456, 4.0456),  # S302 (31h-1): new, -12.058 LUFS at 4.7215 -> 4.0456 (old = new)
+    "grand_piano_glass": (8.1485, 8.1485),  # S310 (31i-6, curves of the search from MIDI 51 on): -14.341 LUFS at 7.3119 ->
+                                            # 8.1485 (old = new);
+                                            # S302 (31h-1): new, -17.199 LUFS at 4.7215 -> 7.3119 (old = new)
+    "grand_piano_glass_thin": (4.5054, 4.5054),  # S310 (31i-6, curves of the search from MIDI 51 on): -14.335 LUFS at 4.0456 ->
+                                                 # 4.5054 (old = new);
+                                                 # S302 (31h-1): new, -12.058 LUFS at 4.7215 -> 4.0456 (old = new)
     "growl_bass": (0.55, 0.3081),
     "guitar": (1.0, 2.0941),
     "guitar_old": (1.0, 2.2333),

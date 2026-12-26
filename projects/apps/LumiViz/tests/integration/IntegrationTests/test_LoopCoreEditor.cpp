@@ -196,9 +196,9 @@ TEST_CASE("Loop core editor 31g: the grand piano — controls; number field; cur
     CHECK(values(creator).curve("decay").sources == previous.sources);
     CHECK_FALSE(back->isEnabled());
     CHECK_FALSE(creator.changed());
-    int free = 40;  // a key without a point, far enough beside it
+    int free = 40;  // a key without a point (since 31i-6 every third key carries one)
     const auto nearest = [&](int note) {
-        return std::any_of(previous.points.begin(), previous.points.end(), [note](const core_models::NoteValue& p) { return std::abs(p.note - note) < 3; });
+        return std::any_of(previous.points.begin(), previous.points.end(), [note](const core_models::NoteValue& p) { return p.note == note; });
     };
     while (nearest(free)) ++free;
     const QPointF beside = editor->placeOf(free, core_models::valueAtNote(previous, free, spec.scale)) + QPointF(0, -25);

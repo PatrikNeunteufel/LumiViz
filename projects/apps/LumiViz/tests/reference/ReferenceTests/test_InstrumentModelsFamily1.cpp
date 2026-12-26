@@ -333,11 +333,12 @@ TEST_CASE("InstrumentModels 34i-3: clavinet — three semitones after the releas
     CHECK(viaCore == t[3]);
 }
 
-TEST_CASE("InstrumentModels 34i-1: the default of the grand piano bit for bit like IC (hammer_vorgabe; five keys)")
+TEST_CASE("InstrumentModels 34i-1: the string of the family bit for bit like IC (hammer_vorgabe; five keys)")
 {
     const auto& ic = icFingerprints();
     REQUIRE_MESSAGE(ic.size() == 12, "werte/klasse1_ic.txt is missing or incomplete");
-    const HammerString& s = defaultHammerString();
+    // S310 (31i-6): the grand piano itself has moved on; what came from IC is the string the family starts from
+    const HammerString& s = familyHammerString();
     for (const int key : {21, 40, 60, 84, 100})
     {
         const HammerStrike a = icStrike(key, -12, 0.5);
@@ -387,7 +388,7 @@ TEST_CASE("InstrumentModels 34i-1: upright; honky-tonk; CP-70 bit for bit like I
 
 TEST_CASE("InstrumentModels 34i-1: upright — bass truncated to 1.189 m at the same tension (IC test_hammer_rest)")
 {
-    const HammerString& f = defaultHammerString();
+    const HammerString& f = familyHammerString();
     const HammerString u = buildDefaultUpright();
     for (const int t : {24, 30, 36})
     {

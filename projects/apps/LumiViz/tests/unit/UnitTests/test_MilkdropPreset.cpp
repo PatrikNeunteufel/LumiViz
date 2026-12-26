@@ -12,6 +12,8 @@
 
 #include <doctest.h>
 
+#include "CorpusFolder.hpp"
+
 #include <EelTranspiler.hpp>
 #include <MilkParser.hpp>
 
@@ -152,7 +154,7 @@ TEST_CASE("MilkdropTranslator: Waves/Shapes with original defaults (M4)")
 }
 
 // =============================================================================
-// Corpus smoke: translate + transpile coverage (dependent on the environment)
+// Corpus smoke: translate + transpile coverage (fails without the folders, see CorpusFolder.hpp)
 // =============================================================================
 
 TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
@@ -161,22 +163,19 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
     {
         const char* label;
         std::filesystem::path dir;
+        int minFiles;
     };
     const Corpus corpora[3] = {
         // Calibration presets are committed — they MUST always run cleanly
-        {"calibration", repoRoot() / "asset" / "calibration" / "milkdrop"},
-        {"Milkdrop3", repoRoot() / "asset" / "Milkdrop3" / "presets"},
+        {"calibration", repoRoot() / "asset" / "calibration" / "milkdrop", 18},
+        {"Milkdrop3", repoRoot() / "asset" / "Milkdrop3" / "presets", 352},
         {"winamp", repoRoot().parent_path() / "ref-2026-08-07" / "winamp_orig" / "Src" / "resources" /
-                       "data" / "Milkdrop2" / "presets"},
+                       "data" / "Milkdrop2" / "presets", 558},
     };
 
     for (const Corpus& corpus : corpora)
     {
-        if (!std::filesystem::exists(corpus.dir))
-        {
-            MESSAGE("corpus ", corpus.label, " not present — skipped");
-            continue;
-        }
+        if (!testcorpus::available(corpus.label, corpus.dir, ".milk")) continue;
         int files = 0;
         int withFrameCode = 0;
         int frameOk = 0;
@@ -238,11 +237,11 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
                 frameOk, "/", withFrameCode, " transpile ok, per_pixel ", pixelOk, "/",
                 withPixelCode,
                 (firstError.empty() ? std::string() : "; 1st error: " + firstError), kinds);
+        CHECK(files >= corpus.minFiles);
         // Regression guard: the Milk dialect coverage must not collapse;
         // the committed calibration set must run to 100 %
         if (std::string(corpus.label) == "calibration")
         {
-            CHECK(files >= 18);
             CHECK(frameOk == withFrameCode);
             CHECK(pixelOk == withPixelCode);
         }

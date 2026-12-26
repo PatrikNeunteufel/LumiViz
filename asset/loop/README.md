@@ -473,7 +473,7 @@ mit Rollen an den Spuren; Upright Bass als Walking Bass über Dm7 G7 Cmaj7 A7.
 
 Die Hammer-Saite (modal, Stufe 31) als mitgeliefertes Instrument, Titel *Grand
 Piano*, Art `keys`, Fassung 19: eine Schicht „Hammer string“ mit allen Kurven
-der Vorgabe aus `buildDefaults()` (`src/loop/HammerSaite.cpp`), dem Boden
+der Vorgabe aus `buildGrandPiano()` (`InstrumentModels/hammer/HammerString.cpp`), dem Boden
 `lib:steinway_d` und der Tastatur der Vorgabe (A0–C8, `undampedFrom` 89,
 Pedale Una corda, Sostenuto, Sustain). **Geschrieben vom Programm, nicht von
 Hand und nicht von einem Skript:** aus dem Projekt-Root

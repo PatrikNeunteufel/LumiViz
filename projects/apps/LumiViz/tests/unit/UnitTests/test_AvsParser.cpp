@@ -13,6 +13,8 @@
 
 #include <doctest.h>
 
+#include "CorpusFolder.hpp"
+
 #include <AvsParser.hpp>
 
 #include <cstdint>
@@ -612,18 +614,13 @@ TEST_CASE("AvsParser: empty effect blob decodes to default fields")
 }
 
 // =============================================================================
-// Corpus run (35 reference presets, local under ../ref-2026-08-07 — smoke, environment-dependent)
+// Corpus run (35 reference presets, local under ../ref-2026-08-07 — fails without the folder, see CorpusFolder.hpp)
 // =============================================================================
 
 TEST_CASE("AvsParser: reference corpus parses without errors")
 {
     const std::filesystem::path dir = corpusDir();
-    if (!std::filesystem::exists(dir))
-    {
-        MESSAGE("Corpus not present (", dir.string(),
-                ") — smoke part skipped, synthetic tests cover the format");
-        return;
-    }
+    if (!testcorpus::available("vis_avs", dir, ".avs")) return;
 
     int files = 0;
     int effects = 0;

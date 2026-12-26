@@ -84,6 +84,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFollowsTempo.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopPYin.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_PartialMeasurement.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_CorpusFolder.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_CurveDistance.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasure.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasureFitting.cpp"

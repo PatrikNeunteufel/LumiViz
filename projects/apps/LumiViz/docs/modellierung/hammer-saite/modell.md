@@ -1,4 +1,4 @@
-# Modell der Hammer-Saite (Stand Stufe 31f, S306)
+# Modell der Hammer-Saite (Stand Stufe 31i, S310)
 
 > **Typ:** eigene Ausarbeitung — was LumiViz rechnet, mit Gleichungen und der Herkunft jeder Größe.
 > **Entscheide und Begründungen:** `docs/audio/Spielweisen_Konzept.md` §4.1 (HS1 a, HA1 a–HA4 a, HK1 a, HK2 a,
@@ -25,14 +25,14 @@ Jede Größe ist eine Kurve aus Stützpunkten an Tasten (MIDI 21–108), in ihre
 | Größe (Datei) | Skala | Vorgabe, Herkunft |
 |---|---|---|
 | Inharmonizität B (`inharmonicity`) | log | bis D♯2 gemessen an *Salamander* (Yamaha C5), durch das Modell hindurch (31d-4); darüber Rigaud, David & Daudet 2011, Gl. 4/5 (Diskant s_T = 9,26·10⁻², y_T = −13,64) |
-| Abklingzeit 1. Stufe (`decay`) | log | gemessen an *Salamander*: T60 bei f1 aus dem Ausgleich über die Teiltöne, durch das Modell hindurch (31d-4; 16 s bei A0 … 1,8 s bei F♯7) |
-| Abklingzeit 2. Stufe (`lateDecay`) | log | vorläufig dreimal `decay` — das Modell löscht an den Einbrüchen fast vollständig aus und trennt die zwei Stufen nicht wie *Salamander*; die zweite Schwingungsebene (§5) ist seit 31d-7 gebaut, ihre Werte stehen noch auf „aus“ — gesetzt wird in 31i |
+| Abklingzeit 1. Stufe (`decay`) | log | an *Salamander* durch das Modell hindurch: bis 48 aus 31d-4, ab 51 aus der Suche 31i-1 (FW1-1 a, S310) |
+| Abklingzeit 2. Stufe (`lateDecay`) | log | bis 48 vorläufig dreimal `decay`, ab 51 aus der Suche 31i-1, zusammen mit der zweiten Schwingungsebene (§5) und dem ungleichen Stoß (FW1-1 a) |
 | Hohe Teiltöne (`highDecay`) | log | gemessen an *Salamander* (T60 bei 10·f1 zu T60 bei f1): Bass um 0,95, C4 0,64, Diskant 0,02–0,04 (31d-4) |
 | Saiten im Chor (`strings`) | linear, gerundet | vorläufig 1 bis F♯1, 2 bis C3, 3 darüber |
 | Verstimmung (`detune`) | linear | gemessen an *Salamander* an der Schwebung der Teiltöne 1–3, durch das Modell hindurch, ab C♯2 (zwei Saiten): 0,6–5 Cent (31d-4); im hohen Diskant ohne Treffer, interpoliert |
 | Hammermasse, Exponent, Steife, Hysterese, Relaxation (`hammerMass`, `hammerExponent`, `hammerStiffness`, `hammerHysteresis`, `hammerRelaxation`) | linear, linear, log, linear, log | Masse, p, τ nach Stulov & Kartofelev 2009, Gl. 9 (HU3-1 c, S159): m = 11,074 − 0,074·n + 10⁻⁴·n² g, p = 3,7 + 0,015·n, τ = (2,72 − 0,02·n + 9·10⁻⁵·n²) µs, n = MIDI − 20. ε und Q0 nach Kartofelev & Stulov 2014, Gl. 5 und 7 (HS-3 a, S187): ε = 0,9894 + 8,8·10⁻⁵·n, F0 = 15 500·e^(0,059·n) N/mm^p, Q0 = F0·(1 − ε) — bis S187 stand der Druckfehler von 2009 (n² mit Minus) in ε. Davor (HT2 a) RT-0425 Gl. 2–4 ohne R_H — der Hammer wurde mit der Stärke kaum heller und war über Taste 71 extrapoliert weich (Befund S159) |
 | Anschlagstelle (`strikePosition`) | linear | 0,12 der Länge ab Agraffe (RT-0425 Anhang A) |
-| Dämpfer (`damper`) | log | vorläufig 0,8 s … 0,2 s — aus *Salamander* nicht messbar (D1 a); `undampedFrom` 89 aus der SFZ von *Salamander* |
+| Dämpfer (`damper`) | log | 0,8 s an A0, 0,60 s an G2, 0,38 s an G3, 0,2 s ab F♯6; G2 und G3 nach Lehtonen u. a. 2009, die Enden geschätzt (FW2 a, S310); `undampedFrom` 89 aus der SFZ von *Salamander* |
 | Länge, Masse je m (`stringLength`, `stringMass`) | log | RT-0425 Anhang A, µ = ρπd²/4 (HT1 a) |
 | Längsverhältnis (`longitudinalRatio`) | linear | RT-0425 Anhang A, √(EA/T0), E = 2,02·10¹¹ Pa |
 | Winkel am Steg (`bridgeAngle`) | linear | gemessen an *Salamander* an den Phantomteiltönen bis A2, durch das Modell hindurch (31d-4): 0,7–4,4°, an MIDI 33 die Grenze 10° (auffällig); darüber 4,4° |
@@ -183,13 +183,15 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
   Bodenmoden nicht an (gemessen rund 20 Hz). Das Mitschwingen bremst den Ton nicht (UF8 a).
 - Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
   ist ein einzelner Messwert. Im Bass wachsen hohe Teiltöne in der Messung an (Kipppunkt von HP7-2 a), im Modell nicht.
-- **Die Lautheit springt von Taste zu Taste** (S307): im Median 1,3 LU gegen die Nachbarn, an Taste 76 6,9 LU (vor LT2 a 14 LU);
+- **Die Lautheit springt von Taste zu Taste** (S307): im Median 1,4 LU gegen die Nachbarn, an Taste 75 5,3 LU (S310; vor LT2 a 14 LU);
   *Salamander* liegt bei höchstens 5 LU, gemessen auf jeder dritten Taste ([Bericht](2026-12-23_S307_lautheitsspruenge_am_boden.md) §7).
 - **Der Dämpfer wirkt auf alle Teiltöne gleich** (FW3 b, S307). Ein Filz dämpft in Wirklichkeit je nach der Form der Schwingung
   unter ihm: an C1 klingt Teilton 7 länger als Teilton 8 (rund doppelt so lang). Gerechnet verbessert das G3 ganz angelegt und
   verschlechtert das halbe Pedal ([Rechnung](2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)).
-- Ganz angelegt braucht G3 im Modell 0,42 s für 60 dB, gemessen sind 0,38 s (G2 0,5–0,7 s). FW2 a setzt `damper` an G2 und G3 nach
-  der Messung; eingetragen wird es mit 31i-6.
+- An Taste 55 klingt die Saite mit Una corda in der 3. Sekunde 0,5 dB leiser statt lauter als ohne (60: +2,9, 72: +6,4 dB); mit den
+  Kurven aus 31d-4 lag auch sie darüber. Dort überwiegt der ungleiche Stoß der Suche (S310).
+- Unter Taste 51 gelten noch die Kurven aus 31d-4 ohne zweite Ebene (FW1-1 a): die Suche trifft dort besser, springt aber von Taste
+  zu Taste.
 - **Una corda macht die Tasten 78 bis 90 heller statt dunkler.** Der Hammer liegt dort länger an als eine Schwingung des
   Grundtons, und der weichere Filz schiebt diesen in die Nullstelle der Hammerkraft (C6: Grundton −6,1 dB, Teilton 2 und 3
   +8,6 / +7,9 dB). Folge des Kontakts im Diskant, wie der nächste Punkt.

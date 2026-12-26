@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.152.0  
+> **Version:** 0.153.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -5467,9 +5467,9 @@ nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese wei
 | 31i-2 | Winkel an den Tasten 21–45 nach den neuen Kurven, Phantome ±3 dB (WK1 a) | erledigt 2026-12-23 (S307, [6 von 9 Tasten](../modellierung/hammer-saite/proben/S307_suche30_bespannt/winkel.txt)) | 31i-1 |
 | 31i-3 | Dämpfer: `damper` (FW2 a), Dämpfung je Teilton (FW3 a → b) | erledigt 2026-12-23 (S307, [Rechnung](../modellierung/hammer-saite/2026-12-23_S307_daempfer_je_teilton_und_una_corda.md)); `damper` wird in 31i-6 eingetragen | — |
 | 31i-4 | Una corda an Taste 84 | erledigt 2026-12-23 (S307, dieselbe Rechnung §3) | — |
-| 31i-5 | blinde Hörliste Aufnahme / heute / Suche | in Arbeit seit 2026-12-23 (S307, Liste `fluegel_31i_bespannt` geschrieben, wartet auf Patrik) | 31i-8 |
+| 31i-5 | blinde Hörliste Aufnahme / heute / Suche | erledigt 2026-12-26 (S310, Teilergebnis: 15 von 42 Punkten, unten FW1-1 a) | 31i-8 |
 | 31i-8 | Ursache der Lautheitssprünge am Resonanzboden klären, Lösungen mit Zahlen vorlegen (LT1 a), bauen (LT2 a, LT3 a) | erledigt 2026-12-23 (S307, [gebaut und gemessen](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)) | 31i-2 |
-| 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | offen | 31i-8, Hörurteil Patrik zu 31i-5 |
+| 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | erledigt 2026-12-26 (S310, [Satz und Messung](../modellierung/hammer-saite/proben/S310_ab51/)) | 31i-8, Hörurteil Patrik zu 31i-5 |
 | 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | offen | 31i-6 |
 
 ✅ **FW1 a** (Patrik S307; zieht den Kipppunkt b von PV1 a): **Die Suche läuft mit dem heutigen Hammer an allen 30 Tasten ab
@@ -5547,6 +5547,29 @@ Größter Sprung und Median, chromatisch:
   das Hören.
 - Interpoliert liegt der neue Satz an 7 von 28 Tasten weiter von der Aufnahme weg als heute (vorher 4). Der Winkel trifft an 6 von 9
   Tasten, an 36, 42 und 45 nicht.
+
+**Hörtest `fluegel_31i_bespannt` (S310):** Patrik hat 15 der 42 Punkte beantwortet, meist mit der Bemerkung, beide könnten ein Flügel
+sein. Acht Paare stellen heute gegen Suche: sechsmal lag die Suche vorn (54, 59, 60, 60 pp, 84, Tonleiter ab 72), zweimal heute (33, 45).
+Die Aufnahme erkannte Patrik in 4 von 7 Paaren, also nicht besser als geraten. Sechs von acht kommen auch durch Zufall in 14 % der Fälle
+vor: das Gehör allein trägt den Entscheid nicht. Mit den Messwerten zusammen:
+
+| | heute | Suche ab 51 | Suche ab 54 | Suche überall |
+|---|---|---|---|---|
+| Σ r² über 28 Tasten | 77 417 | 42 073 | 47 666 | 12 462 |
+| Größen nicht hörbar daneben, von 438 | 133 | 221 | 227 | 241 |
+| Tasten, die interpoliert schlechter liegen als heute | 0 | 3 | 3 | 7 |
+| größter Sprung, chromatisch | 6,9 LU (76) | 5,3 (75) | 5,3 (75) | 7,3 (48) |
+| Sprung im Median | 1,34 LU | 1,39 | 1,41 | 1,53 |
+
+✅ **FW1-1 a** (Patrik S310; ändert FW1 a): **Eingetragen wird die Suche ab Taste 51 (D♯3); darunter bleiben die Kurven aus 31d-4. FW1 a
+verlangte ein Urteil je Taste, das ein einzelner Hörer nicht hergibt.** Verworfen: b (überall: springt an 48 am stärksten, und im Bass
+zog Patrik beide Male den heutigen Klang vor), c (wie heute). Kippt auf b oder auf eine neue Suche im Bass, die Sprünge mitbewertet,
+wenn ein Hörtest mit mehreren Personen den Bass der Suche vorzieht; beides steht in `Offene_Punkte.md` §7.
+
+Von Claude gesetzt (31i-6): Upright, Honky-tonk, CP-70 und Hackbrett behalten die Kurven aus 31d-4 (`familyHammerString`). Sie haben
+keinen Resonanzboden, und die Kurven der Suche gelten nur am bespannten Boden des Flügels. Der Winkel am Steg ist an 21–45 für den
+eingetragenen Satz neu gestellt: 8 von 9 Tasten treffen, an 33 bleiben die Phantome 14 dB zu schwach
+([Lauf](../modellierung/hammer-saite/proben/S310_ab51/winkel.txt)).
 
 ✅ **FW2 a** (Patrik S307): **`damper` = 0,8 s an A0, 0,60 s an G2 (43), 0,38 s an G3 (55), 0,2 s ab F♯6 (90); G2 und G3 nach Lehtonen
 u. a. 2009, die Enden geschätzt.** 0,60 s ist das Mittel der drei tiefsten Stellungen (0,69, 0,57, 0,54 s).
@@ -7735,6 +7758,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.153.0 | 2026-12-26 | Session 310 (Opus 5.6). FW1-1 a (Suche ab Taste 51); 31i-5 erledigt, 31i-6 gebaut. |
 | 0.152.0 | 2026-12-23 | Session 307 (Opus 5.6). LT1 a, LT2 a (ändert UF8 a), LT3 a: der bespannte Boden und die Bremsung der Saite gebaut (31i-8). |
 | 0.151.0 | 2026-12-23 | Session 307 (Opus 5.6). 31i geplant (FW1 a bis FW5 a, Teilplan 31i-1 bis 31i-7); FW3 kippt auf b; Una corda geklärt. |
 | 0.150.0 | 2026-12-23 | Session 306 (Opus 5.6). Halbes Pedal gebaut (HP7-2 a bis HP7-4 a), 31f erledigt; 31i um `damper` ergänzt. |

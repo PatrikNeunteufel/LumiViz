@@ -4,7 +4,7 @@
  * @brief  Tests for the .milk preset parser (import phase roadmap 6, M1):
  *         synthetic text fixtures (scalars, code concatenation, stop at a gap,
  *         backtick shaders, waves/shapes, MD3 superset, sprites, error tolerance)
- *         + corpus run over both preset packs (if present locally)
+ *         + corpus run over both preset packs (local, unversioned)
  *
  * @author Patrik Neunteufel
  * @date   July 2026
@@ -12,6 +12,8 @@
  */
 
 #include <doctest.h>
+
+#include "CorpusFolder.hpp"
 
 #include <MilkParser.hpp>
 
@@ -372,7 +374,7 @@ TEST_CASE("MilkParser: parseFile on a file that does not exist -> ok=false")
 }
 
 // =============================================================================
-// Corpus runs (local, unversioned — smoke, dependent on the environment)
+// Corpus runs (local, unversioned — fail without the folders, see CorpusFolder.hpp)
 // =============================================================================
 
 namespace {
@@ -423,12 +425,7 @@ CorpusStats runCorpus(const std::filesystem::path& dir)
 TEST_CASE("MilkParser: corpus asset/Milkdrop3 parses without errors")
 {
     const std::filesystem::path dir = milkdrop3CorpusDir();
-    if (!std::filesystem::exists(dir))
-    {
-        MESSAGE("corpus not present (", dir.string(),
-                ") — smoke part skipped, synthetic tests cover the format");
-        return;
-    }
+    if (!testcorpus::available("Milkdrop3", dir, ".milk")) return;
     const CorpusStats s = runCorpus(dir);
     CHECK(s.files >= 352); // Stock as of Session 39; may grow
     CHECK(s.failed == 0);
@@ -440,12 +437,7 @@ TEST_CASE("MilkParser: corpus asset/Milkdrop3 parses without errors")
 TEST_CASE("MilkParser: corpus winamp_orig (MD2 pack) parses without errors")
 {
     const std::filesystem::path dir = winampCorpusDir();
-    if (!std::filesystem::exists(dir))
-    {
-        MESSAGE("corpus not present (", dir.string(),
-                ") — smoke part skipped, synthetic tests cover the format");
-        return;
-    }
+    if (!testcorpus::available("winamp", dir, ".milk")) return;
     const CorpusStats s = runCorpus(dir);
     CHECK(s.files == 558); // fixed reference stock
     CHECK(s.failed == 0);

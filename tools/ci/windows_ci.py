@@ -247,7 +247,8 @@ def run_tests(check: str, part: int, parts: int, out: Path, env: dict[str, str])
 
 def check_step(check: str, part: int, parts: int, out: Path) -> None:
     env = dict(os.environ, QT_OPENGL="software", MESA_GL_VERSION_OVERRIDE="3.3", MESA_GLSL_VERSION_OVERRIDE="330",
-               PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+               PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
+               LUMIVIZ_CORPUS_OPTIONAL="1")  # preset packs and reference clones are not in the repo
     lang = REPO / "tools" / "lang"
     start = time.time()
     files: dict[str, float] = {}

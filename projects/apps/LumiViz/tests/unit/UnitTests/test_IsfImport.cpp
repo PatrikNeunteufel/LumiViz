@@ -9,7 +9,7 @@
  *      INPUT types, .vs companions), and they ALWAYS run, even without a clone.
  *   2. **Corpus** against the real library under `../ref-2026-08-07/isf` (Vidvox,
  *      MIT) — the same design as the AvsParser corpus. If the folder is missing,
- *      the case reports that and is green; nothing foreign lies in the repo.
+ *      the case fails (CorpusFolder.hpp); nothing foreign lies in the repo.
  *
  * CORE GUARANTEE since the decision Patrik S72 (a node of its own instead of a mapping
  * to the pixelFilter): **nothing is rejected and nothing is
@@ -22,6 +22,8 @@
  */
 
 #include <doctest.h>
+
+#include "CorpusFolder.hpp"
 
 #include "visualizers/multieffect/ChainSerializer.hpp"
 #include "visualizers/multieffect/IsfImport.hpp"
@@ -505,17 +507,10 @@ TEST_CASE("isfFilter: node makes the round trip incl. sources and geometry")
 TEST_CASE("IsfImport: reference corpus (Vidvox ISF files)")
 {
     // Pattern of the AvsParser corpus: the library lies OUTSIDE the repo
-    // (`../ref-2026-08-07/isf`, MIT license). If it is missing, the case is green and says so.
+    // (`../ref-2026-08-07/isf`, MIT license). If it is missing, the case fails (CorpusFolder.hpp).
     const QString dir = repoRoot() + QStringLiteral("/../ref-2026-08-07/isf/ISF");
-    if (!QFileInfo(dir).isDir())
-    {
-        MESSAGE("ISF corpus not present (" << dir.toStdString()
-                                               << ") — skipped. Clone: "
-                                                  "git clone --depth 1 "
-                                                  "https://github.com/Vidvox/"
-                                                  "ISF-Files.git ../ref-2026-08-07/isf");
-        return;
-    }
+    // Clone: git clone --depth 1 https://github.com/Vidvox/ISF-Files.git ../ref-2026-08-07/isf
+    if (!testcorpus::available("ISF", dir.toStdString(), ".fs")) return;
 
     int total = 0;
     int generator = 0;

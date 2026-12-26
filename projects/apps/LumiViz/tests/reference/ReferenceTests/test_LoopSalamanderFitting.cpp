@@ -21,11 +21,12 @@
  * u soft and loud (depth v6–v10, v12–v16, US1 a), γ (depth of the keys with one string, US3 a), B and angle; both alternate
  * at most three times. Kink and depth over v6–v16 in the report.
  * Stores per round `runde_<n>.txt` and at the end `stuetzpunkte.txt` (for entering into
- * `buildDefaults()`) in the folder. Without the variable the case reports that and checks nothing.
+ * `buildGrandPiano()`) in the folder. Without the variable the case reports that and checks nothing.
  *
  * S307 (31i-2, FW1 a): `LUMIVIZ_31I_ANGLE=<ergebnis_*.txt>` fits on the curves of a search only the angle at the keys
  * 21–45 anew (phantoms ±3 dB, at most eight rounds, per round only the keys that are off) and writes beside the file
- * `winkel.txt` and `grand_piano_31i.lvinst` — the grand piano with these curves, for the listening list 31i-5.
+ * `winkel.txt` and `grand_piano_31i.lvinst` — the grand piano with these curves, for the listening list 31i-5. S310: a
+ * `.lvinst` instead of the result takes the curves of its first layer (the set entered in 31i-6 is a mixture).
  *
  * In addition the permanent test (UF5 a): the default hits the measurement at every third key — it
  * computes for about 50 s and reads from the working directory (start the test exe from the project root).
@@ -89,7 +90,7 @@ double centLimit(int midi)
 /// A parameter when fitting: per key the value, whether there is a target, whether it hits.
 struct Parameter
 {
-    std::string name;   ///< as in `buildDefaults()`
+    std::string name;   ///< as in `buildGrandPiano()`
     bool logarithmic = true;
     std::vector<double> value;
     std::vector<bool> target;
@@ -674,17 +675,27 @@ TEST_CASE("Loop Salamander 31i angle after the curves of the search (LUMIVIZ_31I
     const QString variable = qEnvironmentVariable("LUMIVIZ_31I_ANGLE");
     if (variable.isEmpty())
     {
-        MESSAGE("LUMIVIZ_31I_ANGLE=<ergebnis_*.txt> sets the angle at the keys 21-45 after the curves of the search and writes grand_piano_31i.lvinst");
+        MESSAGE("LUMIVIZ_31I_ANGLE=<ergebnis_*.txt or .lvinst> sets the angle at the keys 21-45 after the curves of the search and writes grand_piano_31i.lvinst");
         return;
     }
     const std::filesystem::path filePath = variable.toStdU16String();
     const std::optional<SalamanderValues> loaded = readValues(kValuesFile);
-    const std::optional<Structures> structures = readStructure("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt");
     REQUIRE(loaded.has_value());
-    REQUIRE(structures.has_value());
-    std::vector<int> searchKeys;
-    for (const KeySum& t : readReport(filePath)) searchKeys.push_back(t.midi);
-    std::optional<lumi::core_models::hammer::HammerString> stringIndex = modeltest::stringFromResult(filePath, searchKeys, *structures);
+    std::optional<lumi::core_models::hammer::HammerString> stringIndex;
+    if (filePath.extension() == ".lvinst")
+    {
+        lumi::loop::Instrument start;
+        REQUIRE(lumi::loop::loadInstrument(variable, start));
+        stringIndex = grandpianotest::stringOf(start.layers[0]);
+    }
+    else
+    {
+        const std::optional<Structures> structures = readStructure("projects/apps/LumiViz/tests/common/TestSupport/werte/salamander_struktur.txt");
+        REQUIRE(structures.has_value());
+        std::vector<int> searchKeys;
+        for (const KeySum& t : readReport(filePath)) searchKeys.push_back(t.midi);
+        stringIndex = modeltest::stringFromResult(filePath, searchKeys, *structures);
+    }
     REQUIRE_MESSAGE(stringIndex.has_value(), filePath.string());
     REQUIRE_MESSAGE(lumi::loop::soundboardOf(QStringLiteral("lib:steinway_d")), "steinway_d not found — start from the project root");
 

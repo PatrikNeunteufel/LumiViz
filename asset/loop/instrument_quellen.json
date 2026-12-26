@@ -51,6 +51,14 @@
       "note": "Inharmonizitaet B oberhalb E2 (UF5 a); Formel und Zahlen, nicht der Text — Lizenz nicht geprueft"
     },
     {
+      "key": "lehtonen2009",
+      "credit": "H.-M. Lehtonen, A. Askenfelt, V. Välimäki (2009), JASA Express Letters 126(2), EL49–EL54, fig. 3",
+      "license": "not checked (values read from a figure)",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "Abklingen unter dem Daempfer an G2 und G3 eines Steinway C (FW2 a); Messwerte, nicht der Text — Lizenz nicht geprueft"
+    },
+    {
       "key": "mores2021-doku",
       "credit": "R. Mores, Archive of guitar bridge mobility measurements — method, comments, list of guitars (Zenodo 10.5281/zenodo.4604576)",
       "license": "CC BY 4.0",

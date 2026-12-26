@@ -281,7 +281,7 @@ ETUDE_TEMPO = 176
 ETUDE_SET = PieceSet(bar=16, pickup_bar=12, levels={**NOCTURNE_STEPS, "fff": 0}, default_value="f", voices={"rh": 1, "lh": 2},
                   accent_db=NOCTURNE_ACCENT_DB, gabel_db=4.0)
 # Level according to LV1 a (S264): at 0.35 the peak over two passes was +3.248 dBFS, so at 0.2133 -1.05 dBFS
-ETUDE_VOLUME = 0.2133
+ETUDE_VOLUME = 0.2165  # LV1 a (S310, grand piano of 31i-6): at 0.2133 the peak was -1.182 dBFS
 ETUDE_GAIN_DB = 0.0
 ETUDE_LIMITER = True
 
@@ -381,7 +381,8 @@ PRELUDE_PICKUP_BAR = {4: 12, 15: 0}
 # ♩ = 87) at 0.6259 -1.496 dBFS, hence 0.6588; Maple Leaf with the lane at 0.33 -1.249 dBFS (stays, two digits).
 # SPT-6b (S267): No. 4 with the agogics at 0.7513 -0.247 dBFS, hence 0.6849; No. 15 stays (-1.051).
 # MS1-3 a (S302, 31e-2 sympathetic resonance): No. 15 at 0.6588 -0.43 dBFS, hence 0.6131.
-PRELUDE_VOLUME = {4: 0.6849, 15: 0.6131}
+# S310 (grand piano of 31i-6): No. 4 at 0.6849 -2.926 dBFS, No. 15 at 0.6131 -2.229 dBFS, hence 0.85 and 0.7022.
+PRELUDE_VOLUME = {4: 0.85, 15: 0.7022}
 PRELUDE_GAIN_DB = 0.0
 PRELUDE_LIMITER = True
 
@@ -426,7 +427,7 @@ def prelude_op28_15_demo():
 # printed only in bars 5, 6, 21). Bars 33–43 in 3/4 take 0.75 score bars each (`bars`). 8 beats per loop bar like the
 # préludes.
 NOCTURNE_CIS_TEMPO = 61  # measured (S302)
-NOCTURNE_C_SHARP_VOLUME = 0.6105  # LV1 a (S302, with the tempo lane): at 0.7984 the peak was +1.280 dBFS
+NOCTURNE_C_SHARP_VOLUME = 0.5381  # LV1 a (S310, grand piano of 31i-6): at 0.6105 the peak was +0.045 dBFS
 NOCTURNE_CIS_GAIN_DB = 0.0
 NOCTURNE_CIS_LIMITER = True
 
@@ -462,7 +463,7 @@ def nocturne_cis_moll_demo():
 # 1.5 score bars (`bars`); 12 beats per loop bar.
 BALLADE_TEMPO = 57  # Largo, measured (S302)
 BALLADE_BEATS = 12
-BALLADE_VOLUME = 0.2091  # LV1 a (S302, with the tempo lane): at 0.1924 the peak was -1.776 dBFS
+BALLADE_VOLUME = 0.1972  # LV1 a (S310, grand piano of 31i-6): at 0.2091 the peak was -0.544 dBFS
 BALLADE_GAIN_DB = 0.0
 BALLADE_LIMITER = True
 
@@ -563,7 +564,7 @@ GUILMANT_TROMBONE_DB = 16.0
 # (34m-10c, algorithm version 3: the trombone in ff louder at the high keys) at 0.2714 −0.161 dBFS, at 0.2408 −1.2 dBFS;
 # S293 (34m-10g-3, algorithm version 4, trombone +16 dB) at 0.2408 +0.592 dBFS, at 0.1959 −1.2 dBFS; S302 (MS1-3 a, 31e-2
 # sympathetic resonance) at 0.1959 −0.23 dBFS, at 0.1782 −1.05 dBFS
-GUILMANT_VOLUME = 0.1782
+GUILMANT_VOLUME = 0.2106  # LV1 a (S310, grand piano of 31i-6): at 0.1782 the peak was -2.502 dBFS
 GUILMANT_GAIN_DB = 0.0
 GUILMANT_LIMITER = True
 
@@ -671,7 +672,7 @@ ARBAN_BEATS = 16
 ARBAN_DYNAMICS = 0.5
 ARBAN_TRUMPET_DB = 12.0
 # LV1 a (S277): at 0.5 the peak over two passes was +6.472 dBFS, so at 0.2067 it is -1.2 dBFS
-ARBAN_VOLUME = 0.2067
+ARBAN_VOLUME = 0.196  # LV1 a (S310, grand piano of 31i-6): at 0.2067 the peak was -0.592 dBFS
 ARBAN_LIMITER = True
 
 
@@ -754,7 +755,7 @@ KUEH_GUITAR_DB = 0.0
 # breathing, lip and spread) at 0.5468 −0.265 dBFS, so at 0.491 −1.2 dBFS (like the version with breathing from S283)
 # S293 (34m-10g-3, algorithm version 4, alphorn +10 dB) at 0.491 −1.863 dBFS, at 0.5299 −1.2 dBFS; S297 (34m-10h-5,
 # slurred by syllables, three tones corrected) at 0.5299 −2.164 dBFS, at 0.5921 −1.2 dBFS
-KUEH_VOLUME = 0.5921
+KUEH_VOLUME = 0.6303  # LV1 a (S310, grand piano of 31i-6): at 0.5921 the peak was -1.594 dBFS
 KUEH_LIMITER = True
 
 

@@ -12,7 +12,7 @@
  * (`rowsPerParameter`), so per curve one evaluation with all its control points displaced is enough
  * (`groupsPerCurve`, Claude's reading S161). Step of the finite difference and end of the search: 1 % of the quantity
  * (log 0.01, linear 1 % of the range). Per iteration one file with the parameters (line `x`, at full precision, for
- * resuming), the curves in the format of `buildDefaults()`, the residual per key and the diagonal of JᵀJ per control point.
+ * resuming), the curves in the format of `buildGrandPiano()`, the residual per key and the diagonal of JᵀJ per control point.
  ****************************************************************************************
  */
 
@@ -122,7 +122,7 @@ inline std::vector<Rated> rate(const SearchTask& a, const std::vector<std::vecto
     return b;
 }
 
-/// The name of the field in `HammerString` (for the curves in the format of `buildDefaults()`).
+/// The name of the field in `HammerString` (for the curves in the format of `buildGrandPiano()`).
 inline const char* fieldName(CurveField f)
 {
     using lumi::core_models::hammer::HammerString;
@@ -138,7 +138,7 @@ inline const char* fieldName(CurveField f)
     return "?";
 }
 
-/// The curves of the string for `x` in the format of `buildDefaults()` (can be pasted directly), four significant digits.
+/// The curves of the string for `x` in the format of `buildGrandPiano()` (can be pasted directly), four significant digits.
 inline std::string curveText(const SearchSpace& space, const std::vector<double>& x)
 {
     const lumi::core_models::hammer::HammerString stringIndex = stringFrom(space, x);

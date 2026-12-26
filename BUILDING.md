@@ -179,6 +179,10 @@ Erwartet: **alle grün, keine übersprungenen.** Die Programme lassen sich auch
 direkt starten (aus dem Projekt-Root) — die nötigen Qt-, BASS- und Lua-DLLs
 werden neben sie kopiert.
 
+Einige Fälle lesen Presets, die nicht im Repo liegen (`asset/Milkdrop3/presets`,
+`../ref-2026-08-07`). Fehlt ein Ordner, ist der Fall rot. Wer die Ordner nicht hat,
+setzt `LUMIVIZ_CORPUS_OPTIONAL=1`; dann melden die Fälle die Lücke nur.
+
 Unter Linux entsprechend `linux-gcc-testing` / `build-linux-gcc-Testing` /
 `ctest-linux-gcc-Testing`.
 

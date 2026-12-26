@@ -10,6 +10,7 @@
 
 #include <doctest.h>
 
+#include "CorpusFolder.hpp"
 #include "visualizers/multieffect/AvsChainTranslator.hpp"
 
 #include <cstring>
@@ -921,15 +922,11 @@ TEST_SUITE("AvsChainTranslator")
         CHECK(p.speed == doctest::Approx(0.5f));
     }
 
-    // Corpus smoke: all reference presets translate without crashing (environment-dependent)
+    // Corpus smoke: all reference presets translate without crashing (fails without the folder, see CorpusFolder.hpp)
     TEST_CASE("Corpus: 35 reference presets translate without a crash")
     {
         const std::filesystem::path dir = corpusDir();
-        if (!std::filesystem::exists(dir))
-        {
-            MESSAGE("Reference corpus not present - the synthetic part is enough");
-            return;
-        }
+        if (!testcorpus::available("vis_avs", dir, ".avs")) return;
 
         int files = 0;
         int totalEffects = 0;
@@ -944,7 +941,7 @@ TEST_SUITE("AvsChainTranslator")
             CHECK(t.root.nodeId != 0);
             totalEffects += t.effectCount + t.passthroughCount;
         }
-        CHECK(files >= 1);
+        CHECK(files == 35);
         MESSAGE("Corpus: " << files << " Presets, " << totalEffects << " nodes translated");
     }
 

@@ -1,6 +1,6 @@
 # Loop: die Klangfassung (Freeze, Stufe 30d) und je Eintrag aus loop_werte.txt der Abdruck
-# seiner Eingaben mit seinen Werten — geschrieben von test_LoopFreeze.cpp (LUMIVIZ_KLANGFASSUNG_SCHREIBEN=1)
-klangfassung	10
+# seiner Eingaben mit seinen Werten — geschrieben von test_LoopFreeze.cpp (LUMIVIZ_SOUND_VERSION_WRITE=1)
+klangfassung	11
 inst:accordion:36:250	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	147294	0.395143479	1463.00303
 inst:accordion:60:500	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	70561	0.419328183	4086.43888
 inst:accordion:81:120	9a29b0fda2c66e50296b14348cb1df4c81e82bd6	21389	0.230693549	647.098292
@@ -172,15 +172,15 @@ inst:ghost:81:120	3798580e066524a122272541fc2e4848c7e70d4c	97064	0.0548111498	55
 inst:glockenspiel:36:250	dee7ba8de18ee97143b6ec1b7f0bea8cedbd2dfe	618422	0.333530933	1122.27674
 inst:glockenspiel:60:500	dee7ba8de18ee97143b6ec1b7f0bea8cedbd2dfe	618422	0.41354835	2427.33679
 inst:glockenspiel:81:120	dee7ba8de18ee97143b6ec1b7f0bea8cedbd2dfe	550952	0.318049401	16861.8056
-inst:grand_piano:36:250	9ccb849fe6bb1bfc970b45eea74bc668ebd6ecfa	121703	0.310467511	2533.8598
-inst:grand_piano:60:500	9ccb849fe6bb1bfc970b45eea74bc668ebd6ecfa	122743	0.48357895	3932.28718
-inst:grand_piano:81:120	9ccb849fe6bb1bfc970b45eea74bc668ebd6ecfa	100438	1.11084104	2493.47327
-inst:grand_piano_glass:36:250	5c7b0bfdc069574a11d3edc633ffbf5d4ccb3be3	247601	0.378666431	2881.96878
-inst:grand_piano_glass:60:500	5c7b0bfdc069574a11d3edc633ffbf5d4ccb3be3	248641	0.394745797	3995.64653
-inst:grand_piano_glass:81:120	5c7b0bfdc069574a11d3edc633ffbf5d4ccb3be3	226336	0.958768785	2472.72241
-inst:grand_piano_glass_thin:36:250	c3b91c08a3332f098f9085f8a0519d3ba2e7dead	260762	0.280341297	3783.6046
-inst:grand_piano_glass_thin:60:500	c3b91c08a3332f098f9085f8a0519d3ba2e7dead	261802	0.242445469	2624.07416
-inst:grand_piano_glass_thin:81:120	c3b91c08a3332f098f9085f8a0519d3ba2e7dead	239497	0.939749897	2647.52369
+inst:grand_piano:36:250	8ac3729a24689c6244b0fe8aada30f81a0de5ccf	64810	0.261169374	1769.86069
+inst:grand_piano:60:500	8ac3729a24689c6244b0fe8aada30f81a0de5ccf	60258	0.426780045	3384.4023
+inst:grand_piano:81:120	8ac3729a24689c6244b0fe8aada30f81a0de5ccf	38322	1.18282259	2501.1429
+inst:grand_piano_glass:36:250	cd91a11addfaa56e880d8553f69d9e8d3428a818	78816	0.392987549	2112.66233
+inst:grand_piano_glass:60:500	cd91a11addfaa56e880d8553f69d9e8d3428a818	74264	0.353844672	2720.13957
+inst:grand_piano_glass:81:120	cd91a11addfaa56e880d8553f69d9e8d3428a818	52328	1.08697367	2552.78503
+inst:grand_piano_glass_thin:36:250	5ce23ff5251ddd912204257cb46eb4c301f92114	117726	0.247609317	1667.67889
+inst:grand_piano_glass_thin:60:500	5ce23ff5251ddd912204257cb46eb4c301f92114	113174	0.221776515	2057.14882
+inst:grand_piano_glass_thin:81:120	5ce23ff5251ddd912204257cb46eb4c301f92114	91238	1.09219408	2175.57483
 inst:growl_bass:36:250	2379b624dc79c3a321c8f3cb4d09f8f8994b777a	14994	0.291426212	3407.97512
 inst:growl_bass:60:500	2379b624dc79c3a321c8f3cb4d09f8f8994b777a	26019	0.290044904	6239.8916
 inst:growl_bass:81:120	2379b624dc79c3a321c8f3cb4d09f8f8994b777a	9261	0.291186392	1739.13394
@@ -485,25 +485,25 @@ loop:modelled_instruments/concert_harp.lvloop	cb30905c4129884df99902306aa5f8839e
 loop:modelled_instruments/conga.lvloop	b61a9a0ac7a1f8818339e2b815f5a0ad3be924f0	470400	0.886032462	10992.7509
 loop:modelled_instruments/electric_grand_piano.lvloop	803b3fae60f948962888a42edf2c226bfbce42ec	470400	0.805868149	40759.5674
 loop:modelled_instruments/free_reeds_demo.lvloop	e8404a00bcd82b6fcbd3f5f427bc9221d7fd1520	814154	0.588921726	87878.5382
-loop:modelled_instruments/full/arban_fantaisie_brillante_demo.lvloop	70c97dbf247116cd261216ceba755568b642238e	18835841	0.882456124	1109197.82
-loop:modelled_instruments/full/ballade_op23_demo.lvloop	4bbe0b6ff7f7c923d710bf875df4266bec8698bd	12447505	0.834961176	357220.603
+loop:modelled_instruments/full/arban_fantaisie_brillante_demo.lvloop	8fc8cab7c8253a6637ed79b203e7d271a2a7a8e3	18835841	0.885781884	942827.863
+loop:modelled_instruments/full/ballade_op23_demo.lvloop	3e8dfbd1e4f14d88c19c11d5a6ef19767c03ffd1	12447505	0.885847986	260894.98
 loop:modelled_instruments/full/capricho_arabe_demo.lvloop	755ba8ba4027c4dc9c0aa8d597a6d955f2332b7f	11012315	0.877812862	1223902.91
 loop:modelled_instruments/full/entertainer_demo.lvloop	bdb689bb8fc763fdd88e441a5bb99df4a3f1a983	7588528	0.865733325	396123.18
-loop:modelled_instruments/full/etude_op10_4_demo.lvloop	cabc3ec32900f6d886be445f60915993d84bf461	5110920	0.87968123	283812.098
-loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	94df55f31cd601ee83dd4b4f6dee73c874ebf0f6	17565581	0.885300338	919205.749
+loop:modelled_instruments/full/etude_op10_4_demo.lvloop	48b3d5ded145019b5950405730a3ff613f0ee315	5110920	0.885851204	230127.775
+loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	e944c0a73ab229033b12085778ebb5f3a5c933de	17565581	0.88601464	939668.39
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	2ad6c3eeca9ac4c4f7dc716099674dffc8392af3	22755905	0.874428451	1614132.79
-loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	851d2ef6e0344d3a9453a233547a588aa4979f46	10241413	0.869383872	2466476.55
+loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	c1cf0217b82e3acd53f173710a59cdc7ae78bc1b	10241413	0.885996342	2534627.92
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	69e1cdab6f869b134c7e78950af2ff1b20ae106d	6240824	0.866087198	461569.026
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	16abaf5f5419235a2c38e47ed338988875bb55e5	29635200	0.886016548	1995429.73
-loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	04398d6a735e6af60a892348493f8f28cc23626b	10766465	0.887109578	385162.594
-loop:modelled_instruments/full/nocturne_demo.lvloop	c80fe739f6c5517e3634174e81c43087b83126ea	9045927	1.35048783	548760.176
-loop:modelled_instruments/full/prelude_op28_15_demo.lvloop	944ca6c06365a8190b976fb2751bf8ca77e6174f	12616641	0.886080325	629764.964
-loop:modelled_instruments/full/prelude_op28_4_demo.lvloop	9786c5b4df20b10f4e11d555a611e1702521649b	4976653	0.777086318	170567.98
+loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	ba5517292de8bbff65e557e3e006fe6899fffe8b	10766465	0.885977209	248761.444
+loop:modelled_instruments/full/nocturne_demo.lvloop	17aa53e71b0479d3df359df4bdd04dfc90c777ff	9045927	1.31647158	408973.147
+loop:modelled_instruments/full/prelude_op28_15_demo.lvloop	1596bdc7cdbce671514c9d62dc5e7c0a8d34cfaf	12616641	0.886136353	483367.542
+loop:modelled_instruments/full/prelude_op28_4_demo.lvloop	37f0f967c9b30313611cc0b52f1542b0a3995be6	4976653	0.886137307	147515.799
 loop:modelled_instruments/full/touchiat_remel_maia_demo.lvloop	957d37e10384d09fce098656bc6e1d8f7eb43224	15555693	0.872596145	1386709.9
 loop:modelled_instruments/glockenspiel.lvloop	7f2fb03f6f52c05ce6b747be18dade7bfbff334a	588000	0.367225677	62555.5927
-loop:modelled_instruments/grand_piano.lvloop	fcbfcd515140a774942c44b8b5991fa89bacf347	470400	0.630811989	31177.8111
-loop:modelled_instruments/grand_piano_demo.lvloop	506ce5270bce290ae804baddd0c340819d1710d1	1176000	0.650932968	112221.415
-loop:modelled_instruments/half_pedal_demo.lvloop	fe3ac95780a9e74a04b283df1e10bf6a5f07edd5	1764000	0.373455316	28867.306
+loop:modelled_instruments/grand_piano.lvloop	1ebd5f806e081ee1f318b4e348c472d5776c4a2f	470400	0.65225774	25040.8106
+loop:modelled_instruments/grand_piano_demo.lvloop	7929c4bbeee7b3e99d57f965469c01f672f65c31	1176000	0.714566767	78522.1982
+loop:modelled_instruments/half_pedal_demo.lvloop	862d6edd84a4aa65c60d8485b770ff3a84363fe4	1764000	0.335208654	38602.8964
 loop:modelled_instruments/harmonica.lvloop	379a33106ded52e08bfe4a3d3f8cccf1cf2cf6ef	588000	0.474185497	25602.191
 loop:modelled_instruments/harmonium.lvloop	e7ab5aef5ab698a3a285ea0e82b0e11c21f3515a	588000	0.372595578	36309.9714
 loop:modelled_instruments/harpsichord.lvloop	29b68d5db856e3db0916340a6aeb44d065f618ef	940800	0.886107504	89192.7956
@@ -515,7 +515,7 @@ loop:modelled_instruments/lute.lvloop	ee7da4d56c941d123a61cd1d5765b1720dd249c7	1
 loop:modelled_instruments/marimba.lvloop	80a0d9c7fcf5a67003874acad99c50e272074e2c	705600	0.350687951	32077.8742
 loop:modelled_instruments/melodica.lvloop	d93b7a426a826598927f57a239f286782b1c3dd3	705600	0.466660142	45195.8404
 loop:modelled_instruments/membrane_demo.lvloop	baaec2794c2ad9e9723874c037388b70cac444da	846720	0.885914028	43889.312
-loop:modelled_instruments/modelled_ensemble.lvloop	51ab23aabd76de3cbbe8e1725ce2043547184378	846720	0.883287072	44782.615
+loop:modelled_instruments/modelled_ensemble.lvloop	b4132e3ab5204a1186d32132b20dc0ee2b605e72	846720	0.88544476	43495.5832
 loop:modelled_instruments/oud.lvloop	4028c0d7b71b586429905476e054ed4bdc719938	1058400	0.654263437	43332.622
 loop:modelled_instruments/plucked_strings_demo.lvloop	16d63ea9c79c18a5559aa949082c4361bb5f2a5d	920348	0.75662601	125927.08
 loop:modelled_instruments/reed_electric_piano.lvloop	d47972ed76ab6151aef8a307bb5682f56d05e27c	705600	0.333570272	45053.7543
