@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.195.0  
-> **Datum:** 2026-12-26 (Session 311)  
+> **Version:** 0.196.0  
+> **Datum:** 2026-12-26 (Session 312)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3538,7 +3538,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 |---|---|---|
 | 36-1 | **erledigt 2026-12-26 (S311):** Zahlen für 36-3 und 36-4 gegengelesen, Berichte bs21, bs22, bs23, bg21 abgelegt und teilweise gegengelesen (Funde unter der Tabelle) — Quellen: bs01 und bs11 zu Ende gegenlesen (zuerst die `[OCR]`-Werte, die Saitentabelle, Galluzzo 2003, Woodhouse 2014). Aufträge an die Werkbank, jeder mit Patriks Freigabe: (a) Stoffwerte der thermischen Reibung (Woodhouse 2003, van Walstijn u. a. 2026); (b) Stegadmittanz mit Güte und Stärke für Viola, Cello, Kontrabass, Biegesteife und Torsion ihrer Saiten; (c) Bogenführung je Stärke außerhalb der Violine, Dämpfer, Pizzicato; (d) für Stufe 40 Formen und Dämpfung der Becken | jede benutzte Zahl trägt Seite und Marke; Aufträge geschrieben |
 | 36-2 | **erledigt 2026-12-26 (S311, BO2 a bis BO5 a, BO3-1 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S311_zielgroessen.md)):** Zielgrößen aus den Aufnahmen (Iowa, TinySOL, TU-Note, CNSM; Archiv vorher verfügbar machen lassen): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Pizzicato-Abklingen; mit derselben Messkette wie später das Modell. Schwellen der Klasse vorlegen | Messbericht je Instrument, **Haltepunkt** Schwellen |
-| 36-3 | Prüfstand Saite ohne Körper, als Probe: Torsion, Biegesteife und Verlust nach Galluzzo Tab. 1, Laufzeit richtig gezählt; darauf die drei Reibgesetze (klassisch, rekonstruiert, thermisch). Zuerst Abb. 3b und 3c der Quelle nachstellen, dann gegen Abb. 3a, Schoonderwaldt Tab. VII und den Ansatz nach Lampis messen | die eigene Rechnung trifft Abb. 3b und 3c; **Haltepunkt** Reibgesetz |
+| 36-3 | **erledigt 2026-12-26 (S312, BO6 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S312_pruefstand_reibung.md)):** Prüfstand Saite ohne Körper, als Probe: Torsion, Biegesteife und Verlust nach Galluzzo Tab. 1, Laufzeit richtig gezählt; darauf die drei Reibgesetze (klassisch, rekonstruiert, thermisch). Zuerst Abb. 3b und 3c der Quelle nachstellen, dann gegen Abb. 3a, Schoonderwaldt Tab. VII und den Ansatz nach Lampis messen | die eigene Rechnung trifft Abb. 3b und 3c; **Haltepunkt** Reibgesetz |
 | 36-4 | Saiten der vier Instrumente: Zug, Masse, Steife, Verlust, Torsion je Saite mit Quelle; Schleife mit dem Umlauf-Filter der gezupften Saite und der Bogenstelle darin; laufende Länge ohne Energiepumpen (GW5 a) | Teiltöne ±3 Cent, Abklingen gegen die Zielgröße aus 36-2; Vibrato hin und zurück ohne Pegeländerung je Teilton |
 | 36-5 | Körper: Violine als Modalfit an CNSM (F-7 a, Weg wie die Gitarre), Abstrahlung an Hörorten; Cello, Viola, Kontrabass nach den Funden aus 36-1 | Wolfton des Cellos an F3 da; Lautheit über den Umfang nach 36-2; **Haltepunkt** Körper je Instrument (gemessen, gerechnet oder zurückgestellt) |
 | 36-6 | Bogenführung: Weg der Stärke durch Abstand, Kraft und Geschwindigkeit (F-3 a), Ansatz, Bogenwechsel (F-4 a); Fenster nur mit einer Gleitphase je Periode | jede Taste spielt bei fünf Stärken Helmholtz; Dynamik gegen 36-2; **Haltepunkt** Weg der Stärke |
@@ -3567,6 +3567,20 @@ Fagott, Querflöte und Altflöte nichts findet.
 Prüfung je Teilschritt nach MT1 a. Modell: Opus; 36-3 und 36-6 sind Fable-Kandidaten (die Reibkurve steht in Frage, Herleitung
 aus mehreren Quellen), nur mit Patriks Freigabe für den einzelnen Fall.
 
+✅ **BO6 a** (Patrik S312): **Der Kern `bowedString` rechnet die Reibung thermisch-elastoplastisch nach van Walstijn u. a. 2026
+(Gl. 8 bis 32, Konstanten Tab. 1), mit einem Kontaktpunkt, implizit je Takt.** Die klassische Kurve bleibt als Vergleich in den
+Proben. In 36-7 wird der Löser auf Tempo gebaut und seine Rechenzeit vorgelegt (im Prüfstand 4,6 % der Echtzeit bei 48 kHz allein
+für die Reibung). Grund: an der unabhängigen Messung (Zenodo 17782538, G-Saite, starre Enden, echter Bogen, 6400 Striche) trifft
+das Gesetz 79 bis 83 % der Punkte, die klassische Kurve 69 bis 77 %, die rekonstruierte 68 bis 76 %; es hat die höchste obere
+Grenze, den größten Helmholtz-Bereich aus der Ruhe und folgt dem Gang mit der Bogengeschwindigkeit. Verworfen: b (rekonstruierte
+Kurve — aus den Messungen der D-Saite hergeleitet, an der G-Saite die schwächste), c (klassische Kurve — obere Grenze bei der
+halben gemessenen Kraft). Kippt auf c, wenn der Löser nicht deutlich unter die Grenze des Kerns kommt; wird unsicher, wenn
+Violine und Kontrabass andere Konstanten verlangen (die vorhandenen sind an einer Cello-G-Saite gewählt, nicht gemessen).
+**Funde aus 36-3 für 36-4 und 36-5:** Die Rechnungen hinter Abb. 3b bis 3d von Galluzzo u. a. 2017 koppeln die Saite an einen
+Cellokörper; die untere Grenze des Helmholtz-Bereichs hängt am Körper, nicht an der Saite (mit starren Enden spielt sie bis
+0,1 N). Tab. 1 dort meint mit 758 die Torsions-Grundfrequenz in Hz, nicht m/s. Bei 44,1 bis 60 kHz und Bogenstellen unter 3 %
+der Saitenlänge ist die Strecke Bogen–Steg nur 3 bis 7 Takte lang.
+
 ✅ **BO1 a** (Patrik S311): **Kein Umzug Bit für Bit.** Der Kern `bowedString` entsteht in 36-7 aus den Ergebnissen von 36-3 bis
 36-6; die Vorlage bleibt bis 36-12 als Vergleich in den Proben. Grund: ein Umzug schriebe ein Verhalten fest, das in 53 % der
 Töne falsch ist, und Saite, Verlust, Bogenkraft und Ausgang werden ersetzt; die Reibung ist mit den gestrichenen Stäben schon
@@ -3587,6 +3601,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.196.0 | 2026-12-26 | Session 312 (Fable 5.2). §6b: 36-3 erledigt (Prüfstand der gestrichenen Saite), BO6 a (Reibung thermisch-elastoplastisch), Funde für 36-4 und 36-5. |
 | 0.192.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b neu: FK5-1 a (Reihenfolge der fünf Klassen, Stufen 36 bis 40), FK5-2 a (Umfang je Stufe), Teilplan 36 (Bogen und Saite), BO1 a (kein Umzug der Vorlage). |
 | 0.191.0 | 2026-12-22 | Session 304 (Opus 5.6). §5: Register des Cembalos in Körper und Kern gebaut, Messung am Hörort; Oberfläche nach gebilligter Skizze gebaut (SK-RG1 a), `.lvloop` Fassung 25. |
 | 0.190.0 | 2026-12-22 | Session 304 (Opus 5.6). §5: RG1 a bis RG3 a — Register des Cembalos als Schalter über der Zeit, zwei Manuale mit Koppel, Kraft und Zupfpunkt des 4′. |
