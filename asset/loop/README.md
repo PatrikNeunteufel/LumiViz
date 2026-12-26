@@ -97,10 +97,10 @@ Fenster des Bogens, der Bezug) — Abschnitt „S178, Stufe 34g“ unten.
 
 **Pegel (S139, Stufe 27c):** jedes mitgelieferte Instrument außer den Drums misst mit der
 Standardprobe gleich laut (−13,4 LUFS, Loop_Konzept §4n). Das `level` dafür steht in
-**`instrument_levels.py`** (`LEVELS`, je Instrument alt und neu); `instrument_katalog.ergaenze`
+**`instrument_levels.py`** (`LEVELS`, je Instrument alt und neu); `instrument_catalog.ergaenze`
 setzt es, auch wenn ein Skript das Instrument neu schreibt; die Datei behält ihre Fassung. Wer ein
 Instrument im Klang ändert: messen (`LUMIVIZ_LEVEL_FILE=<datei.tsv>`, Fall „Loop Pegel:
-Messung“ in `test_LoopLevel.cpp`), dann `python asset/loop/instrument_pegel.py --messung
+Messung“ in `test_LoopLevel.cpp`), dann `python asset/loop/instrument_levels.py --messung
 <datei.tsv>`. Ein Loop-Skript, das neu läuft, schreibt seine Loops mit den alten
 Muster-Lautstärken (Fassung unter 11) — danach `python asset/loop/instrument_levels.py --loops`:
 es zieht sie nach (Muster mal alt/neu, der Überschuss in den Fader des Kanals) und setzt
@@ -568,7 +568,7 @@ E♭6; Takt 30 ein *tr* in Schlag 1. Unsicher Gelesenes steht je Takt in
 **Nicht umgesetzt:** Legato und Bögen, Staccato (das Modell kennt keine
 Artikulation am Flügel), die Tempo-Angaben (bis zur Tempo-Spur).
 
-Pegel: der Fader des Kanals hebt um `NOCTURNE_GAIN_DB` (9.5); `instrument_pegel.py
+Pegel: der Fader des Kanals hebt um `NOCTURNE_GAIN_DB` (9.5); `instrument_levels.py
 --loops` lässt Fassung 14 unberührt.
 
 ## S259, Teilplan GS-5: Impromptu op. 86 auf der Harfe

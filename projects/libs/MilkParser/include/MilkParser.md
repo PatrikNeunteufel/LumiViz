@@ -142,7 +142,7 @@ umgebungsabhängig — skippen sauber, wenn der Bestand fehlt):
 | Korpus | Dateien | Generationen 1/2/3 | Ergebnis (2026-07-22) |
 |---|---|---|---|
 | `asset/Milkdrop3/presets` (untracked) | 352 | 7 / 259 / 86 | 352 ok, 1 Warnung |
-| `../ref/winamp_orig/…/Milkdrop2/presets` | 558 | 303 / 255 / 0 | 558 ok, 8 Warnungen |
+| `../ref-2026-08-07/winamp_orig/…/Milkdrop2/presets` | 558 | 303 / 255 / 0 | 558 ok, 8 Warnungen |
 
 Die Warnungen sind echte Preset-Defekte (BrainStain-Dateien mit `per_frame_8`
 ohne `=` — dort bricht auch das Original ab) bzw. das fehlende `[preset00]`

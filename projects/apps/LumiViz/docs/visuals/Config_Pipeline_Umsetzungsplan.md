@@ -475,7 +475,7 @@ einblendbar (Pflichtenheft-Idee, fest beauftragt 2026-07-19).
 
 ### 6.1 Nach Phase 4
 
-**Import-Phase (AVS/MilkDrop)** — Vorbereitung: Analyse der Referenz-Repos in `../ref/`
+**Import-Phase (AVS/MilkDrop)** — Vorbereitung: Analyse der Referenz-Repos in `../ref-2026-08-07/`
 (vis_avs, projectm, MilkDrop3, milkdrop2077, winamp_orig): Preset-Formate, EEL-Umfang
 vs. Lua, projectM-Renderarchitektur. Danach: Lua-Binding (Superscope zuerst),
 Expression-Umschaltung pro Parameter, Multieffekt-Host.

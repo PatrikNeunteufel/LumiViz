@@ -33,7 +33,7 @@ hierher, nicht in `InstrumentMeasure` — der Composer misst Songs und soll nich
 | `Loudness.hpp` | Lautheit nach EBU R128 / ITU-R BS.1770 eines Stereo-Signals: integriert mit beiden Gates, Maximum Momentary (0,4 s) und Short-term (3 s), Spitze (EBU Tech 3341) |
 | `WavFormat.hpp` | WAV lesen ohne Qt: RIFF/WAVE, PCM 16/24 Bit, IEEE float 32 Bit, Mono/Stereo, auch `WAVE_FORMAT_EXTENSIBLE` (`readWavBytes`, `readWavFile`) |
 
-Geschrieben wird WAV weiter mit Qt in der App (`audio/WavDatei`: 32/24/16 Bit mit Dither); ein Schreiber ohne Qt (IC
+Geschrieben wird WAV weiter mit Qt in der App (`audio/WavFile`: 32/24/16 Bit mit Dither); ein Schreiber ohne Qt (IC
 `writeWav`) fehlt hier noch (Journal J20, offen).
 
 ## 4. Tests

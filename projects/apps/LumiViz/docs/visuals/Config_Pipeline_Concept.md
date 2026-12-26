@@ -55,7 +55,7 @@ Begriffsrahmen: Die Stufen entsprechen der Node-Pipeline-Vision aus
 **Langfrist-Ziel (Nordstern):** LumiViz soll **AVS- und MilkDrop-Presets importieren**,
 gleichartig editieren und mit aktueller Technologie darstellen; **Lua** (liegt als
 `externals/lua54` bereit) dient dabei als Skript-Schicht. Referenz-Quellcode liegt in
-`../ref/` (Repo-übergreifend): `vis_avs` (Original Winamp AVS), `winamp_orig`,
+`../ref-2026-08-07/` (Repo-übergreifend): `vis_avs` (Original Winamp AVS), `winamp_orig`,
 `MilkDrop3`, `milkdrop2077`, `projectm` (portable MilkDrop-Reimplementierung), `lua`.
 Der Import selbst ist eine **eigene, spätere Phase** — aber jede
 Phase-4-Entscheidung muss diesen Weg offenhalten (siehe 5.6).
@@ -287,7 +287,7 @@ von AVS-/MilkDrop-Presets. Phase 4 implementiert das nicht, darf es aber nicht v
    Inline-Code) — genau die Modul-Konsolidierung aus §4.5.
 
 **Konsequenz:** Vor der Import-Phase steht eine Analyse der Referenz-Repos in
-`../ref/` (Preset-Formate, EEL-Sprachumfang, projectM-Architektur) — siehe §8.
+`../ref-2026-08-07/` (Preset-Formate, EEL-Sprachumfang, projectM-Architektur) — siehe §8.
 
 ## 6. Verworfene Alternativen
 
@@ -351,7 +351,7 @@ Noch offen:
 - [ ] Preview-Viewer: technischer Mini-Entwurf (Datenabgriff/Tap-Points, Darstellung,
       Performance) — vor Umsetzung von Schritt 4.7
 - [ ] en-Übersetzungen der neuen App-Doku nachziehen (de=SSOT, wie CMakeCraft)
-- [ ] **Analyse der Referenz-Repos** in `../ref/` (vis_avs, projectm, MilkDrop3,
+- [ ] **Analyse der Referenz-Repos** in `../ref-2026-08-07/` (vis_avs, projectm, MilkDrop3,
       milkdrop2077, winamp_orig) für die Import-Phase: Preset-Formate (.avs/.milk),
       EEL-Sprachumfang vs. Lua, projectM-Renderarchitektur — eigene Session nach Phase 4
 

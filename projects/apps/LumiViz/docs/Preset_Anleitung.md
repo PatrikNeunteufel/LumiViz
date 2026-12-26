@@ -1,10 +1,10 @@
 # Preset-Anleitung — eigene Visuals bauen
 
-> **Version:** 1.0.0
-> **Datum:** 2026-08-09 (Session 73)
-> **Typ:** Guide
-> **Status:** Aktiv
-> **Sprache:** Deutsch
+> **Version:** 1.1.0  
+> **Datum:** 2026-12-25 (Session 309)  
+> **Typ:** Guide  
+> **Status:** Aktiv  
+> **Sprache:** Deutsch  
 > **Zielgruppe:** Wer über das Ausprobieren hinaus ist und verstehen will,
 > wie ein Preset entsteht
 
@@ -48,7 +48,7 @@ danach ganz normal bearbeitbar.
 
 ## 2. Die Kette denkt von oben nach unten
 
-Der Baum im Effect-Chain-Panel ist die Ausführungsreihenfolge: **oben zuerst.**
+Der Baum im Panel **Effektkette** ist die Ausführungsreihenfolge: **oben zuerst.**
 
 Daraus folgt die wichtigste Regel beim Bauen:
 
@@ -67,7 +67,7 @@ Misch-Einstellungen wirken auf die Liste, nicht auf ihre Kinder.
 
 ## 3. Die drei Sorten Knoten
 
-Es gibt 54 Typen. Man kommt weit, wenn man sie in drei Sorten einteilt:
+Es gibt über 90 Typen. Man kommt weit, wenn man sie in drei Sorten einteilt:
 
 ### Zeichner — machen etwas Neues
 
@@ -184,7 +184,7 @@ Zoom einen, der auf Bässe schiebt.
 
 ## 7. Ein Preset von Grund auf
 
-**File → New Effect Chain** (`Ctrl+Shift+N`), dann in dieser Reihenfolge:
+**Datei → Neue Effektkette** (`Ctrl+Shift+N`), dann in dieser Reihenfolge:
 
 1. **Einen Zeichner setzen.** `superScope` mit einer Voreinstellung aus der
    Preset-Zeile im Eigenschafts-Editor — dort liegen die Figuren (Spiral,
@@ -201,11 +201,11 @@ Mehr braucht das erste eigene Preset nicht. Alles Weitere entsteht daraus.
 
 ## 8. Speichern, ordnen, weitergeben
 
-**File → Save Effect Chain** schreibt eine `.lvfx`. Das Format ist JSON und
+**Datei → Effektkette speichern** schreibt eine `.lvfx`. Das Format ist JSON und
 enthält die ganze Kette samt Formeln — eine Datei, kein Ordner.
 
 **Voreinstellungen je Knoten** sind das kleinere Werkzeug daneben: Im
-Eigenschafts-Editor speichert **Save as…** einen benannten Parametersatz für
+Eigenschafts-Editor speichert **Speichern unter...** einen benannten Parametersatz für
 diesen einen Knotentyp, und du wählst per Häkchen, **welche Felder** hinein
 sollen. So legst du dir „nur die Formeln, nicht die Farbe" ab und setzt sie in
 jedes künftige Preset ein. Sie landen im Benutzerdaten-Ordner

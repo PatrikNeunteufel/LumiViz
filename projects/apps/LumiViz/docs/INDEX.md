@@ -1,7 +1,7 @@
 # LumiViz — Dokumentations-Index
 
-> **Version:** 2.7.1  
-> **Datum:** 2026-12-20  
+> **Version:** 2.7.2  
+> **Datum:** 2026-12-26  
 > **Typ:** Index  
 > **Status:** Aktiv  
 > **Sprache:** Deutsch
@@ -20,7 +20,7 @@ Render-Scale-Divisor im Standalone, GPU-Vorgabe am EXE-Pfad, Pfade mit Leerzeich
 Fenster nicht schließen, echte Musik im Referenzvergleich.
 
 **Sichttests mit dem Tester fahren:** [**Sichttest-Steuerung**](Sichttest_Steuerung.md) —
-`LumiViz.exe --testing`, die fünfzehn Aktionen, die der Tester auslöst, wo der Code
+`LumiViz.exe --testing`, die achtzehn Aktionen, die der Tester auslöst, wo der Code
 liegt, wie das Paket bezogen wird. Für Entwickler; nicht im Benutzerhandbuch und
 nicht im Release-Paket.
 
@@ -52,7 +52,7 @@ und Verweis auf die Einzelheiten.
 | [ui/](ui/) | UI-Domäne: [Panel-System](ui/Panel_System.md) (Qt-ADS-Docking) · [Menü-System](ui/Menu_System.md) · [ConfigPanel-Guide](ui/ConfigPanel_Guide.md) · [Visual-Playlist-Konzept](ui/Visual_Playlist_Konzept.md) (Preset-Auto-Wechsel + Import-Browser-Erweiterung + Ausblick Composer, Konzept) · [**Hotkey-Konzept**](ui/Hotkey_Konzept.md) (Ausbaustufen, Reservierung der Transporttasten, Aktions-Modell, Settings-Editor) · [Screenshot-Ablage](ui/Screenshot_Ablage.md) (Ordner je Programmlauf, Aufnahme im Render-Thread, Vollbild-Fehlerregel) |
 | [presets/](presets/) | Persistenz-Domäne: [Preset-System](presets/Preset_System.md) · [Dateiformat-Referenz](presets/FileFormat_Reference.md) · [Layout-Persistenz](presets/Layout_Persistence.md) |
 | [tutorials/](tutorials/) | **Lehr- & Referenzmaterial** (Blueprint-System-Formate): [Shader-Tutorial-Serie](tutorials/ShaderTutorials-overview.md) (Wegleitung + 9 Tutorials, Shadertoy↔LumiViz) · [Raymarching-Referenz](tutorials/Raymarching-reference.md) — Heimat auch für künftige Milkdrop-/AVS-Tutorials und weitere Referenzdokumente |
-| [sessions/](sessions/) | **Produkt-Changelogs** je Arbeitsphase ([jüngster Stand](sessions/Changelog_Session304.md)) |
+| [sessions/](sessions/) | **Produkt-Changelogs** je Arbeitsphase ([jüngster Stand](sessions/Changelog_Session309.md)) |
 
 Die beiden Kalibrier-Protokolle ([AVS-Sichttest-Protokoll](visuals/AVS_Sichttest_Protokoll.md),
 [MilkDrop-Import-Status](visuals/MilkDrop_Import_Status.md)) sind **Befund-Archive**:

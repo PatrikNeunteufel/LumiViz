@@ -217,7 +217,7 @@ laufendes Wort (Entscheid **L3 a**).
   alte Weg (`front` / `hinten`) — vorhandene Presets rechnen bitgleich.
 - Wort-Ebene an: `runLyrics` baut die laufende Zeile als `LyricsSegment`-Liste
   (Text, Farbe, Größe); die Größe je Wort gleitet in `LeafRuntime::
-  lyricsWortSkala` (Annäherung mit Zeitkonstante *Word flow*, angekommen ab
+  lyricsWordScale` (Annäherung mit Zeitkonstante *Word flow*, angekommen ab
   0,4 % Abstand — dann ruht das Rastern). `drawLyricsLines` setzt jedes
   Wort in der Schrift der Zeile und skaliert den Pfad stufenlos; Overlay
   wächst um die Mitte der Buchstaben, das größte Wort liegt zuoberst. Eine zu

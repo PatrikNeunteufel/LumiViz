@@ -168,11 +168,11 @@ gerader Sprung (§9).
 
 ### Wie die Schwingung gebaut ist (Stufe 19c, S121)
 
-- **`shape/Tonform`** (`lumi::shape`, ohne Engine und ohne Qt-Anwendung):
-  `toneShape(zeichnung, kontur)` bereitet auf — eine Kontur um ihren
-  Schwerpunkt, der fernste Punkt im Abstand 1 (T1 a); bei `kontur = 0` alle
+- **`shape/ToneShape`** (`lumi::shape`, ohne Engine und ohne Qt-Anwendung):
+  `toneShape(drawing, contour)` bereitet auf — eine Kontur um ihren
+  Schwerpunkt, der fernste Punkt im Abstand 1 (T1 a); bei `contour = 0` alle
   Konturen mit Haken als ein Pfad (§9). `tonwert(form, umlauf, harmonische,
-  hoechste)` ist der Place des Stifts. `tonformFuer(nennung, kontur)` merkt
+  hoechste)` ist der Place des Stifts. `toneShapeFor(nennung, contour)` merkt
   sich das Ergebnis je Nennung und Kontur, auch ein vergebliches;
   `forgetToneShapes` läuft, wenn eine Zeichnung geschrieben oder gelöscht
   wird. **Nicht gebaut:** dass dabei auch schon gerechnete Töne neu
@@ -196,11 +196,11 @@ gerader Sprung (§9).
   `shapeStereoXY`, `shapeReverse` — nur eine Shape-Schicht trägt sie.
   (`harmonics` allein ist seit Fassung 1 die Liste der Obertöne des Sinus.)
   Die mitgelieferten Instrumente bleiben in ihrer Fassung und rechnen Bit für
-  Bit wie vorher (`test_LoopWerte`).
+  Bit wie vorher (`test_LoopValues`).
 - **Im Creator ist Shape noch nicht wählbar** (Stufe 19e); eine Shape-Schicht
   entsteht bis dahin nur in einer Datei von Hand oder im Test.
 
-**Gemessen (S121, `test_ShapeTon` „Messung", Release-clang, je Sekunde Ton):**
+**Gemessen (S121, `test_ShapeTone` „Messung", Release-clang, je Sekunde Ton):**
 
 | Schicht | Rechenzeit |
 |---|---|
@@ -251,7 +251,7 @@ gehört in die Tooltips und ins Handbuch, sonst wirken zwei Regler tot.
   Unterschiede zwischen den Formen beim Hören stören (das Herz liegt bei 0°
   rund 3 dB unter dem Kreis) — dann b nachziehen, die Datei ändert sich
   dadurch nicht. `normalized` (Kontur.hpp) bleibt, wie es ist; den Ton
-  bereitet `shape/Tonform` auf.
+  bereitet `shape/ToneShape` auf.
 - **Rechenzeit:** je Wert `2·K` Sinus und Cosinus; ein Ton von 30 Sekunden
   mit 100 Harmonischen sind knapp 300 Millionen. Vorab gerechnet ist das
   möglich, aber nicht geschenkt — vor dem Bau messen. Ein Ausweg: Tabellen
@@ -365,7 +365,7 @@ Es ist die kleinste Stufe und kommt zuerst: ein Regler im Kasten Level, ein
 Feld an `Layer`, **Fassung 8 der `.lvinst`** — eine eigene Fassung aus dem
 bekannten Grund: ein älteres Programm spielte die Schicht sonst still in der
 Mitte. Die mitgelieferten Instrumente dürfen sich dabei nicht ändern
-(`test_LoopWerte` hält sie fest).
+(`test_LoopValues` hält sie fest).
 
 **Das Gesetz — nachgesehen, nicht neu entschieden:** Spur und Muster haben
 schon ein Pan (`ComputeCore.cpp`): links `min(1, 1 − pan)`, rechts
@@ -420,7 +420,7 @@ Eigene sind ein eigener Raum: ein eigenes `heart` verdrängt das mitgelieferte
 nicht. Wird eine Datei an freiem Ort gewählt, fragt das Programm wie bei
 Samples, ob es sie zu den eigenen kopiert. Eigene Formen bekommen einen
 Bereich **Shapes** in Export und Import der eigenen Daten
-(`core/Datensicherung`), mitgelieferte einen Eintrag in `asset/Asset.cmake`.
+(`core/DataBackup`), mitgelieferte einen Eintrag in `asset/Asset.cmake`.
 Der Ordner liegt nicht unter `loop`, weil auch die Visuals ihn lesen.
 Verworfen (b): ein Namensraum, in dem die eigene Datei die mitgelieferte
 verdrängt, wie bei den Kurven-Presets des Composers — eine eigene `heart`
@@ -594,7 +594,7 @@ Verworfen: immer alle angehakt (b) — bei einem Muster bis zu 63 Haken von
 Hand weg; immer nur die längste (c) — bei einfachen Formen jedes Mal die
 anderen Teile von Hand dazu.
 
-**Wie es gebaut ist (Stufe 20b, S122):** `shape/SvgKonturen` — das
+**Wie es gebaut ist (Stufe 20b, S122):** `shape/SvgContours` — das
 Zeichengerät aus dem Beleg, `QSvgRenderer` zeichnet in die viewBox selbst
 (die Konturen behalten die Maße des SVG). Jeder Teilpfad eines Aufrufs wird
 eine Kontur; ein offener wird mit einer Strecke geschlossen. Die Farbe ist
@@ -686,7 +686,7 @@ Replace, Add, Cancel). Das Programm merkt sich die Stellung. Verworfen: der
 Schalter in den Settings (R2 b) — aus dem Fenster heraus nicht zu finden; nur
 bis zur ersten Änderung live (R1 c).
 
-**Wie es gebaut ist (Stufe 20c, S122):** `shape/BildKonturen` (ohne Widget).
+**Wie es gebaut ist (Stufe 20c, S122):** `shape/ImageContours` (ohne Widget).
 Das Bild wird auf höchstens 1024 Punkte Kante verkleinert und zweimal mit
 einem gleitenden Mittel über 2·Smooth+1 Punkte weichgezeichnet. Durchsichtiges
 zählt für Brightness und Colour als Weiß. **Brightness** und
@@ -816,8 +816,8 @@ Preview. Was Pen tut, steht seit S122 in §8 (Z1 a); Draw ist entfallen
 
 ### Wie das Fenster gebaut ist (Stufe 20a, S122)
 
-Nach der Skizze oben, mit Z1 a und Z2 a. `loop/FormFenster` (das Fenster,
-`ShapeCanvas`, `ShapeCourse`), die Rechnung am Pfad in `shape/Zeichnen`
+Nach der Skizze oben, mit Z1 a und Z2 a. `loop/ShapeWindow` (das Fenster,
+`ShapeCanvas`, `ShapeCourse`), die Rechnung am Pfad in `shape/Drawing`
 (ohne Widget, ohne Qt-Anwendung).
 
 - **Pen:** ein Zug frei Hand wird mit einem gleitenden Mittel über fünf
@@ -859,7 +859,7 @@ Nach der Skizze oben, mit Z1 a und Z2 a. `loop/FormFenster` (das Fenster,
   einer eigenen — das ist das Kopieren, das S121 hierher verschoben hatte.
   Nach dem Schreiben zählt das Fenster `countInstrumentRevision` weiter
   (gerechnete Töne entstehen neu) und `Contour.cpp` die neue
-  `drawingVersion` — der Knoten Shape (`rt.shapeFassung`) und der Creator
+  `drawingVersion` — der Knoten Shape (`rt.shapeVersion`) und der Creator
   lesen danach neu, auch bei gleicher Nennung.
 - **Im Creator:** **Edit...** neben Browse... (grau, wenn die Form nicht
   gefunden wird) und **New shape...** am Ende des Menüs Browse... (Antwort auf
@@ -946,7 +946,7 @@ der Weg a der zweite.
 0,6 % für beide zusammen). Bei A2 sind das gut ein Abtastwert, bei A4 ein
 Drittel — der Sprung ist im Ton also eine **harte Stufe**, und eine Stufe
 hat Teiltöne über der halben Abtastrate, die als falsche Töne zurückfallen.
-Gemessen an Herz und Stern (`test_ShapeTon` „Messung"): bei A2 liegen −33 dB
+Gemessen an Herz und Stern (`test_ShapeTone` „Messung"): bei A2 liegen −33 dB
 (16 Harmonics) und −43 dB (48) des Tons über dem, was Harmonics zulässt; bei
 **A4 sind es −33 bis −34 dB, gleich bei 16, 48 und 160** — dort ist es fast
 ganz der zurückgefallene Anteil, und mehr Harmonics hilft nicht. Hörproben:
@@ -979,7 +979,7 @@ Sprünge, hin und zurück. Der Anfang liegt an der ersten Brücke der ersten
 Kontur; was keine Brücke erreicht, kommt in Reihenfolge der Liste dazu,
 betreten am Punkt, der dem letzten am nächsten liegt. Ein Instrument, das
 keine Shape-Schicht trägt, rechnet Bit für Bit wie vorher
-(`test_LoopWerte`). Alles in diesem Absatz ohne Verweis auf einen Entscheid
+(`test_LoopValues`). Alles in diesem Absatz ohne Verweis auf einen Entscheid
 ist von Claude gesetzt.
 
 ### Wo der Stift springt (B1, Patrik: wählbar)
@@ -1134,7 +1134,7 @@ Meter (klein in der Ecke). Verworfen: zwei (b).
 
 ### Wie der Knoten Shape gebaut ist (Stufe 19b, S121)
 
-- **`shape/Zeichenform`** (`lumi::shape`, ohne OpenGL und ohne Qt-Anwendung):
+- **`shape/DrawShape`** (`lumi::shape`, ohne OpenGL und ohne Qt-Anwendung):
   bereitet eine Zeichnung zum Zeichnen auf. Die Reihe für den Klang liegt um
   den Nullpunkt und ist auf vollen Pegel gebracht; ein Bild braucht jede
   Kontur **an ihrer Stelle**, alle im selben Maßstab. `drawShape` legt die
@@ -1174,7 +1174,7 @@ Meter (klein in der Ecke). Verworfen: zwei (b).
   Presets Size 100 bei Contour Switch (eine von zwei Konturen ist sonst
   klein) und 70 bei den Kreisen.
 
-**Gemessen (S121, `test_ShapeKnoten` „Messung", je Bild und Kontur, die
+**Gemessen (S121, `test_ShapeNodes` „Messung", je Bild und Kontur, die
 kürzeste von drei Messungen):**
 
 | | Release-clang | Testing-MSVC |
@@ -1256,7 +1256,7 @@ Qt-Anwendung, an gerechneten Formen (Kreis, Quadrat, eine Form mit Ecken):
 - Harmonics zwischen zwei ganzen Werten liegt zwischen den beiden Tönen; eine
   Harmonics envelope ergibt keinen Sprung;
 - die Datei: schreiben, lesen, eine höhere Fassung ablehnen;
-- **alte Instrumente klingen Bit für Bit wie vorher** — `test_LoopWerte`
+- **alte Instrumente klingen Bit für Bit wie vorher** — `test_LoopValues`
   bleibt unverändert grün, nach Pan und nach Shape.
 
 Dazu wie bisher Bilder aus den Tests (das Form-Fenster, die Shape-Schicht)

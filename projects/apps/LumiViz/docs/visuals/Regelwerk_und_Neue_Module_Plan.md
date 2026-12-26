@@ -27,8 +27,8 @@ per Default original-treu (alle S64-Emulationen aktiv), Neubauten modern
 - `MilkdropPresetState` erhält:
   - `regelwerk: Legacy | Modern | Custom` (Default beim Import: `Legacy`)
   - Einzelschalter (nur bei `Custom` wirksam, sonst aus der Betriebsart abgeleitet):
-    - `divVertragD3d9` (Transpiler emittiert `_div` statt rohem `/`)
-    - `unormTrunkierung` (Feedback-Pfad trunkiert wie D3D9 statt zu runden)
+    - `divContractD3d9` (Transpiler emittiert `_div` statt rohem `/`)
+    - `unormTruncation` (Feedback-Pfad trunkiert wie D3D9 statt zu runden)
     - `qGarbageEpsilon` (Init-lose Presets starten mit q≈1e-6 statt exakt 0)
     - `uvSanitize` (NaN→0 + Double-Wrap für Riesen-UVs)
   - PS-Version-Override: `psWarp`, `psComp` ∈ `Auto | PS2 | PS3 | ForceMD1`

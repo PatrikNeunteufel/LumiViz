@@ -4,7 +4,7 @@ Startpunkte für die Shader-Felder der Effektkette. Ausgewählt werden sie im
 **großen Editor** (⤢) über die Zeile „Template:“, nicht im Panel. Die Wahl ersetzt
 den Editor-Inhalt; Strg+Z nimmt sie zurück.
 
-> **Diese Datei ist der Anker der Verzeichnissuche.** `ShaderVorlagen` sucht vom
+> **Diese Datei ist der Anker der Verzeichnissuche.** `ShaderTemplates` sucht vom
 > Programmordner aufwärts nach `asset/shadertemplates/README.md`. Wird sie entfernt,
 > findet die App die mitgelieferten Vorlagen nicht mehr („Empty“ gibt es trotzdem —
 > es kommt aus dem Code).
@@ -41,5 +41,5 @@ gewinnt die eigene Datei.
 
 ## Prüfung
 
-`test_ShaderVorlagen` hält fest: jede Vorlage nennt ihren Einstieg, jede GLSL-Vorlage
+`test_ShaderTemplates` hält fest: jede Vorlage nennt ihren Einstieg, jede GLSL-Vorlage
 kompiliert im echten Knoten, jede HLSL-Vorlage übersetzt der HlslTranspiler.

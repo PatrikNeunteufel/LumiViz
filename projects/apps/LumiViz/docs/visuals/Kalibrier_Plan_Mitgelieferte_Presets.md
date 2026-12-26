@@ -248,7 +248,7 @@ Zeitkonstante), nicht gegen das Original.
 **Umgesetzt in Session 74** — Vorgezogen auf Wunsch Patriks, weil echte Musik
 die Beurteilung „welche Effekte wirken wirklich" überhaupt erst ermöglicht.
 
-Gemeinsames Bauteil `projects/exec/common/AudioDateiQuelle.{hpp,cpp}`, von
+Gemeinsames Bauteil `projects/exec/common/AudioFileSource.{hpp,cpp}`, von
 beiden Standalones mitkompiliert. Schalter an beiden:
 `--audio-file`, `--audio-start`, `--audio-gain`, `--audio-mute`.
 Bedienung und Fallstricke: [Werkzeug-Wegleitung](../Werkzeug_Wegleitung.md)

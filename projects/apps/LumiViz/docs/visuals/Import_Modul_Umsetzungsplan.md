@@ -195,7 +195,7 @@ Bereits vorhanden und wiederverwendbar: `ScriptGridModule`, `ScriptSlotHost`,
 - **Unit:** Translator-Mapping + Serializer-Roundtrip + `effectTypeName` je Effekt
   (Muster: `test_AvsChainTranslator.cpp`). Parser-Decoder gegen `r_*.cpp`-Feldordnung
   (Muster: `test_AvsParser.cpp`), APE-ID-Strings gegen `AVS-File-Decoder`.
-- **Korpus:** Nach jedem Batch die betroffenen `.avs` aus `../ref/vis_avs` re-importieren
+- **Korpus:** Nach jedem Batch die betroffenen `.avs` aus `../ref-2026-08-07/vis_avs` re-importieren
   und die Passthrough-Zeilen im Import-Report zählen (müssen sinken). Der neue
   **Import-Browser** macht das jetzt bequem.
 - **Sichttest (Patrik):** GL/Shader kompilieren erst zur Laufzeit → je Batch ein

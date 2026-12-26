@@ -12,7 +12,7 @@ HT1 a bis HT9 a, S166).
 `…\Visuals_Project\cmake\hoerproben\<LumiViz|IC>\<liste>\` (Liste, `klaenge.sha256`, `klaenge/` beisammen,
 wie das Konzept §11/§12 es verlangt); gehört wird dort, mit `…\Hoerproben\_werkzeug\Hoertest\Hoertest.exe`. Die Fälle,
 die eine Liste schreiben, schreiben an den Hörort und legen `liste.json` und `klaenge.sha256` danach hierher
-(`HoerlisteAblage.hpp`); der Fall `*Hoerlisten AU3-1*` prüft, dass beide gleich sind. Ist ein Test gehört und
+(`ListeningListStore.hpp`); der Fall `*Hoerlisten AU3-1*` prüft, dass beide gleich sind. Ist ein Test gehört und
 ausgewertet, kommt `abgeschlossen.pass` in den Ordner am Hörort, dann darf er ins Archiv. Der Abdruck bindet jede
 Antwort an die gehörten Klänge.
 

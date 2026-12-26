@@ -1,16 +1,16 @@
 # ConfigPanel — Bedienung und Aufbau der Visualizer-Konfiguration
 
-> **Version:** 2.0.0
-> **Datum:** 2026-07-19
-> **Typ:** Guide
-> **Status:** Aktiv
+> **Version:** 2.1.0  
+> **Datum:** 2026-12-25  
+> **Typ:** Guide  
+> **Status:** Aktiv  
 > **Sprache:** Deutsch
 
 ---
 
 ## 1. Überblick
 
-Das ConfigPanel (Panel-ID `config`, Menü **View → Panels → Visualizer Config**,
+Das ConfigPanel (Panel-ID `config`, Menü **Ansicht → Panels → Visualizer-Konfiguration**,
 standardmäßig versteckt) ist die zentrale Oberfläche zur Konfiguration des
 **aktiven** Visualizers. Es generiert seine Widgets automatisch aus den
 Parameter-Beschreibungen (`paramDescs()`) des Visualizers — neue Parameter
@@ -22,9 +22,9 @@ erscheinen ohne UI-Code.
 - **Zwei Preset-Ebenen** (Visualizer- und Modul-Presets, für alle Visualizer)
 - **Gradientvorschau** in Farb-Preset-Dropdowns + **Gradient-Editor** (alle Handles)
 - **Stage-Previews** (Live-Vorschau je Stufe, Auge-Toggle, Default aus)
-- **Undo/Redo** über den CommandBus (Ctrl+Z/Y, Slider-Drag = 1 Schritt)
+- **Rückgängig/Wiederholen** über den CommandBus (Ctrl+Z/Y, Slider-Drag = 1 Schritt)
 - **Default-Reset** per Rechtsklick (Parameter / Untergruppe / Gruppe)
-- **[Custom]-Indikator** bei manuellen Änderungen
+- **[Eigene]-Indikator** bei manuellen Änderungen
 
 API-Details: CppModuleDoc [ConfigPanel](../../include/UI/panels/ConfigPanel.md).
 Alle Parameter im Detail: [Parameter-Referenz](../visuals/Parameter_Reference.md).
@@ -42,7 +42,7 @@ Alle Parameter im Detail: [Parameter-Referenz](../visuals/Parameter_Reference.md
 | Enum | Dropdown | Auswahl; Separator-Einträge (`---`) sind deaktiviert |
 | String | Textfeld | Freitext |
 | Color | Farbbutton | Öffnet QColorDialog |
-| „…"-Parameter | Button | `displayName` endet auf `...` → wird als Aktions-Button gerendert (z. B. „Edit Gradient…") |
+| „…"-Parameter | Button | `displayName` endet auf `...` → wird als Aktions-Button gerendert (z. B. „Verlauf bearbeiten...“) |
 
 Tooltips zeigen Beschreibung und Wertebereich; ungültige Eingaben springen auf
 den letzten gültigen Wert zurück.
@@ -52,11 +52,11 @@ den letzten gültigen Wert zurück.
 Parameter sind in **kollabierbare Hauptgruppen** organisiert (Klick auf den
 Header klappt ein/aus). Seit Phase 4 entspricht jede Hauptgruppe einer
 **Pipeline-Stufe** in Datenfluss-Reihenfolge — Titel und Icon kommen aus der
-zentralen Stage-Tabelle: 🎵 „1. Audio / Analysis" → 🔀 „2. Mapping" →
-🎨 „3. Color" → 🖼️ „4. Rendering" → ✨ „5. Peak / Particles" → 🌟 „6. Post FX".
+zentralen Stage-Tabelle: 🎵 „1. Audio / Analyse“ → 🔀 „2. Zuordnung“ →
+🎨 „3. Farbe“ → 🖼️ „4. Rendern“ → ✨ „5. Spitzen / Partikel“ → 🌟 „6. Nachbearbeitung“.
 Stufen ohne Parameter erscheinen nicht. Innerhalb einer Gruppe bündeln
-**SubGroups** (Rahmen-Boxen) zusammengehörige Parameter, z. B. „Smoothing"
-oder „Peak Hold".
+**SubGroups** (Rahmen-Boxen) zusammengehörige Parameter, z. B. „Glättung“
+oder „Spitzenhaltung“.
 
 ### 2.3 Presets — zwei Ebenen
 
@@ -64,20 +64,20 @@ oder „Peak Hold".
 Visualizers.
 
 ```
-[ [Custom] / Default / --- / MeinPreset … ▼ ]  [Save]  [Delete]
+[ [Eigene] / Standard / --- / MeinPreset … ▼ ]  [Speichern]  [Löschen]
 ```
 
-- **[Custom]** (Index 0): Anzeige-Zustand „Werte entsprechen keinem Preset" —
+- **[Eigene]** (Index 0): Anzeige-Zustand „Werte entsprechen keinem Preset" —
   springt automatisch an, sobald ein Parameter manuell geändert wird.
-- **Default** (Index 1): setzt auf die einprogrammierten Defaults zurück
+- **Standard** (Index 1): setzt auf die einprogrammierten Defaults zurück
   (`resetToDefaults()`).
 - Darunter, durch `---` getrennt: benutzergespeicherte Presets
   (VisualizerPresetManager, siehe [Preset-System](../presets/Preset_System.md)).
-- **Save** legt ein neues Preset unter frei wählbarem Namen an, **Delete**
+- **Speichern** legt ein neues Preset unter frei wählbarem Namen an, **Löschen**
   entfernt das gewählte User-Preset (Built-ins sind nicht löschbar).
 
 **Modul-Presets** (im Parameterbereich): Dropdowns wie „Audio → Preset",
-„Smoothing → Preset" oder „Color → Preset" tragen einen eigenen **Save**-Button
+„Glättung → Preset“ oder „Farbe → Preset“ tragen einen eigenen **Speichern**-Knopf
 direkt daneben und speichern nur die Werte des jeweiligen Moduls.
 
 ### 2.4 Gradientvorschau und Gradient-Editor
@@ -218,5 +218,6 @@ Preview) sind mit den Schritten 4–6 **behoben**. Verbleibend:
 
 | Version | Datum | Änderungen |
 |---------|-------|------------|
+| 2.1.0 | 2026-12-25 | Bezeichnungen der deutschen Oberfläche (S309) |
 | 2.0.0 | 2026-07-19 | Phase-4-Stand (Schritte 4–6): Stufen-Gruppen mit Stage-Tabelle, transitives Visibility-System, generische Modul-Presets/Gradient-Handles (Einschränkungen von 1.0.0 behoben), Stage-Previews (2.6/3.5), Undo/Redo + Default-Reset erwähnt |
 | 1.0.0 | 2026-07-18 | Neu aus `harvest/old_docs/userguide/ConfigPanel_UserGuide.md` konsolidiert; Abschnitt „Innerer Aufbau" und „Bekannte Einschränkungen" ergänzt (Basis: Session-29-Code-Analyse); Querlinks auf neue Doku-Struktur umgestellt |

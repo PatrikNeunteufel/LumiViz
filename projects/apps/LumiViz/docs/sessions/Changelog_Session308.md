@@ -15,7 +15,8 @@
 - **Code auf Englisch:** Dateinamen, Bezeichner, Kommentare, Testnamen und Meldungen im Log. Dateiformate behalten ihre Schlüssel, alte
   Einstellungen werden beim ersten Start übernommen.
 - **Umgebungsvariablen umbenannt**, die alten Namen wirken nicht mehr: [Zuordnung](../core-services/Englische_Codebasis_Variablen.md).
-- `master` ist auf GitHub geschützt (Regel `protect master`): Änderungen nur über einen Pull Request, kein Löschen, kein Force-Push.
+- `master` ist auf GitHub geschützt (Regel `protect master`): kein Löschen, kein Force-Push. Die Pflicht zum Pull Request galt nur für die Zeit
+  der Cloud-Sitzung; seit PM1 a (2026-12-25) ist der direkte Push erlaubt.
 
 ## Prüfung
 

@@ -4,10 +4,10 @@
 > (Editor-Entscheid Patrik s. §2.3) · **Basis:**
 > [Import_Analyse_AVS_MilkDrop.md](Import_Analyse_AVS_MilkDrop.md) §6 (MilkDrop im
 > Detail), §7 (EEL→Lua), §9 (Roadmap-Punkt 6), §10 (Entscheide E1–E5) ·
-> **Referenzen:** `../ref/MilkDrop3/code` (BSD — nutzbar), `../ref/projectm`
-> (LGPL — NUR Konzepte/Ideen, nie Code), `../ref/milkdrop2077` (Lizenz vor
+> **Referenzen:** `../ref-2026-08-07/MilkDrop3/code` (BSD — nutzbar), `../ref-2026-08-07/projectm`
+> (LGPL — NUR Konzepte/Ideen, nie Code), `../ref-2026-08-07/milkdrop2077` (Lizenz vor
 > jedem Code-Blick prüfen; primär als Preset-/Verhaltens-Referenz),
-> `../ref/winamp_orig` (Verhaltens-Referenz)
+> `../ref-2026-08-07/winamp_orig` (Verhaltens-Referenz)
 
 ## 1. Zielbild
 
@@ -65,7 +65,7 @@ Analog AvsParser (Vertragsgrenze: Text → Struktur, kein Transpile, kein Qt):
   der Analyse: nie hart abbrechen).
 - Parser-Verhalten von projectMs `PresetFileParser.hpp` **abgelesen, neu
   geschrieben** (~120 Zeilen, Analyse §6.3) — kein LGPL-Code.
-- Eigene Test-Suite + Korpus-Lauf (Referenz-Presets aus `../ref`-Beständen +
+- Eigene Test-Suite + Korpus-Lauf (Referenz-Presets aus `../ref-2026-08-07`-Beständen +
   `asset/milkdrop/`-Ordner, sobald vorhanden).
 
 ### 2.3 UI/Editing — Entscheid Patrik (2026-07-22, **revidiert Session 40**)
@@ -193,7 +193,7 @@ die Mesh-Auflösung ist im Original ein App-Setting, kein Preset-Feld.
 2. **MD3-Erweiterungen ✅:** parsen sofort (q1–q64, bis 16 Waves/Shapes —
    Datenmodell als Superset/Arrays), rendern ab M4.
 3. **Korpus ✅:** beide Packs — `asset/Milkdrop3/presets/` (primär, inkl. 86 MD3)
-   + `../ref/winamp_orig/.../Milkdrop2/presets/` (sekundär, inkl. 303 MD1).
+   + `../ref-2026-08-07/winamp_orig/.../Milkdrop2/presets/` (sekundär, inkl. 303 MD1).
    Ziel M1: 910/910 parsen ok. Korpus-Test skippt sauber bei fehlendem Ordner
    (AVS-Korpus-Muster). `asset/Milkdrop3/` ist **bewusst untracked**
    (Community-Rechte; .gitignore-Eintrag mit Herkunfts-Notiz). Der Ordner

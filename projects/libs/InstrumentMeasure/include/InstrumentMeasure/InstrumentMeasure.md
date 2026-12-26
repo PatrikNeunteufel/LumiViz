@@ -90,8 +90,8 @@ Das Ergebnis ist ein Vorschlag (L18).
   `werte/blech_ic.txt`); `*34m-7f*`: die Abdruecke aus `werte/blech_ic.txt` Bit fuer Bit (neu schreiben mit
   `LUMIVIZ_BRASS_REFERENCE_WRITE=1`, rund 3 min) und der Messfall der Zielgroessen `LUMIVIZ_34M_MEASUREMENT=<datei.md>` (43 s).
 - `test_InstrumentMeasureBlowingThreshold.cpp` — `*34m-7b*`: Analyse und modaler Resonator gegen die Probe S252 am Alphorn, die Impedanz im Zeitschritt gleich der des Kerns (der Kern gegen die Analyse steht in `test_InstrumentModelsBrass.cpp`).
-- `test_InstrumentMeasureRoundTrip.cpp` — `*34k-7c*`: der Entwurf des Umlauf-Filters (`UmlaufEntwurf`), Rechenaufwand und Schalter Rangverlust (RZ2 a); Messfall `LUMIVIZ_34K7C_MEASUREMENT`.
-- `test_InstrumentModelsPluck.cpp` (der Grundton aus den Teiltönen), `test_InstrumentModelsPluckReference.cpp` (`ZupfStimmen`, Schreiber der Tafel `LUMIVIZ_PLUCK_ROUND_TRIP_WRITE`), `test_InstrumentModelsReed.cpp` (`ZungeStimmen`, alle vier mit `LUMIVIZ_34J_TUNE=1`), `test_InstrumentModelsBrassSlur.cpp` (`Slur`), in `test_InstrumentModelsBrass.cpp` der Wächter `*34m-10d-3*` (`SustainedTone`).
+- `test_InstrumentMeasureRoundTrip.cpp` — `*34k-7c*`: der Entwurf des Umlauf-Filters (`RoundTripDesign`), Rechenaufwand und Schalter Rangverlust (RZ2 a); Messfall `LUMIVIZ_34K7C_MEASUREMENT`.
+- `test_InstrumentModelsPluck.cpp` (der Grundton aus den Teiltönen), `test_InstrumentModelsPluckReference.cpp` (`PluckTuning`, Schreiber der Tafel `LUMIVIZ_PLUCK_ROUND_TRIP_WRITE`), `test_InstrumentModelsReed.cpp` (`ReedTuning`, alle vier mit `LUMIVIZ_34J_TUNE=1`), `test_InstrumentModelsBrassSlur.cpp` (`Slur`), in `test_InstrumentModelsBrass.cpp` der Wächter `*34m-10d-3*` (`SustainedTone`).
 - `test_LoopSalamanderSearch.cpp` — LM einfach und je Block (7.5.10, 7.5.12); die Flügel-Suche über `fitting`
   (`LUMIVIZ_75_SEARCH2`, mit `…_ITERATIONEN` für eine kurze Probe).
 

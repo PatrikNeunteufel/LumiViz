@@ -139,7 +139,7 @@ struct ParamValue {                     // ein Blatt im Baum
     std::string key, label;
     ParamType typ;
     double zahl; bool ja; std::string text;   // getippte Ablage
-    double min, max; std::vector<std::string> auswahlLabels;
+    double min, max; std::vector<std::string> selectionLabels;
 };
 struct ParamGroup {                   // Knoten im Baum (nested!)
     std::string key, label;

@@ -33,7 +33,7 @@ VST2 bleibt draußen — es hat einen eigenen, nicht mehr vergebenen Vertrag.
   (`loop/Kit.hpp`) rechnet für jede Note, die ein Loop spielt, einmal einen
   `Sound` (`renderTone`, `inst:<name>:<hoehe>:<ms>`). Der Ton-Thread spielt
   danach nur noch fertige Abtastwerte ab. Das ist der Grund, warum ein Loop
-  Bit für Bit reproduzierbar ist (`test_LoopWerte`).
+  Bit für Bit reproduzierbar ist (`test_LoopValues`).
 - **Die Effekte am Clip laufen im Ton-Thread.** Der `SoundGenerator` hängt als
   `IAudioGenerator` im Mixer der BassEngine und rechnet je Block die Reihe
   eines Clips (Filter, Distortion, Echo, Reverb; Blöcke von 1024, `kEffectFrames`).
@@ -154,7 +154,7 @@ Vorschlag zur Vorlage (V4): im Prozess mit schwarzer Liste.
   „Note Expression Synth") als Test-Fixtures bauen; der `validator` des SDK
   prüft einen Host nicht, aber ein Plug-in — er hilft beim Prüfen der Fixtures.
 - Die Unit-Tests rechnen dann einen Ton mit einem Beispiel-Plug-in (Weg B1)
-  und einen Clip durch einen Beispiel-Effekt (Weg A). `test_LoopWerte` hält
+  und einen Clip durch einen Beispiel-Effekt (Weg A). `test_LoopValues` hält
   Plug-in-Töne **nicht** fest (nicht reproduzierbar, siehe §4).
 
 ## 6. Alternativen, die vorzulegen sind

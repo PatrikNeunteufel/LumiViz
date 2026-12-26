@@ -42,6 +42,6 @@ Nicht übernommen: `README.md` des Repositorys, `pocketfft_demo.cc`, `meson.buil
 ## Wie LumiViz es benutzt
 
 Nur in `projects/libs/InstrumentCore/src/Fft.cpp`, hinter der Schnittstelle `lumi::kern::Fft`
-(`InstrumentCore/Fft.hpp`): kein Typ von pocketfft geht nach außen; eine andere Umsetzung kommt in `fftUmsetzungen()`
+(`InstrumentCore/Fft.hpp`): kein Typ von pocketfft geht nach außen; eine andere Umsetzung kommt in `fftImplementations()`
 dazu (Memory „Externals austauschbar einbinden“). Gebraucht werden `r2c` und `c2r` (reell ↔ Spektrum) in `double`.
 Gebunden PRIVATE an die Bibliothek `InstrumentCore` (seit S175, KN2 a; vorher an `LumiViz.Core`).

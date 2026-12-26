@@ -56,6 +56,10 @@ externals/bass/bass24/win/x64/bass.dll        ← Laufzeit-DLL (wird neben die E
 externals/bass/bassflac24/win/c/bassflac.h
 externals/bass/bassflac24/win/c/x64/bassflac.lib
 externals/bass/bassflac24/win/x64/bassflac.dll
+
+externals/bass/bassmix24/win/c/bassmix.h
+externals/bass/bassmix24/win/c/x64/bassmix.lib
+externals/bass/bassmix24/win/x64/bassmix.dll
 ```
 
 > **Häufigster Fehler:** `win/c/bass.lib` (ohne `x64`) ist die **32-Bit**-Variante.
@@ -69,6 +73,9 @@ externals/bass/bass24/linux/libs/x86_64/libbass.so
 
 externals/bass/bassflac24/linux/bassflac.h
 externals/bass/bassflac24/linux/libs/x86_64/libbassflac.so
+
+externals/bass/bassmix24/linux/bassmix.h
+externals/bass/bassmix24/linux/libs/x86_64/libbassmix.so
 ```
 
 ### macOS
@@ -103,4 +110,5 @@ kopierst du die Dateien am schnellsten direkt herüber:
 ```bash
 cp -r <alter-checkout>/externals/bass/bass24    externals/bass/
 cp -r <alter-checkout>/externals/bass/bassflac24 externals/bass/
+cp -r <alter-checkout>/externals/bass/bassmix24  externals/bass/
 ```

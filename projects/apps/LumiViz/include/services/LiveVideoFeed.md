@@ -58,7 +58,7 @@ damit nie den Windows-Berechtigungsdialog. Die Freigabe ist bewusst
 
 ## 4. Threading
 
-`startFile`/`startCamera`/`stopp` sind render-thread-tauglich: sie prüfen
+`startFile`/`startCamera`/`stop` sind render-thread-tauglich: sie prüfen
 unter Mutex den Quellen-String und queuen den (Um-)Bau als Lambda-Invoke auf
 den Main-Thread. **LAG-BEFUND S70 (zwei Anläufe, endgültig in 1.2.0):**
 (1) Die RGBX-Wandlung je Kamera-Frame auf dem GUI-Thread fror das UI ein
@@ -87,7 +87,7 @@ Reihenfolge und die einzige Stelle, die Feeds abbaut:
 
 1. **Totflagge** `Feed::dead` — der Wandler lässt ab jetzt jedes Frame dieses
    Feeds liegen (Prüfung VOR dem `map()`), der Puffer geht sofort zurück.
-2. **Senke abklemmen** (`senke->disconnect()`) — es kommt nichts mehr nach.
+2. **Senke abklemmen** (`sink->disconnect()`) — es kommt nichts mehr nach.
 3. **`converterBarrier()`** — ein leeres Lambda reiht sich hinter die schon
    zugestellten Frame-Events; läuft es, sind alle geliehenen Puffer zurück.
    Mit Timeout (2 s) plus Warnung, damit ein blockierter Wandler den Abbau
@@ -108,7 +108,7 @@ Zuweisung** — unter dem Mutex und ohne Vertrag. Jeder `baue*`-Pfad räumt den
 Vorgänger deshalb zuerst und ohne Mutex ab.
 
 **Dazu gehört zwingend der BAU-RIEGEL `m_inBuild`** (ein Bauauftrag je Knoten
-und Zielquelle). Der Render-Thread ruft `starte*` in **jedem Frame**; bis der
+und Zielquelle). Der Render-Thread ruft `start*` in **jedem Frame**; bis der
 gequeuete Bau auf dem Main-Thread durch ist — und der Start einer
 Kamera-Pipeline dauert — steht der Feed noch nicht in `m_feeds`. Ohne den
 Riegel queut jedes Frame einen weiteren Bauauftrag, und jeder davon räumt über

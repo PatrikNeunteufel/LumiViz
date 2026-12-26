@@ -101,7 +101,7 @@ sie).
 
 Die Sonden (`spectrum_wave.py`, `comp_sources.py`, `lattice_probe.py`,
 `drift_probe.py`) starten die Referenz über dieselbe Prüfung
-(`cm.ref_starten`) und erwarten die Standardkarte 4090.
+(`cm.start_ref`) und erwarten die Standardkarte 4090.
 
 #### Kernwahl (`--cores`, S82)
 
@@ -109,7 +109,7 @@ Windows legt die leichte, fast einfädige Last beider Werkzeuge auf die
 Vorzugskerne von CCD1; der läuft dann an der Regelgrenze, CCD2 bleibt kühl, und
 Tctl meldet den heißeren. `--cores ccd2` beschränkt den Harness per Affinität
 auf CCD2 — die gestarteten Werkzeuge erben sie. Die CCDs kommen aus den
-L3-Caches (`messlauf.ccd_masken()`; 7945HX: 0–15 / 16–31). Die Wahl steht in
+L3-Caches (`messlauf.ccd_masks()`; 7945HX: 0–15 / 16–31). Die Wahl steht in
 der Zeile „Karte: … — Kerne: …“; das Protokoll führt `ccd1_C`/`ccd2_C`.
 
 Kontrollmessung S82 (`Lasershow` + `Beauty and the Math`, 4:3, je ~50 s):

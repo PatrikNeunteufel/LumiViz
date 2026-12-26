@@ -47,7 +47,9 @@ die Lizenz in `THIRD_PARTY_NOTICES.md` ergänzt werden.
 | **Neue Dateien** | in die zuständige `Source.cmake` eintragen — die Quelldatei-Listen sind **explizit**, es wird bewusst nicht geglobbt |
 | **Modul-Doku** | `*.md` neben dem Header, Format CppModuleDoc; keine versionierten Kopien (`Name100.md`) — Git ist die Historie |
 
-Die Dokumentation ist auf Deutsch, Bezeichner im Code auf Englisch. Halte dich
+Die Dokumentation ist auf Deutsch; Code, Kommentare, Testnamen und Commit-Messages
+sind auf Englisch. `README.md` (englisch) und `README.de.md` (deutsch) werden zusammen
+geändert. Halte dich
 an das, was in der Umgebung deiner Änderung schon steht.
 
 ## Pull Requests

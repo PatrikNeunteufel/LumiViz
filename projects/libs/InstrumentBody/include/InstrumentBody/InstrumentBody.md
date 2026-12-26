@@ -35,7 +35,7 @@ den Stegpunkten (sie wirkt auf die Saite) und der Abstrahlung. Diese Bibliothek 
 |---|---|---|
 | Bauplan (Daten, Geometrie, Prüfung) | `InstrumentBody/BuildPlan.hpp` | nein |
 | Netz, Platte, Eigenlöser, Abstrahlung, statistischer Teil | ab 31c-2 hier | nein |
-| Datei `.lvinstbodyplan` lesen/schreiben | App, `loop/KoerperBauplan` | ja |
+| Datei `.lvinstbodyplan` lesen/schreiben | App, `loop/BodyBuildPlan` | ja |
 | Werkzeug Bauplan → Körper | `projects/exec/InstrumentBodyTool` (31c-4: bis zu den Moden; den Körper schreibt es ab 31c-5) | ja (kompiliert den Leser mit) |
 | Körper anwenden (Klang) | App, ab 31c-7 | ja |
 | der Körper am Steg für einen Kern (`core_models::Bridge`, SR1 a) | `InstrumentBody/BodyAtBridge.hpp` (seit 0.29.0, 34k-7d-4) | nein |
@@ -183,13 +183,13 @@ EL1 a (Patrik S147).
   Auswertung); eine Randkante aus `Mesh::holeEdges` hält kein Auflager (KQ7 a); K und M als `SparseMatrix` (oberes Dreieck, erst das Muster, dann die Werte) — das Format für den
   Eigenlöser (BM5-1 a). `elements` hält je Dreieck seine Knoten (seit 31c-5b, für die Auswertung); `PlateElement`
   gibt seine Ansatzfunktionen über `basis` heraus.
-- **Drehfeder am Rand** (KQ18 a, S198): `buildSystem(…, auflager, torsionSpringAtRim)` nimmt je Punkt des äußeren Rands
+- **Drehfeder am Rand** (KQ18 a, S198): `buildSystem(…, supportType, torsionSpringAtRim)` nimmt je Punkt des äußeren Rands
   eine Feder k_d in N und legt ∫ k_d φ_n² ds in K (φ_n = φ_x n_x + φ_y n_y, n die Randnormale; je Randkante mit den
   Ansatzfunktionen des Elements, Gauss auf der Strecke mit k + 2 Punkten, `gaussOnStretch`). Sie wirkt, wo das
   Auflager die Drehungen frei lässt: mit `Supported` ist 0 der gestützte Rand, eine sehr harte Feder nähert sich
   `Clamped`. `buildSystem(netz, element, plan)` baut die Platte eines Bauplans mit dessen Rand — das Werkzeug und
   die Tests an Bauplänen rufen diese Fassung. Geprüft gegen Lévy (Rechteck, Federn an zwei Rändern: 1 %), gegen beide
-  Grenzfälle und gegen ein gedrehtes Netz (`test_LoopKoerperPlatte`, „KQ18 Drehfeder am Rand“, „KQ18 Rand im
+  Grenzfälle und gegen ein gedrehtes Netz (`test_LoopBodyPlate`, „KQ18 Drehfeder am Rand“, „KQ18 Rand im
   Bauplan“). Die Feder trägt keinen eigenen Verlust: die Anteile der Verformungsenergie je Werkstoff zählen sie nicht.
 - **Gemessen** (Release-clang, S147): Prüfplatten nach Navier (Mindlin, frei aufliegend, orthotrop), Netz nach
   MAESSTRO Gl. 1 — k = 3 auf 0,04 % (8 mm), 0,03 % (2 mm, Dicke/Kante 0,084), 0,07 % (1 mm, 0,042); Locking bei k = 1
@@ -278,7 +278,7 @@ vor, `value_list(mode)` gibt ein `ModeInBody`.
   Elemente (k + 1 je Richtung), R von der Mittelfläche (z = 0) zum Hörort; Luft nach RT-0425 §2.2 (1,29 kg/m³,
   340 m/s). Mit der **Rückseite** des Bauplans (HU4 a) je Gauss-Punkt dazu −S(f) φ e^{−iωR'/c}/R' mit R' über den
   nächsten Randpunkt (Weg zum Rand + 2h + zum Hörort) und S = 1/(1 + j f/f_s); ohne Rückseite Bit für Bit wie bisher.
-- **Geprüft** (`test_LoopKoerperAuswertung`): Polynome bis zur Ordnung des Elements genau; der Kolben (Scheibe, die
+- **Geprüft** (`test_LoopBodyEvaluation`): Polynome bis zur Ordnung des Elements genau; der Kolben (Scheibe, die
   sich ganz bewegt) auf der Achse gegen die geschlossene Lösung, auch im Nahfeld, auf 0,2 %; die erste Mode der frei
   aufliegenden Prüfplatte gegen Navier — φ in der Mitte auf 0,08 %, das Verhältnis Viertel/Mitte auf 10⁻³, das
   Fernfeld auf 0,09 %.
@@ -294,7 +294,7 @@ denselben Punkten mit denselben Größen wie K, also 2 Σ U_m = φᵀKφ. Mit ih
 ein Werkstoff mit eigenem `lossFactor` trägt ihn, einer mit 0 das Gesetz; ohne eigene Werte Bit für Bit das
 Gesetz. Verfahren der modalen Verformungsenergie (Johnson & Kienholz 1982, aus Claudes Wissen, nicht nachgelesen).
 **Grenze:** für einen Werkstoff mit eigenem Wert fehlen Verluste an Rand und durch Abstrahlung (für Holz stecken sie im
-Gesetz). **Geprüft** (`test_LoopKoerperAuswertung`, „31c-6"): die Mischung (ohne eigene Werte genau das Gesetz); die
+Gesetz). **Geprüft** (`test_LoopBodyEvaluation`, „31c-6"): die Mischung (ohne eigene Werte genau das Gesetz); die
 Prüfplatte mit zwei Werkstoffen (links, rechts): 2 Σ U_m = ω² auf 10⁻⁶, Summe der Anteile 1, die erste Mode
 0,4999 / 0,5001; der statistische Teil mit dem Mittel der Anteile; jeder Punkt des Steinway hat einen Werkstoff.
 
@@ -302,10 +302,10 @@ Prüfplatte mit zwei Werkstoffen (links, rechts): 2 Σ U_m = ω² auf 10⁻⁶, 
 nach MAESSTRO Gl. 10, Y = jω Σ φ_n(A)² / (ω_n² + jη_nω_nω − ω²) (bezüglich M normiert); `meanMobilityDb` nach
 Gl. 12 (geometrisches Mittel von |Y| über 25–5000 Hz in 1-Hz-Schritten, dB re 1 s/kg); `thirdOctaveBands` (IEC 61260,
 Basis 10, über die Nummer gewählt), `bandMobilityDb` (geometrisch über Band und Stegpunkte), `bandDensity`. Das
-Werkzeug schreibt damit den Bericht (`--report`). **Geprüft** (`test_LoopKoerperMobilitaet`): Einmassenschwinger
+Werkzeug schreibt damit den Bericht (`--report`). **Geprüft** (`test_LoopBodyMobility`): Einmassenschwinger
 gegen die geschlossene Lösung; Satz vom Mittelwert an einer Aluminiumplatte (mittleres Re(Y) gegen 1/(8√(ρhD)) auf
 1 %). `kTrebleFrom` = 41 (S150, PF2 a): ab dieser Taste zählt ein Stegpunkt zum Diskant — Werkzeug und Tests lesen
-dieselbe Zahl. **Prüfstein** (`test_LoopKoerperPruefstein`, S150): Prüffall gegen MAESSTRO Abb. 6 und 5 als Bericht
+dieselbe Zahl. **Prüfstein** (`test_LoopBodyBenchmark`, S150): Prüffall gegen MAESSTRO Abb. 6 und 5 als Bericht
 (PS3 a), Steinway gegen Messungen (PS1 a (3)) und EM1 a, Konvergenz k = 3 gegen k = 4 mit `LUMIVIZ_BODY_K4`
 (KV1 a nach KV2 a).
 
@@ -317,7 +317,7 @@ Resonanz schmaler als 16 Rasterschritte wird mit einem Kosinus-Gewicht geteilt, 
 Halbwertsbreiten, Übergang 16) exakt an den feinen Punkten, der Rest aufs Raster (`GridResponse`); gegen
 `responseSpectrumExact` (jede Mode an jedem Punkt) −96 … −104 dB der Spitze, 14- bis 19-fach schneller; `responseLengthS`: bis die langsamste Mode 60 dB gefallen ist — seit S151 ohne Obergrenze (AW2 a: die
 8 s schnitten einen Boden aus Glas ab, und was über die Periode der FFT reichte, faltete sich zurück). Die Zeitreihe
-und die Faltung bildet die App (`loop/Boden`, über `loop/Fft`). **Geprüft** (`test_LoopKoerperKlang`):
+und die Faltung bildet die App (`loop/Boden`, über `loop/Fft`). **Geprüft** (`test_LoopBodySound`):
 Einmassenschwinger gegen die geschlossene Lösung; eine Mode, die 22 s klingt, über die ganze Länge und ohne Rückfaltung.
 
 ### 5.4 Statistischer Teil — `InstrumentBody/Statistics.hpp` (31c-5c)
@@ -336,7 +336,7 @@ Grenze (Vorgabe 20 kHz).
   Betrag und gleichverteilter Phase.
 - **Zufall** mit eigenem Generator (`Random`, SplitMix64) und eigenen Umrechnungen — dieselbe Folge auf jedem Compiler.
   Zwei Züge stehen nie in einem Ausdruck (die Reihenfolge der Auswertung legt C++ dort nicht fest).
-- **Geprüft** (`test_LoopKoerperStatistik`): die Folge des Generators gegen ihren Bezug, Rayleigh und normal in Mittel und
+- **Geprüft** (`test_LoopBodyStatistics`): die Folge des Generators gegen ihren Bezug, Rayleigh und normal in Mittel und
   Varianz; die Ziehung (Zahl wie ∫n df, Abstände nach Rayleigh, Streuung je Stegpunkt, Betrag und Phase je Hörort,
   Dämpfung, gleicher Samen gleiche Moden); die Schätzung an gerechneten Moden mit bekannten Größen.
 - **Gemessen** (Steinway D, Band 2,5–5 kHz mit 528 Moden): Dichte 0,238 /Hz bei 5 kHz, Anstieg 2,1·10⁻⁵ /Hz², 5933
@@ -368,7 +368,7 @@ Reihenfolge der Werte, Luft, Dämpfung, die gerechneten Moden (`ModeInBody`) und
   damit nach (genau, wenn alle Federn denselben Verlustfaktor tragen, sonst zwischen dem kleinsten und dem größten);
   Fassung 5 liest sich mit 0, ein Anteil außerhalb 0 … 1 macht die Datei unlesbar.
 - **`kAlgorithmVersion`** — die Fassung der Rechnung (2 seit S149, DM1 a). Hochzählen, wenn sich bei gleichem Bauplan ein anderer Körper
-  ergäbe; dann meldet der Wächter (`test_LoopKoerperDatei`, „Waechter“) jeden mitgelieferten Körper als veraltet, bis
+  ergäbe; dann meldet der Wächter (`test_LoopBodyFile`, „Waechter“) jeden mitgelieferten Körper als veraltet, bis
   `InstrumentBodyTool` ihn neu rechnet. Ebenso, wenn sich der Bauplan ändert (der Abdruck passt nicht mehr).
 - **Datei** (`loop/Koerper`, Qt-JSON, in der App und im Werkzeug): jedes Feld immer geschrieben; Zahlen kommen genau
   zurück; der Samen steht als Text (64 Bit); eine Mode mit falscher Zahl an Werten macht die Datei ungültig.
@@ -497,7 +497,7 @@ geschlossenen Lösungen (Helmholtz, Kasten ohne Loch, zwei gekoppelte Schwinger,
 Hohlraum aus dem Bauplan (Länge der Luft im Loch, zwei Löcher parallel, Datei mit `cavity`, Prüfung), eine
 gerechnete Decke mit Loch (`volume_m3`, riesiger Hohlraum lässt die Platte wie sie ist, Verschachtelung, Spur).
 
-`test_LoopBodyTube.cpp` (die Luft als Rohr, Wächter gegen Bell Kap. 4), `test_LoopBodyMobility.cpp` (Mobilität, 31c-6), `test_LoopBodyBenchmark.cpp` (MAESSTRO, PS1 a), `test_LoopBodySound.cpp` (Antwort, `responseSpectrum` gegen `responseSpectrumExact`), `test_InstrumentModelsPluckReference.cpp` (`KoerperAmSteg`, SR1 a) — beschrieben in §5 bei ihrem Teil.
+`test_LoopBodyTube.cpp` (die Luft als Rohr, Wächter gegen Bell Kap. 4), `test_LoopBodyMobility.cpp` (Mobilität, 31c-6), `test_LoopBodyBenchmark.cpp` (MAESSTRO, PS1 a), `test_LoopBodySound.cpp` (Antwort, `responseSpectrum` gegen `responseSpectrumExact`), `test_InstrumentModelsPluckReference.cpp` (`BodyAtBridge`, SR1 a) — beschrieben in §5 bei ihrem Teil.
 
 `projects/apps/LumiViz/tests/unit/UnitTests/test_LoopBodyBuildPlan.cpp` — ohne Qt-Anwendung: Geometrie,
 Dickenraster, Masse und Werkstoffe (auch Glas), `check`, die Datei (Hin- und Rückweg, jedes Feld, NaN als null,

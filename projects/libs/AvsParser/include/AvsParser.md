@@ -128,7 +128,7 @@ Verschachtelung > 100 Ebenen (Schutz vor degenerierten Dateien).
 Binär-Fixtures über einen Byte-Builder (Signaturen, TLV-Grundformen, neues +
 Altformat-Code-Quartett, Movement-Sonderfall, verschachtelte Liste mit
 Extended-Data + Listen-Code, APE-Alias, Fehlertoleranz-Fälle) plus Korpus-Lauf
-über die 35 Referenz-Presets aus `../ref/vis_avs` (lokal, unversioniert;
+über die 35 Referenz-Presets aus `../ref-2026-08-07/vis_avs` (lokal, unversioniert;
 fehlt der Korpus, läuft nur der synthetische Teil). Korpus-Stand: 35/35 ok,
 170 Effekte, 5 Warnungen (Community-APE „FunkyFX FyrewurX", erwartet unbekannt).
 

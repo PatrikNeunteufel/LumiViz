@@ -25,7 +25,7 @@ Nicht übernommen: `examples/`, `ChangeLog.md`, `readme.md` des Archivs.
 
 ## Wie LumiViz es benutzt
 
-Nur über `core/ZipArchiv` und nur über Speicher (`MINIZ_NO_STDIO`): LumiViz
+Nur über `core/ZipArchive` und nur über Speicher (`MINIZ_NO_STDIO`): LumiViz
 liest und schreibt die Datei selbst mit Qt und reicht miniz die Bytes. Die
 Datei-Funktionen von miniz öffnen mit `fopen` und kämen unter Windows mit
 Umlauten im Pfad nicht zurecht.
@@ -34,4 +34,4 @@ Umlauten im Pfad nicht zurecht.
 
 Das Archiv des Releases laden, Prüfsumme bilden, `miniz.c`, `miniz.h` und
 `LICENSE` ersetzen, die Tabelle oben nachführen, beide Compiler bauen,
-`*ZipArchiv*` und `*Datensicherung*` fahren.
+`*ZipArchive*` und `*Datensicherung*` fahren.

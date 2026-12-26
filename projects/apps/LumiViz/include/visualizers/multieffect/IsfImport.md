@@ -52,11 +52,11 @@ Quellbild ergäbe im Filter-Knoten nur Unsinn.
 | Funktion | Zweck |
 |---|---|
 | `isIsf(inhalt)` | SSOT der Formaterkennung: Kopf da **und** gültiges JSON |
-| `splitHeader(inhalt, rumpf)` | JSON-Text zurück, `code_body` bekommt den Code |
+| `splitHeader(content, codeBody)` | JSON-Text zurück, `code_body` bekommt den Code |
 | `importIsf(inhalt, fileName, vertexContent)` | die Übersetzung |
 
 `ImportResult` trägt `ok`/`error`, den fertigen `code`, die `parameter`
-(`IsfParam`), die `herkunft` und `report`-Zeilen im Import-Report-Stil.
+(`IsfParam`), die `origin` und `report`-Zeilen im Import-Report-Stil.
 
 ## 4. Übersetzungstabelle
 
@@ -161,7 +161,7 @@ Typ-Abbildung: `float`→`const float` · `bool`/`event`→`const bool` ·
    geschrieben, decken jeden Zweig ab (FX · Generator · Übergang · alle
    INPUT-Typen · `.vs`-Begleiter · vorzeitiges `return;` · verschachtelte
    Makro-Argumente). Laufen immer, auch ohne Klon.
-2. **Korpus** gegen `../ref/isf` (Vidvox, MIT — außerhalb des Repos, Muster
+2. **Korpus** gegen `../ref-2026-08-07/isf` (Vidvox, MIT — außerhalb des Repos, Muster
    des AvsParser-Korpus). Fehlt der Ordner, meldet der Fall das und ist grün.
 
 **Stand S72:** 327 Dateien · 207 als Filter übersetzt · 120 korrekt

@@ -150,7 +150,7 @@ liegen unter `asset/sichttest/`. Vorbild ist
 | Verknüpfung nach dem Bau | `CMakeLists.txt` (Block `[Sichttest]`), `tools/sichttest/TestingShortcut.ps1` |
 | Festes Material der Listen (Vorlagen, Presets, Testsignale) | `asset/sichttest/` |
 
-**Nicht der Kanal:** `core/EinzelInstanz` (ein QObject mit `QLocalServer`, das
+**Nicht der Kanal:** `core/SingleInstance` (ein QObject mit `QLocalServer`, das
 einen zweiten Start an den ersten weiterreicht) bleibt, was es ist — die
 Anwendung soll für den Tester nicht lauschen; der Kanal gehört der DLL
 (Specification §4).

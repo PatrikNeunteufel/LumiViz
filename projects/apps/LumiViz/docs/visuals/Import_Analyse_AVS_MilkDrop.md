@@ -34,7 +34,7 @@ LumiViz-Modularisierung übersetzt (Stage-Modell, Parameter-Schema, später Mult
 mit moderner GL-Technik gerendert, und Expressions laufen in **Lua statt EEL** — EEL wird
 beim Import einmalig transpiliert, zur Laufzeit existiert kein EEL.
 
-Analysierte Repos (Referenz-Klone, im Arbeitsbaum neben LumiViz unter `../ref/`
+Analysierte Repos (Referenz-Klone, im Arbeitsbaum neben LumiViz unter `../ref-2026-08-07/`
 erwartet — sie sind **nicht** Teil dieses Repositorys; Datei-Referenzen in dieser
 Doku sind relativ zum jeweiligen Repo-Root):
 
@@ -446,7 +446,7 @@ den nächsten Entwurf informiert (bewährtes Muster: Entwurf → Freigabe → Um
 - [Config_Pipeline_Concept.md](Config_Pipeline_Concept.md) — §5.6 Leitplanken (verbindlich), §6.1 Node-Editor-Abgrenzung
 - [Visualizer_Architecture.md](Visualizer_Architecture.md) — Modul-System, §12 Threading-Vertrag
 - `harvest/konzepte/viz_2025_node_reference_manual_visualizer_pipeline.md` — Binding-Modell-Vorbild
-- Referenz-Repos: `../../../../../../ref/` (vis_avs, projectm, MilkDrop3, milkdrop2077, winamp_orig, lua)
+- Referenz-Repos: `../../../../../../ref-2026-08-07/` (vis_avs, projectm, MilkDrop3, milkdrop2077, winamp_orig, lua)
 
 ## 12. Changelog
 

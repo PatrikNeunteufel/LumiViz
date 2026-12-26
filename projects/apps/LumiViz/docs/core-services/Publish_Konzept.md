@@ -41,7 +41,7 @@ zugehörigen Dateien und der Ordnerstruktur des Benutzerordners in ein Paket
 | `.lvinst` | Kontur | Name, `user:`, Pfad `.lvcontour` (absolut) | `getDrawing` | `Instrument.cpp:739`, `Contour.cpp:499` |
 | `.lvloop` | Instrument | Name, `user:`, Pfad `.lvinst` (relativ, wenn unter dem Loop) | `holeInstrument` | `Loop.cpp:595,623`, `Instrument.cpp:1299` |
 | `.lvloop` | Klang | `kit:`, `lib:`, `user:`, Pfad (relativ/absolut) | `soundFile` | `Loop.cpp:614,747` |
-| `.lvloop` | Kit | Name, `user:`, Pfad `.lvkit` | `holeKit` | `Loop.cpp:635,787`, `DrumKit.cpp:351` |
+| `.lvloop` | Kit | Name, `user:`, Pfad `.lvkit` | `fetchKit` | `Loop.cpp:635,787`, `DrumKit.cpp:351` |
 | `.lvkit` | Klang, Instrument | wie `.lvloop` | wie oben | `DrumKit.cpp:232-236` |
 | `.lvcontour` | — | nur der Name der Vorlage zur Anzeige | — | `Contour.cpp:295` |
 | `.lvcomp` | Preset, Song, `.lvloop` | relativ, wenn darunter, sonst absolut | `fromFile` | `Composition.cpp:27-43,536` |
@@ -74,7 +74,7 @@ eines Loops. Ein Song bringt seinen Text als `.lrc`/`.txt` neben sich mit
   (`Instrument.cpp:1123`) und beim Auflösen von `user:` (`ownFile`,
   `:1110`) — die Datei ist unsichtbar. Gilt ebenso für Samples, Kits und
   Konturen (gleiche Namensregel). Belegt mit dem Fall „Keep both — der neue
-  Name ist ein eigener Name“ in `test_Datensicherung` (vier falsche Namen,
+  Name ist ein eigener Name“ in `test_DataBackup` (vier falsche Namen,
   ein Instrument fehlte in der Liste); behoben mit P6 a: `nameWithNumber` bildet
   `<stamm>_<zahl>`, den Stamm auf 60 Zeichen gekürzt.
 
@@ -196,7 +196,7 @@ Von oben:
 
 ### 5a. Wie die Sammler gebaut sind (S125)
 
-`paket/Sammler` (`collect(datei)`; der Ordner heißt nicht `publish/`, den
+`package/Collector` (`collect(datei)`; der Ordner heißt nicht `publish/`, den
 schließt die `.gitignore` aus) geht von einer Datei aus alle Nennungen
 ab, über alle Stufen, und teilt sie in Zugehörige, Mitgeliefertes und
 Fehlendes. Gezählt wird, **was spielt**: an einer Drum-Spur oder einem Klang
@@ -204,7 +204,7 @@ des Kits das Instrument, wenn eines gesetzt ist, sonst der Klang; an einer
 Schicht das Sample nur bei der Waveform Sample, die Form nur bei Shape. Jede
 Datei kommt einmal vor (nach ihrem kanonischen Pfad), mit allen Nennungen,
 die auf sie zeigten, und den Titeln dessen, was sie nennt. Tests:
-`test_PublishSammler` (vier Fälle).
+`test_PublishCollector` (vier Fälle).
 
 **Von Claude gesetzt:**
 - Eine Datei im Ordner der eigenen ihrer Art mit einem gültigen eigenen
@@ -220,7 +220,7 @@ die auf sie zeigten, und den Titeln dessen, was sie nennt. Tests:
 
 ### 5b. Wie das Packen gebaut ist (S125)
 
-`paket/Packen` (`pack(fund, ziel, appVersion)`) schreibt eine `.lvdata` in
+`package/Packing` (`pack(foundItem, ziel, appVersion)`) schreibt eine `.lvdata` in
 Fassung 2 (`kPackageVersion`). Jede Zugehörige liegt unter
 `data/<Folder der Kind>/<name>.<endung>`; das Hauptding ebenso, wenn seine Art
 einen Ordner hat, sonst (ein Loop) unter `package/<Dateiname>`. Instrument,
@@ -228,7 +228,7 @@ Kit und Loop werden gelesen, ihre Nennungen auf `user:<name>` umgeschrieben
 und neu geschrieben; Formen und Samples gehen Byte für Byte mit. Das
 Umschreiben löst jede Nennung so auf wie der Sammler (`fileOfRef`)
 und vergleicht die Datei, nicht den Text — zwei gleiche relative Pfade in
-verschiedenen Ordnern bleiben verschieden. Tests: `test_PublishPacken`
+verschiedenen Ordnern bleiben verschieden. Tests: `test_PublishPacking`
 (zwei Fälle); der Bestand der Tests steht in `PackageInventory.hpp`.
 
 **Das Manifest (von Claude gesetzt):** wie Fassung 1 (`format`, `version`
@@ -243,7 +243,7 @@ ab — mit der LumiViz-Version des Absenders in der Meldung (Test).
 
 ### 5c. Wie der Import gebaut ist (S125)
 
-`paket/Import`: `isPackage` (liest nur das Manifest), `openPackage` (hält jede
+`package/Import`: `isPackage` (liest nur das Manifest), `openPackage` (hält jede
 Datei gegen den Benutzerordner: Neu, Gleich, Name vergeben — ein Sample
 unter jeder Endung) und `importPackage(datei, wahl)`. Zuerst werden alle
 Namen des Pakets vorgemerkt, dann je Datei entschieden: **Keep both**
@@ -267,11 +267,11 @@ is a backup of user data, not a package“. Tests: `test_PublishImport`
 
 ### 5d. Wie die Dialoge gebaut sind (S125)
 
-`UI/dialogs/PaketDialoge`: `PublishDialog` und `ImportPackageDialog` nach den
+`UI/dialogs/PackageDialogs`: `PublishDialog` und `ImportPackageDialog` nach den
 Skizzen §4b–§4d, ohne gezeigtes Fenster bedienbar (`execute`);
-`showPublish(parent, datei)` und `showImportPackage(parent, datei, oeffne)`.
+`showPublish(parent, datei)` und `showImportPackage(parent, datei, openFile)`.
 Settings → User data → Import... öffnet ein Paket jetzt im Dialog Import
-package (P2 a). Tests: `test_PublishDialoge` (drei Fälle), Bilder mit
+package (P2 a). Tests: `test_PublishDialogs` (drei Fälle), Bilder mit
 `LUMIVIZ_PUBLISH_DIALOG_IMAGE` und `LUMIVIZ_IMPORT_PACKAGE_IMAGE` — angesehen.
 
 **Von Claude gesetzt:**

@@ -9,7 +9,7 @@
 >
 > **Stand:** 2026-07-22 · **Quelle:** Preset-Diagnose EyeCandy2 (`asset/avs/greatwho2006/
 > 4resample/EyeCandy2`) + Statistik über alle 612 Presets in `asset/avs/**` +
-> Code-Vergleich gegen die Referenz `../ref/vis_avs` (BSD-3, Nullsoft 2005).
+> Code-Vergleich gegen die Referenz `../ref-2026-08-07/vis_avs` (BSD-3, Nullsoft 2005).
 > **Anlass:** Presets rendern teils schwarz/blass/bewegungsarm, obwohl alle
 > Effekte „importierbar" sind (Abdeckung laut `Import_Modul_Abdeckung.md` ✅).
 

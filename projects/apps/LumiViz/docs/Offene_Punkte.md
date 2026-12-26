@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.573.0  
-> **Datum:** 2026-12-25 (Sessions 164 bis 308)  
+> **Version:** 1.574.0  
+> **Datum:** 2026-12-26 (Sessions 164 bis 309)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -4505,14 +4505,17 @@ Drum-Anker −21,89 LUFS, Fader je Kanal, Limiter im Loop-Panel, *Match* im Crea
 - Handbuch-Screenshots mit alter Oberfläche neu aufnehmen
   (`milkdrop_puffer_wechsel.png`, `settings_milkdrop_wechsel.png`).
 
-### 🟡 Code englisch, Oberfläche Deutsch und Englisch (Plan S308) — gemergt 2026-12-25, Abnahme offen
+### 🟡 Code englisch, Oberfläche Deutsch und Englisch (Plan S308) — gemergt 2026-12-25, geprüft 2026-12-26, Sichttest offen
 
-Auf `master`; was geprüft ist und was nicht, steht im [Bericht](core-services/Englische_Codebasis_Bericht.md). Offen:
+Auf `master`. Tests, Klang, Bilder und Bau auf Patriks Rechner sind geprüft, Ergebnis im
+[Plan §7](core-services/Englische_Codebasis_Plan.md). Offen:
 
-- Abnahme auf Patriks Rechner nach Plan §7: beide Compiler, lokale Referenz mit ganzen Stücken, Bilder auf der RTX
-- `tools/AvsRef` und `tools/MilkdropRef` bauen; die Startmenüs der Standalones unter Windows ausprobieren
 - [Sichttest-Liste zur Sprachwahl](ui/Sichttest_Sprachwahl.md) (Patrik), dazu der Neustart nach dem Sprachwechsel
+- Ton am Gerät anhören (Patrik)
+- Benutzerhandbuch: 103 englische Stellen einzeln durchsehen, ob dort heute ein deutscher Name der Oberfläche steht
 - Bilder im Handbuch zeigen die englische Oberfläche; bei Gelegenheit deutsch neu aufnehmen
+- `Loop core editor 31g` ist unter Testing-MSVC rot (3,4 bis 3,5 s, Grenze 2 s), schon vor der Umstellung
+- Korpus-Tests melden grün, wenn ihr Ordner fehlt; so liefen sie seit der Umbenennung von `../ref` unbemerkt leer
 
 ### ⚪ Idee: Video Source — nur die Felder der gewählten Quelle zeigen (Befund S83)
 
@@ -5715,7 +5718,7 @@ Stereo `bass`/`mid`/`treb` · Variable-Set Variante B (benannte Globals) ·
 Assets-Ordner-Fallback für Bild-Lader · **MilkdropRef** (zurückgestellt —
 Reaktivierungs-Kriterium: ein MilkDrop-Treue-Bug, der nach mehr als einer Session
 Diagnose keine klare Ursache hat. Für *Semantik*-Fragen reicht der Quelltext:
-`cmake/ref/winamp_orig/Src/Plugins/Visualization/vis_milk2/`).
+`cmake/ref-2026-08-07/winamp_orig/Src/Plugins/Visualization/vis_milk2/`).
 
 ### ✅ Zwei unbekannte APEs nachgebaut (S52, Befund Patrik)
 
@@ -6645,6 +6648,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |
 | 1.573.0 | 2026-12-25 | Session 308 (Opus 5.6). §7: Code englisch und Sprachwahl gemergt, Abnahme offen. |
 | 1.572.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i-8 gebaut (LT2 a, LT3 a). |
 | 1.571.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i geplant (FW1 a bis FW5 a); neu HS-4 und Direktschall als eigene Punkte. |

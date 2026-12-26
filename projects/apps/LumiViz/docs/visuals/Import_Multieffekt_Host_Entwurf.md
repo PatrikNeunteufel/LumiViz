@@ -201,7 +201,7 @@ Basis-Bau") folgen als Batches, sobald 5.1–5.4 stehen.
 - [Visualizer_Architecture.md](Visualizer_Architecture.md) — §12 Threading-Vertrag
 - `AvsParser.md` · `FeedbackBuffer.md` · `ScriptContext.md` · `ScriptSlotHost.md` ·
   `BeatEstimator.md` — API der konsumierten Bausteine
-- Referenz: `../../../../../../ref/vis_avs` (`r_list.cpp`, `r_stack.cpp`, je Effekt `r_*.cpp`)
+- Referenz: `../../../../../../ref-2026-08-07/vis_avs` (`r_list.cpp`, `r_stack.cpp`, je Effekt `r_*.cpp`)
 
 ## Changelog
 

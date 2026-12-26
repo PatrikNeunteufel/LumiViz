@@ -36,8 +36,8 @@ FetchContent), `README.md`, `SUPPORT.txt`; von Linear `linear.h`, `approx.h`, `p
 
 ## Wie LumiViz es benutzt
 
-Nur in `src/loop/Dehner.cpp`, hinter der Schnittstelle `lumi::loop::Dehner` (`include/loop/Dehner.hpp`): kein Typ von
-Signalsmith geht nach außen; eine andere Umsetzung (das eigene TD-PSOLA aus WV6 a) kommt in `dehnerUmsetzungen()`
+Nur in `src/loop/TimeStretcher.cpp`, hinter der Schnittstelle `lumi::loop::TimeStretcher` (`include/loop/TimeStretcher.hpp`): kein Typ von
+Signalsmith geht nach außen; eine andere Umsetzung (das eigene TD-PSOLA aus WV6 a) kommt in `timeStretcherImplementations()`
 dazu. `SignalsmithStretch<float, std::mt19937>` mit festem Seed: Die Vorgabe `std::default_random_engine` ist je
 Standardbibliothek eine andere Maschine, `std::mt19937` ist im Standard festgelegt — zwei Läufe rechnen gleich.
 Gebunden an den Kern der App (`LumiViz.Core`).

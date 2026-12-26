@@ -31,7 +31,7 @@ Modul; mehrere Hosts eines Presets teilen sich einen
 - `run(slot)` synchronisiert `regNN`/`qN` mit dem Kontext (Pull vor, Push nach
   dem Lauf) anhand von Sync-Listen, die beim Kompilieren aus dem erzeugten
   Lua erhoben werden — Slots ohne reg/q syncen nichts (Point-Hot-Path).
-- `sourceMentions(slot, wort)` — wortgenaue, case-insensitive Suche in der
+- `sourceMentions(slot, word)` — wortgenaue, case-insensitive Suche in der
   EEL-Quelle (ersetzt das frühere Substring-`find` des Superscope:
   `"shredder"` triggert kein `red` mehr, `RED` sehr wohl — EEL ist
   case-insensitiv).

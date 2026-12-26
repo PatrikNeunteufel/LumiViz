@@ -206,8 +206,8 @@ Loop-Panel, Player):
 | Wer | Klasse | Was er spielt |
 |---|---|---|
 | Player | `AudioPlayer` | Einen Stream aus der Playlist |
-| Composer | `composer/Tonfuehrung` | Einen Mixer mit den Clips der Audio-Kanäle: Songs als Datei-Quellen, Loops (`.lvloop`) als Generatoren. Die Uhr der Komposition führt; eine Quelle, die ihr mehr als 80 ms davonläuft, wird nachgesetzt |
-| Loop-Panel | `loop/Spieler` | Einen Mixer mit einem Generator (`loop/Klangerzeuger`): der geladene Loop im Kreis, oder ein Muster allein |
+| Composer | `composer/AudioRouting` | Einen Mixer mit den Clips der Audio-Kanäle: Songs als Datei-Quellen, Loops (`.lvloop`) als Generatoren. Die Uhr der Komposition führt; eine Quelle, die ihr mehr als 80 ms davonläuft, wird nachgesetzt |
+| Loop-Panel | `loop/LoopPlayer` | Einen Mixer mit einem Generator (`loop/SoundGenerator`): der geladene Loop im Kreis, oder ein Muster allein |
 
 Wer den Ton übernimmt, hält den Player an und gibt ihn beim Freigeben zurück;
 Lautstärke, Mute und Pegel des Players gelten für den jeweiligen Mixer. Hat

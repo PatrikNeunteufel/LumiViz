@@ -507,7 +507,7 @@ Tonabnehmer, SF6 a). Ohne Spur und Kurve bleibt jeder Abtastwert, wie er war. *F
 Modells 28a:* ein Punkt genau am Ende des Musters fällt beim Richten weg wie eine Note dort —
 ein Verlauf, der bis zum Ende steigen soll, endet mit einem Punkt kurz davor.
 
-**Klang 28c-1b ✅** (Vibrato und Pitch; `toneInClip` in `loop/Pedalplan`, `HandPath` im
+**Klang 28c-1b ✅** (Vibrato und Pitch; `toneInClip` in `loop/PedalPlan`, `HandPath` im
 Instrument): beide ändern die Tonhöhe und gehören deshalb in den Ton. Ein Muster mit Punkten
 auf Pitch oder Vibrato (oder den Pedalen) rechnet seine Töne **je Vorkommen**; der Ton
 trägt die Spuren in ms ab dem Anschlag (`:q<ms>=<cent>,…`, `:w<ms>=<cent>,…` im Namen),
@@ -538,7 +538,7 @@ Vorlagen anbieten, die die zwei Zahlen setzen). Kippt, wenn ein Beleg zeigt, das
 eine feste Spanne hat.
 
 **Klang 28c-2a ✅** (Vibrato und Pitch an der Saite; `Trajectory` und `HandPath` im Instrument,
-`setLanes` in `loop/Pedalplan`, aufgerufen von `tonesInChannel`): die Töne eines
+`setLanes` in `loop/PedalPlan`, aufgerufen von `tonesInChannel`): die Töne eines
 Saiteninstruments tragen die Spuren wie die eines Synths, je Teil (Saite mit ihren Folgern,
 *Own note*, Kette) ab ihrer Note und so lange sie gehalten werden. **An der Saite** wirken
 beide über die Spannung wie der Bend: Vibrato immer (der Finger; Rate der ersten
@@ -550,7 +550,7 @@ ohne Hebel rechnet sie Pitch selbst, mit ihrer *Pitch range* — sie kann sich s
 Saite verstimmen (wörtlich nach SF7 a, Patrik S140 angezeigt). **Eine Schicht mit Own note**
 nimmt beide Spuren immer mit ihren eigenen Werten. Der Creator: in der Zeile *Tuning* der
 Haken *Tremolo arm* mit ↓ und ↑ in Halbtönen. `.lvinst` Fassung 15. *Gemessen* (beide
-Compiler, `test_LoopSaiteSpuren`): Hebel +1 = 100 ct, −3 mit Grenze 2 = −200 ct, ein Fall um
+Compiler, `test_LoopStringLanes`): Hebel +1 = 100 ct, −3 mit Grenze 2 = −200 ct, ein Fall um
 zwei Oktaven trifft E2 auf 0 ct; Vibrato von 50 ct an der Saite −49 bis +49,5 ct.
 
 ✅ **SK12 a** (Patrik S141, im Gespräch X1): **Expression an der Saite sitzt im Ton, direkt
@@ -569,7 +569,7 @@ Gitarre seine Zerrung behalten soll (dann b), oder wenn die Rechenzeit der Töne
 spürbar wird (dann c).
 
 **Klang 28c-2b ✅** (Expression an einem Instrument mit Saiten; `setExpression` in
-`loop/Pedalplan`, aufgerufen von `tonesInChannel` nach dem Ende je Ton; `ExpressionPath` im
+`loop/PedalPlan`, aufgerufen von `tonesInChannel` nach dem Ende je Ton; `ExpressionPath` im
 Instrument; der stückweise Leser in `loop/Piecewise.hpp`, mit dem Rechenkern geteilt): jeder
 Ton trägt die Spur des Musters (`:x<ms>=<tausendstel>,…`) und die Kurve am Clip
 (`:y…`) getrennt, ab seinem Anschlag (mit Swing und Strum) bis zum Ende des Clips — auch
@@ -579,7 +579,7 @@ mit Tonabnehmer, direkt dahinter, vor der Reihe (SK12 a); akustisch und *Extende
 rechnet die Saite Bit für Bit wie ohne. **Jede andere Schicht** nimmt ihn immer, am Ende der
 Schicht (SF7 a). Der Rechenkern legt bei Saiten keinen zweiten Pegel darüber. Ein Verlauf,
 der überall 1 ist, fällt weg; ohne Spur und Kurve heißen die Töne wie vorher (`Loop Values`
-unverändert). *Gemessen* (beide Compiler, `test_LoopSaiteExpression`): Tonabnehmer, e = 0,5:
+unverändert). *Gemessen* (beide Compiler, `test_LoopStringExpression`): Tonabnehmer, e = 0,5:
 −12,04 dB; mit Drive 0,75: −6,70 dB; Saite akustisch plus Sinus: der Sinus genau ein
 Viertel (Abweichung 1,5 · 10⁻⁸); im Ausklang bei 1,0 s 0,250. *Rechenzeit:* ein Muster von
 16 Noten auf vier Tonhöhen an einer Waveguide-Gitarre — ohne Expression 4 Töne in 5,1 ms,
@@ -607,7 +607,7 @@ Expression mit dem Pegel in dB (SK9 a). Je Zug ein Schritt für Undo: *Add lane 
 *Move lane point*, *Delete lane point*, *Clear lane*. Die **Schalter** (Klang-Spuren, SF8 a)
 zeigt die Leiste, wenn das Muster welche trägt — anders gefärbt, als Fläche; anlegen lässt
 sich einer erst, wenn eine Bauart ihn anbietet (ab der Hammer-Saite). *Geprüft*
-(`test_LoopEditorSpuren`, beide Compiler): über den Editor wie im Programm, die Spuren kommen
+(`test_LoopEditorLanes`, beide Compiler): über den Editor wie im Programm, die Spuren kommen
 im Loop an; Bild mit `LUMIVIZ_EDITOR_LANES_IMAGE`.
 
 **Loop-Panel 28e ✅** (`BarRuler`; SK8 a, SK13 a): jeder Clip mit Kurve zeichnet sie über
@@ -623,7 +623,7 @@ der Clip keine Kurve hat. *Geprüft* (`test_LoopClipExpression`, beide Compiler)
 Panel mit CommandBus und Undo; ein nicht markierter Clip verschiebt sich wie bisher; Bild mit
 `LUMIVIZ_LOOP_EXPRESSION_IMAGE`.
 
-**Loop-Panel 28g** (`BarRuler`, `loop/ClipKurve`; Ü1 a, Ü2 a, Skizze S280 gebilligt): die
+**Loop-Panel 28g** (`BarRuler`, `loop/ClipCurve`; Ü1 a, Ü2 a, Skizze S280 gebilligt): die
 Gesten von SK13 a entfallen. `ClipCurve` beschreibt eine Kurve am Clip (Kennung, Name, Taste,
 Bereich, Vorgabe, Lesen und Schreiben, Text des Werts); `clipCurves()` nennt heute nur die
 Expression. Die Ueberlagerung schaltet die Taste ohne Modifier, der Knopf links im Kopf (neben
@@ -649,7 +649,7 @@ Fall, der auf *Pitch range* gekappt wird. Fassung 12 mit allen Feldern der Fassu
 `instrument_levels.py --loops` lässt die Datei, wie sie ist. Dazu im Katalog das Genre *Ambient* an
 Piano, Warm Pad, Lead, Round Bass (`instrument_catalog.py`, zuerst in einer Kopie gelaufen; nur die
 Zeile `genres` ändert sich; `make_string_instruments.py` danach ohne Änderung). `loop_werte.txt`:
-ein Eintrag dazu, die übrigen unverändert. Test `test_LoopSpurenBeispiel`. Benutzerhandbuch 1.197.0;
+ein Eintrag dazu, die übrigen unverändert. Test `test_LoopLanesExample`. Benutzerhandbuch 1.197.0;
 Sichttest-Liste `.claude/handover/Sichttest_Spuren.md` (L, B, K, C, H, U).
 
 ## 4. Familie Hammer-Saite (Familie 1 aus SF9 a)
@@ -747,7 +747,7 @@ Obertönen und langem Decay (`asset/loop/instruments/piano.lvinst`, Fassung 3, o
 Hammer-Saite übernimmt es nichts. Wiederverwendbar ist die Saite: der Wellenleiter mit Verlust- und
 Allpass-Umlauf für die Inharmonizität (`designRoundTrip`, `computeStringWg`), die Abnahme am Steg und der
 Korpus als gekoppelte Schwinger (Parlor, Classical) als Vorbild für einen Resonanzboden. Pedale wirken
-heute auf die **Dauer** eines Tons (`loop/Pedalplan`: `heldUntil`, `heldMs`, Töne je Vorkommen) —
+heute auf die **Dauer** eines Tons (`loop/PedalPlan`: `heldUntil`, `heldMs`, Töne je Vorkommen) —
 der Ton einer Note wird für sich gerechnet und unter seinem Namen im Tonspeicher gehalten. **Das
 Mitschwingen der übrigen Saiten bei gedrücktem Pedal** hängt dagegen von allen Noten ab, die zugleich
 klingen; es passt nicht in „ein Ton je Name“. Einen Weg für Töne, die eine Note zusätzlich anstößt, gibt
@@ -923,7 +923,7 @@ bis F#1, zwei bis C3, drei darüber), Verstimmung 1 Cent, Anschlagstelle 1/8, D�
 `undampedFrom` G6 — alle setzt 31d. **Noch nicht:** die Hammer-Saite schweigt bis 31b (sie rechnet nicht als
 Classic); die Planung setzt die Stufe noch nicht aus der Lautstärke der Note (mit dem Ton in 31b, weil der Rest
 dann als Pegel an die Stelle von `laut` tritt); im Creator gibt es *Modal* noch nicht (31g). Tests:
-`test_LoopHammerSaite` (5 Fälle).
+`test_LoopHammerString` (5 Fälle).
 
 **Befund vor 31b (S146, Bank, Zambon & Fontana 2010, Fassung der Autoren `home.mit.bme.hu/~bank/publist/taslp10.pdf`,
 von Claude im Volltext gelesen):**
@@ -991,7 +991,7 @@ zeigt 31d; ohne Bruch nachzutragen). Kippt auf b, wenn in 31d die Helligkeit je 
 `longitudinalRatio` (Fassung 16 bleibt); der Hammer nach RT-0425 Gl. 2–4 mit Stützpunkten alle sechs Tasten (Q0
 ist in ln quadratisch in der Taste — an den A-Tasten allein bis 4 % daneben); Länge, Masse und Längsverhältnis
 aus Anhang A mit 11, 12 und 6 Stützpunkten; die Anschlagstelle belegt 0,12. Die Funktionen nach Stulov sind
-aus dem Code entfernt (Beleg bleibt im Befund). Tests in `test_LoopHammerSaite` gegen die Tabelle an Tasten, die
+aus dem Code entfernt (Beleg bleibt im Befund). Tests in `test_LoopHammerString` gegen die Tabelle an Tasten, die
 keine Stützpunkte sind.
 
 **Befund Chor und zweistufiger Ausklang (S146; Bank, Dissertation 2006, Kap. 4.2, S. 54–58, von Claude
@@ -1030,7 +1030,7 @@ des Chors als komplexe Pole (Impulsinvarianz, ein Takt Verzögerung); der Kontak
 Tonhöhe liegt; Ausgabe die Kraft am Steg / `kHammerForceReference` (200 N, von Claude gesetzt), 5 ms Ausblenden am
 Ende. Kurve *Late decay* (`lateDecay`, vorläufig dreimal *Decay*). In `renderTone` bestimmt die Hammer-Saite
 ihre Länge selbst (Dämpfer, ohne Dämpfer die zweite Stufe; ADSR und *Signal path* wirken an ihr nicht).
-**Gemessen** (`test_LoopHammerTon`, Release-clang): E1 fällt in 3 s um 8,14 dB, soll 8,14 (*Decay* 22,1 s);
+**Gemessen** (`test_LoopHammerTone`, Release-clang): E1 fällt in 3 s um 8,14 dB, soll 8,14 (*Decay* 22,1 s);
 Teiltöne 5, 10, 15 auf 1 Cent nach B; C3 ff gegen pp: Grundton +19,8 dB, Teilton 8 zum Grundton −21,3 gegen
 −32,2 dB (heller); C4 mit 2 Cent Verstimmung früh 13,6 dB/s, später 2,5 dB/s, ohne Verstimmung eine Stufe; C4
 mit Dämpfer über 200 dB in 0,6 s, C7 ohne Dämpfer 23 dB (seine erste Stufe). Spitzen 0,24 … 0,54. Hörproben:
@@ -1084,7 +1084,7 @@ Funktionen, die immer zusammen gebraucht werden, jede neue Größe eine weitere)
 Instrument selbst — gegen S-A1 a). Danach ein voller Lauf über Loop und Composer (Composer, Paket und Freeze sind
 mitbetroffen).
 
-**Gebaut 31b-3 (S146):** `loop/Auskunft` (`InstrumentInfo`, `InstrumentLookup`; aus einem `StringSet` ohne
+**Gebaut 31b-3 (S146):** `loop/Info` (`InstrumentInfo`, `InstrumentLookup`; aus einem `StringSet` ohne
 Hammer bildbar), umbenannt in 43 Dateien; `instrumentInfo()` und `infoOf(instrument)` (mit `hatHammer`).
 `toneInClip(…, hammer)` und `velocityLevelOfNote` setzen die Anschlagstufe; `soundNames` und `plane` nennen an einem
 Instrument mit Hammer und ohne Saiten dieselben Töne mit `:a<stufe>`, der Schlag trägt den Rest
@@ -1330,10 +1330,10 @@ der beiden Compiler nicht sauber bauen oder die Lizenzprüfung im Bauschritt and
 
 **Gebaut 31c-1 (S147, ohne Icons):** Bibliothek `projects/libs/InstrumentBody` (`InstrumentBody/BuildPlan.hpp`:
 Materialien orthotrop/isotrop, Platte mit Dickenraster, Leisten, Stegpunkte, Fläche, Masse, `check`; Modul-Doku
-`InstrumentBody.md`), in `Solution.json` als INTERFACE-Bibliothek für Core und Tests; `loop/KoerperBauplan` (Datei
+`InstrumentBody.md`), in `Solution.json` als INTERFACE-Bibliothek für Core und Tests; `loop/BodyBuildPlan` (Datei
 `.lvinstbodyplan` lesen/schreiben, jedes Feld, NaN als null; `bundledBodyFolder`); der Bauplan
 `asset/loop/instrument_bodies/steinway_d.lvinstbodyplan` aus `make_steinway_d.py <RT-0425.pdf>`, README im Ordner.
-Tests `test_LoopKoerperBauplan` (6 Fälle; der letzte liest den Steinway D vom Arbeitsordner aus). **Befunde beim
+Tests `test_LoopBodyBuildPlan` (6 Fälle; der letzte liest den Steinway D vom Arbeitsordner aus). **Befunde beim
 Auswerten (selbst gelesen und gemessen):**
 - Die **Farbskalen von Abb. 2 tragen Zahlen** (c: 6–10·10⁻³ m; d: 0,01–0,09 m), nicht „AU" wie die
   Bildunterschrift — die Dicken sind direkt abgelesen statt, wie in BM2 a angenommen, linear auf die Spannen von
@@ -1391,7 +1391,7 @@ baut.
 mitgelieferten Teilen (Prädikate von W. C. Lenthe, BSD-3 mit Wortlaut; `portable_nth_element` aus LLVM, Apache-2.0
 mit LLVM-Ausnahme). In `InstrumentBody`: `Mesh.hpp` (Schnittstelle `MeshProvider`, Prüfgrößen, `meshJob` aus dem
 Bauplan: Ränder der Leisten, Kante nach MAESSTRO Gl. 1 an der dünnsten Stelle) und `MeshCdt.hpp` (die einzige Datei mit
-CDT); Modul-Doku 0.2.0 §3. Tests `test_LoopKoerperNetz` (4 Fälle gegen die Schnittstelle, für jede Umsetzung aus
+CDT); Modul-Doku 0.2.0 §3. Tests `test_LoopBodyMesh` (4 Fälle gegen die Schnittstelle, für jede Umsetzung aus
 `netzgeber()`), Bezugswerte `werte/netz_steinway.txt`. **Gemessen** (Release-clang): Steinway D bis 5 kHz — Kante
 13,3 mm, 21 491 Knoten, 42 329 Dreiecke (MAESSTRO: 23 006 Elemente 3. Ordnung für seinen vereinfachten Steinway),
 kleinster Winkel 25,0° außer 8 Ecken der Eingabe (Kreuzungen von Rippe und Steg), Fläche genau, jede Zwangslinie als
@@ -1416,7 +1416,7 @@ im Körper). Kippt auf b, wenn k = 3 an der dünnen Prüfplatte mehr als rund 1 
 `Half.h` freizügig; die BSD-Teile werden nicht eingebunden). In `InstrumentBody`: `SparseMatrix.hpp` (oberes Dreieck,
 Muster, dann Werte — das Format für den Eigenlöser, BM5-1 a; die Platte kennt Eigen nicht) und `Plate.hpp`
 (Reissner-Mindlin, Zonen nach RT-0425 mit Material und Faser je Leiste, `PlateElement` / `LagrangeTriangle(k)`,
-`buildSystem` eingespannt oder gelenkig); Modul-Doku 0.3.0 §4. Tests `test_LoopKoerperPlatte` (7 Fälle; Eigen dicht nur
+`buildSystem` eingespannt oder gelenkig); Modul-Doku 0.3.0 §4. Tests `test_LoopBodyPlate` (7 Fälle; Eigen dicht nur
 als Werkzeug im Test). **Gemessen** (Release-clang): gegen Navier (Mindlin, frei aufliegend, orthotrop) mit dem Netz
 nach MAESSTRO Gl. 1 trifft k = 3 auf 0,04 % (8 mm), 0,03 % (2 mm, Dicke/Kante 0,084), 0,07 % (1 mm, 0,042); Locking bei
 k = 1 (108–871 %) und k = 2 (2,5–10 %), nicht bei k = 3 — **der Kipppunkt von EL1 a ist nicht erreicht**. Steinway D
@@ -1460,7 +1460,7 @@ geliefert erst bei stimmender Zahl; **Deflation** — gefundene Formen werden im
 sonst sähe Lanczos von einem doppelten Eigenwert nur eine Form; Rest je Mode), `Conversions.hpp` (`netzgeber()` und
 `eigenSolvers()` an einer Stelle — Tests und Werkzeug lesen dieselbe Liste); das Werkzeug
 `projects/exec/InstrumentBodyTool` (Konsole: Bauplan → Netz → Platte → Moden, `--mesher`/`--solver`/`--list`,
-`--frequencies`; den Körper schreibt es ab 31c-5); Modul-Doku 0.4.0 §5. Tests `test_LoopKoerperEigen` (6 Fälle:
+`--frequencies`; den Körper schreibt es ab 31c-5); Modul-Doku 0.4.0 §5. Tests `test_LoopBodyEigen` (6 Fälle:
 Kette mit geschlossener Lösung, doppelte Eigenwerte, Prüfplatte gegen den dichten Löser, Bezugswerte
 `werte/eigen_pruefplatte.txt`, Fehler und Abbruch, Messung `LUMIVIZ_EIGEN_MEASUREMENT=<Hz>`). **Gemessen** (Release-clang):
 Steinway D (Netz bis 5 kHz, k = 3, 568 515 Größen) bis 5 kHz **820 Moden, gezählt 820**, 13 Zerlegungen (248 s),
@@ -1515,12 +1515,12 @@ keine neue Fassung. Verworfen: b (ohne statistischen Teil, er käme mit BM7 als 
 vor 31c-5c zeigt, dass seine Größen erst aus den Messungen des Prüfsteins in 31c-6 kommen können.
 
 **Gebaut 31c-5a (S148):** `ListeningPoint` in `BuildPlan.hpp` (Name, Lage, Höhe z, Quelle; `check`: Name eindeutig, über der
-Platte), `.lvinstbodyplan` **Fassung 2** mit `listeningPoints` (`loop/KoerperBauplan`; Fassung 1 ohne die Liste
+Platte), `.lvinstbodyplan` **Fassung 2** mit `listeningPoints` (`loop/BodyBuildPlan`; Fassung 1 ohne die Liste
 bleibt lesbar), `make_steinway_d.py` schreibt das Stereopaar nach BM6-1 a — erst in eine Kopie geschrieben und
 verglichen: nur Fassung und Hörorte neu. **Präzisiert:** z zählt über der **Mittelfläche** der Platte (der Ebene, in
 der die Rechnung sie als dünn nimmt); die Oberseite des Stegs liegt dort eine halbe Plattendicke plus die Steghöhe
 darüber (BM6-1 a sagt „Dicke der Platte plus Höhe des Stegs“ — gemessen von der Unterseite, derselbe Ort). Steinway D:
-`left` (0,27; 1,41) m, z = 173,7 mm; `right` (1,09; 0,09) m, z = 154,8 mm. Tests in `test_LoopKoerperBauplan`
+`left` (0,27; 1,41) m, z = 173,7 mm; `right` (1,09; 0,09) m, z = 154,8 mm. Tests in `test_LoopBodyBuildPlan`
 (`check`, Datei mit Fassung 1, das Paar des Steinway gegen Stegpunkt und Steghöhe auf 1 mm). Release-clang
 `*Loop Body*` 24 / 24; Testing-MSVC baut.
 
@@ -1539,7 +1539,7 @@ Stegpunkte, Gauss-Punkte mit ihrem Abstand zu jedem Hörort) und `value_list(mod
 Verlustfaktor η (nach dem Befund oben), φ je Stegpunkt (über die Ansatzfunktionen des Elements; die modale Masse ist
 1/φ², das Vorzeichen bleibt), je Hörort das Abstrahlgewicht G = ρa/(2π) ∫ φ e^{−iωR/c}/R dS bei der Frequenz der Mode
 (komplex, √kg/m²; p = q̈ · G). Dazu in der Platte `PlateSystem::elements`, `PlateElement::basis` und
-`SupportType::Free` (nur für Prüfungen). Das Werkzeug wertet jede Mode beim Liefern aus. Tests `test_LoopKoerperAuswertung`
+`SupportType::Free` (nur für Prüfungen). Das Werkzeug wertet jede Mode beim Liefern aus. Tests `test_LoopBodyEvaluation`
 (5 Fälle): Dämpfung, Abtastung (Polynome genau), Rayleigh am Kolben auf der Achse gegen die geschlossene Lösung auf
 0,2 % (auch im Nahfeld), die erste Mode der Prüfplatte gegen Navier (φ auf 0,08 %, Fernfeld auf 0,09 %), Steinway.
 **Gemessen** (Release-clang, `InstrumentBodyTool`, Steinway D bis 5 kHz): alle 88 Stegpunkte im Netz, Vorbereitung
@@ -1574,7 +1574,7 @@ Gerade durch die Zählung in zehn Stücken des Bands, fallend wird waagrecht; St
 Mittel — „mittlerer Betrag“ aus ST1 a so gelesen, dieselbe Leistung wie die gerechneten Moden), `drag` (Rayleigh nach
 Gl. 23/24, normal je Stegpunkt, Phase gleichverteilt), `Random` (SplitMix64, eigene Umrechnungen, auf jedem Compiler
 dieselbe Folge; zwei Züge nie in einem Ausdruck). Das Werkzeug hängt den Teil an (`--statistics-to`, Vorgabe 20 kHz;
-`--seed`, Vorgabe 1). Tests `test_LoopKoerperStatistik` (3 Fälle: Zufall gegen Bezugsfolge und Verteilungen, Ziehung,
+`--seed`, Vorgabe 1). Tests `test_LoopBodyStatistics` (3 Fälle: Zufall gegen Bezugsfolge und Verteilungen, Ziehung,
 Schätzung). **Gemessen** (Steinway D, Band 2,5–5 kHz, 528 Moden): Dichte 0,238 /Hz bei 5 kHz, Anstieg 2,1·10⁻⁵ /Hz²,
 **5933 Moden bis 20 kHz gezogen**, Streuung an den Stegpunkten im Mittel 0,087 /√kg, |G| links 0,0067, rechts 0,0069
 √kg/m². Release-clang `*Loop Body*` 32 / 32; Testing-MSVC baut.
@@ -1585,7 +1585,7 @@ Schätzung). **Gemessen** (Steinway D, Band 2,5–5 kHz, 528 Moden): Dichte 0,23
 Text; `buildPlanFingerprint` = SHA-256 über das kompakte JSON des Bauplans); das Werkzeug schreibt den Körper neben den
 Bauplan (`--out`); **`asset/loop/instrument_bodies/steinway_d.lvinstbody`** gerechnet und abgelegt (820 Moden bis 5 kHz,
 statistischer Teil bis 20 kHz, **2,9 MB** — weit unter dem Kipppunkt von BM3 c, 22 min); in `asset/Asset.cmake` gehen
-nur die Körper mit, nicht die Baupläne. Tests `test_LoopKoerperDatei` (3 Fälle: Datei, Abdruck, **Wächter** über jeden
+nur die Körper mit, nicht die Baupläne. Tests `test_LoopBodyFile` (3 Fälle: Datei, Abdruck, **Wächter** über jeden
 mitgelieferten Körper — Abdruck des Bauplans, `kAlgorithmVersion`, Stegpunkte und Hörorte wie im Bauplan, Moden
 aufsteigend im Fenster, Anschluss des statistischen Teils, unter 10 MB). Release-clang `*Loop Body*` 35 / 35;
 App unter Release-clang und Testing-MSVC bauen.
@@ -1874,8 +1874,8 @@ Werkstoff an denselben Integrationspunkten wie K), `Stiffness::material`, `Plate
 Werkzeug gibt die Anteile der ersten Moden aus. **Steinway D neu gerechnet** (1233 s, Spitze 4,99 GB, Auswertung 39 s
 statt 17 s) und gegen den alten Körper verglichen: Frequenzen, η, Stegwerte, Abstrahlung und Statistik **Bit für Bit
 gleich**, neu nur die Anteile — Fichte im Mittel 94 %, Buche 6 % (bei 100,4 Hz 38 %); 3,0 MB. Tests in
-`test_LoopKoerperAuswertung` (Mischung; Prüfplatte mit zwei Werkstoffen: 2 Σ U_m = ω² auf 10⁻⁶, erste Mode
-0,4999 / 0,5001; statistischer Teil; Werkstoffe des Steinway) und `test_LoopKoerperDatei` (Fassung 2, Fassung 1
+`test_LoopBodyEvaluation` (Mischung; Prüfplatte mit zwei Werkstoffen: 2 Σ U_m = ω² auf 10⁻⁶, erste Mode
+0,4999 / 0,5001; statistischer Teil; Werkstoffe des Steinway) und `test_LoopBodyFile` (Fassung 2, Fassung 1
 lesbar, falsche Zahl an Anteilen, Wächter mit Werkstoffen und η aus den Anteilen). Release-clang `*Loop Body*`
 38 / 38; Testing-MSVC baut.
 
@@ -1888,7 +1888,7 @@ gerechneten Moden und Mobilität über alle Stegpunkte und über den Diskant), n
 fertigen Körper (`.lvinstbody` statt Bauplan: nur der Bericht); die Mobilität aus den gerechneten und den gezogenen
 Moden. **Festlegung:** Diskant = Stegpunkte ab MIDI ~~38~~ **41** (berichtigt S150, PF2 a: Abb. 6 zählt ab C1 —
 Index 1–84 = MIDI 24–107 —, der Bassteg trägt Index 1–17 = MIDI 24–40; S149 hatte Index 1 als A0 gelesen). Das letzte Band (5012 Hz, bis 5623 Hz) ist nur zur Hälfte gerechnet — seine
-Dichte zählt nur die gerechneten Moden. Tests `test_LoopKoerperMobilitaet` (3 Fälle): Einmassenschwinger gegen die
+Dichte zählt nur die gerechneten Moden. Tests `test_LoopBodyMobility` (3 Fälle): Einmassenschwinger gegen die
 geschlossene Lösung; Terzbänder, Mittel, Dichte; **Satz vom Mittelwert** an einer Aluminiumplatte 1,0 × 0,8 m, 1 mm,
 η = 2 %: mittleres Re(Y) über 300–1000 Hz 0,0294 s/kg gegen 0,0297 der unendlichen Platte (MAESSTRO Gl. 11, 1 %
 daneben; 288 Moden, Dichte 0,244 gegen asymptotisch 0,257 /Hz). Release-clang `*Loop Body*` 41 / 41;
@@ -1926,7 +1926,7 @@ der Kippgrenze von 5°**; Abstände 105–151 mm gegen unsere 114–145 mm (unte
 Diskant-Ecke, kein Kipppunkt von PF1 a; die Stichprobe Rib15 in mm trifft unsere Rippe 1 auf 16 und 1 mm (gleicher
 Bezug der Koordinaten); die rosa Stege liegen im Median 17 mm neben unseren (90 % unter 50 mm, so genau wie die
 Einpassung). Damit bleiben nach PF1 a Umriss, Rippen und Stege aus unserem Bauplan. Test „Loop Koerper 31c-6
-MAESSTRO Prueffall“ in `test_LoopKoerperBauplan` (Werte aus Tab. 1–2, gleich wie der Steinway, jeder Stegpunkt auf
+MAESSTRO Prueffall“ in `test_LoopBodyBuildPlan` (Werte aus Tab. 1–2, gleich wie der Steinway, jeder Stegpunkt auf
 seinem Steg, Stege 99 mm getrennt, Hörorte). Release-clang `*Loop Body*` 42 / 42.
 
 **Gebaut 31c-6 Teil 4 — Rechnungen (S150, KV1 a; Release-clang, Patriks Rechner):** (1) **Prüffall** k = 3 bis
@@ -1941,7 +1941,7 @@ nicht mitgeliefert). Erste Moden 38,14 / 60,54 / 82,43 / 100,20 / 118,60 Hz. **F
 enthält die gezogenen Moden über 5 kHz, der von k = 4 nicht — für KV1 a (1) beide gleich fahren; die Dichte im
 Terzband 1585 Hz liegt 4 % auseinander (zwei Moden auf rund 50), alle anderen Bänder unter 3 %.
 
-**Befund S150 zu Teil 5, erster Lauf (`test_LoopKoerperPruefstein`, Bezug `werte/maesstro_abb6_rp.txt` und
+**Befund S150 zu Teil 5, erster Lauf (`test_LoopBodyBenchmark`, Bezug `werte/maesstro_abb6_rp.txt` und
 `…_abb5_rp.txt`, abgelesen mit `asset/loop/instrument_bodies/maesstro_read_off.py` auf rund ±0,3 dB):** PS1 a (3)
 besteht (Diskant 500 Hz – 4 kHz −64,7 … −67,3 dB, Spanne 2,6 dB; Plath 0,00094 gegen 0,0007 s/kg), EM1 a besteht
 (38,2 Hz, 0,064 /Hz). PS1 a (1) nicht: der Prüffall liegt je Oktave +1,8 … +3,4 dB über Abb. 6, an den Stegenden
@@ -2054,7 +2054,7 @@ Hand, der Impuls, `powerOfTwoFrom`. Release-clang 4 / 4 (645 Prüfungen); die Ap
 der FFT; Real- und Imaginärteil getrennt, die Division von Hand — viermal schneller als `std::complex`), 
 `responseLengthS` (bis die langsamste Mode 60 dB gefallen ist, höchstens 8 s). `loop/Boden` — `allModes` (gerechnet
 und gezogen, ST1 a), `bridgePointOf`, `soundboardResponse` (Zeitreihe je Abtastwert in Pa/N über `Fft`; seit S225 mit 20 ms vor t = 0, VB1 a in Instrumente_IC_Konzept.md §6 — `convolveWithSoundboard` und `soundPressure` legen die Faltung um ihn nach vorn),
-`soundPressure` (Kraft in Einheiten von `kHammerForceReference` gefaltet mit der Antwort). Tests `test_LoopKoerperKlang`:
+`soundPressure` (Kraft in Einheiten von `kHammerForceReference` gefaltet mit der Antwort). Tests `test_LoopBodySound`:
 Einmassenschwinger gegen a·(g'' + δ) ab 1 ms auf 2·10⁻⁴ (davor das Nachschwingen des Sprungs von g'' bei t = 0,
 1,6·10⁻³), Länge am Steinway 5,11 s. **Messteil** (`LUMIVIZ_31C7_MEASUREMENT=1`, Release-clang, 49 s): 820 gerechnete und
 5933 gezogene Moden; Antwort 5,11 s = 245 278 Werte (FFT 262 144), 0,94 MB je Antwort als float, alle 88 × 2
@@ -2075,21 +2075,21 @@ bisher und klingt gefaltet links und rechts (echtes Stereo, FT1 a); ohne Körper
 wie bisher. Test „Ton durch den Boden“: Länge, Stereo, links gegen die Faltung von Hand auf 5·10⁻⁸ der Spitze, der
 zweite Ton nimmt die Antwort aus dem Tonspeicher (bitgleich), ein fehlender Körper ändert nichts; C4 bei Stufe 0
 −17,5 dBFS Spitze links, der Ton mit Antwort 1,8 s. Eng `*Loop Hammer*,*Loop Koerper*,*Klangfassung*,*Instrument*,
-*Loop Fft*` 146 / 146 (Release-clang). **Memo:** der Schlüssel eines Tons im ToneCache (`instrumentAbdruck`)
+*Loop Fft*` 146 / 146 (Release-clang). **Memo:** der Schlüssel eines Tons im ToneCache (`instrumentFingerprint`)
 kennt den Körper erst, wenn er in der Datei steht (Schritt 4).
 
 **Gebaut 31c-7 Schritt 4 — Datei (S150, SB1 a):** `.lvinst` **Fassung 17** (`kInstrumentFormatVersion`): `hammerString.
 soundboard` trägt nur `body` (immer geschrieben, leer = ohne Boden); `Resonanzboden::anteil` und `amount` sind fort,
 Fassung 16 bleibt lesbar (`amount` wird überlesen); `sanitizeHammerString` schneidet den Verweis zu. Der Tonauftrag meldet
 einen Körper, den es nicht gibt, einmal: **„Body not found: lib:<name>“** (neben „Sample not loaded“); der Ton klingt
-ohne Boden. Fassungs-Literale in `tests/` nachgezogen (`test_LoopInstrument` 17, `test_LoopHammerSaite` 17 mit
-`body` und ein Fall „Fassung 16 bleibt lesbar“); `test_LoopKoerperKlang` „Body not found“ (Instrument im
+ohne Boden. Fassungs-Literale in `tests/` nachgezogen (`test_LoopInstrument` 17, `test_LoopHammerString` 17 mit
+`body` und ein Fall „Fassung 16 bleibt lesbar“); `test_LoopBodySound` „Body not found“ (Instrument im
 Wegwerf-Ordner, Bericht über `loadSounds`). Der Wächter **`*Klangfassung*`** sah neue Abdrücke (die Fassung steht im
 JSON) — `Loop Values` gegen `loop_werte.txt` unverändert (1504 / 1504), daher `werte/klangfassung.txt` mit
 `LUMIVIZ_SOUND_VERSION_WRITE=1` neu (alle Werte ohne die Spalte des Abdrucks gleich). Eng
 `*Loop Hammer*,*Loop Body*,*Klangfassung*,*Instrument*,*Loop Fft*` grün (Release-clang).
 
-**Gebaut 31c-7 Schritt 5 — Hörproben (S150, ZA1 a):** `LUMIVIZ_31C_WAV=<Folder>` in `test_LoopKoerperKlang` legt
+**Gebaut 31c-7 Schritt 5 — Hörproben (S150, ZA1 a):** `LUMIVIZ_31C_WAV=<Folder>` in `test_LoopBodySound` legt
 den Steinway ohne gegen mit Boden ab — A0, C2, C4, C6, C8 bei mf (Stufe −12) und C4 bei pp, mf, ff (−26, −12, 0),
 je 1,2 s gehalten, alle 2,5 s einer, 48 kHz Stereo — mit `liste.txt` (was jede Datei vergleicht; die Pegel ohne und
 mit Boden sind nicht gleich gestellt). Abgelegt lokal unter `.claude/handover/hoerproben_31c/` (Spitzen: mf ohne
@@ -2116,7 +2116,7 @@ und Abb. 5; geprüft wird nach dem Bild.
 `steinway_d_glass` (Platte aus Floatglas mit der Dicke des Holzbodens, 6,0–10,0 mm, 42,8 kg) und
 `steinway_d_glass_same_mass` (Verlauf mal 380/2500, 0,91–1,52 mm, 6,50 kg wie die Platte aus Holz); Werkstoff `glass`
 isotrop mit jedem Feld geschrieben, Rippen Fichte, Steg Buche, Hörorte mit der halben Plattendicke. Tests „Loop Koerper
-31c-8 MAESSTRO Varianten“ und „… Glasboeden“ in `test_LoopKoerperBauplan`. **Messlauf** des dünnen Glasbodens (k = 3,
+31c-8 MAESSTRO Varianten“ und „… Glasboeden“ in `test_LoopBodyBuildPlan`. **Messlauf** des dünnen Glasbodens (k = 3,
 Netz für 5 kHz, 0–500 Hz): 923 520 Größen (Steinway 568 515 — das 1,6-Fache aus GL1 a), 115 Moden, 824 s, Spitze 7,5 GB;
 hochgerechnet bis 5 kHz rund 1–1,8 h und 12–18 GB — unter der Grenze von GL1 a.
 
@@ -2141,7 +2141,7 @@ Alternative b von EG2 a (SparseLU), wenn auch der Shift an der Mode die Grenze n
 Rayleigh-Quotient; danach neu geordnet und geliefert, eine Mode, die ihr Stück verlässt, ist ein Fehler.
 `EigenResult::refinedCount` zählt die Moden, `InstrumentBodyTool` meldet sie („(n sharpened)“); die Fehlermeldung
 nennt den Rest jetzt in Exponentenschreibweise (vorher „0.000003“). Test „Loop Koerper 31c-8 Eigen Nachschaerfen (RS1
-a)“ in `test_LoopKoerperEigen`: an der Prüfplatte mit einer Grenze strenger, als Lanczos sie trifft (4·10⁻¹⁰; die
+a)“ in `test_LoopBodyEigen`: an der Prüfplatte mit einer Grenze strenger, als Lanczos sie trifft (4·10⁻¹⁰; die
 Vorgabe liefert dort bis 6·10⁻¹⁰, die Rundung lässt rund 2,5·10⁻¹⁰) 1 von 60 Moden nachgeschärft, an zwei gleichen
 Platten ohne Kopplung (jeder Eigenwert doppelt) 5 von 120 — Frequenzen gegen den dichten Löser auf 10⁻⁸, M-orthonormal;
 mit der Vorgabe schärft die Prüfplatte nichts nach, die Bezugswerte bleiben. An der Kette greift es nicht (Lanczos
@@ -2188,7 +2188,7 @@ Stück mit dem dünnen Glasboden zu groß wird (etwa über 1 GB; geschätzt 7,6 
 
 **Gebaut AW2 a (S151):** `responseLengthS` ohne Obergrenze; `soundboardResponse` nimmt weiter die nächste Zweierpotenz über der
 Länge (damit faltet sich nur zurück, was unter −60 dB liegt). Test „Loop Koerper 31c-8 Antwort: laenger als 8 s (AW2
-a)“ in `test_LoopKoerperKlang`: eine Mode bei 20 Hz, η 0,5 %, 22 s lang, in der ersten Sekunde und um 8 s gegen die
+a)“ in `test_LoopBodySound`: eine Mode bei 20 Hz, η 0,5 %, 22 s lang, in der ersten Sekunde und um 8 s gegen die
 geschlossene Lösung auf 7,5·10⁻⁵ des größten Werts. Release-clang `*Loop Koerper*,*Klangfassung*,*Loop Werte*,*Loop
 Hammer*` 76 / 76 (der Steinway unverändert). **Messteil danach:** Steinway 5,1 s, je Antwort 0,7–0,8 s, 88 Tasten 43 s;
 Glas wie Holz 9,1 s, 0,5–0,8 s, 58 s; **Glas auf gleiche Masse 19,9 s (FFT 2²⁰), je Antwort allein 3,9–5,0 s, mit acht
@@ -2216,7 +2216,7 @@ Rasterschritte plus zwei Halbwertsbreiten, Übergang 16 Schritte), (1 − w)·H 
 `GridResponse`. Abgestimmt am Test: mit Kern 16 / Übergang 8 lag Glas wie Holz bei −81 dB (zu knapp), eine strengere
 Schwelle für „schmal“ (32) änderte daran nichts und kostete Zeit; mit Kern 32 / Übergang 16 **−99 dB (Steinway), −96 dB
 (Glas wie Holz), −104 dB (dünnes Glas)**, 14- bis 19-fach schneller. Test „Loop Koerper 31c-8 Antwort schnell gegen
-exakt (AW3-1 a)“ in `test_LoopKoerperKlang` (jeder mitgelieferte Körper, Tasten 30 und 80, beide Hörorte). **Messteil
+exakt (AW3-1 a)“ in `test_LoopBodySound` (jeder mitgelieferte Körper, Tasten 30 und 80, beide Hörorte). **Messteil
 danach:** je Antwort Steinway 0,05 s, Glas wie Holz 0,04 s, dünnes Glas 0,22 s (mit acht zugleich höchstens 1,1 s);
 88 Tasten 3,4 / 3,9 / 17,6 s statt 43 / 58 / 659 s; Pegel unverändert. Release-clang `*Loop Koerper*,*Klangfassung*,
 *Loop Werte*,*Loop Hammer*,*Loop Fft*` 81 / 81.
@@ -2324,7 +2324,7 @@ und der Fall `LUMIVIZ_SALAMANDER` lesen ohne Qt. Grund: ein Code für das Format
 Verworfen: b (der Fall liest mit Qt — der Umbau käme beim Umzug nach `InstrumentsCalculation`), c (eigener Leser in
 der Messung — zweimal dasselbe Zerlegen). Kippt auf b, wenn `InstrumentsCalculation` keine Dateien liest.
 
-**Befund S152 (31d-2, Teiltonmessung gebaut):** `tests/unit/UnitTests/Teiltonmessung.hpp` (`lumi::measure::miss`),
+**Befund S152 (31d-2, Teiltonmessung gebaut):** `tests/unit/UnitTests/PartialMeasurement.hpp` (`lumi::measure::miss`),
 header-only, nur gegen `loop/Fft`. Jede Ausgleichsrechnung linear (Kipppunkt von UF3 a greift nicht): B und f0 über
 (f_k/k)² = f0² + f0²·B·k², zwei Abklinggeraden in dB mit dem besten Knick über Präfixsummen, σ = b1 + b3·ω² für
 `highDecay`. Die Hüllkurven kommen aus einer Kurzzeit-FFT mit Blackman-Harris über acht Perioden von f0. Zwei Befunde
@@ -2656,7 +2656,7 @@ Punkt 3 abschließen und committen (vorher in einem Satz vorgelegt).
 langsamste Mode 0,29 gegen 0,43 1/s). h verschöbe, was `lateDecay` bedeutet — die Verflechtung aus 31d-6.
 
 ✅ **P3-1 a** (Patrik S153): **h ist das Verhältnis des Stegs waagrecht zu senkrecht, σ_H = h·σ_V; der innere Verlust
-bleibt σ_s = σ_spät, N·σ_V = σ_früh − σ_spät wie vor 31d-7.** Feld `horizontalRatio` (Code `waagrechtVerhaeltnis`),
+bleibt σ_s = σ_spät, N·σ_V = σ_früh − σ_spät wie vor 31d-7.** Feld `horizontalRatio` (Code `horizontalRatio`),
 0 … 1, Vorgabe 0 — mit h = 0 wie bisher. Grund: ein Feld mit festem Sinn, das nicht verschiebt, was andere bedeuten —
 `lateDecay` bleibt der Verlust der Gegenlagen, `decay` der der senkrechten Gleichlage; wirkt h, verkürzt es physikalisch
 richtig auch bei einer Saite die zweite Stufe (gemessen 8,24 gegen gerechnet 8,49 dB/s bei h = 0,5); eine Eigenschaft
@@ -2815,8 +2815,8 @@ berichtigt). Kippt auf b, wenn das Modell an den Tasten mit einer Saite die flac
 erreicht (*Salamander* zeigt dort keine; mit h = 0 klingt die waagrechte Richtung langsam ab — dann eine eigene Frage
 zu h, UF8 b). Bekannt: der Rand der Suche (ein Zwanzigstel, 0,55 s an C4) verfehlt einen frühen Knick.
 
-✅ **US4 a** (Patrik S154): **`.lvinst` Fassung 19; `strikeUnevennessSoft` und `strikeUnevennessLoud` (Code `stossLeise`,
-`stossLaut`) im Block der Hammer-Saite, immer geschrieben, Grenzen 0 … 1; eine Datei bis Fassung 18 bekommt die
+✅ **US4 a** (Patrik S154): **`.lvinst` Fassung 19; `strikeUnevennessSoft` und `strikeUnevennessLoud` (Code `impulseSoft`,
+`impulseLoud`) im Block der Hammer-Saite, immer geschrieben, Grenzen 0 … 1; eine Datei bis Fassung 18 bekommt die
 Vorgabe wie jede fehlende Kurve; die Vorgabe ist u = 0, bis 31d-7 B setzt** (der Ton rechnet bis dahin wie vorher).
 Die Kurven gelten an Stufe −16 (Mitte v6–v10) und −4 (Mitte v12–v16) nach V1 a. Der Haken für Tests entfällt, die
 Werkzeuge nehmen die Kurven. Danach nach Steckbrief: Fassungs-Literale in `tests/`, `*Loop Values*`, `klangfassung.txt`
@@ -3032,7 +3032,7 @@ Teiltöne über der Grenze der Moden). **Auf Wunsch Patrik an `InstrumentsCalcul
 „Zusatzfragen aus LumiViz“, Z1: Recherche je Klasse mit Saite und Rohr, auch für schon abgeschlossene Klassen).
 
 **Teilplan 7.5 (SM4 a, vorgelegt S155; Nummern fest, PL31 a):**
-- **7.5.1 Kurven in der Messung:** `Teiltonmessung` gibt je Teilton zusätzlich die Kurve nach Schroeder L(t) auf einem
+- **7.5.1 Kurven in der Messung:** `PartialMeasurement` gibt je Teilton zusätzlich die Kurve nach Schroeder L(t) auf einem
   festen Raster aus; die bisherigen Werte Bit für Bit gleich; synthetischer Fall (bekannte Abklingzeiten, zwei Stufen,
   Rauschen).
 - **7.5.2 Bezug *Salamander*:** Kurven Teilton 1–3 je Taste und Ebene, gemessen und abgelegt (K1 a, K2).
@@ -3178,10 +3178,10 @@ wählbar, Abzug des eigenen Bodens, `valid` bis zuletzt 10 dB über dem Ende) un
 und am Rand symmetrisch gekürzt — ein in dB gerader Abfall gibt keinen Rest (gemessen: ohne Schwebung C(0) ≈ 10⁻⁵ dB²
 gegen 9,3 dB² mit); eine Schwebung langsamer als 0,5 Hz folgt teils dem Mittel. Ein erster Versuch mit dem Mittel der
 Energie ließ an den Rändern 0,2 dB² Rest. Für 7.5.3 vorgemerkt: die Zahl gültiger Punkte nimmt der Abstand von
-*Salamander* (fest), nicht vom Modell — sonst springt der Abstand mit ihr. Synthetische Fälle in `test_Teiltonmessung`
+*Salamander* (fest), nicht vom Modell — sonst springt der Abstand mit ihr. Synthetische Fälle in `test_PartialMeasurement`
 („31d-7 B Kurve nach Schroeder (7.5.1)“, „31d-7 B Autokovarianz des Rests (7.5.1)“): eine Stufe 0,001 dB an der
 gerechneten Kurve, zwei Stufen 0,78 dB (Mischterme), ins Rauschen integriert mit Abzug 2,3 / 1,0 dB gegen 6,6 / 5,7 dB
-ohne. Release-clang: Bereich `*Teiltonmessung*,*Salamander*,*Loop Hammer*,*Loop Values*,*Klangfassung*` 56 / 56 —
+ohne. Release-clang: Bereich `*PartialMeasurement*,*Salamander*,*Loop Hammer*,*Loop Values*,*Klangfassung*` 56 / 56 —
 die Werte von `miss` unverändert. **7.5.1 fertig.**
 
 **7.5.2 gebaut (S155):** `measureTone` legt auf Wunsch je Teilton 1–3 die Kurven ab (`ToneCurves`, Kanäle in der Energie
@@ -3212,7 +3212,7 @@ gleich). Gültig bleiben jetzt im Median **87 %** der Kurve (vorher 68 %), bei e
 v16 20,1 von 21,1 s, 48 Teilton 1 2,6 von 3,6 s, 60 Teilton 1 12,5 von 13,5 s. **121 Kurven** behalten weniger als die
 Hälfte — kurze Kurven im Diskant, deren Bereich kaum länger als 2 s ist; die feste Sekunde wiegt dort schwer (offen für
 die Probe 7.5.4). Synthetisch: im eigenen Bereich ändert der Abzug des Bodens die Kurve kaum (0,03 gegen 0,02 dB), tief
-im Rauschen 11,2 / 17,3 dB mit gegen 17,6 / 23,6 dB ohne. Release-clang `*Teiltonmessung*,*Salamander*` grün.
+im Rauschen 11,2 / 17,3 dB mit gegen 17,6 / 23,6 dB ohne. Release-clang `*PartialMeasurement*,*Salamander*` grün.
 **7.5.2 fertig.**
 
 **7.5.3 gebaut (S155):** `CurveDistance.hpp` (ohne Qt): `curveDistance(Model, Salamander)` — gemeinsamer Bereich vom
@@ -3223,13 +3223,13 @@ Autokovarianzen; `keyDistance` gewichtet über Ebenen und Teiltöne. **Festgeleg
 (1) „1 : 1“ als d² = Abklingen² + Schwebung² je Kurve, die Taste als Wurzel des gewichteten Mittels; (2) das Gewicht
 „Bereich über dem Boden / 60 dB“ als Fall der Kurve von *Salamander* über die verglichenen Punkte / 60 dB, höchstens 1 —
 die Datei trägt den Boden nicht, der Bereich endet 10 dB darüber; (3) das eigene Ende einer Kurve liegt auf dem Raster
-bis zu einem Punkt (50 ms) neben dem wahren. Synthetisch (`test_Kurvenabstand`, zwei Fälle): gleiche Hüllkurve 0 dB,
+bis zu einem Punkt (50 ms) neben dem wahren. Synthetisch (`test_CurveDistance`, zwei Fälle): gleiche Hüllkurve 0 dB,
 auch gekürzt und später begonnen (< 10⁻¹⁴ dB); T60 3 … 5 s gegen 4 s streng monoton zu beiden Seiten des Minimums
 (1,5 dB je 0,1 s); Schwebung 0,8 … 1,2 Hz gegen 1 Hz ebenso, Minimum bei 1,0 Hz, die Tiefe r 0,3 … 0,7 Minimum bei 0,5
 — am Minimum ist der Anteil Schwebung spitz (∝ √|Δ|), nicht rund. An *Salamander* selbst: benachbarte Ebenen derselben
 Taste liegen im Median 0,26 dB (Abklingen) und 0,32 dB (Schwebung) auseinander, 90 % unter 0,74 bzw. 0,87 dB (770 Paare)
 — die Größenordnung, unter der ein Abstand nicht mehr trennt. Release-clang
-`*Teiltonmessung*,*Salamander*,*Kurvenabstand*` 32 / 32. **7.5.3 fertig; nächster Schritt 7.5.4, die Probe.**
+`*PartialMeasurement*,*Salamander*,*CurveDistance*` 32 / 32. **7.5.3 fertig; nächster Schritt 7.5.4, die Probe.**
 
 **7.5.4, das Werkzeug (S155):** `test_LoopSalamanderProbe.cpp`, `LUMIVIZ_75_PROBE=<Folder>` (mit `LUMIVIZ_75_PROBE_PART=1` nur
 die Rechenzeit; (5)–(7) mit `LUMIVIZ_SALAMANDER`), Bericht `probe75.txt`; Nelder–Mead aus dem Setz-Werkzeug in
@@ -3337,9 +3337,9 @@ bräuchte für das Modell einen eigenen Weg durch die Messung gegen K6 a). Kippt
 Teiltöne oft knapp über dem Boden an der Erkennung scheitern.
 
 **RV1 a gebaut (S156):** `CurveDistance.hpp` (`withoutModel`, `kCurveLowerLimitDb`); neuer Fall „fehlende Kurve des
-Modells (RV1 a)“ in `test_Kurvenabstand`: fällt das Modell immer schneller (T60 4 … 0,05 s gegen 4 s), wächst der
+Modells (RV1 a)“ in `test_CurveDistance`: fällt das Modell immer schneller (T60 4 … 0,05 s gegen 4 s), wächst der
 Abstand 0 → 28,4 → 53,9 → 56,39 dB und ist ab T60 0,25 s gleich dem Fall ohne Kurve (56,43 dB) — kein Sprung, nie
-billiger. Release-clang und Testing-MSVC `*Kurvenabstand*,*Salamander*,*Teiltonmessung*,*Loop Hammer*,*Loop Werte*,
+billiger. Release-clang und Testing-MSVC `*CurveDistance*,*Salamander*,*PartialMeasurement*,*Loop Hammer*,*Loop Werte*,
 *Klangfassung*` je 65 / 65; Bezüge unverändert.
 
 **Befund S156 — Probe 7.5.4 nach RV1 a** (Bericht `modellierung/hammer-saite/proben/S156_probe75_rv1/probe75.txt`, 58 min, dieselben
@@ -3620,7 +3620,7 @@ eines Kandidaten, synthetisch belegt stetig (Knick der Struktur 1,5 … 2,5 s ge
 verglichen zwei verschiedene Schätzer (etwa die späte Stufe mit und ohne Abzug der frühen). Ziel und Toleranz je Größe
 stehen zusammen in `werte/salamander_ziel.txt` (466 Zeilen; die Datei `salamander_toleranzen.txt` aus 7.5.7 ist darin
 aufgegangen und entfällt); `measureTone` gibt dafür die Hüllen je Teilton heraus (`ToneEnvelopes`: Kanalmittel, links,
-rechts). Neu `test_LoopSalamanderStruktur` (vier Fälle), `test_LoopSalamander` schreibt beide Dateien mit
+rechts). Neu `test_LoopSalamanderStructure` (vier Fälle), `test_LoopSalamander` schreibt beide Dateien mit
 `LUMIVIZ_SALAMANDER`. **Befund:** An der festen Struktur werden die Toleranzen enger als mit Erkennung je Ebene —
 Mediane über die Tasten: späte Stufe Faktor 1,10 / 1,09 / 1,05 (vorher 1,29 / 1,26 / 1,48; die Erkennung sprang
 zwischen den Ebenen), erste Stufe 1,24 / 1,26 / 1,22 (1,40 / 1,26 / 1,22), Tiefe des Knicks 2,0 / 1,8 / 3,2 dB (3,7 /
@@ -3643,7 +3643,7 @@ an der Struktur (`modelQuantities`); `valuesFrom` rechnet viele Auswertungen zug
 die längsten Töne zuerst). `SearchCurves.hpp`: die neun Kurven nach der Tabelle des Auftrags, **232 Parameter** (decay,
 lateDecay, highDecay, gamma, h je 30; detune, u leise, u laut je 26 im Chor ab zwei Saiten; delta 4), Startpunkte 1 und
 2, `clamp`, `stringFrom` (Stützpunkte, keine Abweichungen, die späte Stufe nie kürzer als die frühe). `parallelPer`,
-`grandPianoWith` und `bensaBand` stehen jetzt dort statt in `test_LoopSalamanderProbe.cpp`. Neu `test_LoopSalamanderZiel`
+`grandPianoWith` und `bensaBand` stehen jetzt dort statt in `test_LoopSalamanderProbe.cpp`. Neu `test_LoopSalamanderTarget`
 (vier Fälle und das Werkzeug `LUMIVIZ_75_NULL_PROBE`). **Lesarten (Claude S162):** (1) Eine Kurve trägt an allen 30
 gemessenen Tasten einen Stützpunkt — frei an den berechtigten, fest mit dem Wert der Vorgabe an den übrigen; sonst
 verschöbe etwa `delta` mit Stützpunkten nur bei 21–30 den Wert an jeder Taste darüber (die Kurve hält am Rand fest). (2)
@@ -3674,7 +3674,7 @@ Faktor ln(m/z) / τ; Lesart Claude S162 — der Betrag allein ist an null nicht 
 Stützpunkt, Schritt der finiten Differenz = das Ende (1 %, nach unten an der oberen Grenze), die Kurven im Format von
 `buildDefaults()`, Datei je Iteration mit `x` voll genau (Wiederaufnahme) und der Diagonale von JᵀJ je Stützpunkt
 („nicht aufgelöst“, wo √diag · Bereich unter 0,1 Toleranzen bleibt — Lesart Claude S162 für SP3 a). Neu
-`test_LoopSalamanderSuche` (vier Fälle; Werkzeuge `LUMIVIZ_75_SEARCH`, `…_SUCHE_START`, `LUMIVIZ_75_NM`,
+`test_LoopSalamanderSearch` (vier Fälle; Werkzeuge `LUMIVIZ_75_SEARCH`, `…_SUCHE_START`, `LUMIVIZ_75_NM`,
 `LUMIVIZ_75_JACOBI=1`). **Belegt:** LM findet an einem verrauschten Abklingen a und b auf 0,1 %; am Rosenbrock mit dem
 Minimum jenseits der Grenze endet er an der Grenze und meldet sie — braucht dort aber 200 Iterationen (das Abschneiden
 bremst an einer aktiven Grenze; in der Suche mit 20 Iterationen kann ein Stützpunkt an einer Grenze deshalb früh
@@ -3710,10 +3710,10 @@ h im Chor (δ fest 0) aus der Suche genommen werden; ob Start 2 mit mehr Iterati
 
 **Probe 7.5.11 (S163, Sitzung mit Fable 5.1) — Vorfragen und Urteil.** Ausgewertet an den Iterationsdateien von S162
 (Skripte `schritte.py`, `kopplung.py` im Scratchpad) und an zwei neuen Werkzeugen in `test_LoopSalamanderSearch.cpp`:
-`LUMIVIZ_75_SECTION` (je Parameter ein Schnitt mit 15 Punkten über seinen Bereich, ZF8 a (2); `…_VON=<Suchordner>` nimmt
+`LUMIVIZ_75_SECTION` (je Parameter ein Schnitt mit 15 Punkten über seinen Bereich, ZF8 a (2); `…_VON=<SearchFolders>` nimmt
 die letzte Iteration von Startpunkt 1), `LUMIVIZ_75_KEY` (Levenberg–Marquardt je Taste allein), beide an den Tasten
 33, 48, 60, 66, 81, 84 nach ZF8 a; `LUMIVIZ_75_DELTA_CHOIR=1` gibt in beiden δ auch im Chor frei (`suchraum(…,
-deltaImChor)`). Berichte `proben/S163_schnitt/`, `S163_taste/`, `S163_taste_delta/`. Release-clang `*7.5.9*,*7.5.10*,
+deltaInCourse)`). Berichte `proben/S163_schnitt/`, `S163_taste/`, `S163_taste_delta/`. Release-clang `*7.5.9*,*7.5.10*,
 *7.5.11*` 13 / 13; Testing-MSVC gebaut, kein Lauf (UF17-1 a); kein Rechenkern berührt.
 *Vorfrage (c), Marquardt-Skalierung — bestätigt:* Stützpunkte mit Wirkung unter 0,1 Toleranzen über den Bereich machen
 in 11 % ihrer Schritte mehr als 10 % des Bereichs (90-%-Quantil 14–21 %, oft von Rand zu Rand), bei Wirkung über 100
@@ -3964,15 +3964,15 @@ Patrik S157; je Teilschritt eng unter Release-clang, am Ende 8.7 beide Compiler 
   Zeile mit `alle.size() == 107` → 108, `instruments().size() == 107` → 108, `perKind["keys"] == 9` → 10, die Namensliste
   im selben Fall um `grand_piano`; `test_LoopInstrumentPalette.cpp` `below("Keys").size() == 9` → 10;
   `asset/loop/README.md` Abschnitt *instruments/* um einen Absatz (Herkunft: Werkzeug, nicht Skript; nach einer neuen
-  Vorgabe neu schreiben). `test_LoopWerte` rechnet für das Instrument drei Töne (bei Hammer rund 2–5 s — zulässig).
+  Vorgabe neu schreiben). `test_LoopValues` rechnet für das Instrument drei Töne (bei Hammer rund 2–5 s — zulässig).
 - **8.3 Pegel:** aus dem Projekt-Root, Release-clang, `LUMIVIZ_LEVEL_FILE=<tsv>` mit `--test-case="Loop Pegel:
-  Messung*"`; `python asset/loop/instrument_pegel.py --messung <tsv>` (schreibt `PEGEL` und alle Instrumente neu —
+  Messung*"`; `python asset/loop/instrument_levels.py --messung <tsv>` (schreibt `LEVELS` und alle Instrumente neu —
   Diff prüfen: nur `grand_piano` neu, sonst Bit für Bit gleich), dann `--loops`. `LUMIVIZ_LOOP_VALUES_WRITE=1`
   (Diff: nur Zusätze für `grand_piano` und `grand_piano_demo`, keine geänderte Zeile), danach `*Klangfassung*`
   (neue Dateien ändern `kSoundRevision` nicht; `LUMIVIZ_SOUND_VERSION_WRITE=1` nur, wenn der Wächter neue Einträge
-  verlangt). `test_LoopPegel` prüft dann auch `grand_piano` auf ±1 LU.
+  verlangt). `test_LoopLevel` prüft dann auch `grand_piano` auf ±1 LU.
 - **8.4 Demo-Loop** `grand_piano_demo.lvloop` aus **`asset/loop/make_grand_piano_loops.py`** (neu; 31h-3 baut es für die
-  Chopin-Loops aus; Muster wie `make_examples.py`: `loop`, `pattern`, `als_text`, Fassung 2, danach `instrument_pegel.py
+  Chopin-Loops aus; Muster wie `make_examples.py`: `loop`, `pattern`, `als_text`, Fassung 2, danach `instrument_levels.py
   --loops` zieht es nach): 8 Takte, 72 bpm, Genre *Classical*, Titel *Grand piano demo*, zwei Muster — „Left hand“
   gebrochene Akkorde C–Am–F–G (je Takt Grundton, Quinte, Terz, Oktave als Achtel, MIDI 36–60, Anschlag 0,45), „Right
   hand“ Melodie (MIDI 64–81, Viertel und Halbe, Anschläge 0,5–0,8); keine Spuren, kein Pedal (31e), Lautstärke des
@@ -4027,14 +4027,14 @@ Patrik S157; je Teilschritt eng unter Release-clang, am Ende 8.7 beide Compiler 
   Einbrüche (`tiefe_db_1`, `_2` 40 / 49 dB gegen 14 / 10 dB) am weitesten von *Salamander*; ob sie das „hohl“
   tragen, sollen die getrennten Fragen „Klangfarbe“, „hohl“ und „Schwebung“ im Hörtest zeigen.
 - **8.6 Gehör eintragen** (nach Patriks Wahl aus 8.5, ohne weitere Rückfrage): die gewählten Werte als Stützpunkte in
-  `buildDefaults()` — `stossLeise`/`stossLaut` an 33, 60, 84 (gleich, bis Patrik leise und laut verschieden hört),
-  `polarisationWinkelGrad` und `polarisationCent` je mit Stützpunkten 24 und 27 aus der Wahl, 30 wie 27, `polarisationCent`
+  `buildDefaults()` — `impulseSoft`/`impulseLoud` an 33, 60, 84 (gleich, bis Patrik leise und laut verschieden hört),
+  `polarisationWinkelGrad` und `polarizationCent` je mit Stützpunkten 24 und 27 aus der Wahl, 30 wie 27, `polarizationCent`
   ab 31 auf 0 (Stützpunkte 31 und 108 mit 0: dort trägt `detune` die Schwebung; γ darüber bleibt wie an 30 und
   wirkt ohne δ nicht) — Herkunft im Kommentar „nach Gehör, Patrik S15x (31d-8), innerhalb SQ2 a“; „dazwischen“ heißt das
   Mittel der beiden Nachbarwerte. Danach: Werkzeug aus 8.2 neu (Datei), `*Loop Values*` neu geschrieben (Diff: nur
   `grand_piano*`-Zeilen und die Hammer-Instrumente — es gibt keine anderen), `klangfassung.txt` neu, Bezug der
   Hammer-Saite unverändert (er hält u = 0 fest, `werte/hammer_bezug_saite.json`); der dauerhafte Test
-  (`test_LoopSalamanderSetzen`) prüft u, γ, δ **nicht** gegen *Salamander* (nicht gemessen), nur dass sie in SQ2 a
+  (`test_LoopSalamanderFitting`) prüft u, γ, δ **nicht** gegen *Salamander* (nicht gemessen), nur dass sie in SQ2 a
   liegen (ein `CHECK` je Kurve im Fall der Vorgabe). Hört Patrik keinen Unterschied, bleibt 0 (so steht es heute).
 - **8.7 Abschluss:** beide Compiler, voller Lauf (UF17 a); Rechenzeit RZ1-1 a dreimal mit Taktprobe (kein Rechenkern
   geändert — Bezug bitgleich ist der Beleg, die Messung bestätigt es); `LumiViz.exe` Release-clang bauen (die
@@ -4245,12 +4245,12 @@ K1 a), in beiden Kanälen derselbe Wert: an *Salamander* laufen die Kanäle ause
 den ersten 0,5 s mit 12 dB/s, rechts mit 23 dB/s (links ist dort 5 dB leiser und trägt früh mehr Nachklang); der
 Median über beide Kanäle lag bei 4,9 s und beschrieb keinen von beiden. `salamander_c5.txt` trägt je Taste
 `vorwaerts_t60[_2/_3]`, `knick_tiefe_db[_2/_3]`, `huelle_20/30/40_s` (Median über v6–v16; neu gemessen in 28 s, die
-Kurvendatei blieb Bit für Bit gleich). Tests: in `test_Teiltonmessung` „HU2 Huellkurve vorwaerts“ (zwei Stufen 2,5 /
+Kurvendatei blieb Bit für Bit gleich). Tests: in `test_PartialMeasurement` „HU2 Huellkurve vorwaerts“ (zwei Stufen 2,5 /
 36 s mit 20 dB Abstand: T60 vorwärts 2,5 s ± 15 %, Knick −4 … −16 dB; eine Stufe 4 s: 4 s ± 5 %, kein Knick, der
 ganze Ton −20/−30/−40 dB nach 1,33 / 2,0 / 2,67 s; ein kurzer Ton: 0, wo er nicht hinreicht); in `test_LoopSalamander`
 „mitgelieferte Werte“ der Wächter (die Zeilen stehen, an C4 T60 vorwärts 2–3,5 s, Knick −10 … −22 dB, −40 dB nach
 mehr als 6 s); der dauerhafte Test (UF5 a) berichtet die Prüfgröße an Modell und *Salamander* mit derselben Rechnung
-(bis SM4 b nur Bericht). Bereich `*Teiltonmessung*,*Salamander*` 37 / 37 unter Release-clang und Testing-MSVC;
+(bis SM4 b nur Bericht). Bereich `*PartialMeasurement*,*Salamander*` 37 / 37 unter Release-clang und Testing-MSVC;
 kein voller Lauf (Patrik S159: nur Messhilfen im Testbaum und die Wertedatei geändert, nichts in der App). Was sie
 zeigt (*Salamander* | Modell mit der Vorgabe, Stufen −30 … 0 wie v1–v16):
 
@@ -4352,7 +4352,7 @@ unter null, mit ε = 0 wie vorher. `.lvinst` Fassung 20 (`hammerHysteresis`, `ha
 `kSoundRevision` 4, `grand_piano.lvinst` neu geschrieben (Level 4,1788 → 4,0355: gemessen −13,097 LUFS, die Loops des
 Flügels sind für den Bezug geschrieben, darum alt = neu in `instrument_levels.py`), `klangfassung.txt` neu (nur Abdrücke).
 Die Bezugstöne 31d-7 (`hammer_bezug_saite.json`, RT-0425-Hammer in der Datei) rechnen mit ε = 0 weiter Bit für Bit
-wie vorher. Neu `test_LoopHammerTon` „HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je Staerke“; der Fall
+wie vorher. Neu `test_LoopHammerTone` „HU3-1 Stulov: Kontaktzeit je Taste und Helligkeit je Staerke“; der Fall
 „Anschlag gegen Chabassier“ bewacht die Auslenkung jetzt als Band 0,25 … 1,5 der Tabelle (vorher Approx ±50 %, das
 RT-0425 mit 0,36 … 0,74 knapp bestand; Stulov 0,32 … 0,74 — die Auslenkung liegt seit 31b unter der Tabelle, Ursache
 offen, `modell.md` §10). Gemessen am Modell (Kraft am Steg ohne Boden, Release-clang):
@@ -4369,7 +4369,7 @@ offen, `modell.md` §10). Gemessen am Modell (Kraft am Steg ohne Boden, Release-
 Die Helligkeit je Stärke trifft *Salamander* jetzt an C4 bis auf 0,2 dB/dB, an C6 ab Teilton 4 innerhalb des Doppelten
 (RT-0425: 0,3 bei allen n); die Kontaktzeit an C8 liegt unter 1 ms, im Bass bei 5–7 ms (KTH „about 4 ms“ — Stulovs
 eigene Rechnung für Basshämmer, Abb. 2 seiner Arbeit, hier nicht gegengeprüft). Bereich `*Hammer*,*Loop Werte*,
-*Klangfassung*,*Loop Pegel*,*Instrument*,*Salamander*,*Nocturne*,*Fluegel*,*Bausteine*,*Teiltonmessung*` 146 / 146
+*Klangfassung*,*Loop Pegel*,*Instrument*,*Salamander*,*Nocturne*,*Fluegel*,*Bausteine*,*PartialMeasurement*` 146 / 146
 unter Release-clang und Testing-MSVC; kein voller Lauf (Patrik S159). **Hörproben des neuen Hammers:** keine
 angelegt — nach HU2 a wird nach dem Setzen gehört; wer vorher hören will: `LUMIVIZ_31D_WAV` legt die neun Dateien in
 rund 10 s neu ab (die Fassung „nach 31d-4“ darin rechnet jetzt mit dem Stulov-Hammer).
@@ -4526,7 +4526,7 @@ jetzt mit η 3 %).
   der Hüllkurven-Instrumente ausgenommen (Länge = gehalten + Release; Mono): er rechnet seine Länge selbst (A4, 0,5 s
   gehalten: 260 849 Abtastwerte, der Boden klingt nach) und klingt durch den Boden in Stereo; Tonhöhe, Ende bei null,
   Spitze prüft der Fall weiter. Zwei ältere Fälle prüften Regeln von vor der Hammer-Saite und wurden nachgezogen —
-  `test_LoopSpielweise` (`inALegato` fehlt nur an der gegriffenen Saite, nicht an `modal`) und `test_LoopSaiten` 23b
+  `test_LoopArticulation` (`inALegato` fehlt nur an der gegriffenen Saite, nicht an `modal`) und `test_LoopStringSets` 23b
   (ein Loop mit Hammer plant mit der Auskunft anders, seine Namen tragen `:a<stufe>`, HT5 a); das Programm blieb.
 - **8.3:** gemessen −25,821 LUFS bei Level 1 (alle übrigen 107 auf ±0,1 LU am Bezug) → Level 4,1788; `--measurement` nur
   mit der Zeile des Flügels (sonst verschöben Rundungsreste andere Instrumente). `loop_werte.txt` neu geschrieben
@@ -4640,8 +4640,8 @@ Aussehen weiß). Gibt es neben Stimmen auch Noten ohne Stimme, steht am Ende der
 ließen sie sich nicht ausblenden. Eine Änderung, die eine ausgeblendete Note ersetzen würde (Verschieben, Einfügen,
 Ziehen), geschieht nicht; die Zeile unter dem Raster sagt „A hidden note is in the way — show its voice first“. An den
 Tab-Linien steht von einer ausgeblendeten Note die Zahl, blass. Beginnen mehrere Stimmen am selben Schritt, teilen sie
-sich die Breite des Balkens in *Note vol.*; übereinander ergaben ihre Farben eine Mischung. Code: `loop/Stimmen`, `loop/StimmenZeile`,
-`InstrumentEditorVoices.cpp`; Test `test_LoopEditorStimmen`.
+sich die Breite des Balkens in *Note vol.*; übereinander ergaben ihre Farben eine Mischung. Code: `loop/Stimmen`, `loop/VoiceRow`,
+`InstrumentEditorVoices.cpp`; Test `test_LoopEditorVoices`.
 
 ✅ **TP1 a** (Patrik S157, Frage „ist Tempowechsel möglich? zusätzliche Spur für Tempo? sollte sofort wechseln wie
 auch Rampen können“; erweitert L2 b im `Loop_Konzept`): **Eine Tempo-Spur am Loop, über die Taktachse des ganzen
@@ -4855,7 +4855,7 @@ corda*) — dann wird er eine Steuer-Spur.
 den ersten und den letzten Punkt (gleiche Werte werden einer), als Stufe einen (`LaneKind`); `curveAt` gibt vor dem
 ersten Punkt die Vorgabe (`laneDefault`: Pedale 0, Expression 1, Pitch 0, Vibrato `kVibratoOfLayer` = −1 — im
 Verlauf eines Tons setzt die Schicht dort ihre Tiefe ein, `vibratoWithLayer`), an einem Sprung genau dort den zweiten
-Wert; die Pedale sind Linien, `Pedalplan` setzt einen Wechsel, wo eine Rampe 0,5 kreuzt (SK6 a); `.lvloop` Fassung 19
+Wert; die Pedale sind Linien, `PedalPlan` setzt einen Wechsel, wo eine Rampe 0,5 kreuzt (SK6 a); `.lvloop` Fassung 19
 (`kLoopFormatVersion`), beim Lesen älterer Dateien `timeLanesBeforeVersion19` (Pedalstufen als Sprünge, Kurven mit Punkt am
 Anfang) und `completeStart` am Clip — sie klingen gleich. Der Instrument-Editor zeigt und bearbeitet Sustain und
 Sostenuto bis SPT-2 weiter als Stufen (je Sprung der zweite Punkt; nach jeder Änderung `stepToLine`; mit SPT-2
@@ -4872,7 +4872,7 @@ gezogen), ein Griff eines Sprungs zieht nur senkrecht (`Drag::LaneHandle`), der 
 `executeDialog`), Rechtsklick auf einen Punkt löscht ihn (das Menü an freier Stelle nur noch *Clear lane*); Zeiger
 offene Hand / geschlossene Hand / waagrechter Doppelpfeil / Fadenkreuz; die Geste unter der Maus steht rechts in der
 Zeile unter dem Raster (`instrumentGestureHint`, `laneGesture`). Sustain und Sostenuto sind auch in der Bedienung Linien,
-Schalter Stufen. Test `test_LoopEditorSpuren` „SPT-2 …“ (durch den Editor mit Maus-Ereignissen), Bild mit
+Schalter Stufen. Test `test_LoopEditorLanes` „SPT-2 …“ (durch den Editor mit Maus-Ereignissen), Bild mit
 `LUMIVIZ_EDITOR_LANES_IMAGE`.
 
 **Bauplan SPT-3 (S265, von Claude gesetzt, nach TP1 a, TP1-1 a bis TP1-6 a; nicht gebaut):** (1) `Loop::tempo` — Punkte
@@ -5149,7 +5149,7 @@ Versatz stehen; kein Ende hinter dem Muster. **Im Bau festgelegt, nicht entschie
 der Zeile der Note nur, wenn einer davon gesetzt ist (Saite, Artikulationen und Bend davor dann ausgeschrieben) — wie
 Saite und Bend seit Fassung 8; „immer geschrieben“ aus dem Teilplan gilt nur für `voices`. Grund: eine Zeile trägt,
 was die Note braucht; der Grund von S-W11 a (eine Vorgabe, die sich ändern kann) trifft „keine Stimme, auf dem Raster“
-nicht; zehn Werte in jeder Zeile hätten jede Datei verdoppelt. Neuer Fall `test_LoopNotenStimme` (Datei, Richten,
+nicht; zehn Werte in jeder Zeile hätten jede Datei verdoppelt. Neuer Fall `test_LoopNoteVoice` (Datei, Richten,
 Planung, Pedalplan); die Literale der Fassung in neun Testdateien auf 14. Release-clang `Loop*` 489 / 489 — ohne
 Versatz klingt alles wie vorher (`Loop Values`, Klangfassung unverändert). Voller Lauf: Release-clang **1638 / 1638**;
 Testing-MSVC 1637 / 1638 — rot nur der neue Fall: `QJsonArray{QJsonArray{…}}` liest MSVC als Kopie der inneren
@@ -5247,10 +5247,10 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | 31g | Creator und Editor (UF12 a, UF13 a), dazu die Anzeige der Stimmen (HD2 a) | erledigt 2026-12-22 (S304) | — |
 | Spuren und Tempo | SV3 a, PL-SPT a: Skizze (SK-T1 a), Umfangsfragen (TP1-1 a bis TP1-7 a), Bau in SPT-1 bis SPT-7 (unten) | in Arbeit seit 2026-12-11 (S267, SPT-1 bis SPT-7 erledigt außer SPT-6c, nächster Schritt SPT-6c nach dem Nachauftrag) | — |
 | SPT-1 | Punktemodell (SV2 a), Vorgabe (SV1 a), neue Fassung der `.lvloop` mit Migration; jeder mitgelieferte Loop Bit für Bit gleich | erledigt 2026-12-11 (S265, `Loop Values` mit den ganzen Stücken unverändert) | — |
-| SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorSpuren` SPT-2) | SPT-1 |
+| SPT-2 | Spuren im Instrument-Editor nach `Loop_Konzept` §4q | erledigt 2026-12-11 (S265, `test_LoopEditorLanes` SPT-2) | SPT-1 |
 | SPT-3 | Tempo-Spur in Modell und Rechenweg (Abbildung Schritt ↔ Zeit, Rampe nach TP1-1 a); ohne Punkte Bit für Bit gleich | erledigt 2026-12-12 (S266, Bit für Bit 516 / 516, `test_LoopTempo`) | SPT-1 |
 | SPT-4 | Freeze-Abdruck (TP1-4 a), Länge und Durchlauf im Composer (TP1-6 a) | erledigt 2026-12-12 (S267, `test_LoopTempo` SPT-4) | SPT-3 |
-| SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | erledigt 2026-12-12 (S267, `test_LoopTempoZeile`) | SPT-3 |
+| SPT-5 | Tempo-Zeile im Loop-Panel (§4q, TP1-3 a) | erledigt 2026-12-12 (S267, `test_LoopTempoRow`) | SPT-3 |
 | SPT-6a | Schreiber lesen `tempo` als Spur; belegte Werte (Maple Leaf je Strain, Prélude 15) eingetragen; Lautstärke, Werte, Klangfassung; Auftrag der Werkbank angelegt (AG2 a) | erledigt 2026-12-12 (S267, Loop Werte 514 gleich, 2 neu) | SPT-4, SPT-5 |
 | SPT-6b | übrige Agogik nach dem Bericht der Werkbank (AG1 a), Kadenz und Schlussfermate der Nocturne statt N8 a, Hörproben | erledigt 2026-12-12 (S267, Loop Werte sieben neu, 78 / 78) | SPT-6a, Bericht |
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
@@ -5275,7 +5275,7 @@ keine Hörvergleiche machen will.
 **Überlegung Patrik (S151):** ein eigenes Projekt `…\Visuals_Project\cmake\InstrumentsCalculation` (der Ordner besteht,
 leer, kein Git), auf GitHub von einer Claude-Sitzung in der Cloud bearbeitet, das die Vorarbeiten des Flügels
 (Recherche, Bauplan, Körper, Messung) für andere Instrumentklassen leistet. Befund dazu: `InstrumentBody` ist reines C++
-(Eigen, Spectra, CDT, ohne Qt); die Dateiformate (`loop/KoerperBauplan`, `loop/Koerper`) und `InstrumentBodyTool`
+(Eigen, Spectra, CDT, ohne Qt); die Dateiformate (`loop/BodyBuildPlan`, `loop/Koerper`) und `InstrumentBodyTool`
 hängen an Qt und `windows.h`; eine Cloud-Sitzung baut unter Linux ohne Qt und BASS; Commits einer Cloud-Sitzung
 bräuchten eine Ausnahme von Patriks Git-Regel.
 
@@ -5569,7 +5569,7 @@ das Ende der Note ohne Pedal und das Pedalgeräusch an jeden Wechsel der Sustain
 der falschen Stelle, kein Pedalgeräusch), c (ohne). Kippt auf c, wenn eine Hörprobe mit und ohne keinen Unterschied zeigt; auf b, wenn
 31e das Pedalgeräusch über die angeregten Saiten schon trägt ([Befund](../modellierung/hammer-saite/2026-12-21_S302_befund_geraeusche.md)).
 **Gebaut S303** nach Patriks Hörprobe (ein Prototyp mit und ohne; „Ja, einbauen“): `keyboard.noises` (`none`, `grand`, `.lvinst`
-Fassung 25), `loop/Geraeusche`, 92 Klänge unter `asset/loop/samples/noises` (88 Tasten, je zwei für Treten und Loslassen des
+Fassung 25), `loop/Noises`, 92 Klänge unter `asset/loop/samples/noises` (88 Tasten, je zwei für Treten und Loslassen des
 Pedals), Haken *Mechanical noises* im Creator. An haben sie `grand_piano` und die zwei Glasflügel; jedes Instrument mit
 Sustain-Pedal in seiner Tastatur kann sie einschalten. Das Loslassen liegt am Ende der Note, auch unter Pedal: die Taste geht hoch.
 Der Pegel ist um 3,85 dB auf unseren Flügel umgerechnet und folgt seinem *Level*. Sostenuto und Una corda haben kein Geräusch.
@@ -5713,13 +5713,13 @@ Teilschritts beide Compiler und der volle Lauf (UF17 a). Neuer Rechen- und Messc
       Punkt 7 in sieben Unterpunkten (von Patrik gebilligt S154):**
       1. *Messgrenze* (US6 a): Bereich endet 60 dB unter der Spitze; synthetischer Fall; *Salamander* neu gemessen,
          Unterschied an `werte/salamander_c5.txt` geprüft (Kipppunkt US6 a); Modell an 81 im Bild.
-      2. *Stoß im Modell* (US2 a, US4 a): `stossLeise`/`stossLaut` in `HammerString` (Stufe −16 / −4, linear, an den
+      2. *Stoß im Modell* (US2 a, US4 a): `impulseSoft`/`impulseLoud` in `HammerString` (Stufe −16 / −4, linear, an den
          Grenzen fest), `planeModes` nimmt den Stoß aus den Kurven, der Haken für Tests entfällt (Werkzeuge auf die
          Kurven); `.lvinst` Fassung 19, Literale, `*Loop Values*`, `klangfassung.txt`, `kSoundRevision` 3.
       3. *Tests* (US5 a 1–4): Bezug unverändert mit u = 0; Moden mit Stoß; am Ton (C4 flacher, eine Saite Bit für Bit,
          Stufen −16/−4/dazwischen); Datei 19/18/Grenzen. Eng unter Release-clang.
       **Stand S154: 7.1 fertig (US6-1 a), 7.2 und 7.3 gebaut** — Bereich `*Loop Hammer*,*Loop Werte*,*Klangfassung*,
-      *Instrument*,*Salamander*,*Teiltonmessung*` (ohne ComputeTime) 123 / 123 unter Release-clang; Bezug und `*Loop Werte*`
+      *Instrument*,*Salamander*,*PartialMeasurement*` (ohne ComputeTime) 123 / 123 unter Release-clang; Bezug und `*Loop Werte*`
       unverändert, `klangfassung.txt` neu (nur Abdrücke, `kSoundRevision` 3); an C4 tiefster Einbruch 30,7 dB bei
       gleichem Stoß, 7,5 dB mit u = 0,25. Testing-MSVC und der volle Lauf in 7.7.
       4. *Untersuchung 81* (US7 a): 81, 75, 84 mit dem gebauten Stoß und der Messgrenze — Bilder, Befund, Entscheid (Regeln
@@ -5836,7 +5836,7 @@ Verworfen: b (bis nach 34m liegen lassen). Kippt, wenn jeder Weg den Klang hörb
 LS1 und LS2 bauen, dann LS3, dann 34m-7.
 
 ✅ **LS1-1 a** (Patrik S253): **Der Balken gewichtet jeden Ton nach seiner geschätzten Rechenzeit.** Ein Ton, der rechnet
-und seinen Anteil meldet (`loop/Tonstand`, heute `computeBridgeTone` gegen die obere Grenze des Tons), braucht Verstrichenes
+und seinen Anteil meldet (`loop/ToneState`, heute `computeBridgeTone` gegen die obere Grenze des Tons), braucht Verstrichenes
 durch Anteil; einer ohne Meldung und jeder wartende so lange wie im Mittel die fertigen Töne seines Instruments (aus dem
 Speicher geholte zählen nicht), ohne fertigen so lange wie der längste laufende seines Instruments, sonst ist er nicht zu
 schätzen. Dazu die Restzeit „about N s left“, sobald jeder Ton zu schätzen ist. Verworfen: b (nach Abtastwerten) — läuft in
@@ -5846,7 +5846,7 @@ gemischten Loops durch die billigen Töne und kriecht bei den teuren.
 Zuschlag auf seine Restzeit; das Anhalten bleibt als Sicherung.** Verworfen: b (Start nach der ersten halben Sekunde, Anhalten
 wann immer nötig) — reißt in den langsamen Loops für viele Sekunden ab.
 
-**Gebaut S253:** `loop/Tonstand` (Anteil und Abbruch am rechnenden Thread; ein abgebrochener Auftrag hört mitten im Ton auf),
+**Gebaut S253:** `loop/ToneState` (Anteil und Abbruch am rechnenden Thread; ein abgebrochener Auftrag hört mitten im Ton auf),
 `ToneJob::setSequence`, `estimate`, `soundsSoFar`; `Program::readyUntil` (der Klangerzeuger hält dort still an, die
 Stelle steht); der Spieler rechnet in der Folge der Einsätze, prüft den Start je Takt und reicht neue Klänge als Programm mit
 neuer Grenze nach; im Loop-Panel ein Balken (`loopSoundProgress`) und der Text „Preparing sounds… 45 % · about 12 s left“,
@@ -6068,7 +6068,7 @@ Kippt, wenn Freeze vor dem Export kommen soll — dann 30a, 30b, danach Freeze a
 | Teilschritt | Inhalt |
 |---|---|
 | 30d | **Hash und Klangfassung**, ohne Oberfläche: `clipFingerprint` über alles, was in den Clip eingeht (Muster, Instrumente mit ihren Dateien, Samples, Kit, Effekte und Kurve am Clip, Tempo, Swing, Raster, Rate, Klangfassung) — nicht Fader, Kanal-Schalter, Lautstärke des Loops, Limiter (F3 a, WX5 a). Ein Test wird rot, wenn sich `loop_werte.txt` ändert, ohne dass die Klangfassung mitwächst. |
-| 30e | **Die Dateien:** Ordner `frozen` im Benutzerbereich, je Hash eine WAV 32-bit float (`audio/WavDatei`), Grenze 2 GB, die am längsten nicht gespielten gehen; in den Settings eine Zeile wie *Loop Sound Memory* mit **Clear frozen clips** (vorher Skizze). |
+| 30e | **Die Dateien:** Ordner `frozen` im Benutzerbereich, je Hash eine WAV 32-bit float (`audio/WavFile`), Grenze 2 GB, die am längsten nicht gespielten gehen; in den Settings eine Zeile wie *Loop Sound Memory* mit **Clear frozen clips** (vorher Skizze). |
 | 30f | **Abspielen:** `.lvloop` Feld `frozen` am Clip (immer geschrieben, Fassung 13); liegt die Datei zum Hash vor, spielt der Rechenkern sie als einen langen Klang ab dem Clip, Fader und Lautstärke des Loops live; sonst live. Der Composer ebenso. |
 | 30g | **Bedienung:** Skizze, dann *Freeze clip* / *Unfreeze clip*, die Marke („frozen“, „computing…“, „frozen · changed“), neu eingefroren beim Speichern im Hintergrund (F2 a), Undo findet die alte Datei. |
 | 30h | **Messung (F4 a):** Rechenzeit je Clip aus dem Tonspeicher, Zeichen ab der Schwelle (Settings, Vorgabe 1 s), Tooltip und Menütext. |
@@ -6123,8 +6123,8 @@ LumiViz gebraucht werden — dafür ist *Export audio...* da.
 
 **Gebaut 30e (S143):** in `loop/Freeze` der Ordner `frozen` (`frozenFolder`, für Tests
 `setFrozenFolderForTests`), `frozenFile` (nur 40 Hex-Zeichen und `.wav` gehören dazu — fremde
-Dateien im Ordner bleiben unberührt), `storeFrozen` (32-bit float über `audio/WavDatei`, danach die
-Grenze), `holeFrozen` (nur in der passenden Rate; setzt die Änderungszeit — sie ist der letzte
+Dateien im Ordner bleiben unberührt), `storeFrozen` (32-bit float über `audio/WavFile`, danach die
+Grenze), `fetchFrozen` (nur in der passenden Rate; setzt die Änderungszeit — sie ist der letzte
 Gebrauch), `frozenStatus`, `clearFrozen`, `enforceFrozenLimit` (die am längsten nicht gespielten zuerst,
 auch die zuletzt gelegte, wenn sie allein darüber liegt), `rememberedFrozenLimitMb` /
 `rememberFrozenLimitMb` (`loop/frozenMB`, 256 MB bis 256 GB). Die Datensicherung nimmt feste Bereiche
@@ -6141,7 +6141,7 @@ Clip ist **eine** Stimme `frozen:<abdruck>` mit einem Schlag je Durchlauf am Anf
 Bus und ohne Expression (beides steckt in der Wellenform), Pegel Fader mal Lautstärke des Loops, ein
 ausgeschalteter Kanal schweigt; Test gegen live (wegen der Reihenfolge der Faktoren auf etwa 1e-6,
 nicht Bit für Bit). **30f-3** Laden: `frozenOf(loop, rate, saiten)` (Clips mit Marke, deren
-Datei vorliegt), der `ToneJob` lädt `frozen:`-Namen über `holeFrozen` in den Tonspeicher; Spieler,
+Datei vorliegt), der `ToneJob` lädt `frozen:`-Namen über `fetchFrozen` in den Tonspeicher; Spieler,
 Tonführung, Sitzung und ClipLautheit nutzen es; fehlt die Datei beim Laden doch, eine Zeile im Bericht
 und das nächste Programm spielt den Clip live. *Export audio…* rechnet weiter live.
 
@@ -6185,18 +6185,18 @@ liegt, nennt keine Klänge mehr (eines ohne Clip wie bisher). Im Ablauf eine Sti
 ein Schlag je Durchlauf am Anfang des Clips, Pegel Fader mal Lautstärke des Loops, kein Bus, keine
 Expression, `Voice::cuts` aus (FV1 a) — `compute` beginnt dann so viele Durchläufe zurück, wie
 der Klang reicht. Ohne Angabe Bit für Bit wie vorher (`Loop Values` unverändert). Tests in
-`test_LoopFreezeSpielen` (Namen; Rechenkern mit einer 5-s-Wellenform über 2-s-Durchläufe, drei
+`test_LoopFreezePlay` (Namen; Rechenkern mit einer 5-s-Wellenform über 2-s-Durchläufe, drei
 zugleich; gegen live am Echo-Clip von `effects_demo`: größte Abweichung 6·10⁻⁶ bei Spitze 0,56). Eng
 (Klang mit `Loop Values`) unter Release-clang und Testing-MSVC 73 / 73.
 
 **Gebaut 30f-3 (S144):** in `loop/Freeze` `frozenOf` (je Clip mit Marke der **jetzige**
 Abdruck, wenn seine Datei vorliegt — sie zählt dann als gebraucht), `forgetFrozen` (eine unlesbare
 Datei geht; bis sie neu abgelegt ist, spielt ihr Clip live) und `frozenMissing`. Der `ToneJob` lädt
-`frozen:<abdruck>` über `holeFrozen` in den Tonspeicher (Schlüssel Name und Rate — eine Datei mit
+`frozen:<abdruck>` über `fetchFrozen` in den Tonspeicher (Schlüssel Name und Rate — eine Datei mit
 diesem Namen ändert sich nie); unlesbar: „Frozen clip not readable, playing live“ im Bericht. Es planen
 mit `frozenOf`: der Spieler (der Satz trägt die eingefrorenen Clips; fehlt eine Wellenform, plant
 er neu), die Tonführung des Composers (neu im nächsten Takt), das Vorladen der Sitzung und die Messung
-der Lautheit eines Loop-Clips. *Export audio…* rechnet weiter live. Tests in `test_LoopSpieler` (Datei
+der Lautheit eines Loop-Clips. *Export audio…* rechnet weiter live. Tests in `test_LoopPlayer` (Datei
 da: die Wellenform, nichts dekodiert, beim zweiten Play aus dem Speicher; keine Datei: live; verändert
 seit dem Einfrieren: live; unlesbar: die Datei geht, live, neu abgelegt zählt sie wieder; im Composer
 die Wellenform). Spieler, Freeze, Ton und Composer unter Release-clang und Testing-MSVC 194 / 194.
@@ -6208,7 +6208,7 @@ sich die Namen (ein neuer Ton in einem früheren Muster), spielt eine Stimme bis
 einen falschen Klang; kommen sie nur hinten dazu, schweigt sie. Der Kommentar sagt „bis er da ist,
 klingt das bisherige Programm“; der Spieler des Loop-Panels hält es so. Nicht behoben — zuerst mit einem
 Test belegen, der ohne Fix rot ist.
-*Belegt und behoben (S144, Patrik a):* `test_LoopSpieler` „Loop im Composer S144“ — eine neue Spur vorn
+*Belegt und behoben (S144, Patrik a):* `test_LoopPlayer` „Loop im Composer S144“ — eine neue Spur vorn
 verschiebt die Namen; ohne Fix schwieg der Loop-Clip, bis die neuen Töne da waren (0 statt 0,5). Jetzt
 baut `build` ein Programm nur mit Klängen, die zu den Namen gehören (`fits`; im Fall D die lückenhaften
 dieser Namen); sonst klingt das bisherige bis `check`. Spieler, Freeze, Ton und Composer unter
@@ -6240,10 +6240,10 @@ Composer schalten um, sobald die Datei liegt). Handbuch und Sichttest-Liste in 3
 **Gebaut 30g-1 (S144):** in `loop/Freeze` `FrozenState` (Aus, Frozen, Veraendert, Fehlt) mit
 `frozenState`, `setFrozenMarkers` (*Freeze clip*; zurück die Clips ohne Datei), `refreshFrozenMarkers`
 (beim Speichern, F2 a), `removeFrozenMarkers` (*Unfreeze clip*), `missingFrozen` (unverändert, aber die
-Datei fehlt — F5 a). Neu `loop/FreezeAuftrag`: auf einem eigenen Thread je Clip die Töne
+Datei fehlt — F5 a). Neu `loop/FreezeJob`: auf einem eigenen Thread je Clip die Töne
 (`ToneJob`), `computeClip`, `storeFrozen` unter dem jetzigen Abdruck; liegt die Datei schon vor,
 wird nichts gerechnet; Stand (Clip n von m, Anteil: Töne bis 0,5, Rechnen bis 1), Abbruch ohne Datei.
-Tests in `test_LoopFreezeSpielen` (zwei Fälle: Marken und Auftrag über Einfrieren, Bearbeiten, Speichern,
+Tests in `test_LoopFreezePlay` (zwei Fälle: Marken und Auftrag über Einfrieren, Bearbeiten, Speichern,
 Undo, Lösen, Räumen; Abbruch mit haltendem Dekodierer). Freeze, Spieler, Ton unter Release-clang und
 Testing-MSVC 46 / 46.
 
@@ -6258,9 +6258,9 @@ Tooltip mit Erklärung. Im Menü *Freeze clip* / *Unfreeze clip* nach *Export au
 Stand (F2 a), nach jeder Änderung `determineFreeze` (fehlt eine Datei unverändert, wird sie gerechnet —
 F5 a; was misslang, erst nach der nächsten Änderung wieder), die Hinweiszeile „Freezing clip n of m … p %“
 (D), Meldungen im Bericht. `frozenRevision()` wächst mit jeder abgelegten, vergessenen oder geräumten
-Datei: Spieler und Tonführung planen dann neu — auch ohne Änderung am Loop. Tests: `test_LoopFreezeBedienung`
+Datei: Spieler und Tonführung planen dann neu — auch ohne Änderung am Loop. Tests: `test_LoopFreezeOperation`
 (Menü, Marke, Undo/Redo, Speichern, Räumen, Lösen; Kurzformen; `LUMIVIZ_FREEZE_IMAGE` legt vier Bilder ab),
-`test_LoopMenues` kennt *Freeze clip*. Bereich `*Loop*,*Instrument*,*Shape*,*Palette*,*Drum*,*Wav*` unter
+`test_LoopMenus` kennt *Freeze clip*. Bereich `*Loop*,*Instrument*,*Shape*,*Palette*,*Drum*,*Wav*` unter
 Release-clang 545 / 545 (vor dem Fall der Kurzformen), unter Testing-MSVC 546 / 546; Composer je 151 / 151.
 
 **Gebaut 30h (S144):** `ToneJob::cachedComputeTimeMs` (die Summe der gemerkten Zeiten seiner
@@ -6270,7 +6270,7 @@ Klänge, ohne zu laden; leer, wenn einer fehlt) und `ToneJob::computeThreads`; i
 (`FreezeMarker::showTime`, `timeText`, Kurzform nur „⏳“), der Tooltip mit Arbeit und Wartezeit, im Menü
 „Freeze clip (3.2 s to compute)“. Das `LoopPanel` misst nach jeder Änderung und sobald der Tonspeicher
 Neues aufnimmt (`status().gelegt`), liest die Settings etwa jede Sekunde. In den Settings unter *Frozen
-Clips* die Zeile *Freeze hint* (`loopFreezeHint`, `loopFreezeHintKind`). Tests in `test_LoopFreezeBedienung`
+Clips* die Zeile *Freeze hint* (`loopFreezeHint`, `loopFreezeHintKind`). Tests in `test_LoopFreezeOperation`
 (Sanduhr mit Text, Tooltip, Menü, Bild `_hourglass`; Rechenzeit aus dem Tonspeicher — die Klaviertöne
 rechnen ~1 ms, der Fall legt je Ton 600 ms in den Speicher —, Settings, Schwelle, Wartezeit, eingefroren
 ohne Sanduhr), in `test_LoopFreeze` die Zeile *Freeze hint* über das Settings-Panel. Freeze, Menüs, Ton,
@@ -6342,9 +6342,9 @@ seine Klänge nicht über die ganze Freeze-Rechnung hält. **Gebaut S259:** `Ton
 Prüfung unter Release-clang: Freeze, Wellenform, Tonspeicher, Export, Bounce, Tonauftrag, Steuersignal, Wave-Klang, Publish
 mit Freeze, Spieler, Vorab, Ton-Threads 86 / 86; kein Testing-MSVC, kein voller Lauf, nicht in der App angesehen.
 
-**Befund vor 30i (Code S145, gelesen):** Publish (`paket/Packen`) lädt den gespeicherten Loop und schreibt
+**Befund vor 30i (Code S145, gelesen):** Publish (`package/Packing`) lädt den gespeicherten Loop und schreibt
 jede Nennung einer Zugehörigen als `user:<name>`; `frozen` am Clip bleibt dabei stehen. Der Import
-(`paket/Import`) liest nur, was das Manifest unter `files` nennt — ein weiterer Block wird von einem
+(`package/Import`) liest nur, was das Manifest unter `files` nennt — ein weiterer Block wird von einem
 heutigen Programm übergangen. Der Abdruck (`clipFingerprint`) setzt für jeden Verweis den Inhalt ein, für ein
 Instrument das gelesene Instrument mit dem Inhalt seiner Samples und Zeichnungen: Umbenennen beim Import
 (Keep both) ändert ihn nicht, *Use mine* mit anderem Inhalt schon — dann rechnet der Empfänger zu Recht
@@ -6392,11 +6392,11 @@ Sichttest-Liste Freeze, Bereichslauf mit `*Publish*`.
 
 **Gebaut 30i-1 (S145):** in `loop/Freeze` `storeFrozenData` (Bytes einer fertigen WAV: erst als
 `<abdruck>.wav.part` gelesen — Rate und Inhalt —, dann umbenannt; eine lesbare vorhandene bleibt, danach
-die Grenze; `FrozenStoreResult`). In `paket/Packen` `FrozenPart` und `frozenParts` (je Clip mit Marke Etikett
+die Grenze; `FrozenStoreResult`). In `package/Packing` `FrozenPart` und `frozenParts` (je Clip mit Marke Etikett
 „Bass · bar 5“, jetziger Abdruck, Datei und Größe, wenn sie vorliegt), `frozenPath`, `pack` mit den
 Abdrücken: je einmal unter `frozen/<abdruck>.wav`, im Manifest `package.frozen` (`path`, `fingerprint`), nur
 bei einem Loop, eine geräumte bleibt draußen; die Fassung des Pakets bleibt 2 (ein Programm vor 30i
-übergeht den Eintrag). In `paket/Import` liest `read_in` nur Einträge mit 40 Hex-Zeichen unter passendem Pfad
+übergeht den Eintrag). In `package/Import` liest `read_in` nur Einträge mit 40 Hex-Zeichen unter passendem Pfad
 (sonst „damaged“), `PackageContent::frozen`/`frozenSize`; `PackageSelection::rate` (0 = nichts ablegen);
 `importPackage` legt nach dem Loop nach FP3 a ab und zählt `frozenClips`, `frozenReady`,
 `frozenPlaced`. Tests `test_PublishFreeze` (drei Fälle: Weg vom Absender zum Empfänger mit gleichem Abdruck
@@ -6404,7 +6404,7 @@ trotz anderer Nennungen; Keep both, Use mine, andere Rate, vorhandene Datei, fre
 Wellenform, falscher Pfad, Paket ohne Eintrag; fehlende beim Packen, Instrument-Paket). `*Publish*,*Freeze*`
 unter Release-clang und Testing-MSVC je 31 / 31.
 
-**Gebaut 30i-2 (S145):** in `UI/dialogs/PaketDialoge` `FreezeAudio` (Rate und Dekodierer) und
+**Gebaut 30i-2 (S145):** in `UI/dialogs/PackageDialogs` `FreezeAudio` (Rate und Dekodierer) und
 `freezeAudioOf(engine)` (wie das Loop-Panel: ohne Engine 44100); durchgereicht vom Loop-Panel
 (`publishFromWindow`), aus dem Menü (*Publish a file...*, *Import package...*) und aus den Settings
 (*Import...*, `showDataImport`). `PublishDialog` nach FP2 a: die Gruppe *Frozen clips (n)* unter dem
@@ -6415,9 +6415,9 @@ eine Uhr alle 100 ms; **Publish** wartet mit „Freezing clip n of m … p %“ 
 selbst weiter. Seine Meldungen laufen jetzt über `executeDialog` (`publishReplaceQuestion`,
 `publishFailed`, `publishDone`). `ImportPackageDialog` nach FP3 a: die Zeile *Frozen clips (n) → frozen
 clips, 16 KB*, der Hinweis, die Zahl im Kopf, `frozenMessage` in der Meldung nach dem Import.
-`PackageInventory.hpp` trägt jetzt `FrozenInventory` und die Hilfen dazu. Tests in `test_PublishDialoge` (zwei
+`PackageInventory.hpp` trägt jetzt `FrozenInventory` und die Hilfen dazu. Tests in `test_PublishDialogs` (zwei
 Fälle; `LUMIVIZ_PUBLISH_FROZEN_IMAGE` legt zwei Bilder ab, das zweite mit `_import`).
-`--source-file=*test_Publish*,*test_Datensicherung*,*test_LoopFreeze*` unter Release-clang und
+`--source-file=*test_Publish*,*test_DataBackup*,*test_LoopFreeze*` unter Release-clang und
 Testing-MSVC je 53 / 53; die App unter clang gebaut.
 
 **Gebaut 30i-3 (S145), Stufe 30 fertig bis auf den vollen Lauf:** Handbuch 1.202.0 (§16 „Clips
@@ -6455,29 +6455,29 @@ tut sie dasselbe wie alle Fader zusammen, ein Regler wäre eine zweite Stelle f�
 c (nicht beschreiben — sie formt den Pegel, den man hört und exportiert). Kippt, wenn Loops
 verschiedener Lautstärke im Composer ohne Fader und Gain angeglichen werden sollen — dann b.
 
-**Gebaut 30a (S143):** `loop/Wellenform` — `clipVersion` (nur dieser Clip in seinem Kanal, an seinem
+**Gebaut 30a (S143):** `loop/Waveform` — `clipVersion` (nur dieser Clip in seinem Kanal, an seinem
 Takt; Fader 0 dB, Lautstärke 1, nur sein Muster; dahinter ein ausgeschalteter Kanal mit einem leeren
 Muster, der den Durchlauf über den längsten Nachklang verlängert — sonst dämpfte die Saitenplanung
 die letzten Töne mit den ersten der nächsten Runde), `computeClip` (durch den `SoundGenerator` in
 Blöcken wie im Mixer, ab der Stelle des Clips; der Nachklang endet, wenn die Summe 0,5 s unter −96 dBFS
 bleibt, sonst nach 30 s mit `tailTruncated`), `computeExcerpt` (WX3 a: der Loop ab dem Versatz,
 im Durchlauf wie die Tonführung, mit Fadern und Lautstärke, ohne Nachklang); Fortschritt und
-Abbruch. Test `test_LoopWellenform`: Bit für Bit wie live (Clip allein), WX5 a am Drive-Clip (live mit
+Abbruch. Test `test_LoopWaveform`: Bit für Bit wie live (Clip allein), WX5 a am Drive-Clip (live mit
 Fader und Lautstärke = Welle mal beide, Bit für Bit), der Nachklang endet in Stille und gleicht dem
 weitergerechneten Live-Ton, Saiten mit *Let ring* klingen 3,4 s nach (die Töne tragen ein späteres
 Ende als im gewöhnlichen Durchlauf), der Composer-Ausschnitt gleicht dem Klangerzeuger und wiederholt
-sich, Fortschritt und Abbruch, eine Messung. Dazu in `test_LoopSpieler` „S127 Loop 3b im Composer“: er
+sich, Fortschritt und Abbruch, eine Messung. Dazu in `test_LoopPlayer` „S127 Loop 3b im Composer“: er
 wartet jetzt auf die Töne (seit 29e hing er an der Reihenfolge der Fälle). Im Programm nicht
 angesehen.
 
-**Gebaut 30b (S143):** `audio/WavDatei` — `writeWav` (Stereo; 32-bit float als Format 3 mit
+**Gebaut 30b (S143):** `audio/WavFile` — `writeWav` (Stereo; 32-bit float als Format 3 mit
 `fact`, 24 und 16 Bit als PCM; Kappung bei ±1 mit Zählung, der größte Betrag; Dither bei 16 Bit als
 TPDF ±1 LSB aus einem festen Startwert mit eigener Rechnung — dieselben Werte ergeben dieselbe Datei
 unter jedem Compiler; über `QSaveFile`, über 4 GB nichts) und `readWav` (was hier geschrieben wird,
 dazu Mono und `WAVE_FORMAT_EXTENSIBLE`). **Ein Schreiber für alles:** `loop/Aufnahme::writeWav`
 gibt an ihn weiter (16 Bit ohne Dither, Bit für Bit wie seit 11b). Skala wie seit 11b mit 32767
 (8388607); BASS liest PCM mit 1/32768 — dazu ein halbes LSB Rundung, zusammen höchstens anderthalb
-LSB. Test `test_WavDatei`: der Kopf jeder Art Byte für Byte, Zurücklesen (float genau, PCM auf ein
+LSB. Test `test_WavFile`: der Kopf jeder Art Byte für Byte, Zurücklesen (float genau, PCM auf ein
 halbes LSB), Kappung, Dither (fest, ein Ton von 0,4 LSB bleibt: Ton mal gelesen / Energie 0,9997),
 Grenzen, Mono, die BassEngine liest alle drei (float ohne Abweichung, 24 Bit 1,2·10⁻⁷, 16 Bit
 4,0·10⁻⁵).
@@ -6507,7 +6507,7 @@ Hinweis, der von selbst verschwindet.
 ✅ **WX7 a** (Patrik S143, Frage Patrik „dann kann man im Loop-Panel den ganzen Loop exportieren?“):
 **Das Loop-Panel exportiert auch den ganzen Loop**, so wie das Panel ihn spielt — mit Fadern,
 Kanal-Schaltern, der Lautstärke des Loops und seinem Limiter; daneben bleibt *Export audio...* am
-Clip. Dieselbe Rechnung (`computeExcerpt`, dazu der Begrenzer `audio/Begrenzer` ohne Engine),
+Clip. Dieselbe Rechnung (`computeExcerpt`, dazu der Begrenzer `audio/MasterLimiter` ohne Engine),
 dasselbe Fenster mit einer dritten Fassung von *Contains*. Grund: der Export gehört dorthin, wo der
 Loop entsteht; im Composer ist er ein Ausschnitt ohne seinen Limiter. Verworfen: b (nur Clips, den
 ganzen Loop über den Composer — ein Umweg als Regel, der Klang des Panels fehlte). Kippt, wenn Loops
@@ -6534,13 +6534,13 @@ Durchlauf vorweg für Effekte und Limiter, verworfen, dann *Passes* Durchläufe;
 Clips *Passes*-mal hintereinander gelegt (die Saitenplanung läuft über die Durchläufe), dahinter Platz
 für den Nachklang wie bei `clipVersion`.
 
-**Gebaut 30c (S143):** `loop/Wellenform` um den ganzen Loop erweitert (`loopVersion`,
-`loopSoundNames`, `computeLoop` — der Limiter `audio/Begrenzer` offline, seine Verzögerung
+**Gebaut 30c (S143):** `loop/Waveform` um den ganzen Loop erweitert (`loopVersion`,
+`loopSoundNames`, `computeLoop` — der Limiter `audio/MasterLimiter` offline, seine Verzögerung
 ausgeglichen; mit Nachklang haben die Effekte je Durchlauf ihr eigenes Gedächtnis, ein Drive über den
-Nachklang des vorigen hinweg kann sich darum leicht von live unterscheiden). `loop/ExportAuftrag`
+Nachklang des vorigen hinweg kann sich darum leicht von live unterscheiden). `loop/ExportJob`
 (ein Thread: Töne über einen `ToneJob`, Wellenform, `audio::writeWav`; Stand, Abbruch,
 Ergebnis; der Destruktor bricht ab und wartet — §6.7), `exportName`, `depthText`.
-`loop/ExportFenster` (WX6 a, die drei Zustände; gemerkt unter `loop/exportFormat`, `exportFolder`,
+`loop/ExportWindow` (WX6 a, die drei Zustände; gemerkt unter `loop/exportFormat`, `exportFolder`,
 `exportEnding`, `exportPasses`; **Show in folder** mit Testhaken). Im Loop-Panel der Knopf
 `loopExportAudio` (WX8 a) und am Clip `loopClipExportAudio` (`BarRuler::exportRequested`,
 `LoopPanel::openExport`); im Composer am Loop-Clip `composerExportLoopAudio` (`Timeline::exportLoop`,
@@ -6549,7 +6549,7 @@ Ergebnis; der Destruktor bricht ab und wartet — §6.7), `exportName`, `depthTe
 Test `test_LoopExport` (sieben Fälle: Clip Bit für Bit, ganzer Loop nahtlos — zwei Durchläufe weichen
 um 3,9·10⁻⁵ voneinander ab — und mit Nachklang 2,7 s, Composer-Ausschnitt 24 Bit, Abbruch und
 Fehler, Dateinamen, das Fenster mit Gemerktem und Cancel, der Weg über Loop-Panel und Composer);
-in `test_LoopMenues` der Eintrag. Release-clang: Bereich 530 / 530, Composer 151 / 151. Im Programm
+in `test_LoopMenus` der Eintrag. Release-clang: Bereich 530 / 530, Composer 151 / 151. Im Programm
 nicht angesehen.
 
 ### 4.5 Stufe 29 „Töne vorab“ — Teilschritte
@@ -6572,7 +6572,7 @@ bevor die nächste auf ihr aufbaut.
 | Teilschritt | Inhalt |
 |---|---|
 | 29a | **Threadfest machen:** `instruments()` mit Sperre (wiederholt weiter, wenn der Ordner fehlte), beide `version()` als `std::atomic`. Test: jedes mitgelieferte Instrument auf mehreren Threads gleichzeitig, Bit für Bit gegen einen Lauf allein (auch Sample- und Shape-Schichten). Kein Verhalten ändert sich, `Loop Values` bleibt. |
-| 29b | **Speicher je Tonname** (`loop/Tonspeicher`; Schlüssel: TV2): Grenze 1 GB, der am längsten nicht gebrauchte Ton geht, je Ton die gemessene Rechenzeit (für F4 a). `loadSounds` holt aus dem Speicher, noch synchron; Spieler, Tonführung und ClipLautheit teilen ihn, eine Bearbeitung rechnet nur neue Namen. Tests: ein zweiter Aufruf rechnet nichts, die Grenze verwirft das Älteste, Werte Bit für Bit gleich. |
+| 29b | **Speicher je Tonname** (`loop/ToneCache`; Schlüssel: TV2): Grenze 1 GB, der am längsten nicht gebrauchte Ton geht, je Ton die gemessene Rechenzeit (für F4 a). `loadSounds` holt aus dem Speicher, noch synchron; Spieler, Tonführung und ClipLautheit teilen ihn, eine Bearbeitung rechnet nur neue Namen. Tests: ein zweiter Aufruf rechnet nichts, die Grenze verwirft das Älteste, Werte Bit für Bit gleich. |
 | 29c | **Im Hintergrund:** ein Auftrag (Liste von Tonnamen) auf einem Pool von Threads (Kerne − 1), meldet n / m, lässt sich abbrechen; wo Samples dekodiert werden: TV3. Test ohne Fenster. |
 | 29d | **Loop-Panel:** Play wartet mit „Preparing sounds… n / m“, Stop bricht ab (H2 a); Vorladen beim Öffnen eines Loops; eine Bearbeitung während des Spielens lässt die alten Töne klingen und schaltet um, wenn die neuen fertig sind; das Anspielen im Editor wird mitgeprüft. Tests über das Panel. |
 | 29e | **Composer:** Vorladen beim Öffnen einer Komposition für alle Loop-Clips, Play wartet; `LoopSource` und ClipLautheit holen aus dem Speicher; der Vorlauf von 2 s bleibt nur für den Fall „verworfen“ (fehlende Noten still, die Zeile sagt es). |
@@ -6618,7 +6618,7 @@ versagt.
 **Gebaut 29a (S142):** `instruments()` hält eine Sperre und setzt seine Liste genau einmal (leer
 zurück kommt eine eigene Liste, die niemand füllt — fehlte der Ordner, versucht der nächste Aufruf es
 wieder); `version()` der Instrumente ist `std::atomic` (die der Zeichnungen war es schon). Test
-`test_LoopTonThreads`: 2174 Töne — alle Tonnamen der mitgelieferten Loops, geplant wie im Programm,
+`test_LoopToneThreads`: 2174 Töne — alle Tonnamen der mitgelieferten Loops, geplant wie im Programm,
 und je Instrument eine Probe — erst allein, dann auf 8 Threads aus einer gemeinsamen Liste, nach
 `forgetToneShapes`; jede Prüfsumme gleich (Release-clang rund 10 s). Nicht abgedeckt: der Wettlauf
 beim allerersten Aufruf von `instruments()` — die gemerkte Liste lässt sich in der Test-Exe nicht
@@ -6634,7 +6634,7 @@ Spieler und jeder Clip im Composer hielte eine Kopie, die Grenze aus H3 a begren
 der Typ, mit dem gerechnet wird, wäre kein einfacher Vektor mehr). Kippt, wenn Klänge außerhalb der
 Programme häufig als Wert weitergereicht werden — dann c.
 
-**Gebaut 29b (S142):** `loop/Tonspeicher` (Grenze, der am längsten nicht gebrauchte Ton geht zuerst,
+**Gebaut 29b (S142):** `loop/ToneCache` (Grenze, der am längsten nicht gebrauchte Ton geht zuerst,
 je Ton die gemessene Rechen- oder Dekodierzeit, Zähler; von jedem Thread aus benutzbar),
 `instrumentFingerprint`, `toneKey`, `soundKey`; `loadSounds` holt jeden Ton und jeden
 dekodierten Klang aus dem Speicher und rechnet nur, was fehlt; der Typ `Sounds` in Rechenkern,
@@ -6643,12 +6643,12 @@ zeigten: **eine Klangdatei, die es nicht gibt, kommt nicht in den Speicher** (an
 Änderung erkennen — die Engine aus Pappe der Tests „dekodierte“ solche Pfade, ihre Klänge blieben
 über Testfälle hinweg liegen); **nach einem Import leert das Loop-Panel den Speicher** wie schon die
 Samples (ein Archiv kann Dateien mit altem Stand ersetzen). Die Grenze stand hier noch fest auf 1 GB
-(seit 29f in den Settings, TS1 a). Test `test_LoopTonspeicher` (der Speicher allein; `loadSounds` mit Instrumenten
+(seit 29f in den Settings, TS1 a). Test `test_LoopToneCache` (der Speicher allein; `loadSounds` mit Instrumenten
 und einer Klangdatei in einem Wegwerf-Ordner: ein zweites Laden rechnet nichts, ein geändertes
 Instrument nur seine Töne, eine geänderte Datei wird neu dekodiert, jeder Ton Bit für Bit wie
 `renderTone`).
 
-**Gebaut 29c (S142):** `loop/Tonauftrag` — Klangnamen und Rate hinein, je Name ein Klang heraus;
+**Gebaut 29c (S142):** `loop/ToneJob` — Klangnamen und Rate hinein, je Name ein Klang heraus;
 jeder Name einmal geladen, auch wenn er mehrfach vorkommt; je Instrument einmal geholt (mit
 Samples und Fingerabdruck), verschiedene Instrumente nebeneinander. `computeHere` lädt auf dem
 rufenden Thread, `start` auf einem Pool (Kerne − 1); `doneCount`/`total` zeigen den Fortschritt,
@@ -6656,7 +6656,7 @@ rufenden Thread, `start` auf einem Pool (Kerne − 1); `doneCount`/`total` zeige
 Dekodiert wird über einen `Decoder` (TV3 a). Der Bericht steht in der Reihenfolge der Namen,
 gleich welcher Thread was zuerst fand. **`loadSounds` ist jetzt ein Auftrag auf dem rufenden
 Thread** — eine Ladearbeit für vorn und hinten. Lebenszyklus: `Bootstrap_Integration.md` §6.7 (der
-Auftrag stirbt vor der Engine). Test `test_LoopTonauftrag`: dieselben Namen vorn und auf vier
+Auftrag stirbt vor der Engine). Test `test_LoopToneJob`: dieselben Namen vorn und auf vier
 Threads, Bit für Bit gleich, derselbe Bericht; Anhalten, während der Thread im Dekodierer wartet;
 **BASS dekodiert die 78 mitgelieferten Samples auf 8 Threads Bit für Bit wie nacheinander** — der
 Beleg zu TV3 a, den die BASS-Hilfe nicht ausdrücklich gibt (läuft nur mit Ausgabegerät).
@@ -6701,12 +6701,12 @@ der Instrument-Editor in seiner Hinweiszeile „Preparing sound…“ (Anspielen
 m“ (*Play pattern*) und „Updating sounds n / m“. **Der Drum-Editor bekam dafür eine graue
 Hinweiszeile am Ende seiner Kopfzeile** (Patrik S142, „wie der Instrument-Editor — noch in 29d“),
 mit denselben Texten und „The Composer plays the audio — Play pattern is silent“. Ein angespielter
-Ton zählt seine Dauer erst, wenn sein Klang da ist. Tests in `test_LoopSpieler` (Play wartet still,
+Ton zählt seine Dauer erst, wenn sein Klang da ist. Tests in `test_LoopPlayer` (Play wartet still,
 Springen beim Warten, Stop beim Warten; Bearbeitung während des Spielens; Vorladen und Übernahme; die
 Anzeige im Panel und im Drum-Editor), dazu eine Engine aus Pappe, die das
 Dekodieren anhält. **Testfalle:** der Tonspeicher gilt für das ganze Programm — Fälle mit der echten
 BassEngine leeren ihn zuerst, sonst könnten Klänge einer Engine aus Pappe zu denselben Dateien
-klingen (`test_LoopWiedergabe`). Im Programm nicht angesehen.
+klingen (`test_LoopPlayback`). Im Programm nicht angesehen.
 
 ✅ **TV7 a** (Patrik S142, nach Skizze): **Der Composer zeigt das Warten wie das Loop-Panel — im Feld
 Zeit der Kopfzeile** ([On] [Play] [Stop] [Loop] [Resume] [Zeit] [Edit] [Sync] …; eine Meldezeile hat
@@ -6737,7 +6737,7 @@ schaltet sie um, sobald der Auftrag fertig ist (ein anderer Durchlauf gilt als S
 Aufträge laufen aus, ohne die Oberfläche zu blockieren. Das Feld Zeit zeigt TV7 a A, C (Akzentfarbe)
 und D (Warnfarbe `#d8b400` wie im Dialog *Match loudness*); Play zeigt beim Warten Pause, ein Klick
 bricht ab. **ClipLautheit** blieb, wie sie ist: sie lädt über `loadSounds` und damit seit 29b aus
-dem Speicher. Tests: in `test_LoopSpieler` D und C an der Tonführung, in `test_ComposerPanel` „S142
+dem Speicher. Tests: in `test_LoopPlayer` D und C an der Tonführung, in `test_ComposerPanel` „S142
 Panel 29e“ (Laden mit Vorladen, Play wartet, Pause bricht ab, die Uhr läuft an). **Nur unter
 Release-clang geprüft** (Composer 151 / 151, Bereich 498 / 498) — Testing-MSVC weggelassen (Patrik,
 zum Abschluss). Im Programm nicht angesehen.
@@ -6752,13 +6752,13 @@ prüfen. Verworfen: b (nur das Feld — die Grenze bliebe eine geratene Zahl). K
 *Clear frozen clips* (F5 a) gebündelt werden soll — dann wandert der Knopf zu Freeze.
 
 **Gebaut 29f (S143):** `rememberedToneCacheLimitMb` / `rememberToneCacheLimitMb` in
-`loop/Tonspeicher` (Einstellung `loop/soundMemoryMB` in MB, auf 256 bis 65 536 geklemmt; die
+`loop/ToneCache` (Einstellung `loop/soundMemoryMB` in MB, auf 256 bis 65 536 geklemmt; die
 Vorgabe wird nicht eingetragen); `MainWindow` gibt die Grenze beim Start an den Speicher, vor allem,
 was Töne vorlädt. Das Feld übernimmt einen getippten Wert erst mit Enter oder beim Verlassen
 (`keyboardTracking` aus) — sonst verwürfe eine halb getippte Zahl Töne. Handbuch 1.198.0 (§8, §15
 Feld Zeit, §16 „Die Töne werden vorbereitet“), Sichttest-Liste `.claude/handover/Sichttest_ToeneVorab.md`
 mit der neuen Vorlage `asset/sichttest/composer_M_toene.lvcomp` (`lanes_demo` und `tabs_demo`
-nacheinander; Zusage in `test_ComposerVorlagen`). Test in `test_LoopTonspeicher` „29f“ (die
+nacheinander; Zusage in `test_ComposerTemplates`). Test in `test_LoopToneCache` „29f“ (die
 Einstellung, die Zeile im Settings-Panel: Grenze gilt sofort und wird gemerkt, Stand, Clear, ein
 neues Panel zeigt die gemerkte Grenze). **Nur unter Release-clang geprüft** (Bereich
 `*Loop*,*Instrument*,*Shape*,*Palette*,*Drum*` 499 / 499, Composer 151 / 151; Testing-MSVC
@@ -6957,7 +6957,7 @@ Tafel je Stimmung). Kippt, wenn ein zweites ganzes Stück eine andere Skordatur 
 ✅ **GS-4-2 a** (Patrik S261): **Jeder Chor eines Saitensatzes nennt seinen Stegpunkt am Körper selbst; eine
 umgestimmte Saite hängt weiter am Ort ihrer Saite (die sechste der Gitarre in D am Stegpunkt 40).** Grund: der
 Stegpunkt ist ein Ort am Steg und gehört zur Saite, nicht zu ihrer Stimmung; bis S260 suchte der Kern ihn über die
-leere Taste (`n.stegTaste = leer`), eine Saite in D (38) hätte ohne Körper geklungen. Verworfen: b (eine Kopie des
+leere Taste (`n.bridgeKey = leer`), eine Saite in D (38) hätte ohne Körper geklungen. Verworfen: b (eine Kopie des
 gemessenen Gitarrenkörpers mit umbenanntem Stegpunkt). Kippt, wenn eine Saite am Steg einen anderen Ort hat als in
 der Normalstimmung. **Umsetzung:** nicht als Feld je Eintrag in *String set* — dessen Text zählt im Abdruck der
 Umlauf-Tafel, Gitarre, Laute und Oud wären „veraltet gestimmt“ gewesen (rund 3 h Neustimmen ohne Änderung) —,
@@ -7191,9 +7191,9 @@ der Saite zur Vorlage, nicht b.
   S259:** die Daten-Datei trägt am Ende `D_FLAT_MAJOR` (Anfang) und `ADDED` (die 111 nicht gedruckten Wechsel in 74 Takten
   nach GS12-1 a, je Takt (Anfang, Pedal) mit den Tönen, die sie brauchen) — der Vermerk „ergänzt“ ist dieser Block, nicht
   ein Text in `anm` (GS15-1 a: nur in der Daten-Datei; maschinenlesbar, eine Stelle wandert nach `ped`, wenn sie sich als
-  gedruckt erweist). Gerechnet mit dem Verfahren der Probe S258. `whole_piece.py`: `Stueck.harfenpedale(start,
+  gedruckt erweist). Gerechnet mit dem Verfahren der Probe S258. `whole_piece.py`: `Stueck.harp_pedals(start,
   ergaenzt)` gibt die Switch-Spuren `pedalC` … `pedalB` (am Anfang alle sieben, dann jeder Wechsel an seiner Stelle,
-  gedruckt vor ergänzt), `Piece.unspielbar(spur)` die Noten ohne Saite, `SoundSet.let_ring` setzt *Let ring* an jede Note,
+  gedruckt vor ergänzt), `Piece.unplayable(spur)` die Noten ohne Saite, `SoundSet.let_ring` setzt *Let ring* an jede Note,
   das Zeichen "o" gibt *Harmonic* und eine Oktave dazu, `lanes(…, switches=…)`. Am Fauré geprüft: 78 gedruckte und 111
   ergänzte Wechsel wie S258, jede der 3755 Noten spielbar (nur mit den gedruckten wären es 351 Töne nicht), 30
   Flageoletts (klingend MIDI 53–83), *Let ring* an allen; die Nocturne aus `make_grand_piano_loops.py` Byte für Byte gleich.
@@ -7294,7 +7294,7 @@ Thread und ohne Speicher — der Fauré allein kostete so je Fall grob ein bis z
 auf Schalter). Kippt, wenn die Tests parallel nicht Bit für Bit gleich rechnen oder ein Lauf mit allen ganzen Stücken die
 engen Läufe spürbar aufhält (über 10 min) — dann zusätzlich b. **Gebaut S259:** `soundsWithoutEngine` rechnet jeden Namen
 einmal mit `renderTone` auf `ToneJob::computeThreads()` Threads (die Vorbereitung — Instrumente holen, Samples merken —
-bleibt auf dem rufenden Thread); mit `remember` (nur `test_LoopWerte`) behält sie die Klänge bis 8 GB für den nächsten
+bleibt auf dem rufenden Thread); mit `remember` (nur `test_LoopValues`) behält sie die Klänge bis 8 GB für den nächsten
 Fall. Nicht über den Tonauftrag selbst: der liest Dateien über den Dekodierer der Engine, die Testhilfe über
 `readWav`/`rememberSamplesWithoutEngine` — so bleibt jede Zahl gleich. **Gemessen S259 (Release-clang, 15 Threads):** Prüfsummen
 aller 505 Einträge (`LUMIVIZ_LOOP_VALUES_EXACT`) mit der alten Hilfe, dann mit der neuen: **505 von 505 Bit für Bit gleich**.
@@ -7309,7 +7309,7 @@ an ihnen ist die Planung über das ganze Stück (bewacht vom schnellen Fall „L
 Zeit“) und ihr Pegel. Verworfen: b (immer rechnen, rund 12 min je Lauf). Kippt, wenn sich ein Fehler zeigt, den nur ein
 ganzes Stück auslöst (etwa an der Naht langer Klänge über 30 s) — dann ein gekürzter Ausschnitt in die engen Läufe.
 **Gebaut S259:** `looptest::bundledLoopsToCompute` (`LoopWithoutEngine.hpp`) für *Loop Werte*, *Loop Spitze LV1 a*
-(außer mit `LUMIVIZ_LOOP_PEAKS_ONLY`), *Beleg L3b* (`test_ComposerLautheit`) und *Loop Ton Threads 29a* — die beiden
+(außer mit `LUMIVIZ_LOOP_PEAKS_ONLY`), *Beleg L3b* (`test_ComposerLoudness`) und *Loop Ton Threads 29a* — die beiden
 letzten rechnen jeden Loop ganz durch (L3b dreimal, 29a jeden Ton zusätzlich allein: am Fauré rund 1,9 h) und fallen
 unter denselben Entscheid. *Loop Werte* schreibt ohne Schalter die Zeilen der ganzen Stücke unverändert zurück.
 
@@ -7336,8 +7336,8 @@ Hinweis.**
 
 Ordner unter `tests/`: `unit/UnitTests`, `integration/IntegrationTests`, `reference/ReferenceTests`; Hilfsdateien, `werte/`,
 `koerper/` und `test_main.cpp` einmal unter `common/TestSupport` (ein Test nennt ihren Ort über `testpaths`, nie über seinen
-eigenen). Drei Dateien trugen beides und sind geteilt: *Beleg L3b* (`test_LoopDurchlauf`), „jeder gerechnete Ton“
-(`test_LoopInstrumentToene`), die Fenster zum Pegel (`test_LoopPegelFenster`). Messfälle, die ohne ihre Variable nichts rechnen,
+eigenen). Drei Dateien trugen beides und sind geteilt: *Beleg L3b* (`test_LoopPass`), „jeder gerechnete Ton“
+(`test_LoopInstrumentTones`), die Fenster zum Pegel (`test_LoopLevelWindow`). Messfälle, die ohne ihre Variable nichts rechnen,
 bleiben bei ihrem Baustein. Fälle mit Panel teilen sich die Test-Einstellungen in der Registry und liegen alle in
 `IntegrationTests`: dieses Programm nie zweimal zugleich fahren. Geprüft war vorher, dass kein Programm die App neu übersetzt
 (alle linken `LumiViz.Core`). **Geprüft S304:** 1107 + 741 + 376 = 2224 Fälle wie vorher; Release-clang Unit und Integration
@@ -7727,8 +7727,8 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
   trägt.
 - **Modell:** Schalter-Werte sind jetzt ganz von −1 bis 1 (`kSwitchMin`, `kSwitchMax`; vorher 0 / 1). An und aus
   bleiben, wie sie waren.
-- **Prüfung:** Unter Release-clang `*GS-5*,*34k-8f*,*34k-7d-6 Pedals*` 7 / 7 und `test_LoopZeitspur`,
-  `test_LoopEditorSpuren`, `test_LoopVibratoPitch` 15 / 15. Das Bild aus dem Test ist angesehen. Testing-MSVC ist nicht
+- **Prüfung:** Unter Release-clang `*GS-5*,*34k-8f*,*34k-7d-6 Pedals*` 7 / 7 und `test_LoopTimeLane`,
+  `test_LoopEditorLanes`, `test_LoopVibratoPitch` 15 / 15. Das Bild aus dem Test ist angesehen. Testing-MSVC ist nicht
   gelaufen. doctest zählt 2031 Fälle.
 
 ## Versionen

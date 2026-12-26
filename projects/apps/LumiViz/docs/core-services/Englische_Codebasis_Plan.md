@@ -1,9 +1,9 @@
 # Englische Codebasis und Sprachwahl der Oberfläche — Plan
 
-> **Version:** 1.0.0  
-> **Datum:** 2026-12-25 (Session 308)  
+> **Version:** 1.1.0  
+> **Datum:** 2026-12-26 (Session 309)  
 > **Typ:** Plan  
-> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); gemergt 2026-12-25 (`847e24dd`), Abnahme nach §7 offen; Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
+> **Status:** EN1 bis EN6 entschieden (§9), A1 und A2 erledigt 2026-12-23, A3 bis A6 und B0 bis B3 erledigt 2026-12-24, B4 bis B11 2026-12-25 (Teil B fertig, Lauf `13a29392a`), C1 bis C8 2026-12-25 (Teil C fertig, Lauf `6abc69ce2`); gemergt 2026-12-25 (`847e24dd`); Abnahme §7: Nr. 1 und 2 erledigt 2026-12-26, Nr. 3 offen (Patrik); Einzelheiten im [Journal](Englische_Codebasis_Journal.md)  
 > **Sprache:** Deutsch
 
 **Ziel:** (1) Bezeichner, Dateinamen, Kommentare und Testnamen im Code sind englisch. (2) Die Oberfläche ist umschaltbar, Deutsch als
@@ -214,7 +214,7 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 | **A3** | Workflow `lumiviz-windows.yml` nach dem Muster von UART: Bau `windows-ninja-testing-msvc`, Testprogramme auf Jobs verteilt, Ergebnis als Text auf einen eigenen Branch; Software-GL erproben | ein Lauf auf GitHub ist durch, die Dauer je Job gemessen |
 | **A4** | Referenz auf dem Runner aufnehmen, dazu lokal unter Release-clang mit ganzen Stücken | zweiter Lauf ohne Abweichung |
 | **A5** | Auftrag für die Cloud schreiben: [Englische_Codebasis_Auftrag](Englische_Codebasis_Auftrag.md). **Erledigt 2026-12-24** | aus sich heraus verständlich |
-| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`, ohne Ausnahme: nur über einen Pull Request, kein Löschen, kein Force-Push). **Erledigt 2026-12-24** | der Branch steht auf GitHub |
+| **A6** | Patrik: committen, Branch `english/codebase` pushen, `un4seen.com` in der Umgebung erlauben, `master` auf GitHub schützen. **`master` geschützt 2026-12-24** (Regel `protect master`: kein Löschen, kein Force-Push; die Pflicht zum Pull Request galt bis zum Merge, seit PM1 a vom 2026-12-25 ist der direkte Push erlaubt). **Erledigt 2026-12-24** | der Branch steht auf GitHub |
 
 A2 bis A4 gehören bewusst nicht in die Cloud: Hängt die Prüfung am Runner, soll das auffallen, solange Patrik da ist.
 
@@ -274,11 +274,39 @@ Die Vorgabe wechselt erst in C7, damit bis dahin jeder Stand mit der Referenz ve
    Release-clang: rund 1 h für die Referenztests (sechs Prozesse zugleich) und 12 min für die übrigen. Dazu die Bilder auf der RTX
    (`images.py --gpu NVIDIA`, je Durchgang rund 25 min).
 3. Sichttest-Liste auf Deutsch und Englisch: abgeschnittene Texte, Begriffe, Umschalten.
-4. Merge über einen Pull Request (Regel `protect master`), **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
+4. Merge über einen Pull Request (damals Pflicht nach der Regel `protect master`, seit PM1 a nicht mehr), **mit Merge-Commit**, nicht zusammengefasst; sonst verliert Git die Umbenennungen. Die reinen Umbenennungen kommen in
    `.git-blame-ignore-revs`.
-   **Gemergt 2026-12-25, vor den Punkten 1 bis 3**; diese sind noch offen.
+   **Gemergt 2026-12-25, vor den Punkten 1 bis 3**; 1 und 2 sind seit 2026-12-26 erledigt (unten), 3 ist offen.
 5. Danach lokal nachziehen, weil nicht im Repo: `CLAUDE.md`, Handover-Skripte und Memory (Testnamen, Filter, Pfade, Variablen). Variablen und
    Dateinamen sind seit S308 nachgezogen, Bezeichner und Testfilter bei Gebrauch.
+
+### Ergebnis zu Nr. 1 und 2 (S309, 2026-12-25 bis 2026-12-26)
+
+**Die Umstellung hat Klang, Bilder und Testergebnisse nicht verändert.** Kein Bezugswert wurde neu geschrieben.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Bau | Release-clang frisch 605 s, Testing-MSVC 1968 s, Debug frisch 270 s (CMakeCraft v0.16.4), alle ohne Fehler; Startmenüs und Anleitungen liegen neben den Exen |
+| Alle Tests unter Release-clang mit ganzen Stücken, gegen die lokale Referenz | 2263 Fälle (2252 und 11 neue), 5 rot, dieselben 5 wie in der Referenz |
+| `UnitTests`, `IntegrationTests` unter Testing-MSVC | 1878 Fälle, 2 rot: `Loop Freeze 30d` (wie in der Referenz) und `Loop core editor 31g` (Zeitgrenze 2 s, gemessen 3,4 bis 3,5 s; auf dem Runner schon vor der Umstellung rot) |
+| Bilder auf der RTX, 3829 Presets | 78 Abweichungen von der Referenz; die alte Exe weicht heute ebenso ab (unten) |
+| `tools/AvsRef`, `tools/MilkdropRef` | bauen mit Visual Studio 18; Bilder gleich wie die alten Exen, bis auf ein Preset, das auch mit der alten Exe schwankt |
+| Startmenüs | beide durchgespielt, Stapel (133 und 8 Bilder) und Ansehen |
+
+- **Die fünf roten Fälle** unter Release-clang: `Loop values`, `Loop peak LV1 a`, `Loop Salamander 31d-4`, `Loop level 27c`,
+  `Loop Freeze 30d`.
+- **Bilder:** Die meisten Abweichungen (74) liegen in der MilkDrop-Stichprobe aus `VisualsPresets`. Zur Gegenprobe wurde der Stand vor der
+  Umstellung (`4c0e5227`) neu gebaut und im Wechsel mit dem heutigen gezeichnet. In dieser Stichprobe (500 Presets) unterscheiden sich alte und
+  neue Exe in 0 bis 1 Bildern, die alte Exe weicht aber selbst in 74 von der Referenz ab. Geändert hat sich also die Umgebung seit der Aufnahme;
+  was, ist nicht geklärt. In den Ordnern der übrigen Abweichungen (490 Presets) unterscheiden sich alte und neue Exe in 3 bis 5 Bildern, zwei
+  Läufe derselben Exe in 4. `images_rtx.json` taugt damit nicht mehr als Bezug; alte und neue Exe im Wechsel zeichnen.
+- **Unter Last schwanken die Bilder stärker** (120 statt 83 Abweichungen, roh gezählt): Bildvergleiche allein laufen lassen.
+- **Ein Fehler der Umstellung behoben:** `Loop level 27c` suchte in `instrument_levels.py` nach Zeilen mit LF; seit der Umbenennung liegt die
+  Datei hier mit CRLF. Der Test liest sie jetzt im Textmodus.
+- **Korpus-Tests liefen leer:** Die Klone der Referenz-Repos heißen seit ihrer Archivierung `../ref-2026-08-07`. Die Tests suchten `../ref`,
+  schon bei der Aufnahme der Referenz, und meldeten grün mit null Prüfungen. Der Name ist überall nachgezogen; danach unter beiden Compilern
+  grün mit 35 AVS-, 558 Winamp- und 327 ISF-Dateien (`UnitTests` 485 550 Prüfungen, vorher 482 041). Einen Vergleich mit dem Stand vor der
+  Umstellung gibt es für sie nicht.
 
 ## 8. Glossar
 
