@@ -28,7 +28,7 @@
  *   the same divisor as there.
  *
  * - Without an argument the reference corpus is searched for
- *   (`../ref/vis_avs/avs/vis_avs/presets`, upward from the exe path); if it
+ *   (`../ref-2026-08-07/vis_avs/avs/vis_avs/presets`, upward from the exe path); if it
  *   is missing, the bundled examples (`asset/examples`) are taken.
  * - Interactive: ←/→ change preset · R reload · S screenshot · Esc quit.
  * - `--auto`: render N frames of each preset (default 120), screenshot +
@@ -146,7 +146,7 @@ QString locateDefaultPresetDir()
     // The reference corpus first (the measurement runs rely on it); without the
     // ref/ tree next to the repo the bundled examples, so that a plain start
     // always shows something.
-    const QStringList candidates = {QStringLiteral("../ref/vis_avs/avs/vis_avs/presets"),
+    const QStringList candidates = {QStringLiteral("../ref-2026-08-07/vis_avs/avs/vis_avs/presets"),
                                     QStringLiteral("asset/examples")};
     for (const QString& relative : candidates)
     {

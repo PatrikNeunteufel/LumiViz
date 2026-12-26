@@ -104,14 +104,14 @@ private:
     std::vector<std::uint8_t> m_v;
 };
 
-/// Path to the reference corpus (local, unversioned): <repo>/../ref/vis_avs/...
+/// Path to the reference corpus (local, unversioned): <repo>/../ref-2026-08-07/vis_avs/...
 std::filesystem::path corpusDir()
 {
     std::filesystem::path p(__FILE__);
     // file -> UnitTests -> unit -> tests -> LumiViz -> apps -> projects -> <repo>
     for (int i = 0; i < 7; ++i) p = p.parent_path();
     // ref/ lies NEXT TO the repo (cmake/ref, local, unversioned)
-    return p.parent_path() / "ref" / "vis_avs" / "avs" / "vis_avs" / "presets";
+    return p.parent_path() / "ref-2026-08-07" / "vis_avs" / "avs" / "vis_avs" / "presets";
 }
 
 } // namespace
@@ -612,7 +612,7 @@ TEST_CASE("AvsParser: empty effect blob decodes to default fields")
 }
 
 // =============================================================================
-// Corpus run (35 reference presets, local under ../ref — smoke, environment-dependent)
+// Corpus run (35 reference presets, local under ../ref-2026-08-07 — smoke, environment-dependent)
 // =============================================================================
 
 TEST_CASE("AvsParser: reference corpus parses without errors")

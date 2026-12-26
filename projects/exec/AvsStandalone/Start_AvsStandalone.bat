@@ -61,7 +61,7 @@ if not defined ROOT goto presets
 if "%K%"=="1" set "PRESET=%ROOT%asset\examples"
 if "%K%"=="2" set "PRESET=%ROOT%asset\effectchain"
 if "%K%"=="3" set "PRESET=%ROOT%asset\effectchain\shadertoys"
-if "%K%"=="8" set "PRESET=%ROOT%..\ref\vis_avs\avs\vis_avs\presets"
+if "%K%"=="8" set "PRESET=%ROOT%..\ref-2026-08-07\vis_avs\avs\vis_avs\presets"
 if defined PRESET goto check_folder
 set "BASE="
 if "%K%"=="4" set "BASE=%ROOT%asset\composits"

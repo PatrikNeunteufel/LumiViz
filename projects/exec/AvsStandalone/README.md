@@ -19,7 +19,7 @@ Die Mess-Skripte, die diese Exe aufrufen: [`asset/calibration/avs/README.md`](..
 AvsStandalone [preset.avs|ordner] [--auto] [--frames N] [--out DIR] [--size WxH] [Optionen]
 ```
 
-Ohne Preset nimmt er den Referenz-Korpus (`../ref/vis_avs/avs/vis_avs/presets`,
+Ohne Preset nimmt er den Referenz-Korpus (`../ref-2026-08-07/vis_avs/avs/vis_avs/presets`,
 vom Exe-Pfad aufwärts gesucht), fehlt der, die Beispiele in `asset/examples`. Ein Ordner liefert alle `.avs`, `.lvfx`,
 `.lvfx2` und `.milk` darin (nach Namen sortiert); die Endung entscheidet den
 Ladeweg (`.lvfx*` = eingefrorene Chain, `.milk` = MilkDrop-Knoten im Host wie

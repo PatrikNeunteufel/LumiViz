@@ -7,7 +7,7 @@
  *   1. **Fixtures** (`asset/testdata/isf/`) — written by hand against the spec,
  *      covering every sort (filter, generator, transition, all
  *      INPUT types, .vs companions), and they ALWAYS run, even without a clone.
- *   2. **Corpus** against the real library under `../ref/isf` (Vidvox,
+ *   2. **Corpus** against the real library under `../ref-2026-08-07/isf` (Vidvox,
  *      MIT) — the same design as the AvsParser corpus. If the folder is missing,
  *      the case reports that and is green; nothing foreign lies in the repo.
  *
@@ -505,15 +505,15 @@ TEST_CASE("isfFilter: node makes the round trip incl. sources and geometry")
 TEST_CASE("IsfImport: reference corpus (Vidvox ISF files)")
 {
     // Pattern of the AvsParser corpus: the library lies OUTSIDE the repo
-    // (`../ref/isf`, MIT license). If it is missing, the case is green and says so.
-    const QString dir = repoRoot() + QStringLiteral("/../ref/isf/ISF");
+    // (`../ref-2026-08-07/isf`, MIT license). If it is missing, the case is green and says so.
+    const QString dir = repoRoot() + QStringLiteral("/../ref-2026-08-07/isf/ISF");
     if (!QFileInfo(dir).isDir())
     {
         MESSAGE("ISF corpus not present (" << dir.toStdString()
                                                << ") — skipped. Clone: "
                                                   "git clone --depth 1 "
                                                   "https://github.com/Vidvox/"
-                                                  "ISF-Files.git ../ref/isf");
+                                                  "ISF-Files.git ../ref-2026-08-07/isf");
         return;
     }
 

@@ -3,7 +3,7 @@
 # plugin.vcxproj builds Win32; ns-eel2 uses an x86 JIT), deliberately NOT part of the
 # CMakeCraft solution.
 #
-# Configure:  cmake -S tools/MilkdropRef -B tools/MilkdropRef/build -G "Visual Studio 17 2022" -A Win32
+# Configure:  cmake -S tools/MilkdropRef -B tools/MilkdropRef/build -G "Visual Studio 18 2026" -A Win32
 # Build:      cmake --build tools/MilkdropRef/build --config Release
 #
 # d3dx9 comes from the NuGet package Microsoft.DXSDK.D3DX (third_party/dxsdk-d3dx,
@@ -18,8 +18,8 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "MilkdropRef must be built as 32-bit: -A Win32 (ns-eel2 JIT).")
 endif()
 
-# Reference source tree: ../ref next to the LumiViz repo (repo map)
-set(MD3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref/MilkDrop3/code")
+# Reference source tree: ../ref-2026-08-07 next to the LumiViz repo (repo map)
+set(MD3_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref-2026-08-07/MilkDrop3/code")
 if(NOT EXISTS "${MD3_ROOT}/vis_milk2/plugin.cpp")
     message(FATAL_ERROR "ref/MilkDrop3 not found under ${MD3_ROOT}")
 endif()

@@ -37,10 +37,10 @@ std::filesystem::path milkdrop3CorpusDir()
     return repoRoot() / "asset" / "Milkdrop3" / "presets";
 }
 
-/// Corpus 2: Winamp MD2 pack under ../ref (lies BESIDE the repo, local, unversioned)
+/// Corpus 2: Winamp MD2 pack under ../ref-2026-08-07 (lies BESIDE the repo, local, unversioned)
 std::filesystem::path winampCorpusDir()
 {
-    return repoRoot().parent_path() / "ref" / "winamp_orig" / "Src" / "resources" / "data" /
+    return repoRoot().parent_path() / "ref-2026-08-07" / "winamp_orig" / "Src" / "resources" / "data" /
            "Milkdrop2" / "presets";
 }
 

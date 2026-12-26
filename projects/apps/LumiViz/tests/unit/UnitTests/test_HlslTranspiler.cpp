@@ -561,7 +561,7 @@ TEST_CASE("HlslTranspiler: calibration set c1 — without warnings + 100% compil
 TEST_CASE("HlslTranspiler: corpus coverage warp/comp (statistics gate C1)")
 {
     const std::filesystem::path md3 = repoRoot() / "asset" / "Milkdrop3" / "presets";
-    const std::filesystem::path winamp = repoRoot().parent_path() / "ref" / "winamp_orig" /
+    const std::filesystem::path winamp = repoRoot().parent_path() / "ref-2026-08-07" / "winamp_orig" /
                                          "Src" / "resources" / "data" / "Milkdrop2" /
                                          "presets";
     if (!std::filesystem::exists(md3) || !std::filesystem::exists(winamp))

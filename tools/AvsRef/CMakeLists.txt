@@ -2,7 +2,7 @@
 # Standalone 32-bit MSVC project (EEL JIT + MMX inline asm are x86),
 # deliberately NOT part of the CMakeCraft solution (which builds x64).
 #
-# Configure:  cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
+# Configure:  cmake -S . -B build -G "Visual Studio 18 2026" -A Win32
 # Build:      cmake --build build --config Release
 cmake_minimum_required(VERSION 3.21)
 project(AvsRef C CXX)
@@ -14,8 +14,8 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "AvsRef must be built as 32-bit: -A Win32 (EEL-JIT/MMX).")
 endif()
 
-# Reference source tree: ../ref next to the LumiViz repo (repo map)
-set(AVS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref/vis_avs/avs")
+# Reference source tree: ../ref-2026-08-07 next to the LumiViz repo (repo map)
+set(AVS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../ref-2026-08-07/vis_avs/avs")
 if(NOT EXISTS "${AVS_ROOT}/vis_avs/r_list.cpp")
     message(FATAL_ERROR "ref/vis_avs not found under ${AVS_ROOT}")
 endif()

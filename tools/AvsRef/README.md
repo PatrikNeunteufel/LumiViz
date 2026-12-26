@@ -1,7 +1,7 @@
 # AvsRef — Referenz-Renderer um den originalen vis_avs-Kern
 
 **Zweck:** Ground-Truth für die AVS-Treue-Kalibrierung (Session 46). Rendert
-`.avs`-Presets mit dem ORIGINALEN Winamp-AVS-Code (`../ref/vis_avs`,
+`.avs`-Presets mit dem ORIGINALEN Winamp-AVS-Code (`../ref-2026-08-07/vis_avs`,
 BSD-3-Lizenz) headless auf einen Speicher-Framebuffer — ohne Winamp, Fenster
 oder DDraw — und dumpt BMP + Luma-Statistik. Gegenstück: **AvsStandalone**
 (LumiViz-Renderpfad) mit byte-identischem synthetischem Audio.
@@ -13,7 +13,7 @@ oder DDraw — und dumpt BMP + Luma-Statistik. Gegenstück: **AvsStandalone**
 ## Build (32-bit zwingend — EEL-JIT + MMX-Inline-Asm sind x86)
 
 ```bash
-cmake -S tools/AvsRef -B tools/AvsRef/build -G "Visual Studio 17 2022" -A Win32
+cmake -S tools/AvsRef -B tools/AvsRef/build -G "Visual Studio 18 2026" -A Win32
 cmake --build tools/AvsRef/build --config Release
 ```
 

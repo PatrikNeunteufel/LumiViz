@@ -166,7 +166,7 @@ TEST_CASE("MilkdropTranslator: corpus translated + Milk code transpiled")
         // Calibration presets are committed — they MUST always run cleanly
         {"calibration", repoRoot() / "asset" / "calibration" / "milkdrop"},
         {"Milkdrop3", repoRoot() / "asset" / "Milkdrop3" / "presets"},
-        {"winamp", repoRoot().parent_path() / "ref" / "winamp_orig" / "Src" / "resources" /
+        {"winamp", repoRoot().parent_path() / "ref-2026-08-07" / "winamp_orig" / "Src" / "resources" /
                        "data" / "Milkdrop2" / "presets"},
     };
 

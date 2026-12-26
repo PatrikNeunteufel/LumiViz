@@ -1,7 +1,7 @@
 # MilkdropRef — Referenz-Renderer um den originalen MilkDrop3-Kern
 
 **Zweck:** Ground-Truth für die MilkDrop-Kalibrierung (Session 63). Rendert
-`.milk`-Presets mit dem ORIGINALEN MilkDrop3-Code (`../ref/MilkDrop3`,
+`.milk`-Presets mit dem ORIGINALEN MilkDrop3-Code (`../ref-2026-08-07/MilkDrop3`,
 BSD-3-Lizenz) über D3D9 in ein unsichtbares Fenster und dumpt BMP +
 Luma-Statistik. Gegenstück: **MilkdropStandalone** (LumiViz-Renderpfad) mit
 formelgleichem synthetischem Audio.
@@ -35,7 +35,7 @@ kopiert).
 ## Build (32-bit zwingend — ns-eel2-JIT ist x86, wie das Original-Projekt)
 
 ```bash
-cmake -S tools/MilkdropRef -B tools/MilkdropRef/build -G "Visual Studio 17 2022" -A Win32
+cmake -S tools/MilkdropRef -B tools/MilkdropRef/build -G "Visual Studio 18 2026" -A Win32
 cmake --build tools/MilkdropRef/build --config Release
 ```
 

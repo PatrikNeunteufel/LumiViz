@@ -12,7 +12,7 @@
  * at the driver).
  *
  * Two layers as with the header reader: fixtures from the repo (always run) and
- * the Vidvox corpus under `../ref/isf`, if cloned.
+ * the Vidvox corpus under `../ref-2026-08-07/isf`, if cloned.
  *
  * @author Patrik Neunteufel
  * @date   August 2026
@@ -155,7 +155,7 @@ TEST_CASE("IsfGlSmoke: the prelude links in the 3.3 core context")
 
 TEST_CASE("IsfGlSmoke: reference corpus links (Vidvox ISF files)")
 {
-    const std::filesystem::path dir = repoRoot() / ".." / "ref" / "isf" / "ISF";
+    const std::filesystem::path dir = repoRoot() / ".." / "ref-2026-08-07" / "isf" / "ISF";
     if (!std::filesystem::is_directory(dir))
     {
         MESSAGE("ISF corpus not present — skipped.");

@@ -48,7 +48,7 @@ std::filesystem::path corpusDir()
 {
     std::filesystem::path p(__FILE__);
     for (int i = 0; i < 7; ++i) p = p.parent_path();
-    return p.parent_path() / "ref" / "vis_avs" / "avs" / "vis_avs" / "presets";
+    return p.parent_path() / "ref-2026-08-07" / "vis_avs" / "avs" / "vis_avs" / "presets";
 }
 
 } // namespace
