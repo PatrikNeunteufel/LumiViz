@@ -3554,7 +3554,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 - **Reibung** ([bs21](../modellierung/bogen-saite/recherche/2026-12-26_S311_reibung_kolophonium_werkbank_bs21.md)): zwei vollständige thermische
   Parametersätze für die G-Saite des Cellos, beide gewählt, nicht gemessen; die Stoffwerte aus Woodhouse 2003 bleiben gesperrt.
   **Für 36-3 gibt es offene Messdaten:** Stegkraft über Kraft und Abstand an vier Cello-G-Saiten an starren Enden, bei drei
-  Bogengeschwindigkeiten (Zenodo 17782538 und sieben weitere Teile, CC BY 4.0, dieser Teil 28,1 GB, nicht geladen).
+  Bogengeschwindigkeiten (Zenodo 17782538 und sieben weitere Teile, CC BY 4.0; Saitentyp B geladen in S311, Typ D nicht).
 - **Saiten** ([bs22](../modellierung/bogen-saite/recherche/2026-12-26_S311_koerper_saiten_tief_werkbank_bs22.md)): Verlust und Biegesteife aller vier
   Cellosaiten; für die Violine und die Viola Abklingen und Inharmonizität am Instrument; für den Kontrabass keines von beiden.
 - **Körper** (bs22): am Kontrabass elf Spitzen der Stegmobilität mit Bezug, die Vorlage ist an der Hauptmode 3,3-mal zu stark;

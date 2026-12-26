@@ -5,6 +5,9 @@
 
 ## Aus LumiViz
 
+- [2026-12-26_S312_pruefstand_reibung.md](2026-12-26_S312_pruefstand_reibung.md) — Prüfstand der gestrichenen Saite (36-3): Saite
+  gegen die Formel, Abb. 3b und 3c aus Galluzzo u. a. 2017 nachgestellt, drei Reibgesetze gegen Messungen; Entscheid BO6 vorgelegt
+  (Programm, Auswertung und Ausgaben unter `proben/2026-12-26_S312_*`).
 - [2026-12-26_S311_befund_gleitphasen.md](2026-12-26_S311_befund_gleitphasen.md) — wie oft die Saite der Vorlage gleitet, welche
   Kraft sie braucht (Programm und Rohausgaben unter `proben/`).
 - [2026-12-26_S311_zielgroessen.md](2026-12-26_S311_zielgroessen.md) — Lautheit, Klangfarbe, Ansatz, Schwankung und Pizzicato aus

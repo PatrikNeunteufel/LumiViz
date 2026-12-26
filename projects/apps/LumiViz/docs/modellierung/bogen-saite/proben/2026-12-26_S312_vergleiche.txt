@@ -1,0 +1,179 @@
+# S312 (36-3): Ausgaben der Vergleiche
+
+## Abb. 3 (Galluzzo u. a. 2017), D-Saite
+-- klassisch, Koerper, 192 kHz gegen 3b
+Teilbild b: 379 lesbare Zellen, gleiche Gruppe 340 (89.7 %); Helmholtz Abbildung 188, Rechnung 187, beide 173 (Jaccard 0.86)
+  untere Grenze: Rechnung minus Abbildung im Mittel -1.38 Schritte (Faktor 0.78), Streuung 0.70, 8 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -0.95 Schritte (Faktor 0.84), Streuung 1.66, 20 Spalten
+-- klassisch, starr, 60 kHz gegen 3b
+Teilbild b: 379 lesbare Zellen, gleiche Gruppe 296 (78.1 %); Helmholtz Abbildung 188, Rechnung 219, beide 167 (Jaccard 0.70)
+  obere Grenze:  Rechnung minus Abbildung im Mittel -0.79 Schritte (Faktor 0.87), Streuung 1.28, 19 Spalten
+-- rekonstruiert, Koerper, 192 kHz gegen 3c
+Teilbild c: 382 lesbare Zellen, gleiche Gruppe 327 (85.6 %); Helmholtz Abbildung 161, Rechnung 166, beide 147 (Jaccard 0.82)
+  untere Grenze: Rechnung minus Abbildung im Mittel -0.92 Schritte (Faktor 0.85), Streuung 1.00, 13 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -1.27 Schritte (Faktor 0.80), Streuung 2.42, 11 Spalten
+-- rekonstruiert, starr, 60 kHz gegen 3c
+Teilbild c: 382 lesbare Zellen, gleiche Gruppe 211 (55.2 %); Helmholtz Abbildung 161, Rechnung 257, beide 135 (Jaccard 0.48)
+  untere Grenze: Rechnung minus Abbildung im Mittel -13.00 Schritte (Faktor 0.10), Streuung 0.00, 1 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -1.90 Schritte (Faktor 0.71), Streuung 2.12, 10 Spalten
+-- Kreuzprobe klassisch gegen 3c
+Teilbild c: 382 lesbare Zellen, gleiche Gruppe 212 (55.5 %); Helmholtz Abbildung 161, Rechnung 189, beide 101 (Jaccard 0.41)
+  untere Grenze: Rechnung minus Abbildung im Mittel -8.00 Schritte (Faktor 0.24), Streuung 1.00, 8 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -2.46 Schritte (Faktor 0.64), Streuung 2.34, 13 Spalten
+-- Kreuzprobe rekonstruiert gegen 3b
+Teilbild b: 379 lesbare Zellen, gleiche Gruppe 220 (58.0 %); Helmholtz Abbildung 188, Rechnung 164, beide 117 (Jaccard 0.50)
+  untere Grenze: Rechnung minus Abbildung im Mittel +5.67 Schritte (Faktor 2.76), Streuung 1.56, 9 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel +1.17 Schritte (Faktor 1.23), Streuung 3.00, 12 Spalten
+-- klassisch, Koerper gegen Messung 3a
+Teilbild a: 383 lesbare Zellen, gleiche Gruppe 162 (42.3 %); Helmholtz Abbildung 169, Rechnung 190, beide 88 (Jaccard 0.32)
+  untere Grenze: Rechnung minus Abbildung im Mittel -7.44 Schritte (Faktor 0.26), Streuung 2.45, 9 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -3.92 Schritte (Faktor 0.50), Streuung 2.84, 13 Spalten
+-- rekonstruiert, Koerper gegen Messung 3a
+Teilbild a: 383 lesbare Zellen, gleiche Gruppe 285 (74.4 %); Helmholtz Abbildung 169, Rechnung 167, beide 138 (Jaccard 0.70)
+  untere Grenze: Rechnung minus Abbildung im Mittel -1.08 Schritte (Faktor 0.82), Streuung 1.38, 13 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -2.36 Schritte (Faktor 0.66), Streuung 2.38, 11 Spalten
+-- thermisch (vW26), Koerper gegen Messung 3a
+Teilbild a: 383 lesbare Zellen, gleiche Gruppe 258 (67.4 %); Helmholtz Abbildung 169, Rechnung 181, beide 128 (Jaccard 0.58)
+  untere Grenze: Rechnung minus Abbildung im Mittel -2.53 Schritte (Faktor 0.64), Streuung 2.00, 15 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -2.25 Schritte (Faktor 0.67), Streuung 2.65, 12 Spalten
+-- thermisch (vW26), Koerper gegen 3d
+Teilbild d: 379 lesbare Zellen, gleiche Gruppe 284 (74.9 %); Helmholtz Abbildung 233, Rechnung 180, beide 162 (Jaccard 0.65)
+  untere Grenze: Rechnung minus Abbildung im Mittel -1.31 Schritte (Faktor 0.79), Streuung 1.26, 13 Spalten
+  obere Grenze:  Rechnung minus Abbildung im Mittel -3.43 Schritte (Faktor 0.54), Streuung 2.64, 14 Spalten
+
+## G-Saite 40 x 40, 48 kHz, gegen die Grenzlinien der Messung (van Walstijn u. a. 2026, Abb. 10 links)
+-- klassisch
+beta < 0,15: 1038/1400 = 74.1 % gleich; Abweichungen an der unteren Grenze 182, an der oberen 180
+beta >= 0,15: 116/200 = 58.0 % gleich (dort misst man S-Bewegung)
+untere Grenze Rechnung / Messlinie: Median 1.76 (10. bis 90. Perzentil 1.34 bis 2.16, 28 Spalten)
+obere Grenze Rechnung / Messlinie:  Median 0.44 (10. bis 90. Perzentil 0.32 bis 0.53, 12 Spalten)
+-- rekonstruiert
+beta < 0,15: 884/1400 = 63.1 % gleich; Abweichungen an der unteren Grenze 312, an der oberen 204
+beta >= 0,15: 91/200 = 45.5 % gleich (dort misst man S-Bewegung)
+untere Grenze Rechnung / Messlinie: Median 1.70 (10. bis 90. Perzentil 1.05 bis 2.70, 25 Spalten)
+obere Grenze Rechnung / Messlinie:  Median 0.24 (10. bis 90. Perzentil 0.16 bis 0.48, 12 Spalten)
+-- thermisch
+beta < 0,15: 1160/1400 = 82.9 % gleich; Abweichungen an der unteren Grenze 150, an der oberen 90
+beta >= 0,15: 101/200 = 50.5 % gleich (dort misst man S-Bewegung)
+untere Grenze Rechnung / Messlinie: Median 1.61 (10. bis 90. Perzentil 1.10 bis 2.11, 32 Spalten)
+obere Grenze Rechnung / Messlinie:  Median 0.63 (10. bis 90. Perzentil 0.50 bis 0.71, 12 Spalten)
+
+## G-Saite 20 x 20: Raten, Bogengeschwindigkeit, Rechenzeit des ganzen Laufs
+== klassisch
+  fs  44100: Helmholtz  27.9 % (beta < 0,15); gegen Messlinien  74.4 %; gleich wie 192 kHz  89.2 %; Einsatz innerhalb 184 ms an  21.2 % der H-Punkte (Median 53.5 Perioden); Rechenzeit  2.69 % Echtzeit
+  fs  48000: Helmholtz  27.9 % (beta < 0,15); gegen Messlinien  74.4 %; gleich wie 192 kHz  89.8 %; Einsatz innerhalb 184 ms an  16.5 % der H-Punkte (Median 45.7 Perioden); Rechenzeit  3.12 % Echtzeit
+  fs  96000: Helmholtz  28.2 % (beta < 0,15); gegen Messlinien  75.3 %; gleich wie 192 kHz  91.0 %; Einsatz innerhalb 184 ms an  18.3 % der H-Punkte (Median 52.6 Perioden); Rechenzeit 10.70 % Echtzeit
+  fs 192000: Helmholtz  26.8 % (beta < 0,15); gegen Messlinien  73.8 %; gleich wie 192 kHz 100.0 %; Einsatz innerhalb 184 ms an  19.4 % der H-Punkte (Median 51.7 Perioden); Rechenzeit 44.73 % Echtzeit
+  Anstrich 2 m/s^2 (48 kHz): Helmholtz  24.4 %; Einsatz innerhalb 184 ms an  11.2 % der H-Punkte (Median 72.5 Perioden)
+  untere Grenze, auf beta 0,1 umgerechnet: 0.05 m/s: 0.201 N (5 Spalten, Helmholtz 27 %); 0.1 m/s: 0.412 N (8 Spalten, Helmholtz 28 %); 0.2 m/s: 0.862 N (8 Spalten, Helmholtz 24 %)
+== rekonstruiert
+  fs  44100: Helmholtz  18.8 % (beta < 0,15); gegen Messlinien  65.9 %; gleich wie 192 kHz  95.0 %; Einsatz innerhalb 184 ms an   0.0 % der H-Punkte (Median 101.6 Perioden); Rechenzeit  2.60 % Echtzeit
+  fs  48000: Helmholtz  18.2 % (beta < 0,15); gegen Messlinien  65.3 %; gleich wie 192 kHz  94.0 %; Einsatz innerhalb 184 ms an   0.0 % der H-Punkte (Median 106.5 Perioden); Rechenzeit  3.35 % Echtzeit
+  fs  96000: Helmholtz  19.1 % (beta < 0,15); gegen Messlinien  66.2 %; gleich wie 192 kHz  94.2 %; Einsatz innerhalb 184 ms an   0.0 % der H-Punkte (Median 97.9 Perioden); Rechenzeit 11.86 % Echtzeit
+  fs 192000: Helmholtz  20.6 % (beta < 0,15); gegen Messlinien  67.6 %; gleich wie 192 kHz 100.0 %; Einsatz innerhalb 184 ms an   0.0 % der H-Punkte (Median 98.1 Perioden); Rechenzeit 46.07 % Echtzeit
+  Anstrich 2 m/s^2 (48 kHz): Helmholtz  19.4 %; Einsatz innerhalb 184 ms an   0.0 % der H-Punkte (Median 101.5 Perioden)
+  untere Grenze, auf beta 0,1 umgerechnet: 0.05 m/s: 0.241 N (7 Spalten, Helmholtz 24 %); 0.1 m/s: 0.398 N (6 Spalten, Helmholtz 18 %); 0.2 m/s: 1.362 N (2 Spalten, Helmholtz 8 %)
+== thermisch
+  fs  44100: Helmholtz  37.9 % (beta < 0,15); gegen Messlinien  83.8 %; gleich wie 192 kHz  93.5 %; Einsatz innerhalb 184 ms an  10.7 % der H-Punkte (Median 63.6 Perioden); Rechenzeit  8.01 % Echtzeit
+  fs  48000: Helmholtz  37.4 % (beta < 0,15); gegen Messlinien  83.2 %; gleich wie 192 kHz  93.5 %; Einsatz innerhalb 184 ms an  12.4 % der H-Punkte (Median 62.1 Perioden); Rechenzeit  8.80 % Echtzeit
+  fs  96000: Helmholtz  38.8 % (beta < 0,15); gegen Messlinien  84.7 %; gleich wie 192 kHz  96.2 %; Einsatz innerhalb 184 ms an  11.9 % der H-Punkte (Median 65.0 Perioden); Rechenzeit 20.44 % Echtzeit
+  fs 192000: Helmholtz  38.5 % (beta < 0,15); gegen Messlinien  84.4 %; gleich wie 192 kHz 100.0 %; Einsatz innerhalb 184 ms an  12.8 % der H-Punkte (Median 62.5 Perioden); Rechenzeit 60.18 % Echtzeit
+  Anstrich 2 m/s^2 (48 kHz): Helmholtz  36.8 %; Einsatz innerhalb 184 ms an   9.3 % der H-Punkte (Median 71.2 Perioden)
+  untere Grenze, auf beta 0,1 umgerechnet: 0.05 m/s: 0.205 N (7 Spalten, Helmholtz 37 %); 0.1 m/s: 0.301 N (8 Spalten, Helmholtz 37 %); 0.2 m/s: 0.687 N (8 Spalten, Helmholtz 30 %)
+
+## Einsatz aus der Stegkraft (Anstrich 0,5 und 2 m/s^2 bis 0,1 m/s, 48 kHz)
+e_G2_klassisch_a0.5: 113 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 31.0 %; Median 28.1 Perioden, 90. Perzentil 104.8 Perioden
+e_G2_klassisch_a2.0: 94 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 17.0 %; Median 47.6 Perioden, 90. Perzentil 107.9 Perioden
+e_G2_rekonstruiert_a0.5: 83 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 0.0 %; Median 88.8 Perioden, 90. Perzentil 118.9 Perioden
+e_G2_rekonstruiert_a2.0: 83 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 0.0 %; Median 91.7 Perioden, 90. Perzentil 126.1 Perioden
+e_G2_thermisch_a0.5: 145 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 24.1 %; Median 39.7 Perioden, 90. Perzentil 114.0 Perioden
+e_G2_thermisch_a2.0: 140 von 400 Punkten enden in Helmholtz; Einsatz innerhalb 184 ms an 19.3 %; Median 52.3 Perioden, 90. Perzentil 111.0 Perioden
+
+## Saite ohne Bogen: Schleife gegen die Formel (art, n, f Formel, f Schleife, Cent, Q Formel, Q Schleife, Fehler %)
+-- D3 48000 0.0899
+quer	1	146.80411	146.80401	-0.0012	2807.21	2793.36	-0.493
+quer	2	293.63284	293.63282	-0.0001	3149.44	3143.84	-0.178
+quer	3	440.51083	440.51084	0.0000	3007.54	3005.15	-0.080
+quer	5	734.51299	734.51302	0.0001	2336.34	2336.18	-0.007
+quer	10	1472.09960	1472.09958	-0.0000	1068.61	1068.63	0.001
+quer	20	2968.66089	2968.66089	-0.0000	337.15	337.15	0.000
+quer	40	6129.11151	6129.11152	0.0000	95.41	95.41	0.000
+quer	60	9654.10974	9654.10982	0.0000	47.30	47.30	0.000
+torsion	1	758.00000	757.94682	-0.1215	45.00	44.68	-0.716
+torsion	2	1516.00000	1515.96329	-0.0419	45.00	44.90	-0.231
+torsion	5	3790.00000	3789.57874	-0.1924	45.00	45.02	0.036
+torsion	10	7580.00000	7576.35595	-0.8325	45.00	45.07	0.147
+-- D3 96000 0.0899
+quer	1	146.80411	146.80401	-0.0012	2807.21	2793.45	-0.490
+quer	2	293.63284	293.63282	-0.0001	3149.44	3143.87	-0.177
+quer	3	440.51083	440.51084	0.0000	3007.54	3005.14	-0.080
+quer	5	734.51299	734.51302	0.0001	2336.34	2336.17	-0.007
+quer	10	1472.09960	1472.09958	-0.0000	1068.61	1068.63	0.001
+quer	20	2968.66089	2968.66089	-0.0000	337.15	337.15	0.000
+quer	40	6129.11151	6129.11152	0.0000	95.41	95.41	0.000
+quer	60	9654.10974	9654.10981	0.0000	47.30	47.30	0.000
+torsion	1	758.00000	757.94892	-0.1167	45.00	44.68	-0.700
+torsion	2	1516.00000	1515.98654	-0.0154	45.00	44.90	-0.232
+torsion	5	3790.00000	3789.97272	-0.0125	45.00	45.00	0.001
+torsion	10	7580.00000	7579.57299	-0.0975	45.00	45.01	0.019
+-- D3 44100 0.02
+quer	1	146.80411	146.80397	-0.0016	2807.21	2801.17	-0.215
+quer	2	293.63284	293.63277	-0.0004	3149.44	3146.85	-0.082
+quer	3	440.51083	440.51079	-0.0002	3007.54	3006.44	-0.037
+quer	5	734.51299	734.51296	-0.0001	2336.34	2335.98	-0.015
+quer	10	1472.09960	1472.09959	-0.0000	1068.61	1068.59	-0.002
+quer	20	2968.66089	2968.66090	0.0000	337.15	337.15	-0.000
+quer	40	6129.11151	6129.11150	-0.0000	95.41	95.41	0.000
+quer	60	9654.10974	9654.10976	0.0000	47.30	47.30	0.000
+torsion	1	758.00000	757.93449	-0.1496	45.00	44.84	-0.357
+torsion	2	1516.00000	1515.94864	-0.0587	45.00	44.96	-0.100
+torsion	5	3790.00000	3789.72885	-0.1239	45.00	45.00	-0.006
+torsion	10	7580.00000	7577.73558	-0.5173	45.00	45.04	0.091
+-- D3 48000 0.18
+quer	1	146.80411	146.80410	-0.0001	2807.21	2785.12	-0.787
+quer	2	293.63284	293.63293	0.0005	3149.44	3145.12	-0.137
+quer	3	440.51083	440.51090	0.0003	3007.54	3008.96	0.047
+quer	5	734.51299	734.51294	-0.0001	2336.34	2336.64	0.013
+quer	10	1472.09960	1472.09958	-0.0000	1068.61	1068.65	0.003
+quer	20	2968.66089	2968.66090	0.0000	337.15	337.15	0.000
+quer	40	6129.11151	6129.11151	0.0000	95.41	95.41	0.000
+quer	60	9654.10974	9654.10967	-0.0000	47.30	47.30	-0.000
+torsion	1	758.00000	757.99117	-0.0202	45.00	44.51	-1.092
+torsion	2	1516.00000	1516.02122	0.0242	45.00	44.93	-0.158
+torsion	5	3790.00000	3789.55263	-0.2044	45.00	45.02	0.047
+torsion	10	7580.00000	7576.43254	-0.8150	45.00	45.07	0.156
+-- G2 48000 0.075
+quer	1	97.90235	97.90200	-0.0061	1328.41	1320.08	-0.627
+quer	2	195.82857	195.82855	-0.0002	1254.21	1251.68	-0.202
+quer	3	293.80255	293.80252	-0.0002	1119.64	1118.48	-0.104
+quer	5	489.98914	489.98918	0.0002	824.90	824.72	-0.021
+quer	10	982.95609	982.95609	-0.0000	368.44	368.45	0.004
+quer	20	1989.55643	1989.55646	0.0000	116.89	116.89	0.000
+quer	40	4162.89849	4162.89832	-0.0001	34.01	34.01	0.001
+quer	60	6678.57181	6678.58847	0.0043	17.50	17.48	-0.065
+torsion	1	593.53498	593.46962	-0.1906	30.00	29.81	-0.645
+torsion	2	1187.06996	1187.05301	-0.0247	30.00	29.93	-0.220
+torsion	5	2967.67489	2967.76813	0.0544	30.00	29.99	-0.024
+torsion	10	5935.34978	5935.84784	0.1453	30.00	29.99	-0.022
+
+## Saite ohne Bogen am gerechneten Ton (D3, 8 s)
+D3, fs 48000, 8.0 s, quer
+  n   f Formel   f gemessen     Cent   Q Formel  Q gemessen   Fehler
+  1    146.804      146.804   -0.001     2807.2      2793.4   -0.49 %
+  2    293.633      293.633   -0.000     3149.4      3143.8   -0.18 %
+  3    440.511      440.511   -0.000     3007.5      3005.1   -0.08 %
+  4    587.463      587.463   +0.000     2693.0      2692.2   -0.03 %
+  5    734.513      734.513   -0.000     2336.3      2336.2   -0.01 %
+  7   1029.007     1029.007   -0.000     1700.7      1700.9   +0.01 %
+ 10   1472.100     1472.099   -0.001     1068.6      1068.6   +0.00 %
+ 15   2215.812     2215.807   -0.004      559.1       559.1   -0.00 %
+D3, fs 96000, 8.0 s, quer
+  n   f Formel   f gemessen     Cent   Q Formel  Q gemessen   Fehler
+  1    146.804      146.804   -0.001     2807.2      2793.5   -0.49 %
+  2    293.633      293.633   -0.000     3149.4      3143.9   -0.18 %
+  3    440.511      440.511   -0.000     3007.5      3005.1   -0.08 %
+  4    587.463      587.463   -0.000     2693.0      2692.2   -0.03 %
+  5    734.513      734.513   -0.000     2336.3      2336.2   -0.01 %
+  7   1029.007     1029.007   -0.000     1700.7      1700.9   +0.01 %
+ 10   1472.100     1472.099   -0.001     1068.6      1068.6   +0.00 %
+ 15   2215.812     2215.807   -0.004      559.1       559.1   -0.00 %

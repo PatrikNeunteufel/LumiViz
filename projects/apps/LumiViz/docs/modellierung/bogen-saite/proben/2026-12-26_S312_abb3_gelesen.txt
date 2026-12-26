@@ -1,0 +1,87 @@
+# Abb. 3 aus Galluzzo, Woodhouse, Mansour 2017, S. 7, aus dem Seitenbild (600 dpi) gelesen.
+# H Helmholtz, M Mehrfachgleiten, K dauerndes Gleiten, R raucous, S S-Bewegung, A ALF, ? nicht lesbar
+# Zeilen: Kraft von oben (3 N) nach unten (0,1 N); Spalten: beta 0,02 bis 0,18 (je 20, logarithmisch)
+[a]
+ 3.000  H H H H H H H ? R R R R S R R S R R S R
+ 2.508  M H H H H H H H ? R R R S R R S R R S R
+ 2.097  ? M H H H H H H H R ? H S R S S R S S S
+ 1.753  M ? H H H H H H H H H M S R M S S R S S
+ 1.466  M M ? H H H H H H H H S S ? M S S H S S
+ 1.226  M M M H H H H H H H H R R H M R S H S R
+ 1.025  M M M ? H H H H H H H H H H S S ? S S H
+ 0.857  M M M M ? H H H H H H H H H S S H H R M
+ 0.716  M M M M H ? H H H H H H H H S S H H S ?
+ 0.599  M M M M M M H H H H H H H H H S H H S S
+ 0.501  K K M M M M M H H H H H H H H S H H S S
+ 0.419  K M M M M M M ? H H H H H H H S H H H S
+ 0.350  K K K M M M M M ? H H H H H M H H H H H
+ 0.293  K K K K M M M M M H H H H H H H H H H H
+ 0.245  K K K K M M K M M H H H H H H H H M H H
+ 0.205  K K K K M M M M M H ? H H H H H H H M H
+ 0.171  K K K K K K K M M M H ? M M H H M M H H
+ 0.143  K K K K K K M M M M H M ? K H H H M M H
+ 0.120  K K K K M K K K M M M M M K H H M M H M
+ 0.100  K K K K K K M M M M M M M M M H K H M M
+[b]
+ 3.000  R R R A A A R ? R A A R R R R R R R R R
+ 2.508  H H R R A A A R ? R A R A R R R R R R R
+ 2.097  ? H H R R R A A A R ? R R R R R R R R R
+ 1.753  H ? H H R R R R A R R R R R R R R R R R
+ 1.466  H H ? H H H R R R R R A R ? R R R S R R
+ 1.226  H H H H H H H R R R R R R A R R S R R R
+ 1.025  H H H ? H H H H H H R R R R A A ? R R S
+ 0.857  H H H H ? H H H H H H R R S S A A R ? S
+ 0.716  H H H H H ? H H H H H H R S S S R R R ?
+ 0.599  H H H H H H H H H H H H R S S R R R S S
+ 0.501  M H H H H H ? H H H H H H R H H R R R S
+ 0.419  M M H H H H H ? H H H H H H H H H R H S
+ 0.350  M M M H H H H H ? H H H H H H H H H R S
+ 0.293  M M M M H H H H H ? H H H H H H H H R R
+ 0.245  M M M M H H H H H H H H H H H H H H R S
+ 0.205  M M M M M H H H H H ? H H H H H H H H S
+ 0.171  M M M M M M H H H H H ? H H H H H H H S
+ 0.143  M M M M M M M H H H H H ? H H H H H H S
+ 0.120  K M M M M M M M H H H H H H H H H H H H
+ 0.100  K K M M M M M M M H H H H ? H H H H H H
+[c]
+ 3.000  H H H H H H H ? R R S S R R R R R R R R
+ 2.508  M H H H H H H H ? R S S R R R R R R R R
+ 2.097  ? H H H H H H H H H ? S R R S R S R R R
+ 1.753  M ? H H H H H H H H S M R R S R R R R R
+ 1.466  M M M H H H H H H H S S R ? S R R R R R
+ 1.226  M M M H H H H H H H S S R R M R S R R R
+ 1.025  M M M ? H H H H H H H H R R S R ? R R S
+ 0.857  M M M M ? H H H H H H H H H S R S R R S
+ 0.716  K M M M M ? H H H H H H H H S R S R R ?
+ 0.599  K K M M M H H H H H H H H H S S S R S S
+ 0.501  K K K M M M ? H H H H H H H S H S H H S
+ 0.419  K K K K M M M ? H H H H H H S H H H H S
+ 0.350  K K K K K M M M ? H H H H H S H H H H S
+ 0.293  K K K K K M M M H ? H H H H H H H H H S
+ 0.245  K K K K K K M M M H H H H H H H H H H S
+ 0.205  K K K K K K K M M M ? H H H H H H H H S
+ 0.171  K K K K K K K K M M M ? H H H H H H H S
+ 0.143  K K K K K K K K K M M M ? H H H H H H S
+ 0.120  K K K K K K K K K K K M M H H H H H H S
+ 0.100  K K K K K K K K K K K K M M H H H H H H
+[d]
+ 3.000  H H H H H H R ? R R R R R H H H H R H R
+ 2.508  H H H H H H H R ? R R R R H H H H R H R
+ 2.097  ? H H H H H H H H H ? H R H H H H R H R
+ 1.753  H ? H H H H H H R H H ? S R R R R R R R
+ 1.466  H H ? H H H H H H H H H H ? H R R R R R
+ 1.226  M H H H H H H H H H H H H H R R H H R R
+ 1.025  M M H ? H H H H H H H H H H H H ? H H R
+ 0.857  M M M H ? H H H H H H H H H H H H R ? R
+ 0.716  K M M M H ? H H H H H H H H H H H H H ?
+ 0.599  K K M M M H H H H H H H H H H H R H H S
+ 0.501  K K K M M H H H H H H H H H H H H H H H
+ 0.419  K K K K M M H ? H H H H H H H H H H H H
+ 0.350  K K K K K M M H ? H H H H H H H H H H H
+ 0.293  K K K K K K M M H ? H H H H H H H H H H
+ 0.245  K K K K K K K M M H H H H H H H H H H H
+ 0.205  K K K K K K K K M H ? H H H H H H H H H
+ 0.171  K K K K K K K K K M H ? H H H H H H H H
+ 0.143  K K K K K K K K K K M H ? H H H H H H H
+ 0.120  K K K K K K K K K K K M H H H H H H H H
+ 0.100  K K K K K K K K K K K K K ? H H H H H H

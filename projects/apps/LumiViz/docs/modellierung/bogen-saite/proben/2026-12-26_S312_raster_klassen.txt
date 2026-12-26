@@ -1,0 +1,255 @@
+# S312 (36-3): klassifizierte Raster des Pruefstands. H Helmholtz, S S-Bewegung, M Mehrfachgleiten, R raucous, A lange Periode (ALF),
+# K dauerndes Gleiten oder abgeklungen, U nicht einzuordnen. Zeilen: Bogenkraft (N) von oben nach unten; Spalten: beta aufsteigend.
+
+## r_D3_klassisch_starr_60
+# saite=D3 fs=60000 gesetz=klassisch vb=0.05 beschl=0 dauer=2 fenster=0.25 nfenster=15000 koerper=0 torsion=1 steif=1 helmholtz=1 f0=146.804 Z0=0.547449
+  3.000  R R R R R R R R R R R R R R R R R R R R
+  2.508  H R R R R R R R R R R R R R R R R R R R
+  2.097  H H R R R R R R A R R R R R R R R R R R
+  1.753  H H H H H R R R R R R R R R R R R R R R
+  1.466  H H H H H H R R R R R R R R R R R R R R
+  1.226  H H H H H H H R H R R R R R R R R R R R
+  1.025  H H H H H H H U H H R R R R R R R R R R
+  0.857  H H H H H H H H H H H R R R S R R R R S
+  0.716  H H H H H H H H H H H R R S S S R R R S
+  0.599  H H H H H H H H U H H H H S S R R R R S
+  0.501  H H H H H H H H H H H H H M S S R R R S
+  0.419  H H H H H H H H H H H H H H S R R R R S
+  0.350  H H H H H H H H H H H H H H H H M M S S
+  0.293  H H H H H H H H H H H H H H H H S M S S
+  0.245  H H H H H H H H H H H H H H H H H H S S
+  0.205  H H H H H H H H H H H H H H H H H H H U
+  0.171  H H H H H H H H H H H H H H H H H H S S
+  0.143  H H H H H H H H H H H H H H H H H H S S
+  0.120  H H H H H H H H H H H H H H H H H H S S
+  0.100  H H H H H H H H H H H H H H H H H H S S
+  beta   2 2 3 3 3 4 4 4 5 6 6 7 8 9 0 1 3 4 6 8
+
+## r_D3_rekonstruiert_starr_60
+# saite=D3 fs=60000 gesetz=rekonstruiert vb=0.05 beschl=0 dauer=2 fenster=0.25 nfenster=15000 koerper=0 torsion=1 steif=1 helmholtz=1 f0=146.804 Z0=0.547449
+  3.000  H H H H H H H R R R S A R R A R R R R R
+  2.508  H H H H H H H H R R S S R R S R U R R U
+  2.097  H H H H H H H H H R S S S R S R R R R S
+  1.753  H H H H H H H H H A A S S R S R M R A S
+  1.466  H H H H H H H H H H H S S A S R M R U S
+  1.226  H H H H H H H H H H H S S M S R M R S S
+  1.025  H H H H H H H H H H H S S S S M M R S S
+  0.857  H H H H H H H H H H H S S H S M M M S S
+  0.716  H H H H H H H H H H H H S H S M S M S S
+  0.599  H H H H H H H H H H H H S H S M S M S S
+  0.501  H H H H H H H H H H H H H M S M H H S S
+  0.419  H H H H H H H H H H H H H H S S H H S S
+  0.350  H H H H H H H H H H H H H H S S H H S S
+  0.293  H H H H H H H H H H H H H H S S H S S S
+  0.245  H H H H H H H H H H H H H H H S H H S S
+  0.205  H H H H H H H H H H H H H H H H H H S S
+  0.171  U H H H H H H H H H H H H H H H H H S S
+  0.143  U H H H H H H H H H H H H H H H H H S S
+  0.120  U H H H H H H H H H H H H H H H H H S S
+  0.100  U H H H H H H H H H H H H H H H H H S S
+  beta   2 2 3 3 3 4 4 4 5 6 6 7 8 9 0 1 3 4 6 8
+
+## r_D3_klassisch_koerper_192
+# saite=D3 fs=192000 gesetz=klassisch vb=0.05 beschl=0 dauer=2 fenster=0.25 nfenster=48000 koerper=1 torsion=1 steif=1 helmholtz=1 f0=146.804 Z0=0.547449
+  3.000  R R R R A R R R R R R R R R R R R R R R
+  2.508  H R R R R R A R R R R R R R R R R R R R
+  2.097  H H R R R R R R A R R R R R R R R R R R
+  1.753  H H H H H R R R R R R R R R R R R R R R
+  1.466  H H H H H H R R R R R R R R R R R R R R
+  1.226  H H H H H H R R R R R R R R R R S R R R
+  1.025  H H H H H H H R H H R R R R R R S R R R
+  0.857  H H H H H H H H H H H R R R S R R R R S
+  0.716  H H H H H H H H H H H R R S S R R R R S
+  0.599  H H H H H H H H H H H H H S S R R R R S
+  0.501  H H H H H H H H H H H H H M S R S R R S
+  0.419  H H H H H H H U H H H U H H S R A M R S
+  0.350  U M H H H H H H H H H H H H H H M H R S
+  0.293  M M M H H H H H H H H H H H H H H M S S
+  0.245  M M M H H H H H H H H H H H H H H H S S
+  0.205  U M M U H H H H H H H H H H H H H H H M
+  0.171  U M M M H H H H H H H H H H H H H H H S
+  0.143  U M M M M H U H H H H H H H H H H H H S
+  0.120  U M M M M M M H H H H H H H H H H H H H
+  0.100  U U M M M M M U H H H H H H H H H H H S
+  beta   2 2 3 3 3 4 4 4 5 6 6 7 8 9 0 1 3 4 6 8
+
+## r_D3_rekonstruiert_koerper_192
+# saite=D3 fs=192000 gesetz=rekonstruiert vb=0.05 beschl=0 dauer=2 fenster=0.25 nfenster=48000 koerper=1 torsion=1 steif=1 helmholtz=1 f0=146.804 Z0=0.547449
+  3.000  H H H H H H H R R R R R R R A R R R R R
+  2.508  M H H H H H H H H R S S R R S R S R R U
+  2.097  M H H H H H H H H U S S S R S R S R R S
+  1.753  M H H H H H H H H H S S S M S R M R U S
+  1.466  M M H H H H H H H H H S S M S R M R S S
+  1.226  M U U H H H H H H H H S S M S R M A S S
+  1.025  M M M H H H H H H H H S S H S U M M S S
+  0.857  M M U H H H H H H H H H S H S U S M S S
+  0.716  U M M U H H H H H H H H H H S M S M S S
+  0.599  U M M M H H H H H H H H H H S M S H S S
+  0.501  M M M M M H H H H H H H H H S S S H S S
+  0.419  U M M U M M H H H H H H H H S S H H S S
+  0.350  U M M M M U M H H H H H H H S S H H S S
+  0.293  U U M M U M M H H H H H H H H H H S S S
+  0.245  U U M M M M M M H H H H H H H H H H H S
+  0.205  U U M M M M M U U H H H H H H H H H S S
+  0.171  U U U M M M M M M U H H H H H H H H S S
+  0.143  U U U M M M M M M M M H H H H H H H H S
+  0.120  U U U U M M M M M U M H H H H H H H H S
+  0.100  U U U U U M M M M M U M U H H H H H H S
+  beta   2 2 3 3 3 4 4 4 5 6 6 7 8 9 0 1 3 4 6 8
+
+## r_D3_thermisch_koerper_192_A
+# saite=D3 fs=192000 gesetz=thermisch vb=0.05 beschl=0 dauer=2 fenster=0.25 nfenster=48000 koerper=1 torsion=1 steif=1 helmholtz=1 f0=146.804 Z0=0.547449
+  3.000  H H H R R R R R R R R R R R R R R R R R
+  2.508  H H H H H R R R R R R R R R A R R R R R
+  2.097  H H H H H H H R R R R R R R R R R R R R
+  1.753  H H H H H H H H A H R R R R R R R R R R
+  1.466  H H H H H H H H H H A R R R R R R R R S
+  1.226  H H H H H H H H H H H R R A S R R R R S
+  1.025  H H H H H H H H H H H H H S A S A R R S
+  0.857  U H H H H H H H H H H H H S S S M U S S
+  0.716  M H H H H H H H H H H H H S S S M H S S
+  0.599  U M U H H H H H H H H H H H S S M A S S
+  0.501  M U M H H H H H H H H H H H S H S H S S
+  0.419  M M U M H H H H H H H H H H S H S H S S
+  0.350  M M M U M M H H H H H H H H H H H H S S
+  0.293  U U M M U M U H H H H H H H H H H H S S
+  0.245  U U M M M U M M H H H H H H H H H H S S
+  0.205  U U U M M M U M H H H H H H H H H H H S
+  0.171  U U U U M M M U M M H H H H H H H H H S
+  0.143  U U U U U M M M U U M M H H H H H H H S
+  0.120  U U U U U U M M M U U M H H H H H H H H
+  0.100  U U U U U U U M M M U U M U U H H H H H
+  beta   2 2 3 3 3 4 4 4 5 6 6 7 8 9 0 1 3 4 6 8
+
+## r_G2_klassisch_48
+# saite=G2 fs=48000 gesetz=klassisch vb=0.1 beschl=0.5 dauer=1.5 fenster=0.25 nfenster=12000 koerper=0 torsion=1 steif=1 helmholtz=0 f0=97.9023 Z0=1.17469
+  6.500  R R H H H H H H H H H R R R R R R R R R R R R R R R R R R R R R R R R R R R R R
+  5.945  R R R H H R H H H H H R R R R R R R R R R R R R R R R R R R R R R R R R R R R R
+  5.437  R R R H H H R H H H H H R R R R R R R R R R R R R R R R R R R R R R R R R R R R
+  4.973  R R R R R H H H R H H H H R R R R R R R R R R R R R R R R R R R R R R R R R R R
+  4.548  M R R R R H H H H H H H H R R R R R R R R R R R R R R R R R R R R R R R R R R R
+  4.160  M M R R R R H R H H H H H H H R R R R R R R R R R R R R R R R R R R R R R R R R
+  3.805  M M R R R R R U H H H R H H H H H R R R R R R R R R R R R R R R R R R R R A R R
+  3.480  M M M M M R H U U H H H H H H H H H R R R R R R R R R R R R R R R R R R R R R R
+  3.183  M M R R R M R U R H H H H H H H H H H H R R R R R R R R R R R R R R R R A A R R
+  2.911  M M M M M R R M U R H U H H H H H H H H A H H R R R R R R R R R R R R R A R R R
+  2.662  M M M M M M M M R M H H H H H H H H H H R H H R H R H R R R R R R A R R R R R R
+  2.435  M M M M M M M M R M R H H H H H H H H H H H H H H H H H R R R R R R R R R R R R
+  2.227  M M M M M M M M M M M M H H H H H H H H H H H H H H H H R R R R R R R R R S R R
+  2.037  M M M M M M M M M M M M H H H H H H H H H H H H H H H H R R R R R S R S R R R R
+  1.863  M M M M M M M M M M M M M R H H H H H H H H H H H H H H H R R R R R R S S S R R
+  1.704  M M M M M M M M M M M M M M U H H H H H H H H H H H H M H R R R R R R R S S S A
+  1.558  M M M M M M M M M M M M M M U H H H H H H H H H H H H H H H R H R R R S S S S R
+  1.425  M M M M M M M M M M M M M M M H H H H H H H H H H H H H H H R H H M R S S S S S
+  1.304  M M M M M M M M M M M M M M U H U H H H H H H H H H H H H H R H H R R S S S S S
+  1.192  M M M M M M M M M M M M M M M M U H H H H H H H H H H H H H H H H M R S S S S R
+  1.090  M M M M M M M M M M M M M M M M M M H H H H H H H H H H H H A H H M R S S S A R
+  0.997  M M M M M M M M M M M M M M M M M M H H H H H H H H H H H H H H H M H S S S S R
+  0.912  M M M M M M M M M M M M M M M M M M M M H H H H H H H M H H H H H M H H S S S R
+  0.834  M M M M M M M M M M M M M M M M M M M M U H H H H H H H H H H M H H H H S S S R
+  0.763  U M M M M M M M M M M M M M M M M M M M M M H H M H H H H H H H H M H H S S S R
+  0.698  U M M M M M M M M M M M M M M M M M M M U M H M M H H H M H H H H M H S S S S R
+  0.638  U U M M M M M M M M M M M M M M M M M M M M M H H H H H H H H H H M H H S S M R
+  0.584  U U U M M M M M M M M M M M M M M M M M M M M M H M H H H H H H R M H H S S M H
+  0.534  U U U U M M M M M M M M M M M M M M M M M M M M H H M H H H H H H M H H H S M U
+  0.488  U U U U U U M M M M M M M M M M M M M M M M M M M M M H H H H H H H H H H S U M
+  0.447  K K U U U U U M M M M M M M M M M M M M M M M M M M H H H H H H H H H H H S M U
+  0.408  K K U U U U M M M M M M M M M M M M M M M M M M M H M M U H H H H H H H H S M H
+  0.374  K U U U U U U U M M M M K U M M K M M M M M M M M M M M H H H H H H M H H S S S
+  0.342  K U K U U U U U M M M M M K M M M M M M U M M M M H M H M M H M H H M H S S M H
+  0.313  K K K U U U U U U U M M U M K M U M M M U M M M M M M H M H H H H H H H S S H H
+  0.286  K K K K K U K K U U M M M U K M M M U M M M M M U M M M H H H H H H H H S S H M
+  0.261  K K K K U K U K U K M K U K U M M M M M M M M M M M M M M H H M U H H H H S H U
+  0.239  K K K K K K K K U K U M U M M M M U M M M M M M M M M M M M M U H H H H H M M U
+  0.219  K K K K K K K K K K U U K U M M M M M M U M M M M M M M U M U U H H H H M H M H
+  0.200  K K K K K K K K K K K U K M U M K M M M U M M M M M M M U H U U H H M H H H S H
+  beta   2 2 2 2 3 3 3 3 3 3 4 4 4 4 5 5 5 5 6 6 7 7 7 8 8 9 9 0 0 1 2 2 3 4 5 6 7 8 9 0
+
+## r_G2_rekonstruiert_48
+# saite=G2 fs=48000 gesetz=rekonstruiert vb=0.1 beschl=0.5 dauer=1.5 fenster=0.25 nfenster=12000 koerper=0 torsion=1 steif=1 helmholtz=0 f0=97.9023 Z0=1.17469
+  6.500  M M M M M H H H H H H H H H H H H H H R R R R R S S R S R R R R R R R S R S R R
+  5.945  R M H M U M U H H H H H H H H H H H H H H H R R S S R A R R R R R R R S S S R R
+  5.437  M M M M U H M M H H H H H H H H H H H H H H U R S S S R R R R R R R U S S S R R
+  4.973  R M M M H M M M H H H H H M H H M H H H H H H U S S S R R R R R R R S S S S R R
+  4.548  R M M M U M M H H H H H H H H M H H H H H H H H S S S R R R R R R R R S S S R R
+  4.160  R M M M M M M M H M H H H R H H M M M M H H H H S S S R R M S R S R S S S S R R
+  3.805  R M M M M M M M M H M M M M H M M H H M M H H H S U S R U M R M S R S S S S R R
+  3.480  M M M M M M M M U U H H M M H M M M M H H H H U S S S R R M R M S R U S S S R R
+  3.183  M M M M M M M M U M M M H M U M M M M M M U U M S S S S M R M M M R S S S S R M
+  2.911  U U M M M M M M M H M M M H M M M M M M M M U H U S S S M M S M S R M S S S R R
+  2.662  U M M M M M M M M M M M H M M R M M M M M M U U U U S U M M M M S R M S S S R R
+  2.435  U M M M M M M M M M M M M M M M M M M M M M U U U U S M M M S M S A M S S S R R
+  2.227  M M M M M M M M M M M M M M M M M U M M M M U U U U S H S M S M S H S S S S R R
+  2.037  U U M M M M M M M M M H M M M H U M M M M M U U U U U H S M S M S A S S S S U R
+  1.863  U U M M M M M M M M M M M H M H M U M M M M U U U U U H H M S M S A S S S S M R
+  1.704  U U M M M M M M M M M M M U H M H H U H M U U U U U U H U M S M S U S S M S M R
+  1.558  U U M M M M M M M M M M M M M H H H M H M H U U U U U U M U S M S U S S M S M R
+  1.425  K U M M M M M M M M M M M M U M H H M M H H U U U U U U U U S M U U S M M S U U
+  1.304  K U U U M M M M M M M M M M H M M M M M H H H U M U U U U U S H M U S M M S U U
+  1.192  K K K U M M M M M M M M M M M H M M H M H H H H M U U U U U S H M U U M M S U M
+  1.090  K K U U M M M M M M M M M M M M M M M U M U H H H M H U U U S U M U M S M S U U
+  0.997  K K K U U M M M M M M M M M M M M M H M M M U H U M H U U M S H M U S M M S U M
+  0.912  K K K K K U M M M M M M M M M M M M M M M M M H H H H H U M H M M U H S M S U M
+  0.834  K K K K K M U M M M M M M M M M M U M M M M H H H H H H U M H M M U H S M M U U
+  0.763  K K K K K U U U M M M M M M M M M M M M M H H H H H M H U M U M M H H S S M U U
+  0.698  K K K K K K U M M M M M M M M M M M M M M H H H H H H H U U H M M H H S S S M U
+  0.638  K K K K K K K M M M M M M M M M M M M M M H H H U H H H H H H M U M M S S S M H
+  0.584  K K K K K K K K U M M M M M M M M M M M M H H U M U M H H M H U U H H S S S M U
+  0.534  K K K K K K K K U U M U M M M M M M M M M U H H M U H H H H H M H H H S S S U U
+  0.488  K K K K K K K K K U U M M M M M M M M M M M H H U H H H H H H M H H H S S S M S
+  0.447  K K K K K K K K K K K U M M M M M M M M M M U H M H H H H H H H H H M S S S M H
+  0.408  K K K K K K K K K K K U M M M M M M M M M M M H H H H H M H H H M M M S S S M H
+  0.374  K K K K K K K K K K K K U M M M M M M M M M M M H H H H H H H H H M M S M S M H
+  0.342  K K K K K K K K K K K K K M M U M M M M M M M M U H H H U U H M H M M S M S M H
+  0.313  K K K K K K K K K K K K K M M M M M M M M M M M M U U H H M H U U M M H M S M M
+  0.286  K K K K K K K K K K K K K K M M M M M M M M M M M M M M M M H H M U M H M S M M
+  0.261  K K K K K K K K K K K K K K U M M M M M M M M M M M M M M M H H M M M H M U M M
+  0.239  K K K K K K K K K K K K K K U U M M M M M M M M M M M M M M H H M M M H M M M M
+  0.219  K K K K K K K K K K K K K K K K U M M M M M M M M M M M M M H H M M U H M U M M
+  0.200  K K K K K K K K K K K K K K K K U U M M M M M M M M M M M M M H M M M H M M M M
+  beta   2 2 2 2 3 3 3 3 3 3 4 4 4 4 5 5 5 5 6 6 7 7 7 8 8 9 9 0 0 1 2 2 3 4 5 6 7 8 9 0
+
+## r_G2_thermisch_48
+# saite=G2 fs=48000 gesetz=thermisch vb=0.1 beschl=0.5 dauer=1.5 fenster=0.25 nfenster=12000 koerper=0 torsion=1 steif=1 helmholtz=0 f0=97.9023 Z0=1.17469
+  6.500  H H H H H H H H H H H H H H H R R R R R R R R R A A R R R R R R R R R R R R R R
+  5.945  H H H H H H H H H H H H H H R H H R R R R R R R R R R R R A R R R R R R R R R R
+  5.437  M M H H H H H H H H H H H H H H H H R R R R R R R R R R R R R R R R R R R R R R
+  4.973  M M H H H H H H H H H H H H H H H H H R R R R R R R R R R R R R R R R R R R R R
+  4.548  M M M U H H H H H H H H H H H H H H H H R R A R R R R R R R A R R R R R R R R R
+  4.160  M M M H M H H H H H H H H H H H H H H H H H H H R R R R R R R R R R R R R R R R
+  3.805  M M M M M H H M H H H H H H H H H H H H H H H H H R R R R R R R R R R R S R R R
+  3.480  M M M M M M H H H H U H H H H H H H H H H H H H H R R R R R R R R R R R S S R R
+  3.183  M M M M M M M M U H H U H H H H H H H H H H H H H H H R R H R R R R R S S S R R
+  2.911  M M M M M M M U M H H H H H H H H H H H H H H H H U H U H H R R R R R S S S R R
+  2.662  M M M M M M U M U M M H H H H H H H H H H H H H H H H H H H R R R R S S S S R R
+  2.435  M M M M M M M M M M U H H H H H H H H H H H H H H U H H H H S R S R U S S S R R
+  2.227  M M M M M M M M M M U U M U H H H H H H H H H H H H H H H H S H S R S S S S R R
+  2.037  M M M M M M M M M M M M U H H H H H H H H H H H H H H H H H S A S R S S S S S R
+  1.863  M M M M M M M M M M U M H U H M H H H H H H H H H H H H H H S R S H S S S S R R
+  1.704  M M M M M M M M M M U M M U H U H H H H H H H H H H H H H H S R S H S S S S S R
+  1.558  M M M M M M M M M M M M M M M M M U H H H H H H H H H H H H S H R H H S S S S R
+  1.425  U M M M M M M M M M M M M M M H M H H H H H H H H H H H H M S H H H H S S S S R
+  1.304  M M M M M M M M M M M M M M H H U U M H H H H H H H H H H H S H H H H S S S S R
+  1.192  M M M M M M M M M M M M M M M M M H H H H H H H H H H H H H S H H H H S S S S R
+  1.090  U M M M M M M M M M M M M M M U U H M U M M H H H H H H H H H H H H H S S S S U
+  0.997  U U M M M M M M M M M M M M M M M U H H H H M H H H H H H H H H H H H S S S S U
+  0.912  U U M M M M M M M M M M M M M M M M H H H H H H H H H H H H H H H M H S S S S H
+  0.834  U U U M M M M M M M M M M M M M M M M M H H H H H H H H H H H M S M H S S S M H
+  0.763  U U K U M M M M M M M M M M M M M M M M M H H H H H H H H H H H S M H S S S M U
+  0.698  K U U U U U M M M M M M M M M M M M H M M H H H H H H H H H H H H M H S S S M U
+  0.638  K K K K U U U U M M M M M M M M M M M H H M H H H H H H H H H M M M H S S S M M
+  0.584  K K K K K U U U M M M M M M M M M M M M H U U H H H H H H H H M U M H S S S S M
+  0.534  K K K U U U U M M M M M M M M M M M M M U H H H H H H H H H H M M M H S S S S M
+  0.488  K K K K U U U U U M M M M M M M M M M M M U H H H H H H H H H M M M H H S S M H
+  0.447  K K K K K U U U M U M M M M M M M M M M M U H H H H H H H H H M M H H H S S M H
+  0.408  K K K K K K K U U U U M M M M M M M M M M U H U H H H H H H H H H M H H S S M M
+  0.374  K K K K K K K K K U U K M M M M M M M M M M M M M M H H H H H H H H H H S S M M
+  0.342  K K K K K K K K K K K U U U M M M M M M M M M M M M M H H H H H U H H H S S M M
+  0.313  K K K K K K K K K K K U U M U U M M M M M M M M M M M H H H H H H H H H H S M M
+  0.286  K K K K K K K K K K K K K U M M M M M M M M M M M M M U H H H H H H H H H S M M
+  0.261  K K K K K K K K K K K K K K U M M U M M M M M M M M H M H H H H H H H H H S M M
+  0.239  K K K K K K K K K K K K K K K K U U U M M M M M M M M M M H U H H H H H H S M M
+  0.219  K K K K K K K K K K K K K K K K K U U U M M M M M M M M M M M M U H H H H H M M
+  0.200  K K K K K K K K K K K K K K K K K K U U U U M M M M M M M M M M M U M M M H M M
+  beta   2 2 2 2 3 3 3 3 3 3 4 4 4 4 5 5 5 5 6 6 7 7 7 8 8 9 9 0 0 1 2 2 3 4 5 6 7 8 9 0
+

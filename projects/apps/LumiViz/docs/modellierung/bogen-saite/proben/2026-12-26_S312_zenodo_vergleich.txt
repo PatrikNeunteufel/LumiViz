@@ -1,0 +1,19 @@
+# S312 (36-3): die drei Reibgesetze Punkt fuer Punkt gegen die Messung Zenodo 17782538 (Typ B, T2, Probe 2), 48 kHz, ein Kontaktpunkt.
+# Ausgabe von 2026-12-26_S312_zenodo_vergleich.py
+
+== v1: 1600 Punkte, Bogen 0.0500 m/s, Beschleunigung 0.08 m/s^2, Beginn 0.72 s, gehalten bis 3.24 s; beta 0.020 bis 0.200, Kraft 0.19 bis 7.14 N; Messung: Helmholtz 51.7 %, S 1.9 %, Grundton der Helmholtz-Punkte 98.23 Hz
+  klassisch    : gleiche Gruppe  68.8 %; Helmholtz ja/nein gleich  70.2 %; Helmholtz Rechnung  36.8 % (Jaccard 0.50); nur Messung 358, nur Rechnung 119; Einsatz an 446 gemeinsamen Punkten: Messung Median 1000 ms, Rechnung 510 ms
+  rekonstruiert: gleiche Gruppe  70.6 %; Helmholtz ja/nein gleich  72.9 %; Helmholtz Rechnung  33.4 % (Jaccard 0.52); nur Messung 364, nur Rechnung 70; Einsatz an 447 gemeinsamen Punkten: Messung Median 877 ms, Rechnung 1143 ms
+  thermisch    : gleiche Gruppe  80.4 %; Helmholtz ja/nein gleich  81.2 %; Helmholtz Rechnung  42.1 % (Jaccard 0.67); nur Messung 227, nur Rechnung 73; Einsatz an 585 gemeinsamen Punkten: Messung Median 755 ms, Rechnung 470 ms
+== v2: 1600 Punkte, Bogen 0.1000 m/s, Beschleunigung 0.14 m/s^2, Beginn 0.63 s, gehalten bis 2.28 s; beta 0.020 bis 0.200, Kraft 0.11 bis 6.99 N; Messung: Helmholtz 42.7 %, S 3.2 %, Grundton der Helmholtz-Punkte 98.62 Hz
+  klassisch    : gleiche Gruppe  68.9 %; Helmholtz ja/nein gleich  71.3 %; Helmholtz Rechnung  32.8 % (Jaccard 0.45); nur Messung 309, nur Rechnung 150; Einsatz an 372 gemeinsamen Punkten: Messung Median 530 ms, Rechnung 531 ms
+  rekonstruiert: gleiche Gruppe  67.5 %; Helmholtz ja/nein gleich  69.6 %; Helmholtz Rechnung  15.2 % (Jaccard 0.31); nur Messung 463, nur Rechnung 23; Einsatz an 219 gemeinsamen Punkten: Messung Median 571 ms, Rechnung 735 ms
+  thermisch    : gleiche Gruppe  80.1 %; Helmholtz ja/nein gleich  81.6 %; Helmholtz Rechnung  31.7 % (Jaccard 0.60); nur Messung 235, nur Rechnung 59; Einsatz an 445 gemeinsamen Punkten: Messung Median 490 ms, Rechnung 429 ms
+== v3: 1600 Punkte, Bogen 0.2000 m/s, Beschleunigung 0.43 m/s^2, Beginn 0.63 s, gehalten bis 1.56 s; beta 0.020 bis 0.200, Kraft 0.07 bis 7.02 N; Messung: Helmholtz 26.1 %, S 2.3 %, Grundton der Helmholtz-Punkte 98.81 Hz
+  klassisch    : gleiche Gruppe  76.8 %; Helmholtz ja/nein gleich  78.7 %; Helmholtz Rechnung  19.9 % (Jaccard 0.37); nur Messung 220, nur Rechnung 121; Einsatz an 193 gemeinsamen Punkten: Messung Median 306 ms, Rechnung 327 ms
+  rekonstruiert: gleiche Gruppe  76.0 %; Helmholtz ja/nein gleich  78.3 %; Helmholtz Rechnung   4.5 % (Jaccard 0.17); nur Messung 346, nur Rechnung 1; Einsatz an 67 gemeinsamen Punkten: Messung Median 449 ms, Rechnung 408 ms
+  thermisch    : gleiche Gruppe  83.1 %; Helmholtz ja/nein gleich  84.8 %; Helmholtz Rechnung  17.8 % (Jaccard 0.49); nur Messung 188, nur Rechnung 55; Einsatz an 220 gemeinsamen Punkten: Messung Median 367 ms, Rechnung 245 ms
+== v4: 1600 Punkte, Bogen 0.1500 m/s, Beschleunigung 0.24 m/s^2, Beginn 0.62 s, gehalten bis 1.80 s; beta 0.020 bis 0.200, Kraft 0.20 bis 7.19 N; Messung: Helmholtz 36.5 %, S 2.8 %, Grundton der Helmholtz-Punkte 98.23 Hz
+  klassisch    : gleiche Gruppe  71.2 %; Helmholtz ja/nein gleich  73.6 %; Helmholtz Rechnung  29.6 % (Jaccard 0.43); nur Messung 266, nur Rechnung 156; Einsatz an 315 gemeinsamen Punkten: Messung Median 367 ms, Rechnung 429 ms
+  rekonstruiert: gleiche Gruppe  68.3 %; Helmholtz ja/nein gleich  70.1 %; Helmholtz Rechnung   7.6 % (Jaccard 0.19); nur Messung 470, nur Rechnung 8; Einsatz an 111 gemeinsamen Punkten: Messung Median 428 ms, Rechnung 470 ms
+  thermisch    : gleiche Gruppe  79.3 %; Helmholtz ja/nein gleich  81.2 %; Helmholtz Rechnung  27.6 % (Jaccard 0.55); nur Messung 221, nur Rechnung 79; Einsatz an 359 gemeinsamen Punkten: Messung Median 388 ms, Rechnung 327 ms
