@@ -10044,6 +10044,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>FFT-Spektrum: f 0..1 = tief..hoch (Zeile 0 der 512x2-Textur)</translation>
     </message>
     <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, even strike (US4 a)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, gleichmäßiger Anschlag (US4 a)</translation>
+    </message>
+    <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, no second plane (31d-7 A)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, keine zweite Ebene (31d-7 A)</translation>
+    </message>
+    <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, three times Decay (HT3 a)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, dreimal Decay (HT3 a)</translation>
+    </message>
+    <message>
         <source>FX 1 (rain)</source>
         <translation>FX 1 (Regen)</translation>
     </message>
@@ -10438,6 +10450,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>G (−1 flat, 0 natural, +1 sharp)</source>
         <translation>G (−1 erniedrigt, 0 ohne Vorzeichen, +1 erhöht)</translation>
+    </message>
+    <message>
+        <source>G2 and G3 measured at a Steinway C (Lehtonen, Askenfelt &amp; Valimaki 2009, fig. 3); the ends estimated (FW2 a)</source>
+        <translation>G2 und G3 an einem Steinway C gemessen (Lehtonen, Askenfelt &amp; Välimäki 2009, Abb. 3); die Enden geschätzt (FW2 a)</translation>
     </message>
     <message>
         <source>GL Trail</source>
@@ -11882,6 +11898,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Maximum size at peak audio</source>
         <translation>Größte Größe bei Audio-Spitzen</translation>
+    </message>
+    <message>
+        <source>measured at Salamander (Yamaha C5) through the model: below MIDI 51 31d-4, from there on the search 31i-1 (FW1-1 a)</source>
+        <translation>an Salamander (Yamaha C5) durch das Modell gemessen: unter MIDI 51 31d-4, ab dort die Suche 31i-1 (FW1-1 a)</translation>
     </message>
     <message>
         <source>Measured body: modal fit to guitar g34 of the Mores archive (Manuel Contreras, Madrid 1971, cedar / Rio palisander, scale 662 mm). Six bridge points, one per open string; two listening points 10 cm above the top plate (near field); above 5 kHz a statistical part fitted to the measurement. Above 2.2 kHz modes are drawn up to the modal density after Elie 2011; the direction at the bridge and the in-plane modes follow Elie 2012. See classical_guitar.lvinstbodyfit.</source>
@@ -15004,6 +15024,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Tints the image to a single hue.</source>
         <translation>Tönt das Bild in einem einzigen Farbton.</translation>
+    </message>
+    <message>
+        <source>to A2 measured at Salamander at the phantom partials (31i-6); above the value of 31d-4 held (open)</source>
+        <translation>bis A2 an Salamander an den Phantom-Teiltönen gemessen (31i-6); darüber der Wert aus 31d-4 gehalten (offen)</translation>
     </message>
     <message>
         <source>Tolerance</source>

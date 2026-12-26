@@ -3561,7 +3561,7 @@ Idee Preset-Warmup/Pre-Roll.
   | SPT-6c | Grundtempi der Abschnitte ohne Messung (Fauré, Touchia; AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
   | SPT-7 | Abschluss mit vollem Lauf | erledigt 2026-12-12 (S267, Release-clang voll; Testing-MSVC vor dem Push) | SPT-6b |
   | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | in Arbeit seit 2026-12-23 (S310, offen 31i-7) | 31h |
+  | 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-7 in `Spielweisen_Konzept` §4.1 (FW1 a bis FW5 a) | erledigt 2026-12-26 (S310) | 31h |
   | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
   Ursprung: Anschlag **down** und **up** klingen verschieden und spielen
@@ -6661,7 +6661,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests und Sprachwahl erledigt. |
+| 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests, Sprachwahl und Stufe 31 erledigt. |
 | 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |
 | 1.573.0 | 2026-12-25 | Session 308 (Opus 5.6). §7: Code englisch und Sprachwahl gemergt, Abnahme offen. |
 | 1.572.0 | 2026-12-23 | Session 307 (Opus 5.6). §7: 31i-8 gebaut (LT2 a, LT3 a). |

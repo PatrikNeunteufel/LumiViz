@@ -843,6 +843,38 @@ TEST_CASE("Loop Salamander PV1 listening samples default and search (LUMIVIZ_PV1
     MESSAGE(list.str());
 }
 
+TEST_CASE("Loop Salamander 31i-7 loudness from key to key")
+{
+    // The permanent test after 31i: the first second of every key (24-96, middle strength) in LUFS, against the mean of its two
+    // neighbours (the measure of LT2 a: largest 14.3 LU before the soundboard carried the load of the strings, 6.89 with
+    // the curves of 31d-4, 5.25 since S310) and directly from key to key (11.1 with 31d-4, 7.70 since S310).
+    lumi::loop::Instrument piano;
+    REQUIRE(lumi::loop::loadInstrument(QStringLiteral("asset/loop/instruments/grand_piano.lvinst"), piano));
+    constexpr int kFrom = 24, kTo = 96;
+    std::vector<double> lufs(kTo - kFrom + 1);
+    modeltest::parallelPer(lufs.size(), [&](std::size_t i) {
+        std::vector<float> stereo = compute(piano, kFrom + static_cast<int>(i), -12, 1.5);
+        stereo.resize(std::min<std::size_t>(stereo.size(), 2 * kRate));
+        lufs[i] = lumi::audio::measureLoudness(stereo, kRate).lufs;
+    });
+    std::vector<double> neighbours, direct;
+    std::ostringstream large;
+    for (std::size_t i = 1; i < lufs.size(); ++i)
+    {
+        REQUIRE(std::isfinite(lufs[i]));
+        direct.push_back(std::abs(lufs[i] - lufs[i - 1]));
+        if (direct.back() > 4.0) large << ' ' << kFrom + static_cast<int>(i) << " (" << direct.back() << ')';
+        if (i + 1 < lufs.size()) neighbours.push_back(std::abs(lufs[i] - 0.5 * (lufs[i - 1] + lufs[i + 1])));
+    }
+    std::sort(neighbours.begin(), neighbours.end());
+    std::sort(direct.begin(), direct.end());
+    MESSAGE("Against the neighbours: median " << neighbours[neighbours.size() / 2] << " LU, largest " << neighbours.back() << " LU; from key to key: median "
+                                              << direct[direct.size() / 2] << " LU, largest " << direct.back() << " LU, above 4 LU at" << large.str());
+    CHECK(neighbours[neighbours.size() / 2] <= 1.6);
+    CHECK(neighbours.back() <= 6.0);
+    CHECK(direct.back() <= 8.5);
+}
+
 TEST_CASE("Loop Salamander 31i jumps from key to key (LUMIVIZ_31I_JUMPS)")
 {
     const QString targetFile = qEnvironmentVariable("LUMIVIZ_31I_JUMPS");

@@ -485,6 +485,25 @@ TEST_CASE("Loop hammer tone 31b-3 compute time (reports numbers only)")
                          << s << " s tone (" << ms / (1000.0 * s) * 100.0 << " % real time)");
     }
     MESSAGE("together " << sumMs << " ms for " << sumS << " s tone");
+    // S310: what the second plane of the grand piano costs — in turn with the string of 31d-4, the smaller of three runs
+    for (const int key : {21, 40, 60, 72})
+    {
+        lumi::core_models::hammer::HammerStrike a;
+        a.key = key;
+        a.hz = toneHz(key);
+        a.hold = 4 * kStringRate;
+        a.rate = kStringRate;
+        double best[2] = {1e9, 1e9};
+        for (int run = 0; run < 6; ++run)
+        {
+            const auto& string = run % 2 == 0 ? lumi::core_models::hammer::defaultHammerString() : lumi::core_models::hammer::familyHammerString();
+            std::vector<float> mono;
+            const auto start = std::chrono::steady_clock::now();
+            lumi::core_models::hammer::computeHammerTone(string, a, mono, 4 * kStringRate);
+            best[run % 2] = std::min(best[run % 2], std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        MESSAGE("Key " << key << ", 4 s: grand piano " << best[0] / 40.0 << " % real time, string of 31d-4 " << best[1] / 40.0 << " %");
+    }
     CHECK(sumMs > 0.0);
     // S306: the same tone with ten pieces of the damper (half pedal, another step every 300 ms) against it with one
     for (const int key : {21, 40, 60})

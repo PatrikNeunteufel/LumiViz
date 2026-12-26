@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.222.0  
-> **Datum:** 2026-12-25  
+> **Version:** 1.223.0  
+> **Datum:** 2026-12-26  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3553,6 +3553,10 @@ Gruppen; **Neu abgleichen** rechnet sie neu. Das dauert je nach Instrument Sekun
 Stunde; **Abbrechen** bricht ab und lässt alles, wie es war. **Spielstärke** unter der Tastatur stellt, wie stark der
 angeklickte Ton angeschlagen wird (pp bis ff).
 
+**Der Klang des Flügels** (NEU in 1.223.0): Von D♯3 an aufwärts folgen Ausklang und Schwebung der drei Flügel jetzt Taste für Taste
+den Aufnahmen eines Konzertflügels. Eigene Loops mit ihnen klingen deshalb etwas anders als vorher; Klavier, Honky-Tonk-Klavier und
+E-Flügel sind gleich geblieben. Eingefrorene Clips mit einem dieser Flügel spielen live, bis du den Loop wieder speicherst.
+
 **Mechanikgeräusche** (NEU in 1.218.0): Am Flügel hörst du im Loop leise die Mechanik — das Loslassen jeder Taste und das
 Treten und Loslassen des Sustain-Pedals, aufgenommen an einem Konzertflügel. An haben sie die drei Flügel mit Resonanzboden.
 Der Haken **Mechanikgeräusche** im Instrument-Creator schaltet sie ab, oder ein an einem anderen Instrument mit
@@ -4184,6 +4188,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.223.0 | 2026-12-26 | Session 310 (31i-6). §16 Gerechnete Instrumente: der Klang des Flügels ab D♯3. |
 | 1.222.0 | 2026-12-25 | Umstellung S308, Teil C. Die Oberfläche ist deutsch oder englisch: §8 NEU „Sprache der Oberfläche“; alle genannten Menüs, Knöpfe und Felder mit ihrem deutschen Namen. |
 | 1.221.0 | 2026-12-23 | Session 306 (31f, HP7-2 a, HP7-3 a). §16 „Spuren über der Zeit“: **Sustain** an den gerechneten Klavieren stufenlos (halbes Pedal); Beispiel `half_pedal_demo`. |
 | 1.220.0 | 2026-12-22 | Session 304 (31g). §16 Gerechnete Instrumente: die Register und die zwei Manuale des Cembalos. |

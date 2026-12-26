@@ -5256,7 +5256,7 @@ Gesamtausgabe bei IMSLP als Scan vor. *Angaben aus den Werkseiten bei IMSLP, im 
 | SPT-6c | Grundtempi *Meno mosso*, *Allegro con moto*, *Molto slargando* (Fauré), *più vivo* (Touchia) nach dem Nachauftrag (AG5 a) | offen | SPT-6b, Nachauftrag nach dem 19.12. |
 | SPT-7 | Abschluss: Handbuch, Sichttest-Liste, Doku, voller Lauf unter beiden Compilern | erledigt 2026-12-12 (S267, Handbuch 1.207.0, Release-clang voll; Testing-MSVC ohne Lauf, vor dem Push) | SPT-6b |
 | 31h | Instrumente, Deluxe, Chopin (Étude ganz nach CH2 a; Ballade ganz), Abschluss der Grundlagen | erledigt 2026-12-23 (S304, Prüfung nach GS19-2 a) | 31e–31g |
-| 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-8 (unten, FW1 a bis FW5 a, LT1 a); ersetzt 31d-8 · 8.5 bis 8.7 und 31d-7 C | in Arbeit seit 2026-12-23 (S307, 31i-1 bis 31i-4 erledigt, nächster Schritt 31i-8) | 31h |
+| 31i | **Feinabstimmung:** Teilplan 31i-1 bis 31i-8 (unten, FW1 a bis FW5 a, LT1 a); ersetzt 31d-8 · 8.5 bis 8.7 und 31d-7 C | erledigt 2026-12-26 (S310) | 31h |
 | daneben | Bibliothek (Hundley 1978, Weinreich 1977; `Bibliothek_offen.md`), Kühlung des Rechners | offen | — |
 
 ✅ **UF4 a** (Patrik S151, Frage 4): **31d misst alle Zeilen der Tabelle A, Boden und Pegel nur relativ, den
@@ -5470,7 +5470,7 @@ nach dem langsamsten Stück. Neben einer Synth-Schicht hält das Pedal diese wei
 | 31i-5 | blinde Hörliste Aufnahme / heute / Suche | erledigt 2026-12-26 (S310, Teilergebnis: 15 von 42 Punkten, unten FW1-1 a) | 31i-8 |
 | 31i-8 | Ursache der Lautheitssprünge am Resonanzboden klären, Lösungen mit Zahlen vorlegen (LT1 a), bauen (LT2 a, LT3 a) | erledigt 2026-12-23 (S307, [gebaut und gemessen](../modellierung/hammer-saite/2026-12-23_S307_lautheitsspruenge_am_boden.md)) | 31i-2 |
 | 31i-6 | Werte eintragen, alle Flügel neu schreiben, Pegel, Loop-Werte, Klangfassung, Abdrücke | erledigt 2026-12-26 (S310, [Satz und Messung](../modellierung/hammer-saite/proben/S310_ab51/)) | 31i-8, Hörurteil Patrik zu 31i-5 |
-| 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | offen | 31i-6 |
+| 31i-7 | dauerhafte Tests scharf stellen, Doku, Handbuch, Stufenende (GS19-2 a) | erledigt 2026-12-26 (S310, unten „Abschluss 31i“) | 31i-6 |
 
 ✅ **FW1 a** (Patrik S307; zieht den Kipppunkt b von PV1 a): **Die Suche läuft mit dem heutigen Hammer an allen 30 Tasten ab
 Startpunkt 1. Ihr Ergebnis ist je Taste ein ganzer Satz aus allen neun Kurven. Patrik vergleicht ihn blind mit der Vorgabe;
@@ -5558,8 +5558,9 @@ vor: das Gehör allein trägt den Entscheid nicht. Mit den Messwerten zusammen:
 | Σ r² über 28 Tasten | 77 417 | 42 073 | 47 666 | 12 462 |
 | Größen nicht hörbar daneben, von 438 | 133 | 221 | 227 | 241 |
 | Tasten, die interpoliert schlechter liegen als heute | 0 | 3 | 3 | 7 |
-| größter Sprung, chromatisch | 6,9 LU (76) | 5,3 (75) | 5,3 (75) | 7,3 (48) |
-| Sprung im Median | 1,34 LU | 1,39 | 1,41 | 1,53 |
+| größter Abstand vom Mittel der Nachbarn, chromatisch | 6,9 LU (76) | 5,3 (75) | 5,3 (75) | 7,3 (48) |
+| derselbe Abstand im Median | 1,34 LU | 1,39 | 1,41 | 1,53 |
+| größter Sprung direkt von Taste zu Taste (S310 nachgetragen) | 11,1 LU (75 → 76) | 7,7 (75 → 76) | nicht gerechnet | 10,2 (48 → 49) |
 
 ✅ **FW1-1 a** (Patrik S310; ändert FW1 a): **Eingetragen wird die Suche ab Taste 51 (D♯3); darunter bleiben die Kurven aus 31d-4. FW1 a
 verlangte ein Urteil je Taste, das ein einzelner Hörer nicht hergibt.** Verworfen: b (überall: springt an 48 am stärksten, und im Bass
@@ -5570,6 +5571,14 @@ Von Claude gesetzt (31i-6): Upright, Honky-tonk, CP-70 und Hackbrett behalten di
 keinen Resonanzboden, und die Kurven der Suche gelten nur am bespannten Boden des Flügels. Der Winkel am Steg ist an 21–45 für den
 eingetragenen Satz neu gestellt: 8 von 9 Tasten treffen, an 33 bleiben die Phantome 14 dB zu schwach
 ([Lauf](../modellierung/hammer-saite/proben/S310_ab51/winkel.txt)).
+
+**Abschluss 31i (S310):** Dauerhaft geprüft sind jetzt die Größen der Suche an allen 30 Tasten (228 von 456 nicht hörbar daneben, Grenze 222),
+die Lautheit von Taste zu Taste (Grenzen 6 LU gegen das Mittel der Nachbarn, 8,5 LU direkt) und der Winkel an allen neun Basstasten, 33 als
+bekannte Abweichung; WK1 a und die Aussetzung nach N2 a enden damit. Rechenzeit nach P6 a: Bass 3,7 / 4,8 % der Echtzeit (21 / 40), so viel wie
+mit der Saite aus 31d-4 im selben Lauf; in der Mitte kostet die zweite Ebene 6,7 statt 2,3 % (Taste 60). Der Start ganzer Stücke wartet weiter
+höchstens 3 s (Ballade 1,6, Étude 3,0, Nocturne cis-Moll 1,7 s). Schlusslauf unter Release-clang ohne ganze Stücke: Unit 1124, Referenz 387 grün,
+Integration 757 — vier Fälle rot, davon zwei wegen fehlender Übersetzungen der neuen Quellentexte (nachgetragen) und zwei nur unter der Last des
+Laufs; alle vier danach grün. **Damit ist Stufe 31 erledigt.**
 
 ✅ **FW2 a** (Patrik S307): **`damper` = 0,8 s an A0, 0,60 s an G2 (43), 0,38 s an G3 (55), 0,2 s ab F♯6 (90); G2 und G3 nach Lehtonen
 u. a. 2009, die Enden geschätzt.** 0,60 s ist das Mittel der drei tiefsten Stellungen (0,69, 0,57, 0,54 s).
@@ -7758,7 +7767,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
-| 0.153.0 | 2026-12-26 | Session 310 (Opus 5.6). FW1-1 a (Suche ab Taste 51); 31i-5 erledigt, 31i-6 gebaut. |
+| 0.153.0 | 2026-12-26 | Session 310 (Opus 5.6). FW1-1 a (Suche ab Taste 51); 31i-5 bis 31i-7 und damit 31i und Stufe 31 erledigt. |
 | 0.152.0 | 2026-12-23 | Session 307 (Opus 5.6). LT1 a, LT2 a (ändert UF8 a), LT3 a: der bespannte Boden und die Bremsung der Saite gebaut (31i-8). |
 | 0.151.0 | 2026-12-23 | Session 307 (Opus 5.6). 31i geplant (FW1 a bis FW5 a, Teilplan 31i-1 bis 31i-7); FW3 kippt auf b; Una corda geklärt. |
 | 0.150.0 | 2026-12-23 | Session 306 (Opus 5.6). Halbes Pedal gebaut (HP7-2 a bis HP7-4 a), 31f erledigt; 31i um `damper` ergänzt. |

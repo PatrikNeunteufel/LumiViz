@@ -9,13 +9,15 @@
   und CP-70 klingen wie vorher. `InstrumentModels` 0.67.0.
 - **Lautstärke:** Pegel der drei Flügel neu auf −13,4 LUFS; acht ganze Stücke mit Flügel neu auf die Spitze −1,05 dBFS.
 - **Korpus-Tests** sind rot, wenn ihr Ordner fehlt; mit `LUMIVIZ_CORPUS_OPTIONAL=1` (GitHub) melden sie es nur.
+- **Handbuch** 1.223.0: Absatz zum Klang des Flügels; die neuen Quellenangaben im Instrument-Creator sind deutsch.
 
 ## Prüfung
 
-Größter Sprung der Lautheit von Taste zu Taste 5,3 LU (vorher 6,9). Der Satz trifft 221 statt 133 von 438 Größen der Aufnahme.
+Größter Sprung der Lautheit von Taste zu Taste 7,7 LU (vorher 11,1), gegen das Mittel der Nachbarn 5,3 (vorher 6,9). Der Satz trifft 221 statt 133 von 438 Größen der Aufnahme.
+Drei Dauertests halten Treffer, Sprünge und Winkel fest (31i-7); damit ist Stufe 31 erledigt.
 `Loop values`, `Loop peak LV1 a`, `Loop level 27c`, `Loop Salamander 31d-4` und `Loop Freeze 30d` waren seit S307 rot und sind wieder grün.
 
 ## Offen / Plan für die nächste Session
 
-- 31i-7: Tests, Handbuch, Stufenende nach GS19-2 a; dabei die Rechenzeit des Flügels an Taste 60 in Ruhe messen (zweite Ebene).
+- Nächste Stufe nach dem Fahrplan (NST1 a): die fünf übrigen Instrumentenklassen 3, 6, 8, 9 und 11.
 - Später: Suche im Bass, die Sprünge mitbewertet; Hörtests mit mehreren Personen.

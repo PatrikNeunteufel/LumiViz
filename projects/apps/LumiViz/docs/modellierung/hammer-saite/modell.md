@@ -179,11 +179,16 @@ Chabassier Tab. IV 0,32 … 0,74 der Tabelle (vorher 0,36 … 0,74).
 
 ## 10. Bekannte Grenzen
 
+- **Die zweite Ebene kostet Rechenzeit** (S310, ruhiger Rechner, 4 s Ton, Anteil an der Echtzeit eines Kerns): Taste 60 6,7 % statt 2,3 %,
+  Taste 72 3,4 % statt 0,9 %. Der Bass rechnet ohne sie wie vorher (21: 3,7 %, 40: 4,8 %).
+- **Der Winkel am Steg trifft an Taste 33 nicht:** er steht an seiner Grenze von 10°, die Phantome bleiben 14 dB zu schwach; der Test hält die
+  Abweichung fest.
 - Die Rückwirkung des Bodens ist erste Ordnung und ändert nur das Abklingen, nicht die Tonhöhe; die Saiten heben die tiefen
   Bodenmoden nicht an (gemessen rund 20 Hz). Das Mitschwingen bremst den Ton nicht (UF8 a).
 - Halbes Pedal: gemessen ist G3; Bass und Diskant rechnen mit demselben Gesetz, übertragen. Die Dauer der Berührung (0,16 s)
   ist ein einzelner Messwert. Im Bass wachsen hohe Teiltöne in der Messung an (Kipppunkt von HP7-2 a), im Modell nicht.
-- **Die Lautheit springt von Taste zu Taste** (S307): im Median 1,4 LU gegen die Nachbarn, an Taste 75 5,3 LU (S310; vor LT2 a 14 LU);
+- **Die Lautheit springt von Taste zu Taste** (S307): im Median 1,4 LU gegen das Mittel der beiden
+  Nachbarn, an Taste 75 5,3 LU (S310; vor LT2 a 14 LU); direkt von Taste zu Taste höchstens 7,7 LU (75 → 76; mit den Kurven aus 31d-4 11,1);
   *Salamander* liegt bei höchstens 5 LU, gemessen auf jeder dritten Taste ([Bericht](2026-12-23_S307_lautheitsspruenge_am_boden.md) §7).
 - **Der Dämpfer wirkt auf alle Teiltöne gleich** (FW3 b, S307). Ein Filz dämpft in Wirklichkeit je nach der Form der Schwingung
   unter ihm: an C1 klingt Teilton 7 länger als Teilton 8 (rund doppelt so lang). Gerechnet verbessert das G3 ganz angelegt und

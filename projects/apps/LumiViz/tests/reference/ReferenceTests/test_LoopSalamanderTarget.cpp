@@ -18,6 +18,8 @@
 #include <doctest.h>
 
 #include "InstrumentMeasure/GrandPianoMeasurement.hpp"
+#include "InstrumentMeasure/HearingThresholds.hpp"
+#include "InstrumentMeasure/Probe.hpp"
 #include "ModelMeasurement.hpp"
 #include "ModelTone.hpp"
 #include "InstrumentMeasure/StructureMeasurement.hpp"
@@ -377,6 +379,36 @@ TEST_CASE("Loop Salamander 7.5.9 target: model tone at key 60")
     MESSAGE("Model tone at 60 (default, three layers, " << modeltest::durationMsFrom(structures->at(60)) << " ms): " << duration << " s, sum r^2 "
                                                       << t.sum << ", hit " << t.hit << " / " << t.quantities.size()
                                                       << ", missing:" << (t.missingCount == 0 ? std::string(" none") : missingCount.str()));
+}
+
+TEST_CASE("Loop Salamander 31i-7 the grand piano hits the recording")
+{
+    // The permanent test after 31i: the quantities of the search (decay, beating, envelope at three layers) on the entered
+    // curves at all 30 keys, counted with the hearing thresholds (HW2 a). The limit lies just below the value of S310.
+    const std::optional<Structures> structures = readStructure(kStructureFile);
+    const std::optional<Targets> targets = readTargets(kTargetFile);
+    const LoadedHearingThresholds thresholds = readHearingThresholds("projects/apps/LumiViz/tests/common/TestSupport/werte/hoerschwellen.txt");
+    REQUIRE(structures.has_value());
+    REQUIRE(targets.has_value());
+    REQUIRE(thresholds.values.has_value());
+    double seconds = 0.0;
+    const std::vector<modeltest::Evaluation> evaluations =
+        modeltest::valuesFrom({lumi::core_models::hammer::defaultHammerString(), lumi::core_models::hammer::familyHammerString()},
+                              modeltest::salamanderMidi(), *structures, *targets, &seconds);
+    REQUIRE(evaluations.size() == 2);
+    const HearingCounts grand = hearingCounts(*thresholds.values, evaluations[0].keys);
+    const HearingCounts before = hearingCounts(*thresholds.values, evaluations[1].keys);
+    MESSAGE("Grand piano | curves of 31d-4: not audibly off " << grand.audiblyHit << " | " << before.audiblyHit << " of " << grand.quantities
+                                                             << ", audibly the same " << grand.audiblySame << " | " << before.audiblySame
+                                                             << ", within the tolerance " << grand.hit << " | " << before.hit << "; " << seconds << " s");
+    // the table of FW1-1 a counts the 28 keys without the two outer ones: 221 of 438
+    std::vector<KeySum> inner;
+    for (const KeySum& k : evaluations[0].keys)
+        if (k.midi >= 24 && k.midi <= 105) inner.push_back(k);
+    const HearingCounts innerCounts = hearingCounts(*thresholds.values, inner);
+    MESSAGE(inner.size() << " inner keys: " << innerCounts.audiblyHit << " of " << innerCounts.quantities);
+    CHECK(grand.quantities == 456);
+    CHECK(grand.audiblyHit >= 222);
 }
 
 TEST_CASE("Loop Salamander 7.5.9 null probe (LUMIVIZ_75_NULL_PROBE)")
