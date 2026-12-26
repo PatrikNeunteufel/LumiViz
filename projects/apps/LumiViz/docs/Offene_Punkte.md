@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.575.0  
-> **Datum:** 2026-12-26 (Sessions 164 bis 310)  
+> **Version:** 1.576.0  
+> **Datum:** 2026-12-26 (Sessions 164 bis 311)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2362,6 +2362,11 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 | ~~[Config_Pipeline_Umsetzungsplan](visuals/Config_Pipeline_Umsetzungsplan.md)~~ | ✅ **entschieden + umgesetzt (S60):** die Abnahme-Tabellen A1–A8/N1–N7 sind **als erledigt gestrichen** (Vermerk im Dokument; die `⬜` bleiben als Historie stehen) — Schritte 0–7 ✅ seit S30, Sichttests 5.1–5.5 abgenommen | ✅ |
 
 ## 6. Konzept-Phasen, noch nicht begonnen
+
+- 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-1
+  ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
+  ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)).
 
 - 🟡 **Reihenfolge nach Stufe 34 — NST1 a (Patrik S300, 2026-12-21):** zuerst **MIDI-Dateien importieren** (Noten, Stärke,
   Tempo, Pedal ins Loop), dann der **Rest von Stufe 31** (31e Mitschwingen und Rechenweg Clip, 31f, 31g Creator und Editor
@@ -6661,6 +6666,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.576.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: FK5-1 a, FK5-2 a — Stufen 36 bis 40 für die fünf Klassen; Teilplan 36 gebilligt, BO1 a. |
 | 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests, Sprachwahl und Stufe 31 erledigt. |
 | 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |
 | 1.573.0 | 2026-12-25 | Session 308 (Opus 5.6). §7: Code englisch und Sprachwahl gemergt, Abnahme offen. |

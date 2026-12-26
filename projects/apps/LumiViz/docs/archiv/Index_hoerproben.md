@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-23.*
+*Stand 2026-12-26.*
 
-**Gesamt:** 544 Dateien, 1.6 GB.
+**Gesamt:** 545 Dateien, 1.6 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -23,7 +23,7 @@
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
 | `LumiViz/fluegel_31i` | 60 | 90.1 MB | offen |
-| `LumiViz/fluegel_31i_bespannt` | 60 | 90.1 MB | offen |
+| `LumiViz/fluegel_31i_bespannt` | 60 | 90.2 MB | offen |
 | `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
 | `LumiViz/ganze_stuecke_gs4` | 2 | 88.8 MB | offen |
 | `LumiViz/ganze_stuecke_gs7` | 2 | 143.6 MB | offen |
@@ -42,7 +42,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-23.*
+*Stand 2026-12-26.*
 
 **Gesamt:** 2875 Dateien, 3.8 GB.
 

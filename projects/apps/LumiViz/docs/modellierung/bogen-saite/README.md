@@ -1,7 +1,14 @@
 # Bogen-Saite (Klasse 3)
 
-> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** ohne Stufe —
-> noch kein Kern gebaut.
+> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 36
+> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — noch kein Kern gebaut.
+
+## Aus LumiViz
+
+- [2026-12-26_S311_befund_gleitphasen.md](2026-12-26_S311_befund_gleitphasen.md) — wie oft die Saite der Vorlage gleitet, welche
+  Kraft sie braucht (Programm und Rohausgaben unter `proben/`).
+- [2026-12-14_S274_bestandsaufnahme.md](2026-12-14_S274_bestandsaufnahme.md) — Bestand vor dem Teilplan.
+- `recherche/` — die Werkbank-Berichte bs01 (Quellen) und bs11 (Grundlagen), teilweise gegengelesen.
 
 ## Aus InstrumentsCalculation
 

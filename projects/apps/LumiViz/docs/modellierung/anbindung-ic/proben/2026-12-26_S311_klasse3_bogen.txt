@@ -1,0 +1,289 @@
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Violine  Umfang 55-96 (G3-C7), Kennzeichen: ungemessen (Staerken des Korpus offen)
+Taste | je Expression 0 / 0,5 / 1: Kern Cent, YIN eng, YIN weit, LUFS, Einschwingen ms, extra, ungerade gegen gerade Teiltoene dB, ok
+55 G3	| +0 +0 +0 -30.7 45 0.74 -6 ok	| -0 -0 -0 -24.9 25 0.67 -6 ok	| -1 -1 -1 -18.9 15 0.66 -10 ok
+56 G#3	| +0 +0 +0 -28.4 15 0.82 -11 ok	| -1 -1 -1 -21.7 25 0.82 -9 ok	| -3 -3 -3 -15.2 25 0.82 -4 ok
+57 A3	| +1 +1 +1 -26.1 25 0.83 -4 ok	| +0 +0 +0 -21.0 15 0.82 -10 ok	| -1 -1 -1 -17.2 15 0.73 -13 ok
+58 A#3	| -1 -1 -1 -25.0 15 0.90 -6 ok	| -1 -1 -1 -20.6 15 0.88 -6 ok	| -2 -2 -2 -17.1 15 0.73 -7 ok
+59 B3	| -1 -1 -1 -25.7 15 0.89 -3 ok	| -2 -2 -2 -21.6 15 0.80 -6 ok	| -2 -2 -2 -16.3 25 0.78 -8 ok
+60 C4	| -0 -0 -0 -26.5 15 0.89 -2 ok	| -2 -2 -2 -19.9 15 0.89 -2 ok	| -4 -4 -4 -13.6 25 0.88 -2 ok
+61 C#4	| -0 -0 -0 -25.1 15 0.89 -2 ok	| -1 -1 -1 -19.0 15 0.88 -2 ok	| -3 -3 -3 -12.5 15 0.88 -2 ok
+62 D4	| -1 -1 -1 -25.1 15 0.92 -4 ok	| -2 -2 -2 -20.6 15 0.84 -7 ok	| -3 -3 -3 -16.0 25 0.76 -10 ok
+63 D#4	| -0 -0 -0 -28.7 25 0.82 -7 ok	| -2 -2 -2 -21.6 15 0.83 -5 ok	| -3 -3 -3 -14.1 15 0.89 -3 ok
+64 E4	| -1 -1 -1 -25.9 15 0.90 -3 ok	| -2 -2 -2 -20.6 15 0.82 -10 ok	| -2 -2 -2 -16.4 35 0.73 -7 ok
+65 F4	| -1 -1 -1 -25.6 25 0.90 -3 ok	| -1 -1 -1 -20.1 25 0.82 -7 ok	| -1 -1 -1 -15.5 55 0.79 +9 ok
+66 F#4	| -0 -0 -0 -29.2 35 0.79 -6 ok	| -1 -1 -1 -21.7 35 0.80 +6 ok	| -3 -3 -3 -14.3 165 0.87 -2 ok
+67 G4	| -0 -0 -0 -26.6 35 0.89 -1 ok	| -1 -1 -1 -20.9 35 0.88 -1 ok	| -2 -2 -2 -14.7 25 0.86 -1 ok
+68 G#4	| +0 +0 +0 -26.1 25 0.89 -1 ok	| -1 -1 -1 -19.9 55 0.88 -1 ok	| -1 -1 -1 -14.0 105 0.86 -1 ok
+69 A4	| -1 -1 -1 -25.9 35 0.91 -0 ok	| +1199 -1 +1199 -21.9 45 0.84 -29 --	| -2 -2 -2 -17.3 35 0.75 -2 ok
+70 A#4	| -0 -0 -0 -25.9 35 0.91 +1 ok	| -0 -0 -0 -19.4 65 0.90 +1 ok	| -2 -2 -2 -15.8 15 0.83 +1 ok
+71 B4	| +1 +1 +1 -28.9 35 0.81 -2 ok	| -1 -1 -1 -22.0 35 0.82 -1 ok	| -4 -4 -4 -15.1 35 0.82 +8 ok
+72 C5	| -1 -1 -1 -26.2 35 0.90 -1 ok	| -2 -2 -2 -22.7 35 0.82 -2 ok	| -2 -2 -2 -17.6 35 0.71 -5 ok
+73 C#5	| -1 -1 -1 -27.0 35 0.89 -1 ok	| -2 -2 -2 -22.5 25 0.81 +0 ok	| -2 -2 -2 -13.7 45 0.88 -1 ok
+74 D5	| -1 -1 -1 -27.5 35 0.87 -1 ok	| -1 -1 -1 -22.9 25 0.80 -1 ok	| -2 -2 -2 -16.5 35 0.78 +7 ok
+75 D#5	| -0 -0 -0 -27.1 35 0.89 -1 ok	| -1 -1 -1 -20.3 35 0.88 -1 ok	| -2 -2 -2 -13.9 65 0.86 -1 ok
+76 E5	| -1 -1 -1 -23.9 45 0.92 -0 ok	| -2 -2 -2 -20.2 35 0.84 -0 ok	| -2 -2 -2 -14.5 35 0.76 -3 ok
+77 F5	| +1 +1 +1 -24.1 35 0.91 +1 ok	| +0 +0 +0 -17.7 35 0.90 +1 ok	| -0 -0 -0 -16.5 35 0.80 -2 ok
+78 F#5	| -0 -0 -0 -27.0 45 0.82 +8 ok	| -1 -1 -1 -19.3 35 0.81 +3 ok	| -3 -3 -3 -13.6 45 0.81 -3 ok
+79 G5	| +0 +0 +0 -24.8 125 0.90 +2 ok	| -1 -1 -1 -17.9 45 0.89 +2 ok	| -2 -2 -2 -11.0 75 0.89 +2 ok
+80 G#5	| -2 -2 -2 -24.9 35 0.90 +2 ok	| -2 -2 -2 -18.3 35 0.88 +2 ok	| -3 -4 -4 -14.3 35 0.80 -15 ok
+81 A5	| -1 -1 -1 -25.6 35 0.87 +1 ok	| -2 -2 -2 -18.6 35 0.88 +1 ok	| -4 -4 -4 -13.9 45 0.79 +3 ok
+82 A#5	| -0 -0 -0 -25.7 35 0.88 -0 ok	| -0 -0 -0 -19.3 125 0.86 -0 ok	| -1 -1 -1 -16.8 35 0.77 -3 ok
+83 B5	| +2 +2 +2 -25.7 35 0.88 -2 ok	| +1 +1 +1 -18.8 45 0.87 -2 ok	| +0 +0 +0 -15.3 35 0.77 +4 ok
+84 C6	| -0 -0 -0 -27.5 35 0.85 -5 ok	| -0 -0 -0 -19.0 35 0.86 -3 ok	| -2 -2 -2 -15.9 25 0.75 +3 ok
+85 C#6	| +0 +0 +0 -25.9 35 0.85 -5 ok	| -0 -0 -0 -19.0 35 0.85 -5 ok	| -1 -1 -1 -12.2 45 0.84 -5 ok
+86 D6	| +0 +0 +0 -26.0 35 0.85 -5 ok	| +0 +0 +0 -19.2 45 0.84 -5 ok	| -1 -1 -1 -12.3 35 0.83 -5 ok
+87 D#6	| +1 +1 +1 -26.2 35 0.85 -5 ok	| -0 -0 -0 -19.3 35 0.84 -5 ok	| -0 -0 -0 -12.6 45 0.83 -5 ok
+88 E6	| -1 -1 -1 -26.8 35 0.80 -4 ok	| -4 -4 -4 -20.0 35 0.84 -4 ok	| -4 -4 -4 -13.1 35 0.84 -4 ok
+89 F6	| +1 +1 +1 -27.5 35 0.83 -1 ok	| +0 +0 +0 -20.6 35 0.82 -2 ok	| -0 -0 -0 -13.7 35 0.81 -2 ok
+90 F#6	| -2 -2 -2 -28.1 35 0.81 -2 ok	| -3 -3 -3 -23.9 35 0.69 +3 ok	| -3 -3 -3 -17.2 25 0.66 -4 ok
+91 G6	| +0 +0 +0 -28.9 45 0.80 -0 ok	| -1 -1 -1 -21.1 35 0.75 -6 ok	| -0 -0 -0 -15.0 35 0.79 -0 ok
+92 G#6	| -0 -0 -0 -29.2 35 0.75 +5 ok	| -0 -0 -0 -21.9 35 0.79 +1 ok	| -1 -1 -1 -15.1 35 0.78 +2 ok
+93 A6	| +0 +0 +0 -28.4 25 0.79 +30 ok	| +0 +0 +0 -21.9 35 0.78 +41 ok	| -1 -1 -1 -15.2 35 0.76 +29 ok
+94 A#6	| +1 +1 +1 -29.9 35 0.73 +15 ok	| +0 +0 +0 -23.1 35 0.72 +12 ok	| -1 -1 -1 -15.0 35 0.76 +5 ok
+95 B6	| -0 -0 -0 -29.5 35 0.71 +33 ok	| +1205 -0 +1205 -22.8 35 0.69 +3 ok	| -3 -3 -3 -14.3 35 0.75 +29 ok
+96 C7	| +1 +1 +1 -25.0 35 0.80 +11 ok	| -3 -3 -3 -20.6 25 0.76 +34 ok	| -3 -3 -3 -13.7 35 0.76 +35 ok
+Summe von 126: trifft (10 Cent) 125; nicht endlich 0; schwingt nicht (Kern) 0; andere Periode 1; verstimmt 0
+Expression 0.0: 42 Tasten klingen; Spanne 6.8 LU (-30.7 ... -23.9); groesster Sprung 4.5 LU vor C7; Einschwingen Median 35 ms
+Expression 0.5: 42 Tasten klingen; Spanne 7.2 LU (-24.9 ... -17.7); groesster Sprung 3.3 LU vor F#6; Einschwingen Median 35 ms
+Expression 1.0: 42 Tasten klingen; Spanne 7.9 LU (-18.9 ... -11.0); groesster Sprung 3.9 LU vor C#5; Einschwingen Median 35 ms
+Dynamik 0 -> 1 je Taste: 7.6 ... 15.2 LU, Median 12.1
+Laufzeit Teil B: 20.1 s auf 4 Threads
+C Kette D#5 -> F5: endlich 1, zweite Note eng +0, weit +0 Cent
+C Kette D#5 -> A#5: endlich 1, zweite Note eng -0, weit -0 Cent
+C Vibrato verlangt 0 Cent an D#5: halbe Spanne 5-95 % 0.1 Cent
+C Vibrato verlangt 30 Cent an D#5: halbe Spanne 5-95 % 27.5 Cent
+C Pitch verlangt -50 Cent an D#5: -52 Cent, -20.7 LUFS
+C Pitch verlangt -100 Cent an D#5: -103 Cent, -20.4 LUFS
+C Pitch verlangt +100 Cent an D#5: +100 Cent, -21.0 LUFS
+C Rate 44100:  G3 eng +0.0 weit +0 -24.1 LUFS  F4 eng -0.4 weit -0 -20.2 LUFS  D#5 eng -0.2 weit -0 -20.3 LUFS  C#6 eng +1.7 weit +2 -18.9 LUFS  C7 eng +7.4 weit +7 -17.7 LUFS
+C Rate 48000:  G3 eng -0.2 weit -0 -24.9 LUFS  F4 eng -0.7 weit -1 -20.1 LUFS  D#5 eng -1.3 weit -1 -20.3 LUFS  C#6 eng -0.3 weit -0 -19.0 LUFS  C7 eng -3.5 weit -3 -20.6 LUFS
+C Rate 96000:  G3 eng -2.8 weit -3 -24.9 LUFS  F4 eng -7.0 weit -7 -21.1 LUFS  D#5 eng -10.4 weit -10 -20.3 LUFS  C#6 eng -18.2 weit -18 -19.4 LUFS  C7 eng -35.4 weit -35 -18.1 LUFS
+C Arco an D#5: -20.6 LUFS, Spitze 0.264, YIN eng -1 Cent, endlich 1
+C Pizzicato an D#5: -36.8 LUFS, Spitze 0.203, YIN eng -2 Cent, endlich 1
+C Spiccato an D#5: -23.8 LUFS, Spitze 0.271, YIN eng -2 Cent, endlich 1
+C Tremolo an D#5: -23.5 LUFS, Spitze 0.253, YIN eng -3 Cent, endlich 1
+C ColLegno an D#5: -25.5 LUFS, Spitze 0.502, YIN eng -2 Cent, endlich 1
+
+Gesamtlaufzeit 29.6 s
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Viola  Umfang 48-88 (C3-E6), Kennzeichen: ungemessen (Saiten Haendler, Korpus verschoben, Staerken offen)
+Taste | je Expression 0 / 0,5 / 1: Kern Cent, YIN eng, YIN weit, LUFS, Einschwingen ms, extra, ungerade gegen gerade Teiltoene dB, ok
+48 C3	| -1 +9999 +9999 -26.4 35 0.89 +0 --	| +1198 -2 +1198 -22.0 15 0.83 -29 --	| -2 -2 -2 -18.3 15 0.73 +1 ok
+49 C#3	| -1 -1 -1 -28.8 35 0.82 -11 ok	| -1 -1 -1 -24.9 25 0.73 -13 ok	| -1 -1 -1 -20.6 45 0.57 -5 ok
+50 D3	| +1 +1 +1 -26.4 25 0.90 -3 ok	| +1 +1 +1 -22.7 25 0.81 +3 ok	| +1 +1 +1 -20.4 15 0.63 +3 ok
+51 D#3	| -0 -0 -0 -30.5 15 0.80 -5 ok	| -2 -2 -2 -24.2 15 0.72 -3 ok	| -3 -3 -3 -18.0 25 0.70 -3 ok
+52 E3	| +0 +0 +0 -29.1 55 0.79 -13 ok	| -1 -1 -1 -22.9 45 0.79 -15 ok	| -2 -2 -2 -17.3 25 0.74 -21 ok
+53 F3	| -1 -1 -1 -26.8 15 0.89 -3 ok	| -1 -1 -1 -22.0 25 0.79 +2 ok	| -2 -2 -2 -19.6 15 0.67 -11 ok
+54 F#3	| -0 -0 -0 -29.0 35 0.77 -19 ok	| -1 -1 -1 -22.8 25 0.77 -15 ok	| -4 -4 -4 -18.0 15 0.67 -7 ok
+55 G3	| -0 -0 -0 -33.1 35 0.71 -4 ok	| -1 -1 -1 -25.0 25 0.75 +1 ok	| -3 -3 -3 -17.6 25 0.82 -7 ok
+56 G#3	| +0 +0 +0 -30.3 25 0.82 -11 ok	| -2 -2 -2 -23.4 25 0.83 -7 ok	| -4 -4 -4 -16.5 5 0.82 -2 ok
+57 A3	| -1 -1 -1 -27.6 15 0.91 -3 ok	| -2 -2 -2 -23.7 15 0.82 -8 ok	| -2 -2 -2 -17.9 35 0.79 +5 ok
+58 A#3	| -1 -1 -1 -28.0 15 0.90 -3 ok	| -1 -1 -1 -23.2 25 0.81 +5 ok	| -1 -1 -1 -18.3 85 0.71 -14 ok
+59 B3	| -0 -0 -0 -30.8 35 0.79 -5 ok	| -1 -1 -1 -24.3 25 0.79 +3 ok	| -3 -3 -3 -16.8 25 0.87 -2 ok
+60 C4	| -1 -1 -1 -28.6 25 0.89 -1 ok	| -2 -2 -2 -23.6 15 0.79 +1 ok	| -3 -3 -3 -17.9 15 0.78 +4 ok
+61 C#4	| +0 +0 +0 -27.7 25 0.89 +1 ok	| -1 -1 -1 -21.8 15 0.88 +1 ok	| -2 -2 -2 -17.1 45 0.85 +1 ok
+62 D4	| -0 -0 -0 -34.2 35 0.72 -1 ok	| +1200 -1 +1199 -25.4 35 0.80 -28 --	| -2 -2 -2 -17.8 65 0.82 +6 ok
+63 D#4	| -0 -0 -0 -31.7 35 0.82 -4 ok	| -2 -2 -2 -24.8 35 0.82 -3 ok	| -3 -3 -3 -19.6 25 0.75 +0 ok
+64 E4	| -1 -1 -1 -28.6 25 0.90 +2 ok	| -2 -2 -2 -22.5 145 0.90 +2 ok	| -3 -3 -3 -15.6 45 0.89 +2 ok
+65 F4	| -1 -1 -1 -29.0 25 0.90 -1 ok	| -2 -2 -2 -22.5 35 0.89 -1 ok	| -2 -2 -2 -16.8 35 0.88 -1 ok
+66 F#4	| -0 -0 -0 -31.5 35 0.80 -6 ok	| -2 -2 -2 -24.5 25 0.83 +2 ok	| -4 -4 -4 -18.6 35 0.80 +3 ok
+67 G4	| -1 -1 -1 -29.8 25 0.89 -1 ok	| -1 -1 -1 -23.3 45 0.88 -1 ok	| -1 -1 -1 -18.8 25 0.79 -1 ok
+68 G#4	| +0 +0 +0 -29.6 35 0.88 -1 ok	| -1 -1 -1 -22.8 35 0.88 -1 ok	| -2 -2 -2 -16.1 55 0.88 -1 ok
+69 A4	| -1 -1 -1 -30.3 45 0.90 +0 ok	| -2 -2 -2 -23.6 45 0.84 -0 ok	| -2 -2 -2 -18.6 35 0.76 +7 ok
+70 A#4	| -0 -0 -0 -28.7 45 0.91 +1 ok	| -0 -0 -0 -25.3 25 0.83 -2 ok	| -1 -1 -1 -16.7 125 0.87 +1 ok
+71 B4	| -0 -0 -0 -29.0 65 0.90 +2 ok	| -1 -1 -1 -24.4 45 0.82 +2 ok	| -3 -3 -3 -19.6 25 0.73 -1 ok
+72 C5	| -0 -0 -0 -29.1 35 0.89 +2 ok	| -2 -2 -2 -25.0 35 0.81 +3 ok	| -2 -2 -2 -20.9 15 0.81 -3 ok
+73 C#5	| -1 -1 -1 -29.6 45 0.88 +1 ok	| -2 -2 -2 -22.7 45 0.88 +1 ok	| -3 -3 -3 -15.9 45 0.88 +1 ok
+74 D5	| -1 -1 -1 -30.4 45 0.87 +0 ok	| -2 -2 -2 -27.4 25 0.80 -4 ok	| -3 -3 -3 -16.3 125 0.88 +0 ok
+75 D#5	| -0 -0 -0 -29.8 45 0.89 -1 ok	| -1 -1 -1 -23.0 45 0.88 -1 ok	| -2 -2 -2 -16.4 125 0.87 -1 ok
+76 E5	| -0 -0 -0 -30.2 35 0.87 -2 ok	| -1 -1 -1 -23.5 45 0.86 -2 ok	| -3 -3 -3 -19.4 35 0.76 +3 ok
+77 F5	| +1 +1 +1 -30.1 45 0.87 -4 ok	| +1 +1 +1 -23.3 45 0.86 -4 ok	| -1 -1 -1 -21.4 35 0.75 -4 ok
+78 F#5	| -1 -1 -1 -30.4 35 0.86 -4 ok	| -2 -2 -2 -23.6 45 0.85 -4 ok	| -3 -3 -3 -20.5 35 0.74 +2 ok
+79 G5	| -0 -0 -0 -30.2 35 0.86 -5 ok	| -0 -0 -0 -23.6 45 0.84 -5 ok	| -0 -0 -0 -17.2 35 0.81 -5 ok
+80 G#5	| -0 -0 -0 -30.7 35 0.85 -5 ok	| -0 -0 -0 -23.8 35 0.84 -5 ok	| -1 -1 -1 -17.1 35 0.83 -5 ok
+81 A5	| +2 +2 +2 -31.9 35 0.82 -1 ok	| +2 +2 +2 -24.6 35 0.83 -4 ok	| +2 +2 +2 -19.1 65 0.71 -6 ok
+82 A#5	| -0 -0 -0 -31.5 35 0.83 -3 ok	| -0 -0 -0 -24.9 35 0.83 -3 ok	| -0 -0 -0 -18.1 35 0.82 -3 ok
+83 B5	| -0 -0 -0 -32.7 35 0.81 -1 ok	| -0 -0 -0 -25.8 35 0.80 -1 ok	| -1 -1 -1 -18.9 45 0.80 -1 ok
+84 C6	| -0 -0 -0 -32.5 35 0.77 +3 ok	| -1 -1 -1 -25.8 35 0.77 +4 ok	| -2 -2 -2 -19.0 35 0.80 +0 ok
+85 C#6	| -1 -1 -1 -32.3 35 0.80 +2 ok	| -1 -1 -1 -25.9 35 0.79 +3 ok	| -2 -2 -2 -19.2 35 0.78 +2 ok
+86 D6	| +1204 +1 +1204 -32.4 35 0.74 -24 --	| +0 +0 +0 -27.2 35 0.72 +4 ok	| -0 -0 -0 -19.5 35 0.77 +3 ok
+87 D#6	| -1 -1 -1 -33.1 35 0.75 +5 ok	| -1 -1 -1 -26.1 35 0.76 +5 ok	| -2 -2 -2 -19.0 35 0.76 +5 ok
+88 E6	| -2 -2 -2 -28.7 35 0.82 +4 ok	| -4 -4 -4 -25.3 35 0.77 +6 ok	| -4 -4 -4 -18.4 35 0.77 +6 ok
+Summe von 123: trifft (10 Cent) 119; nicht endlich 0; schwingt nicht (Kern) 0; andere Periode 4; verstimmt 0
+Expression 0.0: 41 Tasten klingen; Spanne 7.8 LU (-34.2 ... -26.4); groesster Sprung 6.5 LU vor D4; Einschwingen Median 35 ms
+Expression 0.5: 41 Tasten klingen; Spanne 5.6 LU (-27.4 ... -21.8); groesster Sprung 4.7 LU vor D5; Einschwingen Median 35 ms
+Expression 1.0: 41 Tasten klingen; Spanne 5.8 LU (-21.4 ... -15.6); groesster Sprung 5.0 LU vor C#5; Einschwingen Median 35 ms
+Dynamik 0 -> 1 je Taste: 6.0 ... 16.4 LU, Median 12.2
+Laufzeit Teil B: 20.5 s auf 4 Threads
+C Kette G#4 -> A#4: endlich 1, zweite Note eng -0, weit -0 Cent
+C Kette G#4 -> D#5: endlich 1, zweite Note eng -1, weit -1 Cent
+C Vibrato verlangt 0 Cent an G#4: halbe Spanne 5-95 % 0.2 Cent
+C Vibrato verlangt 30 Cent an G#4: halbe Spanne 5-95 % 27.5 Cent
+C Pitch verlangt -50 Cent an G#4: -51 Cent, -23.1 LUFS
+C Pitch verlangt -100 Cent an G#4: -102 Cent, -23.3 LUFS
+C Pitch verlangt +100 Cent an G#4: +101 Cent, -23.6 LUFS
+C Rate 44100:  C3 eng -1.4 weit -1 -22.2 LUFS  A#3 eng +0.3 weit +0 -24.4 LUFS  G#4 eng +0.6 weit +1 -22.9 LUFS  F#5 eng +0.6 weit +1 -23.5 LUFS  E6 eng +2.7 weit +3 -25.6 LUFS
+C Rate 48000:  C3 eng -1.7 weit +1198 -22.0 LUFS  A#3 eng -0.5 weit -1 -23.2 LUFS  G#4 eng -1.3 weit -1 -22.8 LUFS  F#5 eng -1.6 weit -2 -23.6 LUFS  E6 eng -4.3 weit -4 -25.3 LUFS
+C Rate 96000:  C3 eng -3.5 weit +1196 -21.9 LUFS  A#3 eng -4.3 weit -4 -23.0 LUFS  G#4 eng -8.6 weit -9 -25.5 LUFS  F#5 eng -12.4 weit -12 -23.7 LUFS  E6 eng -23.5 weit -24 -25.4 LUFS
+C Arco an G#4: -23.1 LUFS, Spitze 0.226, YIN eng -1 Cent, endlich 1
+C Pizzicato an G#4: -35.1 LUFS, Spitze 0.232, YIN eng -1 Cent, endlich 1
+C Spiccato an G#4: -25.5 LUFS, Spitze 0.235, YIN eng -2 Cent, endlich 1
+C Tremolo an G#4: -25.0 LUFS, Spitze 0.223, YIN eng +9999 Cent, endlich 1
+C ColLegno an G#4: -19.6 LUFS, Spitze 0.959, YIN eng -1 Cent, endlich 1
+
+Gesamtlaufzeit 30.5 s
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Cello  Umfang 36-81 (C2-A5), Kennzeichen: ungemessen (Korpus ausser der Wolfton-Mode offen)
+Taste | je Expression 0 / 0,5 / 1: Kern Cent, YIN eng, YIN weit, LUFS, Einschwingen ms, extra, ungerade gegen gerade Teiltoene dB, ok
+36 C2	| -1 -1 -1 -33.4 25 0.81 -5 ok	| -1 -1 -1 -27.7 25 0.74 +11 ok	| -3 -3 -3 -22.2 25 0.66 +0 ok
+37 C#2	| -1 -1 -1 -35.3 45 0.69 +1 ok	| +2399 +498 +2399 -29.3 25 0.64 -20 --	| -2 -2 -2 -22.9 55 0.70 +6 ok
+38 D2	| -1 -1 -1 -34.0 35 0.77 -17 ok	| -1 -1 -1 -27.5 45 0.71 +0 ok	| -2 -2 -2 -21.8 25 0.69 +1 ok
+39 D#2	| -1 -1 -1 -35.0 35 0.74 -6 ok	| -1 -1 -1 -28.7 35 0.70 -4 ok	| -3 -3 -3 -22.3 25 0.69 -4 ok
+40 E2	| -2 -2 -2 -30.6 25 0.79 -12 ok	| -2 -2 -2 -27.6 25 0.70 -8 ok	| -2 -2 -2 -22.3 45 0.65 -7 ok
+41 F2	| -1 -1 -1 -31.7 25 0.77 -16 ok	| -2 -2 -2 -25.7 25 0.68 -15 ok	| -3 -3 -3 -22.0 25 0.64 -12 ok
+42 F#2	| -0 -0 -0 -32.7 45 0.78 -12 ok	| -0 -0 -0 -26.5 35 0.76 -28 ok	| -3 -3 -3 -23.1 25 0.66 -9 ok
+43 G2	| -1 -1 -1 -35.1 45 0.75 -10 ok	| -1 -1 -1 -29.8 55 0.73 -12 ok	| -2 -2 -2 -25.8 25 0.57 -6 ok
+44 G#2	| -1 -1 -1 -33.1 15 0.83 -1 ok	| -1 -1 -1 -29.4 15 0.73 +1 ok	| -2 -2 -2 -24.9 25 0.57 -4 ok
+45 A2	| +0 +0 +0 -34.0 25 0.81 +0 ok	| -1 -1 -1 -28.8 45 0.72 -1 ok	| -1 -1 -1 -23.5 105 0.70 -13 ok
+46 A#2	| -1 -1 -1 -33.8 25 0.80 -3 ok	| -1 -1 -1 -28.0 85 0.80 -6 ok	| -2 -2 -2 -22.9 35 0.70 +5 ok
+47 B2	| -0 -0 -0 -37.9 35 0.67 -4 ok	| -0 -0 -0 -31.3 35 0.66 -5 ok	| -1 -1 -1 -24.8 65 0.65 -8 ok
+48 C3	| +0 -0 +0 -34.5 45 0.78 -22 ok	| -1 -1 -1 -28.5 45 0.76 -2 ok	| -1 -1 -1 -23.9 35 0.66 +10 ok
+49 C#3	| +0 +0 +0 -35.7 25 0.76 -3 ok	| -1 -1 -1 -29.0 25 0.76 -2 ok	| -2 -2 -2 -24.1 15 0.65 -7 ok
+50 D3	| -0 -0 -0 -35.5 45 0.83 +6 ok	| -1 -1 -1 -29.4 35 0.82 -11 ok	| -3 -3 -3 -22.9 35 0.75 +6 ok
+51 D#3	| -1 -1 -1 -36.1 35 0.82 +2 ok	| -1 -1 -1 -30.5 25 0.74 +11 ok	| -2 -2 -2 -23.4 65 0.73 +0 ok
+52 E3	| -2 -2 -2 -33.8 25 0.88 +1 ok	| -3 -3 -3 -28.5 5 0.82 +4 ok	| -5 -5 -5 -21.6 15 0.86 +2 ok
+53 F3	| -1 -1 -1 -31.8 45 0.90 +5 ok	| +1199 -1 +1199 -29.3 45 0.79 -38 --	| -1 -1 -1 -25.0 45 0.66 -9 ok
+54 F#3	| -0 -0 -0 -33.3 25 0.89 +2 ok	| -1 -1 -1 -26.8 35 0.89 +2 ok	| -2 -2 -2 -20.9 165 0.88 +2 ok
+55 G3	| -1 -1 -1 -33.1 15 0.89 +0 ok	| -1 -1 -1 -26.9 35 0.88 +0 ok	| -2 -2 -2 -21.2 65 0.88 +0 ok
+56 G#3	| +0 +0 +0 -37.7 35 0.76 +1 ok	| -1 -1 -1 -30.6 35 0.75 +3 ok	| -1 -1 -1 -25.1 125 0.73 -4 ok
+57 A3	| -0 -0 -0 -33.7 35 0.82 +6 ok	| -2 -2 -2 -26.3 25 0.83 -16 ok	| -3 -3 -3 -17.4 85 0.90 -0 ok
+58 A#3	| -1 -1 -1 -30.7 25 0.91 -1 ok	| -1 -1 -1 -24.3 35 0.90 -1 ok	| -2 -2 -2 -17.8 35 0.90 -1 ok
+59 B3	| -0 -0 -0 -30.5 25 0.91 -1 ok	| -2 -2 -2 -26.8 15 0.82 -1 ok	| -2 -2 -2 -20.1 45 0.81 +4 ok
+60 C4	| -0 -0 -0 -34.2 35 0.80 -4 ok	| -1 -1 -1 -27.3 35 0.80 +7 ok	| -3 -3 -3 -19.6 215 0.87 -1 ok
+61 C#4	| -1 -1 -1 -31.4 35 0.89 -1 ok	| -2 -2 -2 -24.8 55 0.89 -1 ok	| -3 -3 -3 -21.5 15 0.80 -1 ok
+62 D4	| -1 -1 -1 -31.3 35 0.89 +0 ok	| -1 -1 -1 -24.6 25 0.89 +0 ok	| -3 -3 -3 -17.9 25 0.88 +0 ok
+63 D#4	| -0 -0 -0 -31.9 25 0.88 +1 ok	| -2 -2 -2 -25.2 25 0.88 +1 ok	| -2 -2 -2 -18.5 75 0.87 +1 ok
+64 E4	| -1 -1 -1 -32.5 45 0.86 +2 ok	| -1 -1 -1 -26.4 45 0.81 -0 ok	| -2 -2 -2 -18.8 65 0.85 +2 ok
+65 F4	| -1 -1 -1 -32.7 45 0.86 +2 ok	| -1 -1 -1 -25.9 25 0.86 +2 ok	| -2 -2 -2 -19.2 45 0.85 +2 ok
+66 F#4	| -1 -1 -1 -32.1 35 0.86 +1 ok	| -2 -2 -2 -25.3 35 0.86 +1 ok	| -4 -4 -4 -20.9 25 0.73 +4 ok
+67 G4	| -1 -1 -1 -32.4 35 0.86 +0 ok	| -1 -1 -1 -26.2 35 0.84 +0 ok	| -1 -1 -1 -20.3 45 0.82 +0 ok
+68 G#4	| -1 -1 -1 -33.5 55 0.83 -1 ok	| -1 -1 -1 -26.6 35 0.83 -1 ok	| -1 -1 -1 -19.7 45 0.83 -1 ok
+69 A4	| +0 +0 +0 -32.9 35 0.83 -2 ok	| -0 -0 -0 -26.3 35 0.82 -2 ok	| -1 -1 -1 -19.7 45 0.82 -2 ok
+70 A#4	| -0 -0 -0 -33.8 45 0.82 -3 ok	| -0 -0 -0 -26.9 35 0.82 -3 ok	| -0 -0 -0 -20.1 45 0.78 -2 ok
+71 B4	| +0 +0 +0 -33.1 35 0.82 -4 ok	| -0 -0 -0 -26.4 35 0.81 -4 ok	| -1 -1 -1 -17.7 55 0.78 +3 ok
+72 C5	| -1 -1 -1 -32.7 35 0.81 -3 ok	| -1 -1 -1 -26.3 35 0.81 -3 ok	| -2 -2 -2 -19.7 45 0.80 -4 ok
+73 C#5	| -1 -1 -1 -34.4 55 0.77 -5 ok	| -1 -1 -1 -27.8 35 0.77 -5 ok	| -2 -2 -2 -20.8 35 0.77 -5 ok
+74 D5	| -1 -1 -1 -33.8 45 0.75 -3 ok	| -1 -1 -1 -27.9 35 0.77 -4 ok	| -2 -2 -2 -20.9 35 0.77 -4 ok
+75 D#5	| -0 -0 -0 -31.1 325 0.81 -2 ok	| -0 -0 -0 -27.8 45 0.77 -4 ok	| -1 -1 -1 -19.1 35 0.77 -3 ok
+76 E5	| -1 -1 -1 -29.9 45 0.79 +2 ok	| -2 -2 -2 -27.9 35 0.76 -3 ok	| -2 -2 -2 -21.5 35 0.75 -2 ok
+77 F5	| +1 +1 +1 -36.5 35 0.73 +0 ok	| +0 +0 +0 -29.6 35 0.73 +0 ok	| -0 -0 -0 -22.7 35 0.73 +0 ok
+78 F#5	| -0 -1 -1 -33.7 45 0.75 -1 ok	| -0 -0 -0 -25.8 35 0.71 +6 ok	| -1 -1 -1 -20.4 45 0.67 +2 ok
+79 G5	| -0 -0 -0 -30.4 35 0.79 +4 ok	| -1 -1 -1 -23.1 45 0.80 +0 ok	| -3 -3 -3 -21.8 35 0.71 +3 ok
+80 G#5	| -1 -1 -1 -28.9 35 0.82 +4 ok	| +1200 -1 +1200 -25.0 35 0.72 -36 --	| +1201 -0 +1201 -22.8 35 0.55 -29 --
+81 A5	| +2 +2 +2 -30.5 35 0.79 +0 ok	| +2 +2 +2 -23.9 35 0.75 +1 ok	| +2 +2 +2 -21.1 35 0.66 +5 ok
+Summe von 138: trifft (10 Cent) 134; nicht endlich 0; schwingt nicht (Kern) 0; andere Periode 4; verstimmt 0
+Expression 0.0: 46 Tasten klingen; Spanne 8.9 LU (-37.9 ... -28.9); groesster Sprung 6.5 LU vor F5; Einschwingen Median 35 ms
+Expression 0.5: 46 Tasten klingen; Spanne 8.2 LU (-31.3 ... -23.1); groesster Sprung 4.3 LU vor A3; Einschwingen Median 35 ms
+Expression 1.0: 46 Tasten klingen; Spanne 8.4 LU (-25.8 ... -17.4); groesster Sprung 7.6 LU vor A3; Einschwingen Median 35 ms
+Dynamik 0 -> 1 je Taste: 6.1 ... 16.3 LU, Median 12.4
+Laufzeit Teil B: 25.0 s auf 4 Threads
+C Kette A#3 -> C4: endlich 1, zweite Note eng -1, weit -1 Cent
+C Kette A#3 -> F4: endlich 1, zweite Note eng -1, weit -1 Cent
+C Vibrato verlangt 0 Cent an A#3: halbe Spanne 5-95 % 0.1 Cent
+C Vibrato verlangt 30 Cent an A#3: halbe Spanne 5-95 % 27.8 Cent
+C Pitch verlangt -50 Cent an A#3: -52 Cent, -24.2 LUFS
+C Pitch verlangt -100 Cent an A#3: -102 Cent, -24.1 LUFS
+C Pitch verlangt +100 Cent an A#3: +99 Cent, -24.5 LUFS
+C Rate 44100:  C2 eng -1.0 weit -1 -27.7 LUFS  B2 eng -0.1 weit -0 -31.3 LUFS  A#3 eng -0.1 weit -0 -24.3 LUFS  A4 eng +0.9 weit +1 -26.3 LUFS  A5 eng +4.2 weit +4 -24.5 LUFS
+C Rate 48000:  C2 eng -1.1 weit -1 -27.7 LUFS  B2 eng -0.5 weit -0 -31.3 LUFS  A#3 eng -0.9 weit -1 -24.3 LUFS  A4 eng -0.4 weit -0 -26.3 LUFS  A5 eng +1.5 weit +2 -23.9 LUFS
+C Rate 96000:  C2 eng -2.0 weit -2 -27.8 LUFS  B2 eng -2.2 weit -2 -31.6 LUFS  A#3 eng -4.6 weit -5 -24.7 LUFS  A4 eng -7.1 weit -7 -26.4 LUFS  A5 eng -12.6 weit -13 -24.1 LUFS
+C Arco an A#3: -24.5 LUFS, Spitze 0.238, YIN eng -1 Cent, endlich 1
+C Pizzicato an A#3: -38.4 LUFS, Spitze 0.158, YIN eng -1 Cent, endlich 1
+C Spiccato an A#3: -26.4 LUFS, Spitze 0.247, YIN eng -1 Cent, endlich 1
+C Tremolo an A#3: -25.3 LUFS, Spitze 0.180, YIN eng +9999 Cent, endlich 1
+C ColLegno an A#3: -24.8 LUFS, Spitze 0.690, YIN eng -1 Cent, endlich 1
+
+Gesamtlaufzeit 37.5 s
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Kontrabass  Umfang 28-67 (E1-G4), Kennzeichen: ungemessen (Saiten Haendler, Guete und Staerke des Korpus offen)
+Taste | je Expression 0 / 0,5 / 1: Kern Cent, YIN eng, YIN weit, LUFS, Einschwingen ms, extra, ungerade gegen gerade Teiltoene dB, ok
+28 E1	| -1 -1 -1 -14.4 55 0.73 -5 ok	| -2 -2 -2 -7.7 45 0.67 -4 ok	| -3 -3 -3 -0.0 25 0.67 -4 ok
+29 F1	| -1 -1 -1 -13.4 45 0.70 +2 ok	| +2396 +497 +2397 -9.0 25 0.66 +10 --	| -4 -4 -4 2.4 15 0.66 +9 ok
+30 F#1	| -1 -1 -1 -13.4 25 0.73 +1 ok	| -2 -2 -2 -6.5 45 0.72 -0 ok	| -2 -3 -3 1.5 45 0.69 +12 ok
+31 G1	| -1 -1 -1 -12.6 45 0.76 +3 ok	| -1 -1 -1 -6.2 45 0.71 +1 ok	| -2 -2 -2 0.4 65 0.69 +8 ok
+32 G#1	| -1 -1 -1 -8.8 65 0.79 -7 ok	| -1 -1 -1 -5.9 5 0.70 +1 ok	| -2 -2 -2 0.4 65 0.68 +5 ok
+33 A1	| +1202 -0 +1205 -14.2 385 0.71 -15 ok	| -0 -0 -0 -11.2 55 0.66 -10 ok	| +1199 -1 +1199 -5.4 55 0.63 -24 --
+34 A#1	| +1 +1 +1 -16.5 185 0.71 +4 ok	| -0 -0 -0 -10.7 115 0.64 -9 ok	| -1 -1 -1 -5.9 45 0.62 -11 ok
+35 B1	| +1 +1 +1 -15.3 175 0.69 -3 ok	| +0 +0 +0 -10.1 75 0.62 -8 ok	| -1 -1 -1 -5.8 75 0.60 -3 ok
+36 C2	| -0 -0 -0 -17.4 105 0.69 -3 ok	| +0 +0 +0 -8.5 345 0.68 -6 ok	| -1 -1 -1 -3.7 255 0.65 -4 ok
+37 C#2	| +0 +0 +0 -18.4 75 0.68 +2 ok	| +0 +0 +0 -11.2 65 0.67 +1 ok	| -1 -1 -1 -5.6 95 0.65 +4 ok
+38 D2	| -0 -0 -0 -18.2 605 0.74 -11 ok	| -1 -1 -1 -13.0 45 0.74 +5 ok	| -3 -3 -3 -5.3 65 0.67 -4 ok
+39 D#2	| -0 -0 -0 -12.2 5 0.91 -6 ok	| +1201 +0 +1201 -7.1 5 0.82 -33 --	| +0 +0 +0 -7.8 65 0.64 +2 ok
+40 E2	| +0 -0 +0 -19.5 275 0.73 -13 ok	| -0 -0 -0 -13.8 55 0.71 -0 ok	| -2 -2 -2 -10.6 45 0.56 +8 ok
+41 F2	| -0 -0 -0 -18.9 445 0.76 -10 ok	| -1 -1 -1 -14.8 45 0.70 +4 ok	| -2 -2 -2 -7.8 25 0.70 +4 ok
+42 F#2	| -1 -1 -1 -17.2 45 0.80 -8 ok	| -1 -1 -1 -10.6 35 0.79 -10 ok	| -2 -2 -2 -7.9 35 0.69 +5 ok
+43 G2	| -1 -1 -1 -17.6 295 0.83 +3 ok	| -2 -2 -2 -15.7 45 0.75 +4 ok	| -2 -2 -2 -10.6 135 0.70 +5 ok
+44 G#2	| -2 -2 -2 -15.3 345 0.82 +7 ok	| -2 -2 -2 -14.4 35 0.74 -4 ok	| -3 -4 -4 -8.2 65 0.71 -9 ok
+45 A2	| -0 -0 -0 -19.0 45 0.81 -6 ok	| -1 -1 -1 -11.1 365 0.80 +3 ok	| -1 -1 -1 -12.0 45 0.62 +3 ok
+46 A#2	| -1 -1 -1 -15.2 55 0.80 +6 ok	| -1 -1 -1 -9.0 85 0.80 +6 ok	| -3 -3 -3 -8.2 45 0.72 -7 ok
+47 B2	| -0 -0 -0 -16.3 525 0.76 +10 ok	| -1 -1 -1 -18.6 45 0.67 +3 ok	| -1 -1 -1 -13.6 35 0.60 +1 ok
+48 C3	| -0 -0 -0 -20.7 525 0.72 +5 ok	| -0 -0 -0 -19.1 45 0.65 +5 ok	| -1 -1 -1 -12.0 75 0.65 +4 ok
+49 C#3	| +0 +0 +0 -15.7 605 0.81 +10 ok	| -1 -1 -1 -10.3 145 0.76 +10 ok	| -3 -3 -3 -4.4 45 0.77 +7 ok
+50 D3	| -0 -0 -0 -15.6 525 0.85 +11 ok	| -1 -1 -1 -14.8 35 0.75 -1 ok	| -1 -1 -1 -7.5 205 0.75 +2 ok
+51 D#3	| +0 +0 +0 -14.8 195 0.86 +10 ok	| -1 -1 -1 -7.6 65 0.86 +10 ok	| -2 -2 -2 -0.7 55 0.86 +10 ok
+52 E3	| +0 +0 +0 -15.6 35 0.86 +9 ok	| -1 -1 -1 -8.7 65 0.86 +9 ok	| -2 -2 -2 -1.7 35 0.85 +9 ok
+53 F3	| -0 -0 -0 -18.5 405 0.83 +9 ok	| -1 -1 -1 -12.8 515 0.80 +8 ok	| -2 -2 -2 -8.9 25 0.71 +4 ok
+54 F#3	| +0 +0 +0 -18.4 285 0.84 +8 ok	| -0 -0 -0 -11.1 155 0.84 +8 ok	| -1 -1 -1 -4.0 45 0.83 +8 ok
+55 G3	| -0 -0 -0 -18.8 45 0.81 +6 ok	| -1 -1 -1 -11.6 55 0.83 +7 ok	| -1 -1 -1 -4.8 45 0.83 +7 ok
+56 G#3	| -0 -0 -0 -19.8 175 0.82 +8 ok	| -1 -1 -1 -12.6 45 0.82 +8 ok	| -2 -2 -2 -5.7 45 0.82 +8 ok
+57 A3	| -0 -0 -0 -19.9 55 0.81 +7 ok	| -1 -1 -1 -13.0 45 0.81 +7 ok	| -2 -2 -2 -6.2 45 0.81 +7 ok
+58 A#3	| -0 -0 -0 -21.3 225 0.79 +7 ok	| -1 -1 -1 -14.0 105 0.79 +7 ok	| -1 -1 -1 -6.8 35 0.80 +7 ok
+59 B3	| -0 -0 -0 -21.8 65 0.78 +7 ok	| -1 -1 -1 -14.9 105 0.78 +7 ok	| -1 -1 -1 -7.8 45 0.78 +7 ok
+60 C4	| -1 -1 -1 -19.5 55 0.82 +6 ok	| -0 -0 -0 -15.0 35 0.78 +6 ok	| -1 -1 -1 -8.3 35 0.77 +6 ok
+61 C#4	| -1 -1 -1 -18.7 265 0.84 +1 ok	| -0 -0 -0 -15.3 45 0.77 +4 ok	| -1 -1 -1 -8.6 45 0.76 +5 ok
+62 D4	| -1 -1 -1 -21.6 45 0.76 +2 ok	| -1 -1 -1 -15.8 45 0.76 +5 ok	| -0 -0 -0 -9.3 35 0.75 +6 ok
+63 D#4	| +0 +0 +0 -24.3 55 0.73 +7 ok	| -0 -0 -0 -17.2 35 0.73 +7 ok	| -0 -0 -0 -10.3 75 0.74 +7 ok
+64 E4	| -1 -1 -1 -20.6 145 0.78 -0 ok	| -1 -1 -1 -16.8 45 0.73 +5 ok	| -1 -1 -1 -10.3 45 0.73 +6 ok
+65 F4	| -0 -0 -0 -20.0 175 0.82 +2 ok	| -1 -1 -1 -14.8 55 0.80 +3 ok	| -1 -1 -1 -10.5 45 0.71 +6 ok
+66 F#4	| -1 -1 -1 -18.2 235 0.83 +5 ok	| -1 -1 -1 -15.5 65 0.73 +2 ok	| -1 -1 -1 -11.2 45 0.69 +7 ok
+67 G4	| -1 -1 -1 -17.0 15 0.83 -1 ok	| -2 -2 -2 -17.5 25 0.68 +5 ok	| -1 -1 -1 -11.9 45 0.67 +5 ok
+Summe von 120: trifft (10 Cent) 117; nicht endlich 0; schwingt nicht (Kern) 0; andere Periode 3; verstimmt 0
+Expression 0.0: 40 Tasten klingen; Spanne 15.4 LU (-24.3 ... -8.8); groesster Sprung 7.3 LU vor E2; Einschwingen Median 175 ms
+Expression 0.5: 40 Tasten klingen; Spanne 13.2 LU (-19.1 ... -5.9); groesster Sprung 9.6 LU vor B2; Einschwingen Median 45 ms
+Expression 1.0: 40 Tasten klingen; Spanne 16.0 LU (-13.6 ... 2.4); groesster Sprung 7.6 LU vor C#3; Einschwingen Median 45 ms
+Dynamik 0 -> 1 je Taste: 2.7 ... 15.8 LU, Median 11.1
+Laufzeit Teil B: 26.1 s auf 4 Threads
+C Kette B2 -> C#3: endlich 1, zweite Note eng -1, weit -1 Cent
+C Kette B2 -> F#3: endlich 1, zweite Note eng -1, weit -1 Cent
+C Vibrato verlangt 0 Cent an B2: halbe Spanne 5-95 % 0.2 Cent
+C Vibrato verlangt 30 Cent an B2: halbe Spanne 5-95 % 27.6 Cent
+C Pitch verlangt -50 Cent an B2: -51 Cent, -18.3 LUFS
+C Pitch verlangt -100 Cent an B2: -101 Cent, -18.2 LUFS
+C Pitch verlangt +100 Cent an B2: +100 Cent, -19.1 LUFS
+C Rate 44100:  E1 eng -1.5 weit -2 -7.6 LUFS  C#2 eng +0.3 weit +0 -11.1 LUFS  B2 eng -0.2 weit -0 -18.0 LUFS  A3 eng -0.4 weit -0 -13.0 LUFS  G4 eng -0.2 weit -0 -14.7 LUFS
+C Rate 48000:  E1 eng -1.7 weit -2 -7.7 LUFS  C#2 eng +0.0 weit +0 -11.2 LUFS  B2 eng -0.5 weit -1 -18.6 LUFS  A3 eng -0.6 weit -1 -13.0 LUFS  G4 eng -1.6 weit -2 -17.5 LUFS
+C Rate 96000:  E1 eng -2.2 weit -2 -7.7 LUFS  C#2 eng -0.9 weit -1 -11.1 LUFS  B2 eng -2.3 weit -2 -18.1 LUFS  A3 eng -3.8 weit -4 -13.1 LUFS  G4 eng -6.7 weit -7 -13.9 LUFS
+C Arco an B2: -18.8 LUFS, Spitze 0.290, YIN eng -1 Cent, endlich 1
+C Pizzicato an B2: -5.4 LUFS, Spitze 4.859, YIN eng +1 Cent, endlich 1
+C Spiccato an B2: -15.3 LUFS, Spitze 0.436, YIN eng -1 Cent, endlich 1
+C Tremolo an B2: -18.9 LUFS, Spitze 0.512, YIN eng -1 Cent, endlich 1
+C ColLegno an B2: -16.4 LUFS, Spitze 1.680, YIN eng -1 Cent, endlich 1
+
+Gesamtlaufzeit 43.1 s

@@ -1,0 +1,113 @@
+A Abdruck becken_Crash_e80 16b2fbc99132c179f73b6001e9188d5468004bed6630ccda0c4725b52a455d77
+
+## Tamtam  Moden 82, tiefste 11.5 Hz, hoechste 1188 Hz, Kopplungen 16376, Vorabrechnung 0.71 s
+Flaeche Staerke 0.0: -51.0 LUFS, Spitze 0.017, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 69 / 67 / 60 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 17.29 ms, Kraft 24 N
+Flaeche Staerke 0.5: -37.2 LUFS, Spitze 0.070, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 118 / 117 / 147 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 14.19 ms, Kraft 79 N
+Flaeche Staerke 1.0: -16.7 LUFS, Spitze 0.751, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 245 / 452 / 535 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 11.29 ms, Kraft 281 N
+Kuppe Staerke 0.0: -51.8 LUFS, Spitze 0.017, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 59 / 57 / 51 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 16.90 ms, Kraft 23 N
+Kuppe Staerke 0.5: -38.6 LUFS, Spitze 0.071, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 98 / 104 / 192 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 14.19 ms, Kraft 78 N
+Kuppe Staerke 1.0: -18.4 LUFS, Spitze 0.569, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 236 / 406 / 559 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 11.67 ms, Kraft 276 N
+Rand Staerke 0.0: -49.2 LUFS, Spitze 0.020, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 58 / 67 / 63 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 20.67 ms, Kraft 17 N
+Rand Staerke 0.5: -30.2 LUFS, Spitze 0.153, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 100 / 180 / 261 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 16.67 ms, Kraft 55 N
+Rand Staerke 1.0: -8.2 LUFS, Spitze 2.331, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 242 / 676 / 693 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 12.56 ms, Kraft 194 N
+Rate 48000, ff: Kontakt 11.292 ms, Kraft 281 N, Effektivwert 50-200 ms -13.28 dB, endlich 1
+Rate 96000, ff: Kontakt 11.302 ms, Kraft 281 N, Effektivwert 50-200 ms -13.28 dB, endlich 1
+Rate 192000, ff: Kontakt 11.312 ms, Kraft 281 N, Effektivwert 50-200 ms -13.28 dB, endlich 1
+
+## Gong  Moden 43, tiefste 39.0 Hz, hoechste 1997 Hz, Kopplungen 5430, Vorabrechnung 0.30 s
+Flaeche Staerke 0.0: -47.0 LUFS, Spitze 0.021, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 165 / 158 / 144 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 9.42 ms, Kraft 27 N
+Flaeche Staerke 0.5: -32.8 LUFS, Spitze 0.106, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 160 / 155 / 151 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 7.75 ms, Kraft 92 N
+Flaeche Staerke 1.0: -21.8 LUFS, Spitze 0.500, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 218 / 300 / 321 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.33 ms, Kraft 311 N
+Kuppe Staerke 0.0: -44.1 LUFS, Spitze 0.027, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 114 / 107 / 95 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 9.54 ms, Kraft 26 N
+Kuppe Staerke 0.5: -31.8 LUFS, Spitze 0.122, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 140 / 131 / 120 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 7.77 ms, Kraft 89 N
+Kuppe Staerke 1.0: -22.1 LUFS, Spitze 0.466, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 174 / 212 / 173 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.44 ms, Kraft 302 N
+Rand Staerke 0.0: -45.5 LUFS, Spitze 0.032, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 141 / 129 / 118 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 10.96 ms, Kraft 20 N
+Rand Staerke 0.5: -32.5 LUFS, Spitze 0.145, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 167 / 172 / 161 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 9.44 ms, Kraft 66 N
+Rand Staerke 1.0: -13.7 LUFS, Spitze 1.232, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 251 / 544 / 512 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 7.75 ms, Kraft 215 N
+Rate 48000, ff: Kontakt 6.333 ms, Kraft 311 N, Effektivwert 50-200 ms -15.99 dB, endlich 1
+Rate 96000, ff: Kontakt 6.354 ms, Kraft 311 N, Effektivwert 50-200 ms -15.99 dB, endlich 1
+Rate 192000, ff: Kontakt 6.359 ms, Kraft 311 N, Effektivwert 50-200 ms -15.99 dB, endlich 1
+
+## Crash  Moden 123, tiefste 15.7 Hz, hoechste 2500 Hz, Kopplungen 30868, Vorabrechnung 1.37 s
+Flaeche Staerke 0.0: -48.2 LUFS, Spitze 0.030, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1188 / 1107 / 757 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.71 ms, Kraft 46 N
+Flaeche Staerke 0.5: -36.6 LUFS, Spitze 0.117, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1439 / 1482 / 925 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.50 ms, Kraft 152 N
+Flaeche Staerke 1.0: -20.5 LUFS, Spitze 0.594, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1913 / 2071 / 1405 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 0.98 ms, Kraft 563 N
+Kuppe Staerke 0.0: -48.7 LUFS, Spitze 0.026, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1041 / 1025 / 829 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.96 ms, Kraft 46 N
+Kuppe Staerke 0.5: -38.3 LUFS, Spitze 0.102, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1275 / 1180 / 933 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.71 ms, Kraft 152 N
+Kuppe Staerke 1.0: -23.5 LUFS, Spitze 0.355, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1461 / 1765 / 1377 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 0.96 ms, Kraft 568 N
+Rand Staerke 0.0: -53.4 LUFS, Spitze 0.018, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1226 / 1149 / 720 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.42 ms, Kraft 41 N
+Rand Staerke 0.5: -40.2 LUFS, Spitze 0.077, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1558 / 1397 / 858 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.25 ms, Kraft 138 N
+Rand Staerke 1.0: -22.1 LUFS, Spitze 0.420, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1822 / 1693 / 1428 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.02 ms, Kraft 471 N
+Rate 48000, ff: Kontakt 0.979 ms, Kraft 563 N, Effektivwert 50-200 ms -15.36 dB, endlich 1
+Rate 96000, ff: Kontakt 1.000 ms, Kraft 561 N, Effektivwert 50-200 ms -15.50 dB, endlich 1
+Rate 192000, ff: Kontakt 1.010 ms, Kraft 560 N, Effektivwert 50-200 ms -15.74 dB, endlich 1
+
+## China  Moden 136, tiefste 13.9 Hz, hoechste 2472 Hz, Kopplungen 36231, Vorabrechnung 1.67 s
+Flaeche Staerke 0.0: -50.2 LUFS, Spitze 0.026, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1225 / 1172 / 752 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.92 ms, Kraft 40 N
+Flaeche Staerke 0.5: -38.1 LUFS, Spitze 0.106, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1433 / 1380 / 921 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.73 ms, Kraft 133 N
+Flaeche Staerke 1.0: -23.1 LUFS, Spitze 0.500, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1722 / 1733 / 1521 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.23 ms, Kraft 587 N
+Kuppe Staerke 0.0: -49.0 LUFS, Spitze 0.023, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1153 / 993 / 634 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 2.58 ms, Kraft 40 N
+Kuppe Staerke 0.5: -37.5 LUFS, Spitze 0.094, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1493 / 1287 / 935 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.85 ms, Kraft 134 N
+Kuppe Staerke 1.0: -23.2 LUFS, Spitze 0.483, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1838 / 1788 / 1462 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 0.92 ms, Kraft 598 N
+Rand Staerke 0.0: -55.0 LUFS, Spitze 0.016, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1268 / 1223 / 661 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.69 ms, Kraft 36 N
+Rand Staerke 0.5: -39.4 LUFS, Spitze 0.070, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1561 / 1427 / 1006 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 8.12 ms, Kraft 124 N
+Rand Staerke 1.0: -22.8 LUFS, Spitze 0.457, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1678 / 1861 / 1482 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.25 ms, Kraft 426 N
+Rate 48000, ff: Kontakt 1.229 ms, Kraft 587 N, Effektivwert 50-200 ms -18.61 dB, endlich 1
+Rate 96000, ff: Kontakt 1.240 ms, Kraft 589 N, Effektivwert 50-200 ms -17.86 dB, endlich 1
+Rate 192000, ff: Kontakt 1.250 ms, Kraft 588 N, Effektivwert 50-200 ms -18.06 dB, endlich 1
+
+## Splash  Moden 61, tiefste 39.5 Hz, hoechste 3002 Hz, Kopplungen 9945, Vorabrechnung 0.54 s
+Flaeche Staerke 0.0: -50.1 LUFS, Spitze 0.022, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1741 / 1546 / 1001 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 2.50 ms, Kraft 33 N
+Flaeche Staerke 0.5: -33.5 LUFS, Spitze 0.115, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1992 / 2113 / 1972 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.77 ms, Kraft 114 N
+Flaeche Staerke 1.0: -20.5 LUFS, Spitze 0.500, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 2525 / 2504 / 2260 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.21 ms, Kraft 599 N
+Kuppe Staerke 0.0: -51.1 LUFS, Spitze 0.022, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1424 / 1165 / 788 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 2.44 ms, Kraft 32 N
+Kuppe Staerke 0.5: -35.1 LUFS, Spitze 0.111, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1954 / 1989 / 1715 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 2.10 ms, Kraft 106 N
+Kuppe Staerke 1.0: -21.8 LUFS, Spitze 0.522, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 2378 / 2431 / 2217 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.21 ms, Kraft 560 N
+Rand Staerke 0.0: -54.4 LUFS, Spitze 0.013, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1756 / 1420 / 761 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 4.62 ms, Kraft 24 N
+Rand Staerke 0.5: -34.0 LUFS, Spitze 0.109, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1872 / 2216 / 1937 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 5.17 ms, Kraft 80 N
+Rand Staerke 1.0: -20.5 LUFS, Spitze 0.649, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 2366 / 2456 / 2400 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 5.54 ms, Kraft 277 N
+Rate 48000, ff: Kontakt 1.208 ms, Kraft 599 N, Effektivwert 50-200 ms -16.38 dB, endlich 1
+Rate 96000, ff: Kontakt 1.219 ms, Kraft 596 N, Effektivwert 50-200 ms -17.48 dB, endlich 1
+Rate 192000, ff: Kontakt 1.229 ms, Kraft 595 N, Effektivwert 50-200 ms -16.53 dB, endlich 1
+
+## Ride  Moden 106, tiefste 18.3 Hz, hoechste 2456 Hz, Kopplungen 24457, Vorabrechnung 1.13 s
+Flaeche Staerke 0.0: -46.2 LUFS, Spitze 0.033, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 966 / 929 / 713 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.17 ms, Kraft 66 N
+Flaeche Staerke 0.5: -34.5 LUFS, Spitze 0.143, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1167 / 1115 / 824 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.06 ms, Kraft 218 N
+Flaeche Staerke 1.0: -22.1 LUFS, Spitze 0.500, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1453 / 1576 / 1197 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 0.98 ms, Kraft 731 N
+Kuppe Staerke 0.0: -46.7 LUFS, Spitze 0.032, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 999 / 955 / 749 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.12 ms, Kraft 66 N
+Kuppe Staerke 0.5: -35.7 LUFS, Spitze 0.129, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1183 / 1182 / 860 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.02 ms, Kraft 217 N
+Kuppe Staerke 1.0: -22.0 LUFS, Spitze 0.501, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1520 / 1396 / 1178 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 0.96 ms, Kraft 727 N
+Rand Staerke 0.0: -50.9 LUFS, Spitze 0.026, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 963 / 889 / 610 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 6.02 ms, Kraft 57 N
+Rand Staerke 0.5: -39.7 LUFS, Spitze 0.078, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1185 / 1088 / 725 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 5.48 ms, Kraft 192 N
+Rand Staerke 1.0: -26.9 LUFS, Spitze 0.327, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1575 / 1478 / 1088 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 4.94 ms, Kraft 656 N
+Rate 48000, ff: Kontakt 0.979 ms, Kraft 731 N, Effektivwert 50-200 ms -16.53 dB, endlich 1
+Rate 96000, ff: Kontakt 1.000 ms, Kraft 731 N, Effektivwert 50-200 ms -16.54 dB, endlich 1
+Rate 192000, ff: Kontakt 1.005 ms, Kraft 732 N, Effektivwert 50-200 ms -16.54 dB, endlich 1
+
+## Hi-Hat  Moden 82, tiefste 28.8 Hz, hoechste 2969 Hz, Kopplungen 16376, Vorabrechnung 0.78 s
+Flaeche Staerke 0.0: -49.5 LUFS, Spitze 0.026, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1280 / 1139 / 731 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.33 ms, Kraft 50 N
+Flaeche Staerke 0.5: -36.9 LUFS, Spitze 0.103, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1520 / 1498 / 1100 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.25 ms, Kraft 160 N
+Flaeche Staerke 1.0: -21.9 LUFS, Spitze 0.500, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1801 / 1960 / 1800 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.08 ms, Kraft 531 N
+Kuppe Staerke 0.0: -50.1 LUFS, Spitze 0.023, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1272 / 1149 / 674 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.69 ms, Kraft 50 N
+Kuppe Staerke 0.5: -35.0 LUFS, Spitze 0.135, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1488 / 1348 / 873 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.44 ms, Kraft 159 N
+Kuppe Staerke 1.0: -22.0 LUFS, Spitze 0.466, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1785 / 1979 / 1819 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 1.12 ms, Kraft 527 N
+Rand Staerke 0.0: -53.2 LUFS, Spitze 0.021, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1243 / 1104 / 700 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 5.10 ms, Kraft 39 N
+Rand Staerke 0.5: -40.0 LUFS, Spitze 0.068, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 1519 / 1381 / 1033 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 4.10 ms, Kraft 131 N
+Rand Staerke 1.0: -22.9 LUFS, Spitze 0.470, -60 dB nach 3.00 s (Fenster zu Ende), Schwerpunkt 2010 / 2079 / 1717 Hz (0-50 ms, 200-300 ms, 1-1,2 s), Kontakt 4.33 ms, Kraft 447 N
+Rate 48000, ff: Kontakt 1.083 ms, Kraft 531 N, Effektivwert 50-200 ms -17.53 dB, endlich 1
+Rate 96000, ff: Kontakt 1.094 ms, Kraft 532 N, Effektivwert 50-200 ms -18.01 dB, endlich 1
+Rate 192000, ff: Kontakt 1.099 ms, Kraft 532 N, Effektivwert 50-200 ms -17.58 dB, endlich 1
+
+Laufzeit: 136.1 s
+
+Gesamtlaufzeit 143.8 s
+A Abdruck becken_Crash_e80 16b2fbc99132c179f73b6001e9188d5468004bed6630ccda0c4725b52a455d77
+D Tamtam: 1 s Ton in 2.55 s, Vorabrechnung 0.61 s
+D Gong: 1 s Ton in 0.84 s, Vorabrechnung 0.25 s
+D Crash: 1 s Ton in 4.90 s, Vorabrechnung 1.07 s
+D China: 1 s Ton in 5.69 s, Vorabrechnung 1.23 s
+D Splash: 1 s Ton in 1.55 s, Vorabrechnung 0.40 s
+D Ride: 1 s Ton in 3.85 s, Vorabrechnung 0.87 s
+D Hi-Hat: 1 s Ton in 2.63 s, Vorabrechnung 0.61 s
+
+Gesamtlaufzeit 28.5 s

@@ -1,0 +1,89 @@
+Rechenzeit, abwechselnd 1 s und 3 s gerechnet, je achtmal, kleinster Wert
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Violine
+D Rechenzeit G3: Schleife 1.79 % der Echtzeit, Vorbereitung 4 ms je Ton
+D Rechenzeit D#5: Schleife 17.08 % der Echtzeit, Vorbereitung 0 ms je Ton
+
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Cello
+D Rechenzeit C2: Schleife 2.58 % der Echtzeit, Vorbereitung 1 ms je Ton
+D Rechenzeit A#3: Schleife 19.68 % der Echtzeit, Vorbereitung 23 ms je Ton
+
+A Abdruck rohrblatt_Klarinette_m60_mf 14809fa1195c174eca52673c89c9bd1715a90240607f1346e80370990f6b71cd
+A Abdruck rohrblatt_Altsaxophon_m70_mf 1c859381cd4c729904af5ceb2585a7d8eb5f83ec3512f9168e9e8cc71800dd1a
+
+## Klarinette
+D Rechenzeit D3: Schleife 0.47 % der Echtzeit, Vorbereitung 58 ms je Ton
+D Rechenzeit F#4: Schleife 0.46 % der Echtzeit, Vorbereitung 26 ms je Ton
+
+A Abdruck rohrblatt_Klarinette_m60_mf 14809fa1195c174eca52673c89c9bd1715a90240607f1346e80370990f6b71cd
+A Abdruck rohrblatt_Altsaxophon_m70_mf 1c859381cd4c729904af5ceb2585a7d8eb5f83ec3512f9168e9e8cc71800dd1a
+
+## Sopransaxophon
+D Rechenzeit G#3: Schleife 0.56 % der Echtzeit, Vorbereitung 259 ms je Ton
+D Rechenzeit B4: Schleife 0.42 % der Echtzeit, Vorbereitung 62 ms je Ton
+
+A Abdruck rohrblatt_Klarinette_m60_mf 14809fa1195c174eca52673c89c9bd1715a90240607f1346e80370990f6b71cd
+A Abdruck rohrblatt_Altsaxophon_m70_mf 1c859381cd4c729904af5ceb2585a7d8eb5f83ec3512f9168e9e8cc71800dd1a
+
+## Altsaxophon
+D Rechenzeit C#3: Schleife 0.56 % der Echtzeit, Vorbereitung 421 ms je Ton
+D Rechenzeit E4: Schleife 0.45 % der Echtzeit, Vorbereitung 88 ms je Ton
+
+A Abdruck rohrblatt_Klarinette_m60_mf 14809fa1195c174eca52673c89c9bd1715a90240607f1346e80370990f6b71cd
+A Abdruck rohrblatt_Altsaxophon_m70_mf 1c859381cd4c729904af5ceb2585a7d8eb5f83ec3512f9168e9e8cc71800dd1a
+
+## Tenorsaxophon
+D Rechenzeit G#2: Schleife 0.32 % der Echtzeit, Vorbereitung 333 ms je Ton
+D Rechenzeit B3: Schleife 2.27 % der Echtzeit, Vorbereitung 118 ms je Ton
+
+
+Klasse 9, je dreimal
+A Abdruck luftstrahl_Blockfloete_m74_mf 72bd017262e337f615ed567ae59e00c15dbb26eb18732c35008eb6590dca9a36
+A Abdruck luftstrahl_Labialpfeife_m60_mf 4ceece3e531baac2ebca9edc0770d855265f0f3d95bcc05a21749f6aadcea893
+
+## Blockfloete
+D Rechenzeit C5: Schleife 0.40 % der Echtzeit, Vorbereitung 1 ms je Ton
+D Rechenzeit C6: Schleife 0.40 % der Echtzeit, Vorbereitung 1 ms je Ton
+
+## Labialpfeife
+D Rechenzeit C2: Schleife 0.33 % der Echtzeit, Vorbereitung 0 ms je Ton
+D Rechenzeit F#4: Schleife 0.41 % der Echtzeit, Vorbereitung 1 ms je Ton
+
+## Shakuhachi
+D Rechenzeit D4: Schleife 0.42 % der Echtzeit, Vorbereitung 1 ms je Ton
+D Rechenzeit D5: Schleife 0.41 % der Echtzeit, Vorbereitung 1 ms je Ton
+
+## Querfloete: nicht spielbar (Bohrung nur bei UNSW ohne Lizenz; Mund nach Terrien (nur Bericht) — F-B2)
+
+
+Klasse 3 mit fester Bogenkraft 0,5 N, je dreimal
+A Abdruck bogen_Violine_m76_mf 78bd03289a4d03790d2e4503f17bd8bb53ebb477379d0e9bf24aff613619265c
+A Abdruck bogen_Viola_m62_mf 698c62926318b47d85c1aa74a0e90638f62611be2128fef47d783b542a5821da
+A Abdruck bogen_Cello_m50_mf ad531f07fb04710d9ab61bb60a23fd85874ad3177bc1311aa3ef80c438f07aff
+A Abdruck bogen_Kontrabass_m40_mf 81f6eba0b2e987c995bf69f82cdb8bc59ed8604b198656a547eadd76b5116869
+
+## Violine
+D Rechenzeit G3: Schleife 1.89 % der Echtzeit, Vorbereitung 0 ms je Ton
+D Rechenzeit D#5: Schleife 1.52 % der Echtzeit, Vorbereitung 2 ms je Ton
+
+## Viola
+D Rechenzeit C3: Schleife 1.59 % der Echtzeit, Vorbereitung 0 ms je Ton
+D Rechenzeit G#4: Schleife 1.29 % der Echtzeit, Vorbereitung 4 ms je Ton
+
+## Cello
+D Rechenzeit C2: Schleife 1.34 % der Echtzeit, Vorbereitung 9 ms je Ton
+D Rechenzeit A#3: Schleife 1.43 % der Echtzeit, Vorbereitung 0 ms je Ton
+
+## Kontrabass
+D Rechenzeit E1: Schleife 1.88 % der Echtzeit, Vorbereitung 2 ms je Ton
+D Rechenzeit B2: Schleife 1.48 % der Echtzeit, Vorbereitung 4 ms je Ton
+

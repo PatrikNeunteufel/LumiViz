@@ -1,0 +1,56 @@
+
+## Violine, leere Saiten: laengster Lauf mit Helmholtz (N), Pegel dort gegen heute
+Saite 55 e 0.0: heute 3.00 Phasen | Fenster 0.40 bis 0.67 N (4 Punkte), Mitte: Haften 0.92, -2.7 Cent, Pegel +6.7 dB gegen heute
+Saite 55 e 0.5: heute 4.00 Phasen | Fenster 0.67 bis 1.13 N (4 Punkte), Mitte: Haften 0.91, -3.6 Cent, Pegel +7.2 dB gegen heute
+Saite 55 e 1.0: heute 4.00 Phasen | Fenster 1.35 bis 2.69 N (5 Punkte), Mitte: Haften 0.90, -4.3 Cent, Pegel +6.4 dB gegen heute
+Saite 62 e 0.0: heute 1.00 Phasen | Fenster 0.20 bis 0.57 N (7 Punkte), Mitte: Haften 0.92, -1.4 Cent, Pegel +0.3 dB gegen heute
+Saite 62 e 0.5: heute 2.00 Phasen | Fenster 0.57 bis 0.95 N (4 Punkte), Mitte: Haften 0.92, -4.0 Cent, Pegel +2.5 dB gegen heute
+Saite 62 e 1.0: heute 3.00 Phasen | Fenster 0.80 bis 2.26 N (7 Punkte), Mitte: Haften 0.90, -3.8 Cent, Pegel +3.8 dB gegen heute
+Saite 69 e 0.0: heute 1.00 Phasen | Fenster 0.10 bis 0.40 N (9 Punkte), Mitte: Haften 0.92, -1.2 Cent, Pegel +0.2 dB gegen heute
+Saite 69 e 0.5: heute 2.00 Phasen | Fenster 0.34 bis 0.67 N (5 Punkte), Mitte: Haften 0.91, -3.1 Cent, Pegel +3.1 dB gegen heute
+Saite 69 e 1.0: heute 3.00 Phasen | Fenster 0.57 bis 1.35 N (6 Punkte), Mitte: Haften 0.91, -3.6 Cent, Pegel +5.1 dB gegen heute
+Saite 76 e 0.0: heute 1.00 Phasen | Fenster 0.10 bis 0.40 N (9 Punkte), Mitte: Haften 0.92, -2.1 Cent, Pegel -0.0 dB gegen heute
+Saite 76 e 0.5: heute 2.00 Phasen | Fenster 0.40 bis 0.80 N (5 Punkte), Mitte: Haften 0.92, -4.4 Cent, Pegel +3.4 dB gegen heute
+Saite 76 e 1.0: heute 3.00 Phasen | Fenster 0.57 bis 1.60 N (7 Punkte), Mitte: Haften 0.91, -4.4 Cent, Pegel +4.5 dB gegen heute
+
+## Viola, leere Saiten: laengster Lauf mit Helmholtz (N), Pegel dort gegen heute
+Saite 48 e 0.0: heute 1.18 Phasen | Fenster 0.48 bis 0.95 N (5 Punkte), Mitte: Haften 0.92, -2.4 Cent, Pegel +1.0 dB gegen heute
+Saite 48 e 0.5: heute 2.00 Phasen | Fenster 1.13 bis 1.60 N (3 Punkte), Mitte: Haften 0.91, -3.2 Cent, Pegel +2.2 dB gegen heute
+Saite 48 e 1.0: heute 3.01 Phasen | Fenster 1.90 bis 3.20 N (4 Punkte), Mitte: Haften 0.86, -6.4 Cent, Pegel +3.2 dB gegen heute
+Saite 55 e 0.0: heute 3.39 Phasen | Fenster 0.28 bis 0.67 N (6 Punkte), Mitte: Haften 0.92, -3.0 Cent, Pegel +5.7 dB gegen heute
+Saite 55 e 0.5: heute 3.00 Phasen | Fenster 0.67 bis 1.35 N (5 Punkte), Mitte: Haften 0.91, -4.3 Cent, Pegel +4.6 dB gegen heute
+Saite 55 e 1.0: heute 2.00 Phasen | Fenster 1.60 bis 1.90 N (2 Punkte), Mitte: Haften 0.90, -4.6 Cent, Pegel +2.9 dB gegen heute
+Saite 62 e 0.0: heute 3.00 Phasen | Fenster 0.17 bis 0.48 N (7 Punkte), Mitte: Haften 0.92, -1.9 Cent, Pegel +5.8 dB gegen heute
+Saite 62 e 0.5: heute 2.00 Phasen | Fenster 0.40 bis 0.95 N (6 Punkte), Mitte: Haften 0.92, -3.8 Cent, Pegel +3.8 dB gegen heute
+Saite 62 e 1.0: heute 2.00 Phasen | Fenster 0.80 bis 1.90 N (6 Punkte), Mitte: Haften 0.91, -4.6 Cent, Pegel +2.8 dB gegen heute
+Saite 69 e 0.0: heute 1.09 Phasen | Fenster 0.12 bis 0.40 N (8 Punkte), Mitte: Haften 0.92, -1.9 Cent, Pegel +0.5 dB gegen heute
+Saite 69 e 0.5: heute 2.00 Phasen | Fenster 0.28 bis 0.80 N (7 Punkte), Mitte: Haften 0.92, -3.0 Cent, Pegel +2.0 dB gegen heute
+Saite 69 e 1.0: heute 3.00 Phasen | Fenster 0.57 bis 1.90 N (8 Punkte), Mitte: Haften 0.91, -5.0 Cent, Pegel +3.8 dB gegen heute
+
+## Cello, leere Saiten: laengster Lauf mit Helmholtz (N), Pegel dort gegen heute
+Saite 36 e 0.0: heute 1.99 Phasen | Fenster 1.35 bis 2.69 N (5 Punkte), Mitte: Haften 0.92, -3.0 Cent, Pegel +4.7 dB gegen heute
+Saite 36 e 0.5: heute 3.00 Phasen | Fenster 3.20 bis 5.38 N (4 Punkte), Mitte: Haften 0.91, -4.7 Cent, Pegel +5.8 dB gegen heute
+Saite 36 e 1.0: heute 3.99 Phasen | kein Fenster bis 16 N
+Saite 43 e 0.0: heute 3.00 Phasen | Fenster 0.67 bis 1.90 N (7 Punkte), Mitte: Haften 0.92, -2.4 Cent, Pegel +4.1 dB gegen heute
+Saite 43 e 0.5: heute 3.00 Phasen | Fenster 1.60 bis 2.69 N (4 Punkte), Mitte: Haften 0.91, -3.5 Cent, Pegel +5.7 dB gegen heute
+Saite 43 e 1.0: heute 4.32 Phasen | Fenster 3.20 bis 5.38 N (4 Punkte), Mitte: Haften 0.86, -5.9 Cent, Pegel +5.7 dB gegen heute
+Saite 50 e 0.0: heute 2.00 Phasen | Fenster 0.48 bis 1.13 N (6 Punkte), Mitte: Haften 0.92, -2.6 Cent, Pegel +2.9 dB gegen heute
+Saite 50 e 0.5: heute 1.99 Phasen | Fenster 1.13 bis 1.90 N (4 Punkte), Mitte: Haften 0.91, -3.7 Cent, Pegel +3.4 dB gegen heute
+Saite 50 e 1.0: heute 3.00 Phasen | Fenster 1.90 bis 3.20 N (4 Punkte), Mitte: Haften 0.90, -3.6 Cent, Pegel +3.5 dB gegen heute
+Saite 57 e 0.0: heute 2.00 Phasen | Fenster 0.48 bis 1.13 N (6 Punkte), Mitte: Haften 0.92, -2.5 Cent, Pegel +3.3 dB gegen heute
+Saite 57 e 0.5: heute 2.00 Phasen | Fenster 1.13 bis 2.69 N (6 Punkte), Mitte: Haften 0.92, -4.4 Cent, Pegel +3.0 dB gegen heute
+Saite 57 e 1.0: heute 0.99 Phasen | Fenster 2.26 bis 3.81 N (4 Punkte), Mitte: Haften 0.91, -3.7 Cent, Pegel +0.2 dB gegen heute
+
+## Kontrabass, leere Saiten: laengster Lauf mit Helmholtz (N), Pegel dort gegen heute
+Saite 28 e 0.0: heute 2.49 Phasen | Fenster 0.08 bis 0.08 N (1 Punkte), Mitte: Haften 0.05, -1.0 Cent, Pegel -19.0 dB gegen heute
+Saite 28 e 0.5: heute 4.03 Phasen | kein Fenster bis 16 N
+Saite 28 e 1.0: heute 4.00 Phasen | kein Fenster bis 16 N
+Saite 33 e 0.0: heute 2.89 Phasen | Fenster 2.69 bis 5.38 N (5 Punkte), Mitte: Haften 0.92, -2.3 Cent, Pegel +10.3 dB gegen heute
+Saite 33 e 0.5: heute 4.00 Phasen | Fenster 7.61 bis 7.61 N (1 Punkte), Mitte: Haften 0.89, -6.7 Cent, Pegel +14.3 dB gegen heute
+Saite 33 e 1.0: heute 4.00 Phasen | kein Fenster bis 16 N
+Saite 38 e 0.0: heute 2.16 Phasen | Fenster 1.90 bis 3.81 N (5 Punkte), Mitte: Haften 0.92, -2.6 Cent, Pegel +1.4 dB gegen heute
+Saite 38 e 0.5: heute 3.00 Phasen | Fenster 4.53 bis 6.40 N (3 Punkte), Mitte: Haften 0.91, -3.0 Cent, Pegel +8.6 dB gegen heute
+Saite 38 e 1.0: heute 3.66 Phasen | Fenster 10.76 bis 10.76 N (1 Punkte), Mitte: Haften 0.87, -4.7 Cent, Pegel +7.7 dB gegen heute
+Saite 43 e 0.0: heute 1.54 Phasen | Fenster 1.90 bis 2.69 N (3 Punkte), Mitte: Haften 0.92, -3.8 Cent, Pegel +1.8 dB gegen heute
+Saite 43 e 0.5: heute 3.00 Phasen | Fenster 2.69 bis 6.40 N (6 Punkte), Mitte: Haften 0.91, -4.9 Cent, Pegel +12.2 dB gegen heute
+Saite 43 e 1.0: heute 3.00 Phasen | Fenster 5.38 bis 12.80 N (6 Punkte), Mitte: Haften 0.87, -7.0 Cent, Pegel +12.5 dB gegen heute
