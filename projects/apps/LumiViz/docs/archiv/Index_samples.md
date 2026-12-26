@@ -10,13 +10,13 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\samples`
 
-*Stand 2026-12-26.*
+*Stand 2026-12-27.*
 
-**Gesamt:** 44 Dateien, 15.8 GB.
+**Gesamt:** 49 Dateien, 17.4 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
-| `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 4 | 12.6 GB | .7z 1, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 9 | 14.2 GB | .npz 4, .7z 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
@@ -29,6 +29,8 @@
 - (LumiViz S311, Freigabe Patrik) mit `curl`, nur diese Datei.
 - Lizenz:** CC BY 4.0 (Angabe des Zenodo-Eintrags).
 - Inhalt:** `2024-07-03_TypeB_T2_sample2.7z`, 13 566 750 802 B, md5 `7612e05ef9cb3b47e5785254ac1fdee7` wie auf Zenodo. Saitentyp B
+- entpackt (`docs/modellierung/bogen-saite/proben/2026-12-26_S312_zenodo_verdichten.py`, 17 min). Je Strich: beta, Fenster des
+- Unterordner: `verdichtet_S312` (5)
 
 ### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
 
@@ -65,9 +67,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\samples`
 
-*Stand 2026-12-26.*
+*Stand 2026-12-27.*
 
-**Gesamt:** 44806 Dateien, 43.6 GB.
+**Gesamt:** 44811 Dateien, 45.1 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -84,7 +86,7 @@
 | `Klasse 3 - Bogen-Saite/CNSM_Zenodo18696786` | 465 | 1.7 GB | .wav 316, .csv 146, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/Iowa_MIS_Strings2012_stereo2496` | 267 | 7.5 GB | .aif 264, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/Lampis_Zenodo13374477` | 37298 | 4.8 GB | .wav 37295, .md 1, .tsv 1, (ohne) 1 |
-| `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 4 | 12.6 GB | .7z 1, (ohne) 1, .tsv 1, .md 1 |
+| `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 9 | 14.2 GB | .npz 4, .7z 1, (ohne) 1, .tsv 1, .md 1 |
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
@@ -208,6 +210,8 @@
 - (LumiViz S311, Freigabe Patrik) mit `curl`, nur diese Datei.
 - Lizenz:** CC BY 4.0 (Angabe des Zenodo-Eintrags).
 - Inhalt:** `2024-07-03_TypeB_T2_sample2.7z`, 13 566 750 802 B, md5 `7612e05ef9cb3b47e5785254ac1fdee7` wie auf Zenodo. Saitentyp B
+- entpackt (`docs/modellierung/bogen-saite/proben/2026-12-26_S312_zenodo_verdichten.py`, 17 min). Je Strich: beta, Fenster des
+- Unterordner: `verdichtet_S312` (5)
 
 ### Klasse 3 - Bogen-Saite/TinySOL_Strings
 
