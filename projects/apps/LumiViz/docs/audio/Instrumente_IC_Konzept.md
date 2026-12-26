@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.192.0  
+> **Version:** 0.195.0  
 > **Datum:** 2026-12-26 (Session 311)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3536,8 +3536,8 @@ Fagott, Querflöte und Altflöte nichts findet.
 
 | Nr. | Inhalt | fertig, wenn |
 |---|---|---|
-| 36-1 | **in Arbeit seit 2026-12-26 (S311):** Zahlen für 36-3 und 36-4 gegengelesen, Aufträge bs21, bs22, bs23, bg21 geschrieben, nicht gestartet — Quellen: bs01 und bs11 zu Ende gegenlesen (zuerst die `[OCR]`-Werte, die Saitentabelle, Galluzzo 2003, Woodhouse 2014). Aufträge an die Werkbank, jeder mit Patriks Freigabe: (a) Stoffwerte der thermischen Reibung (Woodhouse 2003, van Walstijn u. a. 2026); (b) Stegadmittanz mit Güte und Stärke für Viola, Cello, Kontrabass, Biegesteife und Torsion ihrer Saiten; (c) Bogenführung je Stärke außerhalb der Violine, Dämpfer, Pizzicato; (d) für Stufe 40 Formen und Dämpfung der Becken | jede benutzte Zahl trägt Seite und Marke; Aufträge geschrieben |
-| 36-2 | Zielgrößen aus den Aufnahmen (Iowa, TinySOL, TU-Note, CNSM; Archiv vorher verfügbar machen lassen): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Pizzicato-Abklingen; mit derselben Messkette wie später das Modell. Schwellen der Klasse vorlegen | Messbericht je Instrument, **Haltepunkt** Schwellen |
+| 36-1 | **erledigt 2026-12-26 (S311):** Zahlen für 36-3 und 36-4 gegengelesen, Berichte bs21, bs22, bs23, bg21 abgelegt und teilweise gegengelesen (Funde unter der Tabelle) — Quellen: bs01 und bs11 zu Ende gegenlesen (zuerst die `[OCR]`-Werte, die Saitentabelle, Galluzzo 2003, Woodhouse 2014). Aufträge an die Werkbank, jeder mit Patriks Freigabe: (a) Stoffwerte der thermischen Reibung (Woodhouse 2003, van Walstijn u. a. 2026); (b) Stegadmittanz mit Güte und Stärke für Viola, Cello, Kontrabass, Biegesteife und Torsion ihrer Saiten; (c) Bogenführung je Stärke außerhalb der Violine, Dämpfer, Pizzicato; (d) für Stufe 40 Formen und Dämpfung der Becken | jede benutzte Zahl trägt Seite und Marke; Aufträge geschrieben |
+| 36-2 | **erledigt 2026-12-26 (S311, BO2 a bis BO5 a, BO3-1 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S311_zielgroessen.md)):** Zielgrößen aus den Aufnahmen (Iowa, TinySOL, TU-Note, CNSM; Archiv vorher verfügbar machen lassen): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Pizzicato-Abklingen; mit derselben Messkette wie später das Modell. Schwellen der Klasse vorlegen | Messbericht je Instrument, **Haltepunkt** Schwellen |
 | 36-3 | Prüfstand Saite ohne Körper, als Probe: Torsion, Biegesteife und Verlust nach Galluzzo Tab. 1, Laufzeit richtig gezählt; darauf die drei Reibgesetze (klassisch, rekonstruiert, thermisch). Zuerst Abb. 3b und 3c der Quelle nachstellen, dann gegen Abb. 3a, Schoonderwaldt Tab. VII und den Ansatz nach Lampis messen | die eigene Rechnung trifft Abb. 3b und 3c; **Haltepunkt** Reibgesetz |
 | 36-4 | Saiten der vier Instrumente: Zug, Masse, Steife, Verlust, Torsion je Saite mit Quelle; Schleife mit dem Umlauf-Filter der gezupften Saite und der Bogenstelle darin; laufende Länge ohne Energiepumpen (GW5 a) | Teiltöne ±3 Cent, Abklingen gegen die Zielgröße aus 36-2; Vibrato hin und zurück ohne Pegeländerung je Teilton |
 | 36-5 | Körper: Violine als Modalfit an CNSM (F-7 a, Weg wie die Gitarre), Abstrahlung an Hörorten; Cello, Viola, Kontrabass nach den Funden aus 36-1 | Wolfton des Cellos an F3 da; Lautheit über den Umfang nach 36-2; **Haltepunkt** Körper je Instrument (gemessen, gerechnet oder zurückgestellt) |
@@ -3548,6 +3548,21 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble; Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
 | 36-11 | Ganze Stücke mit Begleitung: Kandidaten (gemeinfrei) vorlegen, übertragen | nach Patriks Wahl; Spitze LV1 a, Loop-Werte, Klangfassung |
 | 36-12 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `03_bogen_saite` archivieren | Lauf nach GS19-2 a |
+
+**Funde der vier Berichte aus 36-1** (was gegengelesen ist und was nicht, steht im Kopf je Bericht):
+
+- **Reibung** ([bs21](../modellierung/bogen-saite/recherche/2026-12-26_S311_reibung_kolophonium_werkbank_bs21.md)): zwei vollständige thermische
+  Parametersätze für die G-Saite des Cellos, beide gewählt, nicht gemessen; die Stoffwerte aus Woodhouse 2003 bleiben gesperrt.
+  **Für 36-3 gibt es offene Messdaten:** Stegkraft über Kraft und Abstand an vier Cello-G-Saiten an starren Enden, bei drei
+  Bogengeschwindigkeiten (Zenodo 17782538 und sieben weitere Teile, CC BY 4.0, dieser Teil 28,1 GB, nicht geladen).
+- **Saiten** ([bs22](../modellierung/bogen-saite/recherche/2026-12-26_S311_koerper_saiten_tief_werkbank_bs22.md)): Verlust und Biegesteife aller vier
+  Cellosaiten; für die Violine und die Viola Abklingen und Inharmonizität am Instrument; für den Kontrabass keines von beiden.
+- **Körper** (bs22): am Kontrabass elf Spitzen der Stegmobilität mit Bezug, die Vorlage ist an der Hauptmode 3,3-mal zu stark;
+  am Cello zwei Messungen der Hauptmode, die weit auseinanderliegen; an der **Viola nichts mit Bezug**.
+- **Bogenführung** ([bs23](../modellierung/bogen-saite/recherche/2026-12-26_S311_bogenfuehrung_spielweisen_werkbank_bs23.md)): Abstand zum Steg und Kraft
+  je Stärke sind außerhalb der Violine **nicht gefunden**; am Cello nur die Geschwindigkeit eines Spielers.
+- **Becken**, für Stufe 40 ([bg21](../modellierung/becken-gong/recherche/2026-12-26_S311_becken_formen_daempfung_werkbank_bg21.md)):
+  die Vorlage dämpft Rides nach abgelesenen Spektren 2- bis 4-mal zu stark; Profile fehlen für alle fünf Formen.
 
 Prüfung je Teilschritt nach MT1 a. Modell: Opus; 36-3 und 36-6 sind Fable-Kandidaten (die Reibkurve steht in Frage, Herleitung
 aus mehreren Quellen), nur mit Patriks Freigabe für den einzelnen Fall.
@@ -3569,6 +3584,9 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.138.0 | 2026-12-06 | Session 246. §6: Teilplan 34m (34m-1 bis 34m-11) nach den Befunden S245 und S246 an der IC-Vorlage der Klasse 7; LR2 a (modaler Resonator für das Alphorn), LR3 a (Bohrung nach den Quellen gestreckt), LR4 a (nur Naturtöne), LR5 a (Lippen mit Quelle, Posaune nach Mattéoli u. a. 2021), LR6 a (Weg der Expression am Haltepunkt in 34m-6); Zeile 34m. |
 | 0.139.0 | 2026-12-06 | Session 247. §6: 34m-1 erledigt (Beleg aus der Vorlage, `werte/blech_ic.txt`, Journal J91); Zeile 34m in Arbeit. |
 | 0.140.0 | 2026-12-06 | Session 247. §6: 34m-2 erledigt (Kern `lipReed` Bit für Bit, Journal J92). |
+| 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
+| 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
+| 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
 | 0.192.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b neu: FK5-1 a (Reihenfolge der fünf Klassen, Stufen 36 bis 40), FK5-2 a (Umfang je Stufe), Teilplan 36 (Bogen und Saite), BO1 a (kein Umzug der Vorlage). |
 | 0.191.0 | 2026-12-22 | Session 304 (Opus 5.6). §5: Register des Cembalos in Körper und Kern gebaut, Messung am Hörort; Oberfläche nach gebilligter Skizze gebaut (SK-RG1 a), `.lvloop` Fassung 25. |
 | 0.190.0 | 2026-12-22 | Session 304 (Opus 5.6). §5: RG1 a bis RG3 a — Register des Cembalos als Schalter über der Zeit, zwei Manuale mit Koppel, Kraft und Zupfpunkt des 4′. |

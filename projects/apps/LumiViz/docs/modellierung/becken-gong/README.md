@@ -1,7 +1,12 @@
 # Becken und Gong (Klasse 6)
 
-> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** ohne Stufe —
-> noch kein Kern gebaut.
+> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 40
+> (FK5-1 a, S311), nicht begonnen — noch kein Kern gebaut.
+
+## Aus LumiViz
+
+- [2026-12-14_S274_bestandsaufnahme.md](2026-12-14_S274_bestandsaufnahme.md) — Bestand vor dem Teilplan.
+- `recherche/` — der Werkbank-Bericht bg21 (Formen und Dämpfung); was gegengelesen ist, steht im Kopf.
 
 ## Aus InstrumentsCalculation
 

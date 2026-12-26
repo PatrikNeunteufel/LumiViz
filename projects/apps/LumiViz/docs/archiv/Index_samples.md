@@ -12,13 +12,22 @@
 
 *Stand 2026-12-26.*
 
-**Gesamt:** 36 Dateien, 3.2 GB.
+**Gesamt:** 40 Dateien, 3.2 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
+| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
+
+### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, Kennwerte der Einzeltöne mit 32 Mikrofonen (alle Instrumente, hier für die Streicher)
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), DOI 10.14279/depositonce-19858. Geladen am **2026-12-26** (LumiViz S311,
+- Freigabe Patrik, BO5 a) mit `curl`, nur diese eine Datei.
+- Lizenz:** Creative Commons BY-NC-SA (Dokumentation der Datenbank, dort mit Verweis auf 4.0). Nicht in ein Repo und nicht in
 
 ### Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003
 
@@ -49,7 +58,7 @@
 
 *Stand 2026-12-26.*
 
-**Gesamt:** 44798 Dateien, 30.9 GB.
+**Gesamt:** 44802 Dateien, 30.9 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -68,6 +77,7 @@
 | `Klasse 3 - Bogen-Saite/Lampis_Zenodo13374477` | 37298 | 4.8 GB | .wav 37295, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/VSCO-2-CE_Strings` | 749 | 686.9 MB | .wav 744, .md 2, (ohne) 2, .tsv 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
@@ -199,6 +209,14 @@
 - Lizenz:** `dc.rights.uri` „https://creativecommons.org/licenses/by-nd/4.0/“ (nachgelesen 2026-10-27) —
 - Die Dateien liegen **nicht im Repo**, sondern lokal unter `…\cmake\samples\Klasse 3 - Bogen-Saite\TU-Note_Violin\` (auch für LumiViz erreichbar). Im Repo bleibe
 - Unterordner: `File_Lists` (3), `Segments` (692), `WAV` (1384)
+
+### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, Kennwerte der Einzeltöne mit 32 Mikrofonen (alle Instrumente, hier für die Streicher)
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), DOI 10.14279/depositonce-19858. Geladen am **2026-12-26** (LumiViz S311,
+- Freigabe Patrik, BO5 a) mit `curl`, nur diese eine Datei.
+- Lizenz:** Creative Commons BY-NC-SA (Dokumentation der Datenbank, dort mit Verweis auf 4.0). Nicht in ein Repo und nicht in
 
 ### Klasse 3 - Bogen-Saite/VSCO-2-CE_Strings
 

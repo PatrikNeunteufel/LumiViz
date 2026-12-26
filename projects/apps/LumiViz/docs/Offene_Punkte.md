@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.576.0  
+> **Version:** 1.579.0  
 > **Datum:** 2026-12-26 (Sessions 164 bis 311)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2364,9 +2364,13 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-1
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-3
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
-  ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)).
+  ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Offen aus 36-1: Messdaten zu 36-3 laden
+  (Zenodo 17782538, 28,1 GB), gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
+  Berichte als nicht gegengelesen genannten Stellen vor Gebrauch lesen. Offen aus 36-2
+  ([Zielgrößen](modellierung/bogen-saite/2026-12-26_S311_zielgroessen.md)): Bogenwechsel, Ausklang und die Pegel der
+  Spielweisen zueinander sind nicht gemessen.
 
 - 🟡 **Reihenfolge nach Stufe 34 — NST1 a (Patrik S300, 2026-12-21):** zuerst **MIDI-Dateien importieren** (Noten, Stärke,
   Tempo, Pedal ins Loop), dann der **Rest von Stufe 31** (31e Mitschwingen und Rechenweg Clip, 31f, 31g Creator und Editor
@@ -6666,6 +6670,9 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
+| 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
+| 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
 | 1.576.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: FK5-1 a, FK5-2 a — Stufen 36 bis 40 für die fünf Klassen; Teilplan 36 gebilligt, BO1 a. |
 | 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests, Sprachwahl und Stufe 31 erledigt. |
 | 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |

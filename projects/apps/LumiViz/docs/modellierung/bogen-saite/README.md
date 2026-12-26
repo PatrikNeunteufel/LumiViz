@@ -7,8 +7,11 @@
 
 - [2026-12-26_S311_befund_gleitphasen.md](2026-12-26_S311_befund_gleitphasen.md) — wie oft die Saite der Vorlage gleitet, welche
   Kraft sie braucht (Programm und Rohausgaben unter `proben/`).
+- [2026-12-26_S311_zielgroessen.md](2026-12-26_S311_zielgroessen.md) — Lautheit, Klangfarbe, Ansatz, Schwankung und Pizzicato aus
+  den Aufnahmen Iowa, TinySOL, TU-Note; Schwellen der Klasse (Programm, Auswertung und Tabellen unter `proben/`).
 - [2026-12-14_S274_bestandsaufnahme.md](2026-12-14_S274_bestandsaufnahme.md) — Bestand vor dem Teilplan.
-- `recherche/` — die Werkbank-Berichte bs01 (Quellen) und bs11 (Grundlagen), teilweise gegengelesen.
+- `recherche/` — die Werkbank-Berichte bs01 (Quellen), bs11 (Grundlagen), bs21 (Reibung), bs22 (Körper und Saiten der
+  tiefen Instrumente) und bs23 (Bogenführung, Spielweisen); was gegengelesen ist, steht im Kopf je Bericht.
 
 ## Aus InstrumentsCalculation
 
