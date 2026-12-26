@@ -7,7 +7,7 @@ Reihe nach.
 
 - [1. Voraussetzungen](#1-voraussetzungen)
 - [2. Qt finden lassen](#2-qt-finden-lassen)
-- [3. BASS beschaffen](#3-bass-beschaffen-pflicht)
+- [3. BASS und Lua beschaffen](#3-bass-und-lua-beschaffen-pflicht)
 - [4. Konfigurieren und bauen](#4-konfigurieren-und-bauen)
 - [5. Tests](#5-tests)
 - [6. Wenn etwas schiefgeht](#6-wenn-etwas-schiefgeht)
@@ -18,11 +18,12 @@ Reihe nach.
 
 | Was | Version | Anmerkung |
 |---|---|---|
-| **CMake** | ≥ 3.25 | wegen der Preset-Version 6 |
+| **CMake** | ≥ 3.25, für die Visual-Studio-Presets ≥ 4.2 | Preset-Version 6; die VS-Presets nennen „Visual Studio 18 2026“ (das CMake aus VS 2026 genügt). Mit einer anderen Fassung von Visual Studio die Zeile `generator` in `windows-vs-base` ändern |
 | **Git** | beliebig | wird **während** der Konfiguration aufgerufen, um Abhängigkeiten zu holen |
-| **C++-Compiler mit C++20** | MSVC 2022, Clang 15+, GCC 12+ | Windows ist die Hauptplattform |
+| **C++-Compiler mit C++20** | MSVC 2022 oder neuer, Clang 15+ (mit der STL von MSVC 14.52: Clang 22+), GCC 12+ | Windows ist die Hauptplattform, entwickelt mit Visual Studio 2026 |
 | **Qt** | 6.x (entwickelt gegen 6.10) | Module: `Core Widgets Gui OpenGL OpenGLWidgets Multimedia Network` **und die privaten Gui-Header** (`GuiPrivate`) |
-| **BASS + BASSFLAC** | 2.4 | proprietär, **muss selbst beschafft werden** — siehe Schritt 3 |
+| **BASS + BASSFLAC + BASSmix** | 2.4 | proprietär, **muss selbst beschafft werden** — siehe Schritt 3 |
+| **Lua** | 5.4.2 | nur die Header liegen im Repository, die Bibliothek baust du einmal selbst — siehe Schritt 3 |
 | **OpenGL** | 3.3 Core | Treiber der Grafikkarte |
 
 Nicht selbst installieren musst du: **CMakeCraft** (das Build-System) und das
@@ -67,14 +68,16 @@ außerdem eigene Presets definieren (vcpkg-Toolchain, Job-Anzahl, Signieren).
 
 ---
 
-## 3. BASS beschaffen (Pflicht)
+## 3. BASS und Lua beschaffen (Pflicht)
+
+### BASS
 
 **BASS ist proprietär und darf über dieses Repository nicht weitergegeben
 werden** — weder die Binärdateien noch das SDK. Ohne diesen Schritt bricht der
 Build beim Linken ab.
 
-Kurzfassung: Auf <https://www.un4seen.com/> die Pakete **BASS** und **BASSFLAC**
-herunterladen und in die unten gezeigte Struktur unter `externals/bass/`
+Kurzfassung: Auf <https://www.un4seen.com/> die Pakete **BASS**, **BASSFLAC** und
+**BASSmix** herunterladen und in die unten gezeigte Struktur unter `externals/bass/`
 entpacken.
 
 **Die vollständige Anleitung mit allen Pfaden steht in
@@ -84,11 +87,26 @@ Lizenzlage in einem Satz: BASS ist für nicht-kommerzielle Nutzung kostenlos,
 kommerzielle Nutzung erfordert eine Lizenz von un4seen — Einzelheiten in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+### Lua
+
+Windows x64 braucht `externals/lua54/win/bin/lua54.dll` und `externals/lua54/win/lib/lua54.lib`,
+passend zu den Headern in Version 5.4.2. Den Quelltext
+<https://www.lua.org/ftp/lua-5.4.2.tar.gz> entpacken und in einer *x64 Native Tools*-Eingabeaufforderung
+von Visual Studio im Ordner `src` bauen, ohne die zwei Programme `lua.c` und `luac.c`:
+
+```bat
+del lua.c luac.c
+cl /nologo /O2 /MD /LD /DLUA_BUILD_AS_DLL /DLUA_COMPAT_5_3 *.c /Fe:lua54.dll
+```
+
+Danach die beiden Dateien an ihren Platz kopieren. Genauso baut sie der Windows-Lauf auf
+GitHub (`tools/ci/windows_ci.py`).
+
 ---
 
 ## 4. Konfigurieren und bauen
 
-### Windows — Visual Studio 2022, x64, Debug
+### Windows — Visual Studio, x64, Debug
 
 ```bash
 cmake --preset windows-vs-x64-debug_dynamic
