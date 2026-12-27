@@ -6,7 +6,8 @@
 ## Aus LumiViz
 
 - [2026-12-27_S313_saiten.md](2026-12-27_S313_saiten.md) — Werte der 16 Saiten (36-4): Zug, Masse, Steife, Verlust, Torsion mit
-  Quelle, Umlauf-Filter an Probesaiten; Entscheide BO7 a und BO8 a (Programme unter `proben/2026-12-27_S313_*`).
+  Quelle, Umlauf-Filter an Probesaiten; Umfang je Saite; Entscheide BO7 a, BO8 a, BO9 a (Programme unter
+  `proben/2026-12-27_S313_*` und `…_S314_*`).
 - [2026-12-26_S312_pruefstand_reibung.md](2026-12-26_S312_pruefstand_reibung.md) — Prüfstand der gestrichenen Saite (36-3): Saite
   gegen die Formel, Abb. 3b und 3c aus Galluzzo u. a. 2017 nachgestellt, drei Reibgesetze gegen Messungen; Entscheid BO6 a
   (Programm, Auswertung und Ausgaben unter `proben/2026-12-26_S312_*`).

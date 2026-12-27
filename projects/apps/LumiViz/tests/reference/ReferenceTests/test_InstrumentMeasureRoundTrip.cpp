@@ -373,6 +373,39 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
     }
 }
 
+TEST_CASE("InstrumentMeasure 36-4 table per string tied with series of degree 4: lute course 1.1 (DesignOptions::degree)")
+{
+    // the bowed strings (24 positions, several minutes each) are computed by the probe in docs/modellierung/bogen-saite;
+    // here only that the degree reaches both fits, the table and the reader in the core
+    const std::vector<NamedString> lute = stringsOf("Laute");
+    const auto& string = lute[0].string;
+    mu::DesignOptions options = likeTheProbes();
+    CHECK(options.degree == 3);
+    for (const int outside : {0, mu::kDegreeMax + 1})
+    {
+        options.degree = outside;
+        CHECK_FALSE(mu::designPerString(string, kLuteScaleLength, 12, options));
+    }
+    options.degree = 4;
+    const std::optional<mu::TableString> t = mu::designPerString(string, kLuteScaleLength, 12, options);
+    REQUIRE(t);
+    MESSAGE("degree 4: foreign " << t->foreignRating.centLargest << " cents, decay " << t->foreignRating.decayLargest
+                                 << " % | " << t->effort.secondsTotal << " s");
+    CHECK(t->degree == 4);
+    for (const auto& series : t->radiusSeries) CHECK(series.size() == 5);
+    for (const auto& series : t->angleSeries) CHECK(series.size() == 5);
+    for (const mu::Rating* b : {&t->fretsRating, &t->halfRating, &t->eighthRating, &t->foreignRating}) CHECK(b->holds());
+    for (const double placement : {0.0, 4.3, 11.75})
+    {
+        CAPTURE(placement);
+        const std::optional<mu::RoundTripFilter> e = mu::filterAt(*t, string, placement);
+        const std::optional<ku::RoundTripFilter> k = ku::filterAt(*t, string, placement);
+        REQUIRE(e);
+        REQUIRE(k);
+        CHECK(*k == *e);
+    }
+}
+
 TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_34K7C_MEASUREMENT=<file.md>)")
 {
     const char* target = std::getenv("LUMIVIZ_34K7C_MEASUREMENT");

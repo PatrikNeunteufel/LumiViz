@@ -2145,6 +2145,7 @@ std::vector<Position> positionsOf(const StringValues& sa, double scaleLength, in
 
 std::optional<TableString> designPerString(const StringValues& string, double scaleLength, int nb, const DesignOptions& options)
 {
+    if (options.degree < 1 || options.degree > kDegreeMax) return std::nullopt;
     const auto t0 = Clock::now();
     ComputeEffort effort;
     const Run run{options.rankLoss, &effort};
@@ -2159,7 +2160,7 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
     t.rate = options.rate;
     t.frets = nb;
     t.scaleLength = scaleLength;
-    t.degree = 3;
+    t.degree = options.degree;
     if (!lossConstrained(string, scaleLength, nb, options.rate, t)) return std::nullopt;
     const std::vector<Position> fret = positionsOf(string, scaleLength, nb, lb, &t, options.rate);
     const std::vector<Position> half = positionsOf(string, scaleLength, nb, lh, &t, options.rate);
@@ -2175,7 +2176,7 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
     int napMax = 0;
     for (const Position& s : fret) napMax = std::max(napMax, abelSmithCount(s));
     const int M = std::max(8, napMax + 2);
-    const int P = 3;
+    const int P = t.degree;
     std::vector<const Position*> pointers;
     for (const Position& s : st) pointers.push_back(&s);
 

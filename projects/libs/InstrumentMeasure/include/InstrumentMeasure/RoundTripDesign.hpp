@@ -17,7 +17,8 @@
  *   ln|H| / ln|E| per partial up to 20 kHz
  *   (least squares, `trf`), partials with σ ≤ 150 1/s with weight 1, the others 0.3, |H| ≤ 1 as a penalty
  *   on a grid; nine starts (real poles and zeros interleaved logarithmically, the same ones perturbed, the
- *   design after Bank & Vaelimaeki). Tied per string: every free value is a Legendre series of degree 3 in the placement,
+ *   design after Bank & Vaelimaeki). Tied per string: every free value is a Legendre series in the placement (degree 3 for
+ *   the plucked strings, 4 for the bowed ones over 24 positions, `DesignOptions::degree`),
  *   started from chains of single solutions (`proben/2026-11-29_S225_verlust_direkt`).
  * - **Chain** (UL3 a): start after Abel & Smith on the residual phase (β 0.85), then least squares like scipy
  *   `least_squares(method="trf", x_scale="jac")` over logit(r / 0.99) and logit(θ / π), error per partial in cents, the
@@ -70,6 +71,8 @@ inline constexpr double kCentThreshold = 3.0;
 /// CE1 a (S225): the accuracy to which the design per key searches the position, with chains of up to this many biquads.
 inline constexpr double kCentTarget = 0.3;
 inline constexpr int kChainTarget = 60;
+/// The highest degree of the series that the table in `InstrumentModels` accepts (`degree`, pluck/RoundTripTable.cpp).
+inline constexpr int kDegreeMax = 9;
 inline constexpr double kDecayLowerLimit = 100.0 * (1.0 / 1.4309 - 1.0);  ///< −30,1 %
 inline constexpr double kDecayUpperLimit = 100.0 * (1.0 / 0.7923 - 1.0);   ///< +26,2 %
 
@@ -100,6 +103,9 @@ struct DesignOptions
     /// the sample rate of the design, Hz (SU1 a): the default is the sample rate of the string loop; the probes S205
     /// compute at 48 kHz
     double rate = core_models::roundtrip::kRate;
+    /// degree of the series over the placement, 1 … kDegreeMax (only `designPerString`): 3 for guitar, lute, oud (12 to 19
+    /// positions); over 24 positions of a bowed string degree 3 fails and 4 holds (stage 36-4, S313)
+    int degree = 3;
 };
 
 /// Compute effort of a design (RZ2 a): counters and times of the fit; the time of the positions and ratings is the
@@ -152,7 +158,8 @@ struct TableString : StringTable
     ComputeEffort effort;
 };
 
-/// Designs the table of a string (`gebunden_stuetzstellen.py` with `term=T5 degree=3 rand=1.5 loss=half starts=4`).
+/// Designs the table of a string (`gebunden_stuetzstellen.py` with `term=T5 degree=3 rand=1.5 loss=half starts=4`; the
+/// degree from `options`). `std::nullopt` also for a degree outside 1 … kDegreeMax.
 [[nodiscard]] std::optional<TableString> designPerString(const StringValues& string, double scaleLength, int frets,
                                                      const DesignOptions& options = {});
 
