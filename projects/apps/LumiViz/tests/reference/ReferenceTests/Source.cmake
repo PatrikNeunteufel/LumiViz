@@ -27,7 +27,6 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsPluck.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasureRoundTrip.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsPluckReference.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBowedStrings.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopPluckInstruments.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopToneBar.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopDrum.cpp"

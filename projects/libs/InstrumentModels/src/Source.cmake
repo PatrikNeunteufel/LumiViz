@@ -60,6 +60,7 @@ unset(_local_includes)
 
 # shared building blocks, then one subfolder per family
 include("${CMAKE_CURRENT_LIST_DIR}/common/Source.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/bow/Source.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/brass/Source.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/hammer/Source.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/struckstring/Source.cmake")

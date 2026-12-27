@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.199.0  
+> **Version:** 0.200.0  
 > **Datum:** 2026-12-27 (Session 314)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3539,7 +3539,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-1 | **erledigt 2026-12-26 (S311):** Zahlen für 36-3 und 36-4 gegengelesen, Berichte bs21, bs22, bs23, bg21 abgelegt und teilweise gegengelesen (Funde unter der Tabelle) — Quellen: bs01 und bs11 zu Ende gegenlesen (zuerst die `[OCR]`-Werte, die Saitentabelle, Galluzzo 2003, Woodhouse 2014). Aufträge an die Werkbank, jeder mit Patriks Freigabe: (a) Stoffwerte der thermischen Reibung (Woodhouse 2003, van Walstijn u. a. 2026); (b) Stegadmittanz mit Güte und Stärke für Viola, Cello, Kontrabass, Biegesteife und Torsion ihrer Saiten; (c) Bogenführung je Stärke außerhalb der Violine, Dämpfer, Pizzicato; (d) für Stufe 40 Formen und Dämpfung der Becken | jede benutzte Zahl trägt Seite und Marke; Aufträge geschrieben |
 | 36-2 | **erledigt 2026-12-26 (S311, BO2 a bis BO5 a, BO3-1 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S311_zielgroessen.md)):** Zielgrößen aus den Aufnahmen (Iowa, TinySOL, TU-Note, CNSM; Archiv vorher verfügbar machen lassen): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Pizzicato-Abklingen; mit derselben Messkette wie später das Modell. Schwellen der Klasse vorlegen | Messbericht je Instrument, **Haltepunkt** Schwellen |
 | 36-3 | **erledigt 2026-12-26 (S312, BO6 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S312_pruefstand_reibung.md)):** Prüfstand Saite ohne Körper, als Probe: Torsion, Biegesteife und Verlust nach Galluzzo Tab. 1, Laufzeit richtig gezählt; darauf die drei Reibgesetze (klassisch, rekonstruiert, thermisch). Zuerst Abb. 3b und 3c der Quelle nachstellen, dann gegen Abb. 3a, Schoonderwaldt Tab. VII und den Ansatz nach Lampis messen | die eigene Rechnung trifft Abb. 3b und 3c; **Haltepunkt** Reibgesetz |
-| 36-4 | **in Arbeit seit 2026-12-27 (S313):** Werte der 16 Saiten (BO7 a, BO8 a) und ihr Umfang (BO9 a) stehen, Umlauf-Filter aller 16 Saiten halten (`werte/bogen_umlauf.json`) ([Bericht](../modellierung/bogen-saite/2026-12-27_S313_saiten.md)); Schleife nicht gebaut — Saiten der vier Instrumente: Zug, Masse, Steife, Verlust, Torsion je Saite mit Quelle; Schleife mit dem Umlauf-Filter der gezupften Saite und der Bogenstelle darin; laufende Länge ohne Energiepumpen (GW5 a) | Teiltöne ±3 Cent, Abklingen gegen die Zielgröße aus 36-2; Vibrato hin und zurück ohne Pegeländerung je Teilton |
+| 36-4 | **erledigt 2026-12-27 (S314, BO7 a bis BO10 a, Berichte [Saiten](../modellierung/bogen-saite/2026-12-27_S313_saiten.md), [Bauart](../modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md)):** Saiten der vier Instrumente: Zug, Masse, Steife, Verlust, Torsion je Saite mit Quelle; die Saite als Summe ihrer Moden mit dem Bogen an beliebiger Stelle (`InstrumentModels/bow`, BO10 a); laufende Länge ohne Energiepumpen (GW5 a). Das Abklingen mit Körper prüft 36-5 (BO7 a) | Teiltöne ±3 Cent, Abklingen gegen die Zielgröße aus 36-2; Vibrato hin und zurück ohne Pegeländerung je Teilton |
 | 36-5 | Körper: Violine als Modalfit an CNSM (F-7 a, Weg wie die Gitarre), Abstrahlung an Hörorten; Cello, Viola, Kontrabass nach den Funden aus 36-1 | Wolfton des Cellos an F3 da; Lautheit über den Umfang nach 36-2; **Haltepunkt** Körper je Instrument (gemessen, gerechnet oder zurückgestellt) |
 | 36-6 | Bogenführung: Weg der Stärke durch Abstand, Kraft und Geschwindigkeit (F-3 a), Ansatz, Bogenwechsel (F-4 a); Fenster nur mit einer Gleitphase je Periode | jede Taste spielt bei fünf Stärken Helmholtz; Dynamik gegen 36-2; **Haltepunkt** Weg der Stärke |
 | 36-7 | Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
@@ -3594,6 +3594,12 @@ Kontrabass G **29**, Viola A und Cello A **27**); die Filtertafel reicht je Sait
 Cello 36–84, Kontrabass 28–72. Kippt je Saite auf 24, wenn die gebundene Tafel auch mit Grad 5 nicht hält. Begründung und Verworfenes:
 [Bericht](../modellierung/bogen-saite/2026-12-27_S313_saiten.md) §8.
 
+✅ **BO10 a** (Patrik S314): **Der Kern `bowedString` rechnet die Saite als Summe ihrer Schwingungsmoden**, quer und Torsion, mit dem
+Bogen an beliebiger Stelle; die Filtertafel der Streicher ist archiviert. Grund: in der Schleife mit Umlauf-Filter fehlt an 7 der 16
+Saiten in hohen Lagen der Platz für den Bogen (4 bis 20 mm). Verworfen: b (auch zwischen Bogen und Steg ein Filter, alle Tafeln neu),
+c (Umfang kürzen). Kippt, wenn die Moden mit der thermischen Reibung in 36-7 auch bei 48 kHz über 4,6 % der Echtzeit liegen oder ein Legato
+mit Sprung der Länge unnatürlich klingt. Zahlen: [Bericht](../modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md).
+
 ✅ **BO1 a** (Patrik S311): **Kein Umzug Bit für Bit.** Der Kern `bowedString` entsteht in 36-7 aus den Ergebnissen von 36-3 bis
 36-6; die Vorlage bleibt bis 36-12 als Vergleich in den Proben. Grund: ein Umzug schriebe ein Verhalten fest, das in 53 % der
 Töne falsch ist, und Saite, Verlust, Bogenkraft und Ausgang werden ersetzt; die Reibung ist mit den gestrichenen Stäben schon
@@ -3614,6 +3620,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.200.0 | 2026-12-27 | Session 314 (Opus 5.6). §6b: BO10 a (Saite als Moden), 36-4 erledigt. |
 | 0.199.0 | 2026-12-27 | Session 314 (Opus 5.6). §6b: 36-4 — Umlauf-Filter aller 16 Saiten fertig (Kontrabass E Grad 5, sonst Grad 4), zwei Fehler im Entwurf behoben. |
 | 0.198.0 | 2026-12-27 | Session 314 (Opus 5.6). §6b: BO9 a (Umfang der 16 Saiten), Grad der Reihen im Umlauf-Entwurf wählbar. |
 | 0.197.0 | 2026-12-27 | Session 313 (Opus 5.6). §6b: 36-4 begonnen (BO7 a, BO8 a, Werte der 16 Saiten, Umlauf-Filter an Streichersaiten geprüft). |

@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.582.0  
+> **Version:** 1.583.0  
 > **Datum:** 2026-12-27 (Sessions 164 bis 314)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2364,7 +2364,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-4 zu Ende
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-5 (Körper)
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
@@ -2373,8 +2373,12 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   Spielweisen zueinander sind nicht gemessen. Offen aus 36-3 ([Bericht](modellierung/bogen-saite/2026-12-26_S312_pruefstand_reibung.md) §6):
   Rechenzeit des thermischen Lösers (4,6 % allein für die Reibung, vorzulegen in 36-7), Konstanten anderer Saiten, Ansatz nach
   Lampis und Guettler-Diagramme, Werte der gemessenen Saite Typ B, vier Kontaktpunkte gegen einen. Offen aus 36-4
-  ([Bericht](modellierung/bogen-saite/2026-12-27_S313_saiten.md) §7): Schleife mit Bogenstelle,
-  Vibrato ohne Pegeländerung, Abklingen gegen 36-2; Rechenzeit am Kontrabass E (24 Biquads, in 36-7).
+  ([Bericht](modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md) §4): Rechenzeit der Saite mit Vibrato bei 96 kHz bis 4,3 %, ohne
+  Reibung (36-7: 48 kHz, schnellerer Löser); Legato mit Sprung der Länge anhören; Abklingen mit Körper (36-5).
+- 🟡 **Umlauf-Filter dämpft hohe Teiltöne steifer Saiten zu stark (Befund S314):** die Vorgabe `k · (1 − i η / 2)` in `common/RoundTrip` weicht
+  von der Güte je Teilton (Q = 1 / η) um k · v_g / ω ab, an den Streichersaiten 1,03 bis 1,49. Dieselbe Vorgabe tragen die
+  Zupfinstrumente; dort nicht gerechnet. Zuerst messen, dann entscheiden, ob die Zupftafeln neu gerechnet werden
+  ([Bericht](modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md) §3).
 - 🟡 **Nach dem Wechsel auf CMakeCraft v0.21.0 und Sichttest v0.5.0 (S313):** der GitHub-Lauf mit dem Übersetzungsschritt ist nicht gelaufen
   (daran kippt UBS1 a), Debug ist nicht gebaut, eine ganze Sichttest-Liste mit dem neuen Tester steht aus. Die alte
   `SichttestSteuerung1.dll` liegt noch in drei Bauordnern neben der Exe. Der Fall `Loop panel 29d` wird unter Volllast rot.
@@ -6680,6 +6684,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.583.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 erledigt (BO10 a, Saite als Moden); neu der Befund zur Dämpfung im Umlauf-Filter. |
 | 1.582.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 — Umlauf-Filter aller 16 Saiten fertig; Rechenzeit am Kontrabass E neu. |
 | 1.581.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 — Grad der Reihen wählbar, BO9 a (Umfang der 16 Saiten) entschieden. |
 | 1.580.0 | 2026-12-27 | Session 313 (Opus 5.6). §6: 36-4 begonnen (BO7 a, BO8 a), Reste aus 36-3 und 36-4, Reste nach CMakeCraft v0.21.0 und Sichttest v0.5.0. |

@@ -1,10 +1,12 @@
 # Bogen-Saite (Klasse 3)
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 36
-> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — noch kein Kern gebaut.
+> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — die Saite ist gebaut (`InstrumentModels/bow`), der Kern folgt in 36-7.
 
 ## Aus LumiViz
 
+- [2026-12-27_S314_bauart_schleife.md](2026-12-27_S314_bauart_schleife.md) — Bauart der gestrichenen Saite (36-4): Umlauf-Filter
+  gegen Moden, Platz für den Bogen, Kopplung an den Körper, Rechenzeit; Entscheid BO10 a, der gebaute Baustein.
 - [2026-12-27_S313_saiten.md](2026-12-27_S313_saiten.md) — Werte der 16 Saiten (36-4): Zug, Masse, Steife, Verlust, Torsion mit
   Quelle, Umlauf-Filter aller 16 Saiten; Umfang je Saite; Entscheide BO7 a, BO8 a, BO9 a (Programme unter
   `proben/2026-12-27_S313_*` und `…_S314_*`).
