@@ -39,7 +39,7 @@ asset/img/logo/icons/build_lvfx2_icons.py comment text:lumiviz_(?:marke|faecher)
 asset/loop/* comment text:[\w/.]*\bvergleich(?:/[\w*.]*|\.py) # name of a bundled folder under asset/loop, and of a script of an old handover
 asset/loop/* comment text:\.{3}\\+cmake\\+samples\\+[^`]*|…\\+cmake\\+quellen\\+[^\s`]* # path into the folder of sources outside the repository
 asset/loop/* comment text:`agogik` # key in the data of the whole pieces
-asset/loop/* comment words:woldemar|goebl|heckl|kistner|sixtus|burgdorfer # proper names
+asset/loop/* comment words:woldemar|goebl|heckl|kistner|sixtus|burgdorfer|bissinger|stoppani # proper names
 asset/loop/*pie*.py comment text:Büyük|\bdüm\b # Turkish name and term
 asset/loop/ballade_op23.py comment text:\(Balladen\) # title of the volume
 asset/loop/check_image_bars.py comment text:"(?:oben|unten)" # values in the data of the whole pieces

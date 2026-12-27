@@ -68,6 +68,7 @@ NOT_RUN = {
     "asset/loop/instrument_bodies/maesstro_read_off.py": OUTSIDE,
     "asset/loop/instrument_bodies/make_guitar.py": OUTSIDE,
     "asset/loop/instrument_bodies/make_steinway_d.py": OUTSIDE,
+    "asset/loop/instrument_bodies/make_violin.py": OUTSIDE,
     "asset/loop/samples/make_drumgizmo.py": OUTSIDE,
     "asset/loop/samples/make_noises.py": OUTSIDE,
     "asset/loop/samples/make_samples.py": OUTSIDE,

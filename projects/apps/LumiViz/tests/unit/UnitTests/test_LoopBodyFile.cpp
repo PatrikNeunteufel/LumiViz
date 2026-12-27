@@ -335,6 +335,8 @@ TEST_CASE("Loop body 31c-5d Guard")
     CHECK(body.contains(QStringLiteral("harpsichord") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("concert_harp") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("classical_guitar") + QLatin1String(kBodyExtension)));  // measured (KQ25 a)
+    for (const char* violin : {"violin_stoppani", "violin_levaggi", "violin_klimke"})                      // measured (BO11 a)
+        CHECK(body.contains(QLatin1String(violin) + QLatin1String(kBodyExtension)));
     for (const QString& name : body)
     {
         CAPTURE(name.toStdString());
@@ -345,12 +347,13 @@ TEST_CASE("Loop body 31c-5d Guard")
         {
             // KQ25 a: a measured body depends on its description `.lvinstbodyfit` and on the version of the
             // fit. Otherwise write it again: python asset/loop/instrument_bodies/make_guitar.py <measurement file>
+            // or make_violin.py <folder of the measurements>
             QFile fitFile(folder.filePath(QString::fromStdString(k.measurement)));
             REQUIRE_MESSAGE(fitFile.open(QIODevice::ReadOnly), "description ", k.measurement, " missing");
             const QByteArray content = fitFile.readAll();
             CHECK_MESSAGE(k.measurementFingerprint == measurementFingerprint(content).toStdString(),
-                          "the description has changed — run make_guitar.py again");
-            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "the fit has changed (kFitVersion) — run make_guitar.py again");
+                          "the description has changed — run make_guitar.py or make_violin.py again");
+            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "the fit has changed (kFitVersion) — run make_guitar.py or make_violin.py again");
             const QJsonObject fit = QJsonDocument::fromJson(content).object();
             CHECK(fit.value(QStringLiteral("format")).toString() == QLatin1String(kFitFormat));
             CHECK(fit.value(QStringLiteral("fitVersion")).toInt() == kp::kFitVersion);

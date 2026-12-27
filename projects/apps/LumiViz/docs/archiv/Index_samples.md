@@ -12,25 +12,14 @@
 
 *Stand 2026-12-27.*
 
-**Gesamt:** 49 Dateien, 17.4 GB.
+**Gesamt:** 40 Dateien, 3.2 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
-| `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 9 | 14.2 GB | .npz 4, .7z 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
-
-### Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538
-
-- HERKUNFT.md: Herkunft — gestrichene Cello-G-Saite am Monochord, Schelleng-Diagramme (Lampis, Chatziioannou, Scavone)
-- Quelle:** „A collection of bowed responses of cello strings (part 5)“, Zenodo, DOI 10.5281/zenodo.17782538, vom 2025-11-30.
-- (LumiViz S311, Freigabe Patrik) mit `curl`, nur diese Datei.
-- Lizenz:** CC BY 4.0 (Angabe des Zenodo-Eintrags).
-- Inhalt:** `2024-07-03_TypeB_T2_sample2.7z`, 13 566 750 802 B, md5 `7612e05ef9cb3b47e5785254ac1fdee7` wie auf Zenodo. Saitentyp B
-- entpackt (`docs/modellierung/bogen-saite/proben/2026-12-26_S312_zenodo_verdichten.py`, 17 min). Je Strich: beta, Fenster des
-- Unterordner: `verdichtet_S312` (5)
 
 ### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
 

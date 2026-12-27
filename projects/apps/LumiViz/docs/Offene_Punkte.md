@@ -2374,7 +2374,10 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   Rechenzeit des thermischen Lösers (4,6 % allein für die Reibung, vorzulegen in 36-7), Konstanten anderer Saiten, Ansatz nach
   Lampis und Guettler-Diagramme, Werte der gemessenen Saite Typ B, vier Kontaktpunkte gegen einen. Offen aus 36-4
   ([Bericht](modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md) §4): Rechenzeit der Saite mit Vibrato bei 96 kHz bis 4,3 %, ohne
-  Reibung (36-7: 48 kHz, schnellerer Löser); Legato mit Sprung der Länge anhören; Abklingen mit Körper (36-5).
+  Reibung (36-7: 48 kHz, schnellerer Löser); Legato mit Sprung der Länge anhören; Abklingen mit Körper (36-5). Offen aus 36-5
+  ([Violine](modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md)): Klang über 4 kHz mit Bogen und Saite gegen TU-Note (Kipppunkt BO12-1 a); Körper von Cello,
+  Viola, Kontrabass; CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
+  Auslieferung.
 - 🟡 **Umlauf-Filter dämpft hohe Teiltöne steifer Saiten zu stark (Befund S314):** die Vorgabe `k · (1 − i η / 2)` in `common/RoundTrip` weicht
   von der Güte je Teilton (Q = 1 / η) um k · v_g / ω ab, an den Streichersaiten 1,03 bis 1,49. Dieselbe Vorgabe tragen die
   Zupfinstrumente; dort nicht gerechnet. Zuerst messen, dann entscheiden, ob die Zupftafeln neu gerechnet werden
