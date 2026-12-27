@@ -1,7 +1,7 @@
 # LumiViz — Sichttest-Steuerung (für Entwickler)
 
-> **Version:** 1.2.0
-> **Datum:** 2026-10-19 (Session 136)
+> **Version:** 1.3.0
+> **Datum:** 2026-12-27 (Session 313)
 > **Typ:** Wegleitung (**umgesetzt**, Session 105)
 > **Zielgruppe:** App-Entwickler — **kein Teil des Benutzerhandbuchs**, das
 > Release-Paket enthält weder Tester noch Steuerung
@@ -34,7 +34,7 @@ Ohne `--testing` lädt LumiViz nichts davon und öffnet keinen Tester.
   **LumiViz.exe - Testing** — sie startet `LumiViz.exe --testing`.
 - LumiViz fährt hoch wie immer, mit allem, was es sich gemerkt hat (Preset,
   Komposition, Startdatei, Wiederaufnahme des Players). **Danach** lädt es
-  `SichttestSteuerung1.dll` aus dem Ordner der Exe, meldet seine Aktionen an
+  `SichttestControl2.dll` aus dem Ordner der Exe, meldet seine Aktionen an
   und verbindet sich mit dem Tester; läuft noch keiner, startet die DLL
   `sichttest\Sichttest.exe`.
 - Der Tester findet über `.sichttest/sichttest.projekt.json` (Repo-Root) die
@@ -126,7 +126,7 @@ nur im ersten Lauf (Specification §3, Zustände).
 ```
 
 `@G0` führt die Aktionen des Punkts G0 derselben Liste aus. Ein einzelner Wert
-ohne Schlüssel (`composer an`) kommt als Argument `wert` an.
+ohne Schlüssel (`composer an`) kommt als Argument `value` an.
 
 **Das Format der LumiViz-Listen** (Specification §6.1 beschreibt Markdown
 allgemein): je Abschnitt ein Punkt **Vorbereiten**, je Punkt *Tun* und
@@ -141,7 +141,7 @@ liegen unter `asset/sichttest/`. Vorbild ist
 
 | Was | Wo |
 |---|---|
-| Laden der DLL, Anmelden, Pfade — **die eine** Datei mit den Köpfen des Pakets, hinter `SICHTTEST_VORHANDEN` | `src/sichttest/Connection.cpp` |
+| Laden der DLL, Anmelden, Pfade — **die eine** Datei mit den Köpfen des Pakets, hinter `SICHTTEST_AVAILABLE` | `src/sichttest/Connection.cpp` |
 | Aktionen der App (Panel, Preset, Karaoke, Playlist, Player) | `src/sichttest/AppActions.cpp` |
 | Aktionen des Composers | `src/composer/SichttestActions.cpp` |
 | Aktionen des Panels Loop | `src/loop/SichttestActions.cpp` |
@@ -168,10 +168,12 @@ Tester und DLL kommen als fertiges Paket aus dem Repository
 [SichtTest_Helper](https://github.com/PatrikNeunteufel/SichtTest_Helper):
 `sichttest.pin` im Repo-Root nennt Version, Adresse und Prüfsumme, wie
 `cmakecraft.pin` für das Build-System. Gelinkt wird nichts; neben `LumiViz.exe`
-liegen `SichttestSteuerung1.dll` und der Ordner `sichttest\`.
+liegen `SichttestControl2.dll` und der Ordner `sichttest\`.
 
 - **Version wechseln:** `sichttest.pin` ändern, bauen. Kern und Exe übersetzen
-  dabei neu, weil der Include-Pfad die Version trägt.
+  dabei neu, weil der Include-Pfad die Version trägt. Wechselt die Hauptversion
+  der Schnittstelle, heißt die DLL anders (`SichttestControl<S>.dll`); die alte
+  bleibt neben der Exe liegen und ist von Hand zu löschen.
 - **Solange ein Tester offen ist, nicht bauen:** er sperrt
   `sichttest\Sichttest.exe` neben der Exe.
 - **Ins Release-Paket gehören Tester, DLL und Verknüpfung nicht** (die
@@ -221,6 +223,7 @@ noch die Anbindung *irgendeiner* Anwendung, LumiViz-Eigenes steht hier.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.3.0 | 2026-12-27 | Session 313. Paket v0.5.0 mit Schnittstelle S 2.0: `SichttestControl2.dll`, `SICHTTEST_AVAILABLE`, ein Wert ohne Schlüssel heißt `value` statt `wert`; §5 die alte DLL von Hand löschen. |
 | 1.2.0 | 2026-10-19 | Session 136. Übergabe aus SichtTest_Helper (Sync `sync_sichttest`, `Uebergabe_LV.md` L1–L10): Bezug auf `Specification.md` statt `Konzept_Steuerung.md`; §2 Projektdatei und Verbinden nach dem Startzustand; §3 warum `komposition_laden` hält, zwei Schalter, Format der Listen; §4 EinzelInstanz ist nicht der Kanal; §5 Ordner des Testers, eine Instanz; neu §7 Herkunft. |
 | 1.1.1 | 2026-10-11 | Session 110. §3 `loop_editor` öffnet auch den Instrument-Editor. |
 | 1.1.0 | 2026-10-11 | Session 110. §3 drei Aktionen für das Panel Loop: `loop_laden`, `loop_wiedergabe`, `loop_editor`; §4 und §6 nachgezogen. |

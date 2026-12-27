@@ -5,10 +5,10 @@
  *        specification: SichtTest_Helper `docs/Specification.md`, up to v0.4.0
  *        `docs/Konzept_Steuerung.md`; LumiViz specifics: docs/Sichttest_Steuerung.md)
  *
- * Only with the switch `--testing` does LumiViz load the `SichttestSteuerung1.dll`
+ * Only with the switch `--testing` does LumiViz load the `SichttestControl2.dll`
  * from the folder of the exe — nothing is linked, an ordinary start loads
  * nothing and opens nothing. The headers of the package are only in
- * `Connection.cpp`, behind `SICHTTEST_VORHANDEN`; this header carries only types
+ * `Connection.cpp`, behind `SICHTTEST_AVAILABLE`; this header carries only types
  * of the app so that every part can register its actions itself.
  *
  * Threads: everything in the GUI thread. The actions run there when the tester
@@ -83,7 +83,7 @@ enum Flag : unsigned
 /// `an` or `aus` from the arguments — as a single value (`composer an`,
 /// arrives as `value`) or under `key`. Empty = neither of the two.
 [[nodiscard]] std::optional<bool> onOrOff(const QJsonObject& arguments,
-                                            const QString& key = QStringLiteral("wert"));
+                                            const QString& key = QStringLiteral("value"));
 
 /// A time from the arguments, in milliseconds: `m:ss`, `m:ss.z` (as the
 /// lists and the panel Composer write it) or seconds as a number

@@ -134,7 +134,8 @@ V1 bis V3 sind die Fälle `Lang snapshot` der `IntegrationTests` (`test_LangSnap
 
 ## 4. Sprachwahl der Oberfläche
 
-- **Quellsprache bleibt Englisch**, Deutsch kommt aus `lumiviz_de.ts` (Qt Linguist, als Ressource in der Exe), dazu `qtbase_de.qm` für die
+- **Quellsprache bleibt Englisch**, Deutsch kommt aus `lumiviz_de.ts` (Qt Linguist, als Ressource in der Exe; seit S313 über den
+  Bauschritt von CMakeCraft, `LumiViz.Core_TRANSLATIONS` in `src/Source.cmake`, UBS1 a), dazu `qtbase_de.qm` für die
   Texte von Qt. Es gibt keine Datei für Englisch.
 - **Einstellung** *Settings ▸ Language*: `Deutsch` (Vorgabe) und `English`, gespeichert als `ui/language`. Der Wechsel
   gilt nach einem Neustart, den das Programm anbietet (EN5 a).

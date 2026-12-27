@@ -283,7 +283,7 @@ TEST_CASE("Loop sichttest actions: loop_laden holds and loads without asking; lo
     CHECK(action::panel() == &panel);
 
     // --- without a loop
-    CHECK(action::playback(panel, with("wert", QStringLiteral("start"))).status == Result::Status::Error);
+    CHECK(action::playback(panel, with("value", QStringLiteral("start"))).status == Result::Status::Error);
     CHECK(action::editor(panel, with("basis", QStringLiteral("Grund")), false).status == Result::Status::Error);
 
     // --- loop_laden: the file is missing, does not exist, is not a loop
@@ -300,12 +300,12 @@ TEST_CASE("Loop sichttest actions: loop_laden holds and loads without asking; lo
 
     // --- loop_wiedergabe
     CHECK(action::playback(panel, QJsonObject{}).status == Result::Status::Invalid);
-    CHECK(action::playback(panel, with("wert", QStringLiteral("lauter"))).status == Result::Status::Invalid);
-    CHECK(action::playback(panel, with("wert", QStringLiteral("start"))).status == Result::Status::Ok);
+    CHECK(action::playback(panel, with("value", QStringLiteral("lauter"))).status == Result::Status::Invalid);
+    CHECK(action::playback(panel, with("value", QStringLiteral("start"))).status == Result::Status::Ok);
     CHECK(panel.loopPlayer().isPlaying());
-    CHECK(action::playback(panel, with("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);
+    CHECK(action::playback(panel, with("value", QStringLiteral("stopp"))).status == Result::Status::Ok);
     CHECK_FALSE(panel.loopPlayer().isPlaying());
-    CHECK(action::playback(panel, with("wert", QStringLiteral("stopp"))).status == Result::Status::Ok);  // already off
+    CHECK(action::playback(panel, with("value", QStringLiteral("stopp"))).status == Result::Status::Ok);  // already off
 
     // --- loop_laden stops a playing loop and discards unsaved changes without asking
     Loop changed = panel.loop();

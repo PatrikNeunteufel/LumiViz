@@ -4,7 +4,7 @@
  *        (docs/ui/Composer_Konzept.md §12.2 seam N20)
  *
  * The only file of the app that includes the headers of the package. Without the
- * package (no `SICHTTEST_VORHANDEN`) it compiles without the control: `load()`
+ * package (no `SICHTTEST_AVAILABLE`) it compiles without the control: `load()`
  * then returns empty and says why.
  */
 
@@ -17,8 +17,8 @@
 #include <QFileInfo>
 #include <QTimer>
 
-#ifdef SICHTTEST_VORHANDEN
-#  include <sichttest_steuerung_qt.hpp>
+#ifdef SICHTTEST_AVAILABLE
+#  include <sichttest_control_qt.hpp>
 #endif
 
 namespace lumi::sichttest
@@ -38,9 +38,9 @@ bool requested(const QStringList& arguments)
 
 bool present(const QString& exeFolder)
 {
-#ifdef SICHTTEST_VORHANDEN
+#ifdef SICHTTEST_AVAILABLE
     const QString folder = exeFolder.isEmpty() ? QCoreApplication::applicationDirPath() : exeFolder;
-    return QFileInfo(QDir(folder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)))
+    return QFileInfo(QDir(folder).filePath(QStringLiteral("SichttestControl%1.dll").arg(STS_S_MAJOR)))
         .isFile();
 #else
     (void)exeFolder;
@@ -102,7 +102,7 @@ std::optional<qint64> timeMs(const QString& spec)
 QString argument(const QJsonObject& arguments, const QString& key)
 {
     const QString value = arguments.value(key).toString().trimmed();
-    return !value.isEmpty() ? value : arguments.value(QStringLiteral("wert")).toString().trimmed();
+    return !value.isEmpty() ? value : arguments.value(QStringLiteral("value")).toString().trimmed();
 }
 
 struct Connector::Inner
@@ -111,8 +111,8 @@ struct Connector::Inner
     QStringList names;
     QObject context;  ///< for the timer that writes the state to the log
     int reported = -1;
-#ifdef SICHTTEST_VORHANDEN
-    std::unique_ptr<::sichttest::Steuerung> controller;  // ends first (named last)
+#ifdef SICHTTEST_AVAILABLE
+    std::unique_ptr<::sichttest::Control> controller;  // ends first (named last)
 #endif
 };
 
@@ -122,15 +122,15 @@ Connector::~Connector() = default;
 std::unique_ptr<Connector> Connector::load(const QString& version, QString* reason,
                                            const QString& folder)
 {
-#ifdef SICHTTEST_VORHANDEN
+#ifdef SICHTTEST_AVAILABLE
     const QString exeFolder = folder.isEmpty() ? QCoreApplication::applicationDirPath() : folder;
     // With the full path from the folder of the exe, never via the search path; the
     // major version of the interface is in the name of the DLL.
     const QString dll = QDir::toNativeSeparators(
-        QDir(exeFolder).filePath(QStringLiteral("SichttestSteuerung%1.dll").arg(STS_S_MAJOR)));
+        QDir(exeFolder).filePath(QStringLiteral("SichttestControl%1.dll").arg(STS_S_MAJOR)));
     QString why;
-    std::unique_ptr<::sichttest::Steuerung> controller =
-        ::sichttest::Steuerung::lade(QStringLiteral("LumiViz"), version, &why, dll);
+    std::unique_ptr<::sichttest::Control> controller =
+        ::sichttest::Control::load(QStringLiteral("LumiViz"), version, &why, dll);
     if (!controller)
     {
         if (reason != nullptr) *reason = why;
@@ -162,10 +162,10 @@ std::unique_ptr<Connector> Connector::load(const QString& version, QString* reas
 bool Connector::action(const QString& name, const QString& description, const QString& parameter,
                        Action action, unsigned flags)
 {
-#ifdef SICHTTEST_VORHANDEN
-    const bool registered = m->controller->aktion(
+#ifdef SICHTTEST_AVAILABLE
+    const bool registered = m->controller->registerAction(
         name, description, parameter,
-        [name, action = std::move(action)](const QJsonObject& arguments) -> ::sichttest::Ergebnis {
+        [name, action = std::move(action)](const QJsonObject& arguments) -> ::sichttest::Result {
             const Result e = action(arguments);
             const std::string text = e.text.toStdString();
             BasicLogger::logInfo("Sichttest: action " + name.toStdString() +
@@ -176,11 +176,11 @@ bool Connector::action(const QString& name, const QString& description, const QS
                 case Result::Status::Ok:
                     return ::sichttest::ok(text);
                 case Result::Status::Error:
-                    return ::sichttest::fehler(text);
+                    return ::sichttest::error(text);
                 case Result::Status::Invalid:
                     break;
             }
-            return ::sichttest::ungueltig(text);
+            return ::sichttest::invalid(text);
         },
         static_cast<uint32_t>(flags));
     if (registered)
@@ -206,8 +206,8 @@ QStringList Connector::actions() const
 
 bool Connector::connect()
 {
-#ifdef SICHTTEST_VORHANDEN
-    const bool ok = m->controller->verbinde();
+#ifdef SICHTTEST_AVAILABLE
+    const bool ok = m->controller->connect();
     if (!ok)
         BasicLogger::logWarning("Sichttest: cannot connect: " + lastError().toStdString());
     // How it turned out is known only later: log every change once
@@ -246,14 +246,14 @@ bool Connector::connect()
 
 Connector::State Connector::state() const
 {
-#ifdef SICHTTEST_VORHANDEN
-    switch (m->controller->zustand())
+#ifdef SICHTTEST_AVAILABLE
+    switch (m->controller->state())
     {
-        case STS_VERBINDET:
+        case STS_CONNECTING:
             return State::Connecting;
-        case STS_VERBUNDEN:
+        case STS_CONNECTED:
             return State::Connected;
-        case STS_ABGELEHNT:
+        case STS_REJECTED:
             return State::Rejected;
         default:
             break;
@@ -264,8 +264,8 @@ Connector::State Connector::state() const
 
 QString Connector::lastError() const
 {
-#ifdef SICHTTEST_VORHANDEN
-    return m->controller->letzterFehler();
+#ifdef SICHTTEST_AVAILABLE
+    return m->controller->lastError();
 #else
     return {};
 #endif
@@ -273,10 +273,10 @@ QString Connector::lastError() const
 
 QString Connector::dllVersion() const
 {
-#ifdef SICHTTEST_VORHANDEN
-    const ::sichttest::Fassung f = m->controller->fassung();
+#ifdef SICHTTEST_AVAILABLE
+    const ::sichttest::Version f = m->controller->version();
     return QStringLiteral("%1 (interface S %2.%3, protocol P %4 to %5)")
-        .arg(QString::fromStdString(f.produkt))
+        .arg(QString::fromStdString(f.product))
         .arg(f.sMajor)
         .arg(f.sMinor)
         .arg(f.pMin)

@@ -135,14 +135,14 @@
       "include": "externals/miniz/Include.cmake"
     },
     "sichttest": {
-      "description": "Sichttest-Steuerung (SichtTest_Helper): fertiges Paket mit Koepfen, SichttestSteuerung1.dll und dem Tester im Ordner sichttest; es wird nichts gelinkt. Composer_Konzept §12.2 Naht N19",
+      "description": "Sichttest-Steuerung (SichtTest_Helper): fertiges Paket mit Koepfen, SichttestControl2.dll und dem Tester im Ordner sichttest; es wird nichts gelinkt. Composer_Konzept §12.2 Naht N19",
       "skip": false,
       "archive": true,
       "pin": "sichttest.pin",
       "platforms": [ "windows" ],
       "include_dirs": [ "include" ],
-      "define": "SICHTTEST_VORHANDEN",
-      "runtime": { "files": [ "bin/SichttestSteuerung1.dll" ], "dirs": [ "sichttest" ] }
+      "define": "SICHTTEST_AVAILABLE",
+      "runtime": { "files": [ "bin/SichttestControl2.dll" ], "dirs": [ "sichttest" ] }
     }
 
   },

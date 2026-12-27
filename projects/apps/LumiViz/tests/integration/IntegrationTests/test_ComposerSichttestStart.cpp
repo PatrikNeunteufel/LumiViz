@@ -168,7 +168,7 @@ QString root()
 
 QJsonObject value(const char* text)
 {
-    return QJsonObject{{QStringLiteral("wert"), QString::fromLatin1(text)}};
+    return QJsonObject{{QStringLiteral("value"), QString::fromLatin1(text)}};
 }
 
 /// How the lists name the template: from the root, with the separators of Windows.
@@ -485,7 +485,7 @@ TEST_SUITE("ComposerSichttestStart")
         // the Sichttest check box in the Settings is then left out
         CHECK_FALSE(present(empty.path()));
         {
-            QFile dummy(QDir(empty.path()).filePath(QStringLiteral("SichttestSteuerung1.dll")));
+            QFile dummy(QDir(empty.path()).filePath(QStringLiteral("SichttestControl2.dll")));
             REQUIRE(dummy.open(QIODevice::WriteOnly));
             dummy.write("x");
         }
@@ -618,7 +618,7 @@ TEST_SUITE("ComposerSichttestStart")
         // --- a missing preset: loaded, the remark comes as the text of the response
         const Result noticed = action::loadCompositionAction(
             run.widget, root(),
-            QJsonObject{{QStringLiteral("wert"), QStringLiteral("asset/sichttest/fehlt_ein_preset.lvcomp")}});
+            QJsonObject{{QStringLiteral("value"), QStringLiteral("asset/sichttest/fehlt_ein_preset.lvcomp")}});
         CHECK(noticed.status == Result::Status::Ok);
         CHECK_FALSE(noticed.text.isEmpty());
 
@@ -892,7 +892,7 @@ TEST_SUITE("ComposerSichttestStart")
     TEST_CASE("S105 Controller: load the DLL; register actions; connect to the tester (only on request)")
     {
         // Starts the tester `Sichttest.exe` (a window) — therefore only with
-        // LUMIVIZ_SICHTTEST_PROBE=<folder with LumiViz.exe and SichttestSteuerung1.dll>.
+        // LUMIVIZ_SICHTTEST_PROBE=<folder with LumiViz.exe and SichttestControl2.dll>.
         const QString folder = qEnvironmentVariable("LUMIVIZ_SICHTTEST_PROBE");
         if (folder.isEmpty())
         {
@@ -912,9 +912,9 @@ TEST_SUITE("ComposerSichttestStart")
             lumi::sichttest::Connector::load(QStringLiteral("0.0.0-probe"), &reason, folder);
         REQUIRE_MESSAGE(controller != nullptr, reason.toStdString());
         CHECK(controller->root() == root());
-        // the DLL names its version (headers from package v0.3.1 on); the interface is S 1
+        // the DLL names its version (headers from package v0.3.1 on); the interface is S 2
         MESSAGE("DLL: " << controller->dllVersion().toStdString());
-        CHECK(controller->dllVersion().contains(QStringLiteral("interface S 1.")));
+        CHECK(controller->dllVersion().contains(QStringLiteral("interface S 2.")));
         CHECK_FALSE(controller->dllVersion().startsWith(QLatin1Char(' ')));  // the product is not empty
         CHECK(controller->state() == lumi::sichttest::Connector::State::Disconnected);
 

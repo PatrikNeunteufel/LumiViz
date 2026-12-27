@@ -39,7 +39,7 @@ Result loadLoop(LoopPanel& panel, const QString& root, const QJsonObject& argume
 
 Result playback(LoopPanel& panel, const QJsonObject& arguments)
 {
-    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
+    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("value")).toLower();
     if (what == QLatin1String("start"))
     {
         if (!panel.loaded()) return errorText(QStringLiteral("No loop is loaded."));

@@ -17,7 +17,7 @@
 
 /// The resource lies in a static library: without this call the linker drops it.
 /// The macro must not stand in a namespace.
-static void initLanguageResource() { Q_INIT_RESOURCE(language); }
+static void initLanguageResource() { Q_INIT_RESOURCE(LumiViz_Core_i18n); }
 
 namespace
 {
@@ -107,7 +107,7 @@ bool load(QCoreApplication& app, Language language)
 
     initLanguageResource();
     // Qt first: the translator installed last is asked first.
-    const std::array<QString, 2> files{QStringLiteral(":/language/qtbase_de.qm"), QStringLiteral(":/language/lumiviz_de.qm")};
+    const std::array<QString, 2> files{QStringLiteral(":/i18n/qtbase_de.qm"), QStringLiteral(":/i18n/lumiviz_de.qm")};
     for (std::size_t i = 0; i < files.size(); ++i)
     {
         auto t = std::make_unique<QTranslator>();

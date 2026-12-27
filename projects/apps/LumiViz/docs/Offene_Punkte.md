@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.579.0  
-> **Datum:** 2026-12-26 (Sessions 164 bis 311)  
+> **Version:** 1.580.0  
+> **Datum:** 2026-12-27 (Sessions 164 bis 313)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2364,13 +2364,20 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-3
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-4 zu Ende
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
   Berichte als nicht gegengelesen genannten Stellen vor Gebrauch lesen. Offen aus 36-2
   ([Zielgrößen](modellierung/bogen-saite/2026-12-26_S311_zielgroessen.md)): Bogenwechsel, Ausklang und die Pegel der
-  Spielweisen zueinander sind nicht gemessen.
+  Spielweisen zueinander sind nicht gemessen. Offen aus 36-3 ([Bericht](modellierung/bogen-saite/2026-12-26_S312_pruefstand_reibung.md) §6):
+  Rechenzeit des thermischen Lösers (4,6 % allein für die Reibung, vorzulegen in 36-7), Konstanten anderer Saiten, Ansatz nach
+  Lampis und Guettler-Diagramme, Werte der gemessenen Saite Typ B, vier Kontaktpunkte gegen einen. Offen aus 36-4
+  ([Bericht](modellierung/bogen-saite/2026-12-27_S313_saiten.md) §7): Grad der Reihen in `RoundTripDesign` wählbar machen, Umfang je Saite
+  festlegen, Filter aller 16 Saiten, Schleife mit Bogenstelle, Vibrato ohne Pegeländerung, Abklingen gegen 36-2.
+- 🟡 **Nach dem Wechsel auf CMakeCraft v0.21.0 und Sichttest v0.5.0 (S313):** der GitHub-Lauf mit dem Übersetzungsschritt ist nicht gelaufen
+  (daran kippt UBS1 a), Debug ist nicht gebaut, eine ganze Sichttest-Liste mit dem neuen Tester steht aus. Die alte
+  `SichttestSteuerung1.dll` liegt noch in drei Bauordnern neben der Exe. Der Fall `Loop panel 29d` wird unter Volllast rot.
 
 - 🟡 **Reihenfolge nach Stufe 34 — NST1 a (Patrik S300, 2026-12-21):** zuerst **MIDI-Dateien importieren** (Noten, Stärke,
   Tempo, Pedal ins Loop), dann der **Rest von Stufe 31** (31e Mitschwingen und Rechenweg Clip, 31f, 31g Creator und Editor
@@ -2889,7 +2896,7 @@ nach dem ersten Release von HoerTest_Helper (S6):** wie Sichttest — External `
 `runtime.dirs: ["hoertest"]` an der App, `hoertest\Hoertest.exe` nach jedem Bau neben `LumiViz.exe`; die Kopie
 `…\Hoerproben\_werkzeug\Hoertest\` entfällt dann; F2 an CC beantwortet. **HF3 a (S185):** Prüfwerkzeuge (Sichttest,
 Hoertest) gehören in jeden Arbeitsbau, auch Release, und nie in eine Auslieferung — das Paket der App wird ohne
-`sichttest\`, `SichttestSteuerung1.dll`, `hoertest\` und ohne `SICHTTEST_VORHANDEN` geschnürt; gebaut mit dem ersten Paket
+`sichttest\`, `SichttestControl2.dll`, `hoertest\` und ohne `SICHTTEST_AVAILABLE` geschnürt; gebaut mit dem ersten Paket
 der App, was CMakeCraft dafür braucht, dann bei CC anfragen. **Offen aus S182:** (4) Hörtest
 LV-4…LV-8 nach der Übergabe von IC (`modellierung/anbindung-ic/ic/UEBERGABE_LUMIVIZ_HOERTEST.md`). **LV-4 erledigt
 2026-11-10 (S185):** die Klänge liegen am Hörort neben ihrer Liste (AU3), alle 14 Listen gültig (`Hoertest --liste-pruefen`);
@@ -6673,6 +6680,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.580.0 | 2026-12-27 | Session 313 (Opus 5.6). §6: 36-4 begonnen (BO7 a, BO8 a), Reste aus 36-3 und 36-4, Reste nach CMakeCraft v0.21.0 und Sichttest v0.5.0. |
 | 1.576.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: FK5-1 a, FK5-2 a — Stufen 36 bis 40 für die fünf Klassen; Teilplan 36 gebilligt, BO1 a. |
 | 1.575.0 | 2026-12-26 | Session 310 (Opus 5.6). §7: Suche im Bass und Hörtests mit mehreren Personen neu; Korpus-Tests, Sprachwahl und Stufe 31 erledigt. |
 | 1.574.0 | 2026-12-26 | Session 309 (Opus 5.6). §7: Englische Codebasis auf Patriks Rechner geprüft, offen Sichttest und Ton. |
