@@ -75,7 +75,6 @@ projects/apps/LumiViz/include/*/panels/EelScriptEditing.hpp comment words:infos 
 projects/apps/LumiViz/include/UI/panels/EelScriptEditing.hpp comment text:`shaderVorlage(?:Speichern)?` # object names of the widgets
 projects/apps/LumiViz/include/services/VideoFrameUtil.hpp comment text:testvideo\.avi # name of a test file
 projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichtTest_Helper\b # name of the external project
-projects/apps/LumiViz/include/sichttest/Connection.hpp comment text:\bSichttestSteuerung1\.dll\b|\bSICHTTEST_VORHANDEN\b # library and macro of the external SichtTest_Helper
 projects/apps/LumiViz/include/visualizers/MilkdropVisualizer.hpp comment text:drift_lin/dir/rad/ang/cx/cy, weich # variable of the preset scripts
 projects/apps/LumiViz/include/visualizers/MultiEffectVisualizer.hpp comment text:\bFRAMEINDEX\b|r_water lastframe # name in the ISF standard, variable of the original AVS
 projects/apps/LumiViz/include/visualizers/milkdrop/MilkdropPresetState.hpp comment words:infos # English short form
@@ -88,14 +87,12 @@ projects/apps/LumiViz/src/UI/panels/SettingsPanel.cpp comment text:`testaufnahme
 projects/apps/LumiViz/src/core/Bundled.cpp comment text:\bANFUEHRUNG_OK\b # marker for a checker, not a word of the text
 projects/apps/LumiViz/src/loop/SympatheticResonance.cpp comment text:\bmit:1\| # prefix of a stored sound name
 projects/apps/LumiViz/src/services/LiveVideoFeed.cpp comment text:"datei:|"kamera: # prefixes of a stored video source
-projects/apps/LumiViz/src/sichttest/Connection.cpp comment text:\bSICHTTEST_VORHANDEN\b # macro set by the Sichttest package
 projects/apps/LumiViz/src/visualizers/MilkdropVisualizer.cpp comment text:\boriginal\|bisher\b # values of the diagnostic variables
 projects/apps/LumiViz/src/visualizers/MultiEffectVisualizer.cpp comment text:"Songtexte" # section of a German document
 projects/apps/LumiViz/tests/* comment text:[\w./\\…<>|*-]*(?:[Hh]oertest|HoerTest|[Hh]oerprobe|[Hh]oerliste|klaenge)[\w./\\<>|*-]*|--liste-pruefen # listening tests: tool HoerTest_Helper with its options, folders of the lists
 projects/apps/LumiViz/tests/* comment text:\.claude/handover/\w+(?:/\w+)?\.py\b # local scripts outside the repo
 projects/apps/LumiViz/tests/* comment text:\b(?:02_zupf_saite|07_lippe_rohr|10_zunge|zunge_34j)\b # names of listening lists
 projects/apps/LumiViz/tests/* comment text:\b(?:stab|membran|klasse1|zunge|zupf|blech)_34[a-m]\b # name of a listening list
-projects/apps/LumiViz/tests/* comment text:\bHoerTest_Helper\b|\bHoertest\.exe\b|--liste-pruefen\b|\bHoerlisteStore\.hpp|\bSichttestSteuerung1\b # the listening and sight test programs, their option and a file named after them
 projects/apps/LumiViz/tests/* comment text:\bwerte/[\w*]*|\bkoerper/\w* # folders and files of the reference values
 projects/apps/LumiViz/tests/* comment text:werte/[\w.<>*-]*|\bdehner_bezug_<name>|`koerper/` # test data of the repository, whose files keep their names
 projects/apps/LumiViz/tests/common/TestSupport/GrandPianoLayer.hpp comment text:`hammerSaite` # old key of the file format, gone since S175
@@ -148,7 +145,6 @@ tools/ic_docs_move_s182.py comment text:"weg"|`(?:rechnung|gemeinsam|klassen)/[^
 tools/lang/* comment words:der|und|geladen|zuletzt|teil|zahl|saite|saitenlast # examples of German words
 
 # --- identifiers that stay ---
-projects/apps/LumiViz/*sichttest/Connection.cpp ident words:.* # interface of the Sichttest control DLL (names/places.txt), other programs share it
 *EffectChain.hpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # fields named like their keys in the file format
 *ChainSerializer.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields
 *MultiEffectPanel.cpp ident words:verweis|geometrie|puffer|wechsel|fading|ausblend # the same fields

@@ -49,7 +49,7 @@ ComposerPanel* panelFor(VisualizerWidget& host)
 Result loadCompositionAction(VisualizerWidget& host, const QString& root, const QJsonObject& arguments)
 {
     QString spec = arguments.value(QStringLiteral("datei")).toString();
-    if (spec.isEmpty()) spec = arguments.value(QStringLiteral("wert")).toString();
+    if (spec.isEmpty()) spec = arguments.value(QStringLiteral("value")).toString();
     if (spec.trimmed().isEmpty()) return invalid(QStringLiteral("Argument datei=<path> is missing."));
     const QString file = lumi::sichttest::resolve(spec, root);
     if (file.isEmpty())
@@ -122,7 +122,7 @@ Result playheadAction(VisualizerWidget& host, const QJsonObject& arguments)
 
 Result playback(VisualizerWidget& host, const QJsonObject& arguments)
 {
-    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("wert")).toLower();
+    const QString what = lumi::sichttest::argument(arguments, QStringLiteral("value")).toLower();
     Session& session = Session::forWidget(host);
     if (what == QLatin1String("start"))
     {

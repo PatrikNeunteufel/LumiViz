@@ -160,7 +160,7 @@ Result loadTitle(VisualizerWidget& mainWindow, const QString& root, const QJsonO
 
 Result player(VisualizerWidget& mainWindow, const QJsonObject& arguments)
 {
-    const QString what = argument(arguments, QStringLiteral("wert")).toLower();
+    const QString what = argument(arguments, QStringLiteral("value")).toLower();
     auto* audioPlayer = mainWindow.serviceContainer().tryResolve<IAudioPlayer>();
     if (audioPlayer == nullptr) return errorText(QStringLiteral("There is no player."));
     if (what == QLatin1String("start"))

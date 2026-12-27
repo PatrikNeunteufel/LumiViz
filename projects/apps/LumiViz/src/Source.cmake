@@ -65,6 +65,11 @@ unset(_local_impl)
 unset(_local_modules)
 unset(_local_includes)
 
+# The German interface: CMakeCraft builds the .ts into the resource LumiViz_Core_i18n,
+# src/core/Language.cpp loads :/i18n/lumiviz_de.qm and :/i18n/qtbase_de.qm.
+# English needs no file: it is the language of the source.
+set(LumiViz.Core_TRANSLATIONS "${CMAKE_CURRENT_LIST_DIR}/../language/lumiviz_de.ts")
+
 dbg(DBG_ULTRA_RARE "include subfolders:" ID INCLUDE_MSG)
 # Include subfolders recursively (activate as needed)
 # include("${CMAKE_CURRENT_LIST_DIR}/subfolder/Source.cmake")
