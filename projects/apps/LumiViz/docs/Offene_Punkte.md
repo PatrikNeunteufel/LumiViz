@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.583.0  
-> **Datum:** 2026-12-27 (Sessions 164 bis 314)  
+> **Version:** 1.585.0  
+> **Datum:** 2026-12-27 (Sessions 164 bis 316)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2364,7 +2364,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-5 (Körper)
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, nächster Schritt 36-5 weiter (Körper des Cellos bauen, BO13 a)
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
@@ -2375,8 +2375,9 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   Lampis und Guettler-Diagramme, Werte der gemessenen Saite Typ B, vier Kontaktpunkte gegen einen. Offen aus 36-4
   ([Bericht](modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md) §4): Rechenzeit der Saite mit Vibrato bei 96 kHz bis 4,3 %, ohne
   Reibung (36-7: 48 kHz, schnellerer Löser); Legato mit Sprung der Länge anhören; Abklingen mit Körper (36-5). Offen aus 36-5
-  ([Violine](modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md)): Klang über 4 kHz mit Bogen und Saite gegen TU-Note (Kipppunkt BO12-1 a); Körper von Cello,
-  Viola, Kontrabass; CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
+  ([Violine](modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md)): Klang über 4 kHz mit Bogen und Saite gegen TU-Note (Kipppunkt BO12-1 a); Körper des Cellos
+  bauen ([Bericht](modellierung/bogen-saite/2026-12-27_S316_koerper_cello.md): Abstrahlung fehlt, Weg über TU-Note); frühes Abklingen
+  gezupfter Cellotöne bei Iowa rund doppelt so schnell wie gerechnet, Ursache offen (BO7 a); Körper von Viola, Kontrabass; CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
   Auslieferung.
 - 🟡 **Umlauf-Filter dämpft hohe Teiltöne steifer Saiten zu stark (Befund S314):** die Vorgabe `k · (1 − i η / 2)` in `common/RoundTrip` weicht
   von der Güte je Teilton (Q = 1 / η) um k · v_g / ω ab, an den Streichersaiten 1,03 bis 1,49. Dieselbe Vorgabe tragen die
@@ -6687,6 +6688,8 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.585.0 | 2026-12-27 | Session 316 (Opus 5.6). §6: 36-5, BO13 a (Körper des Cellos); offen Abstrahlung und frühes Abklingen. |
+| 1.584.0 | 2026-12-27 | Session 315 (Opus 5.6). §6: 36-5, Körper der Violine gebaut (BO11 a, BO12 a, BO12-1 a); offen Cello, Viola, Kontrabass. |
 | 1.583.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 erledigt (BO10 a, Saite als Moden); neu der Befund zur Dämpfung im Umlauf-Filter. |
 | 1.582.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 — Umlauf-Filter aller 16 Saiten fertig; Rechenzeit am Kontrabass E neu. |
 | 1.581.0 | 2026-12-27 | Session 314 (Opus 5.6). §6: 36-4 — Grad der Reihen wählbar, BO9 a (Umfang der 16 Saiten) entschieden. |

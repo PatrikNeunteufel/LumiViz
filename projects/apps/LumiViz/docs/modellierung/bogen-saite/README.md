@@ -5,6 +5,8 @@
 
 ## Aus LumiViz
 
+- [2026-12-27_S316_koerper_cello.md](2026-12-27_S316_koerper_cello.md) — Körper des Cellos (36-5): vier Angaben zur Wolfmode, der
+  Wolfton am Baustein, Abklingen und Leistung je Option; Entscheid BO13 a (Programme unter `proben/2026-12-27_S316_*`).
 - [2026-12-27_S314_bauart_schleife.md](2026-12-27_S314_bauart_schleife.md) — Bauart der gestrichenen Saite (36-4): Umlauf-Filter
   gegen Moden, Platz für den Bogen, Kopplung an den Körper, Rechenzeit; Entscheid BO10 a, der gebaute Baustein.
 - [2026-12-27_S313_saiten.md](2026-12-27_S313_saiten.md) — Werte der 16 Saiten (36-4): Zug, Masse, Steife, Verlust, Torsion mit

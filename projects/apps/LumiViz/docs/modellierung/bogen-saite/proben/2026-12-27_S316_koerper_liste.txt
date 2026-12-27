@@ -1,0 +1,9 @@
+# S316: Koerper der Karten, fuer wolf.exe: name datei|- Faktor der Guete, Faktor der Frequenz
+# Pfade vor dem Lauf ergaenzen. Einzelmoden (f_Hz Q Masse_kg): zhang.txt = 174.1 13.4 0.2333, inacio.txt = 196 71.4 0.3623
+starr -
+mansour 2026-12-26_S312_koerper_cello.txt 1 1
+mansour_gehalten 2026-12-26_S312_koerper_cello.txt 0.74 1
+zhang zhang.txt 1 1
+inacio inacio.txt 1 1
+mansour_auf_F3 2026-12-26_S312_koerper_cello.txt 1 0.9235
+mansour_F3_gehalten 2026-12-26_S312_koerper_cello.txt 0.74 0.9235

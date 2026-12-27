@@ -21,6 +21,9 @@
 > - **Zum Widerspruch bei der Biegesteife:** Drei Messungen an starren Enden (Mansour 2016 Tab. 2.1, Lampis 2024, Galluzzo 2017)
 >   geben für die Cellosaiten B = 29 bis 98 · 10⁻⁶, Percival am Instrument bei der A-Saite das 1,5-Fache, bei D, G und C das 2-
 >   bis 8-Fache. Als Eigenschaft der Saite zählen die Messungen an starren Enden; entschieden wird in 36-4.
+> - **Nachtrag S316 zu Lücke 4:** Mansour 2016, hier nur für die Saiten ausgewertet, misst in §2.3.4 (Abb. 2.13, 2.20) die ganze
+>   Stegadmittanz eines Cellos kalibriert, 90 Hz bis 7 kHz; daraus der Körper nach BO13 a
+>   ([Bericht](../2026-12-27_S316_koerper_cello.md)).
 > - **Nicht gegengelesen:** Rau 2023, Brown 2004, Desvages 2018, Pantelić 2017, Schleske, Guettler Bild 8 und Tab. 1, die
 >   Güten aus Bild 7.
 
