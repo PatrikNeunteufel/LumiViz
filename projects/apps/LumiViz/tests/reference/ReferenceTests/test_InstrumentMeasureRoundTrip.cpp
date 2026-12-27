@@ -287,8 +287,8 @@ TEST_CASE("InstrumentMeasure 34k-7c table per key at sample keys of harp and har
 namespace
 {
 // the counters add up: every evaluation is a start, an accepted or a rejected step; every Jacobian a
-// start or an accepted step
-void checkEffort(const mu::ComputeEffort& a)
+// start or an accepted step. A tied table fits its four starts side by side (S314) and adds their seconds up
+void checkEffort(const mu::ComputeEffort& a, int sideBySide = 1)
 {
     CHECK(a.fits > 0);
     CHECK(a.steps > 0);
@@ -297,7 +297,7 @@ void checkEffort(const mu::ComputeEffort& a)
     CHECK(a.decompositions >= a.steps);
     CHECK(a.rankLosses <= a.decompositions);
     CHECK(a.secondsResiduals + a.secondsDerivatives + a.decompositionSeconds <= a.secondsFitting);
-    CHECK(a.secondsFitting <= a.secondsTotal);
+    CHECK(a.secondsFitting <= sideBySide * a.secondsTotal);
 }
 }  // namespace
 
@@ -346,7 +346,7 @@ TEST_CASE("InstrumentMeasure 34k-7c table per string tied: lute course 1.1 and o
                               << " | frets " << t->fretsRating.centLargest << ", half " << t->halfRating.centLargest << ", eighth "
                               << t->eighthRating.centLargest << ", foreign " << t->foreignRating.centLargest << " cents, decay foreign "
                               << t->foreignRating.decayLargest << " % | " << seconds << " s");
-        checkEffort(t->effort);
+        checkEffort(t->effort, 4);
         CHECK(static_cast<int>(t->radiusSeries.size()) == st.M);
         CHECK(t->loss.size() == 4);  // VF1 a: four sections as series
         for (const mu::Rating* b : {&t->fretsRating, &t->halfRating, &t->eighthRating, &t->foreignRating})
@@ -452,7 +452,7 @@ TEST_CASE("InstrumentMeasure 34k-7c measurement case round-trip filter (LUMIVIZ_
         std::snprintf(zz, sizeof zz, "| %s | %s | %s | %d | %d | %d | %d | %d | %d | %d | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f |\n", inst,
                       name.c_str(), version.c_str(), a.fits, a.steps, a.discarded, a.evaluations, a.derivatives, a.decompositions,
                       a.rankLosses, a.secondsResiduals, a.secondsDerivatives, a.decompositionSeconds, a.secondsFitting,
-                      a.secondsTotal - a.secondsFitting, a.secondsTotal);
+                      std::max(0.0, a.secondsTotal - a.secondsFitting), a.secondsTotal);
         effort << zz;
     };
     std::ostringstream o;

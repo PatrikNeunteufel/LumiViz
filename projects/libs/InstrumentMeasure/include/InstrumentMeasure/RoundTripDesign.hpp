@@ -122,7 +122,7 @@ struct ComputeEffort
     double secondsResiduals = 0.0;
     double secondsDerivatives = 0.0;
     double decompositionSeconds = 0.0;
-    double secondsFitting = 0.0;  ///< in trf in total
+    double secondsFitting = 0.0;  ///< in trf in total; a table per string adds up its four starts, which run side by side
     double secondsTotal = 0.0;     ///< the whole design
 };
 

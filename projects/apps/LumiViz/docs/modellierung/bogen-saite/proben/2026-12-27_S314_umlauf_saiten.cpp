@@ -1,17 +1,22 @@
 // S314 (36-4): the round-trip filter of the 16 bowed strings with the values after BO7 a and BO8 a (report S313, section 5).
 //
 // Usage: umlauf_saiten.exe <string> single <from> <to>          one design per position (semitones above the open string)
-//        umlauf_saiten.exe <string> bound <positions> <degree>  one table over the position (several minutes)
+//        umlauf_saiten.exe <string> bound <positions> <degree> [<folder>]
+//                                                             one table over the position (several minutes); with a folder
+//                                                             the entry goes to <folder>/<string>.json (merge: ..._tafel.py)
 //        <string>: violin_G ... bass_G, or "top" (the highest string of each instrument), or "all"
 // Threshold UL2 a: 3 cents, decay -30.1 ... +26.2 % per counting partial.
 #include "InstrumentMeasure/RoundTripDesign.hpp"
+#include "InstrumentModels/pluck/RoundTripTable.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <numbers>
 #include <string>
+#include <variant>
 
+namespace co = lumi::core_models;
 namespace rt = lumi::core_models::roundtrip;
 namespace mu = lumi::measure::roundtrip;
 
@@ -67,6 +72,72 @@ rt::StringValues valuesOf(const Row& row)
     return s;
 }
 
+// the list of the parameter table as JSON, the same shape as werte/zupf_umlauf.json
+void write(std::FILE* f, const co::Values& values);
+
+void write(std::FILE* f, const co::Value& value)
+{
+    if (const auto* d = std::get_if<double>(&value)) std::fprintf(f, "%.17g", *d);
+    else if (const auto* i = std::get_if<std::int64_t>(&value)) std::fprintf(f, "%lld", static_cast<long long>(*i));
+    else if (const auto* l = std::get_if<co::List>(&value))
+    {
+        std::fputs("[", f);
+        for (std::size_t k = 0; k < l->entries.size(); ++k)
+        {
+            if (k > 0) std::fputs(", ", f);
+            write(f, l->entries[k]);
+        }
+        std::fputs("]", f);
+    }
+    else std::fputs("null", f);
+}
+
+void write(std::FILE* f, const co::Values& values)
+{
+    std::fputs("{", f);
+    for (std::size_t k = 0; k < values.fields.size(); ++k)
+    {
+        std::fprintf(f, "%s\"%s\": ", k > 0 ? ", " : "", values.fields[k].first.c_str());
+        write(f, values.fields[k].second);
+    }
+    std::fputs("}", f);
+}
+
+// the course within the instrument: 0 = lowest string, as in the string sets of the plucked instruments
+int courseOf(const Row& row)
+{
+    const std::string name = row.name, instrument = name.substr(0, name.find('_'));
+    int course = 0;
+    for (const Row& r : kRows)
+        if (std::string(r.name).starts_with(instrument + "_") && r.key < row.key) ++course;
+    return course;
+}
+
+bool store(const std::string& folder, const Row& row, const rt::StringValues& s, const mu::TableString& table)
+{
+    co::pluck::RoundTripEntry entry;
+    entry.course = courseOf(row);
+    entry.table = table;  // the base: series, loss, degree, rate
+    const co::List list = co::pluck::roundTripTableList({entry});
+    const std::string path = folder + "/" + row.name + ".json";
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    if (f == nullptr) return false;
+    std::fprintf(f,
+                 "{\"name\": \"%s\", \"openKey\": %d, \"positions\": %d, \"scaleLength\": %.17g,\n"
+                 " \"tension\": %.17g, \"mass\": %.17g, \"bendingStiffness\": %.17g,\n"
+                 " \"lossInner\": %.17g, \"lossBending\": %.17g, \"lossAir\": %.17g,\n"
+                 " \"centForeign\": %.6g, \"decayForeign\": %.6g, \"holds\": %s, \"seconds\": %.0f,\n \"entry\": ",
+                 row.name, row.key, table.frets, row.length, s.tension, s.mass, s.bendingStiffness, s.lossInner, s.lossBending,
+                 s.lossAir, table.foreignRating.centLargest, table.foreignRating.decayLargest,
+                 table.fretsRating.holds() && table.halfRating.holds() && table.eighthRating.holds() && table.foreignRating.holds()
+                     ? "true"
+                     : "false",
+                 table.effort.secondsTotal);
+    write(f, list.entries.front());
+    std::fputs("}\n", f);
+    return std::fclose(f) == 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
@@ -119,7 +190,13 @@ int main(int argc, char** argv)
         print("  halves", table->halfRating);
         print("  eighths", table->eighthRating);
         print("  foreign", table->foreignRating);
-        held = held && table->foreignRating.holds() && table->fretsRating.holds();
+        held = held && table->foreignRating.holds() && table->fretsRating.holds() && table->halfRating.holds() &&
+               table->eighthRating.holds();
+        if (argc > 5 && !store(argv[5], row, s, *table))
+        {
+            std::printf("%s: not written\n", row.name);
+            held = false;
+        }
         std::fflush(stdout);
     }
     if (!found) std::puts("unknown string");

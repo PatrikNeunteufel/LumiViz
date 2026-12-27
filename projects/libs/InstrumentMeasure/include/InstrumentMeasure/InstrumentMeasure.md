@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.34.0  
+> **Version:** 0.35.0  
 > **Datum:** 2026-12-27  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
@@ -99,6 +99,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.35.0 | 2026-12-27 | Session 314 (36-4). `RoundTripDesign`: (1) eine fallende Phase schließt eine Lage nur noch im Bereich der zählenden Teiltöne aus (Cello C, G: Nullstelle des Verlustfilters bei 17 kHz, über 80 dB je Umlauf); (2) nimmt sich die Kette mehr Laufzeit, als der Umlauf hat (Kontrabass A, E), rechnet die erste Stufe noch einmal mit einer Mindestlaufzeit für das Glied; (3) die vier Starts einer gebundenen Tafel laufen nebeneinander, `secondsFitting` zählt sie zusammen. Laute, Oud und Cello D geben dieselben Tafeln wie vorher. |
 | 0.34.0 | 2026-12-27 | Session 314 (36-4). `RoundTripDesign`: `DesignOptions::degree` (1 … `kDegreeMax` = 9, Vorgabe 3) — der Grad der Reihen über die Lage in `designPerString`; die Streicher brauchen über 24 Lagen Grad 4. Mit der Vorgabe rechnet der Entwurf wie 0.33.0. |
 | 0.33.0 | 2026-12-22 | Session 304. `ZupfStimmen` stimmt auch `fourFootFilterTable` (die Saiten des 4′ am Cembalo) und rechnet nur die gefragten Tafeln. |
 | 0.32.0 | 2026-12-21 | Session 302 (31g). `Abbruch`; `stimmeUndNormiere` nimmt ein Abbruchsignal, bei Abbruch bleiben die Werte und `StimmBericht::abgebrochen` ist gesetzt. |

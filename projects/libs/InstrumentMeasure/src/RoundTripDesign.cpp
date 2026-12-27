@@ -710,14 +710,27 @@ std::optional<Values> valuesAt(const Position& s, const std::vector<Biquad>& cha
     std::vector<cplx> hf(kGrid);
     for (std::size_t i = 0; i < kGrid; ++i) hf[i] = ku::response(bn, on, omegaOf(F[i], s.rate));
     const Vec gv = delayOf(hf);
+    // Partials are read where the phase grows. Above the last counting partial it may fall (S314, cello G: a zero of the loss
+    // next to the unit circle at 17 kHz, where one round trip loses more than 100 dB); the reading ends there.
+    std::size_t counting = 0;  // number of partials up to the last one that counts
+    for (std::size_t k = 0; k < s.tt.hz.size(); ++k)
+        if (s.tt.sigma[k] <= kLimitDecay) counting = k + 1;
+    const double mustGrowTo = counting > 0 ? s.tt.hz[counting - 1] : F.back();
     Vec phm(kGrid);
+    bool cut = false;
     for (std::size_t i = 0; i < kGrid; ++i)
     {
-        phm[i] = s.lossDelay[i] + kv[i] + gv[i] + omegaOf(F[i], s.rate) * w.filter.delayWhole;
-        if (i > 0 && phm[i] <= phm[i - 1]) return std::nullopt;
+        phm[i] = cut ? phm[i - 1] : s.lossDelay[i] + kv[i] + gv[i] + omegaOf(F[i], s.rate) * w.filter.delayWhole;
+        if (!cut && i > 0 && phm[i] <= phm[i - 1])
+        {
+            if (F[i] <= mustGrowTo) return std::nullopt;
+            cut = true;
+            phm[i] = phm[i - 1];
+        }
     }
     const Partials tm = partialsOf(s.lossMagnitude, phm);
     const std::size_t n = std::min(s.tt.hz.size(), tm.hz.size());
+    if (cut && n < counting) return std::nullopt;
     Rating& b = w.rating;
     b.evaluable = n > 0;
     b.centLargest = 0.0;
@@ -1872,6 +1885,8 @@ struct Series
     }
 };
 
+constexpr double kDelayReserve = 2.0;  // samples, for the positions between the fitted ones
+
 Series bound(const std::vector<const Position*>& st, int M, int P, const Vec& r0, const Vec& th0, int order, double reg, const Run& run)
 {
     const std::size_t K = st.size();
@@ -1973,12 +1988,30 @@ Series bound(const std::vector<const Position*>& st, int M, int P, const Vec& r0
 
     Vec bottom(npar, -std::numeric_limits<double>::infinity()), top(npar, std::numeric_limits<double>::infinity());
     const auto jac = [&](const Vec& q) { return jacobi(q, Vec{}); };
+    // The core needs at least lo + 1 samples beside the chain (`tuneTerm`). Free, the fit may take more delay for the chain
+    // than the round trip has (S314, double bass A and E: down to -90 samples in the high positions); only then the first
+    // stage runs again with this limit, so that every other design keeps its numbers.
+    const double least = lo + 1.0 + kDelayReserve;
+    const Vec start = p;
     p = trf(residuals, jac, p, bottom, top, 600, 2 * nk, run);
+    bool limited = false;
+    for (std::size_t k = 0; k < K; ++k) limited = limited || p[2 * nk + k] < lo + 1.0;
+    if (limited)
+    {
+        p = start;
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            bottom[2 * nk + k] = least;
+            p[2 * nk + k] = std::max(p[2 * nk + k], least + 1.0);
+        }
+        p = trf(residuals, jac, p, bottom, top, 600, 2 * nk, run);
+    }
+    const double fewest = limited ? 1.0 : -std::numeric_limits<double>::infinity();
 
     cleaned = false;  // second stage: the term with its exact phase
     for (std::size_t k = 0; k < K; ++k)
     {
-        Nint[k] = std::floor(p[2 * nk + k] - lo);
+        Nint[k] = std::max(fewest, std::floor(p[2 * nk + k] - lo));
         p[2 * nk + k] -= Nint[k];
         bottom[2 * nk + k] = lo - 0.25;
         top[2 * nk + k] = lo + 1.25;
@@ -1991,7 +2024,7 @@ Series bound(const std::vector<const Position*>& st, int M, int P, const Vec& r0
         for (std::size_t k = 0; k < K; ++k)
         {
             const double dead = Nint[k] + p[2 * nk + k];
-            const double fresh = std::floor(dead - lo);
+            const double fresh = std::max(fewest, std::floor(dead - lo));
             if (fresh != Nint[k]) done = false;
             Nint[k] = fresh;
             p[2 * nk + k] = dead - fresh;
@@ -2147,8 +2180,6 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
 {
     if (options.degree < 1 || options.degree > kDegreeMax) return std::nullopt;
     const auto t0 = Clock::now();
-    ComputeEffort effort;
-    const Run run{options.rankLoss, &effort};
     Vec lb, lh, l8, l16;
     for (int k = 0; k <= nb; ++k) lb.push_back(k);
     for (int k = 0; k < nb; ++k) lh.push_back(k + 0.5);
@@ -2187,9 +2218,13 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
         double factor, reg;
         Rating b, h, a;
     };
-    std::optional<Candidate> best;
-    for (const auto& [factor, reg] : std::vector<std::pair<double, double>>{{1.02, 0.05}, {1.02, 0.1}, {1.3, 0.05}, {1.3, 0.1}})
-    {
+    // the four starts side by side (S314), chosen in their order — the same table as one after another
+    const std::vector<std::pair<double, double>> starts{{1.02, 0.05}, {1.02, 0.1}, {1.3, 0.05}, {1.3, 0.1}};
+    std::vector<std::optional<Candidate>> candidates(starts.size());
+    std::vector<ComputeEffort> efforts(starts.size());
+    parallelCancellable(starts.size(), [&](std::size_t c) {
+        const auto [factor, reg] = starts[c];
+        const Run run{options.rankLoss, &efforts[c]};
         Vec r0, th0;
         startFrom(fret[0].rest, std::min(fret[0].fz.back() * factor, 19500.0), options.rate, M, r0, th0);
         Series series;
@@ -2199,13 +2234,31 @@ std::optional<TableString> designPerString(const StringValues& string, double sc
         }
         catch (const std::exception&)
         {
-            continue;
+            return;
         }
         const Rating eb = row(fret, series, 5), eh = row(half, series, 5), ea = row(eighth, series, 5);
         const double qFactor = (eb.evaluable && eh.evaluable && ea.evaluable)
                                  ? std::max({eb.centLargest, eh.centLargest, ea.centLargest})
                                  : std::numeric_limits<double>::infinity();
-        if (!best || qFactor < best->qFactor) best = Candidate{qFactor, series, factor, reg, eb, eh, ea};
+        candidates[c] = Candidate{qFactor, series, factor, reg, eb, eh, ea};
+    });
+    std::optional<Candidate> best;
+    for (const std::optional<Candidate>& c : candidates)
+        if (c && (!best || c->qFactor < best->qFactor)) best = c;
+    ComputeEffort effort;  // summed over the starts, the seconds too
+    for (const ComputeEffort& e : efforts)
+    {
+        effort.fits += e.fits;
+        effort.steps += e.steps;
+        effort.discarded += e.discarded;
+        effort.evaluations += e.evaluations;
+        effort.derivatives += e.derivatives;
+        effort.decompositions += e.decompositions;
+        effort.rankLosses += e.rankLosses;
+        effort.secondsResiduals += e.secondsResiduals;
+        effort.secondsDerivatives += e.secondsDerivatives;
+        effort.decompositionSeconds += e.decompositionSeconds;
+        effort.secondsFitting += e.secondsFitting;
     }
     if (!best) return std::nullopt;
     for (int m = 0; m < M; ++m)
