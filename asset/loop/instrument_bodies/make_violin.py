@@ -24,7 +24,10 @@ The fit in five steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`;
                  drawn), above it the phase is drawn per mode and listening point (seed 1). At no frequency does the body
                  radiate more power than it takes in. Above 4 kHz the last value falls as the mean of two anechoic
                  recordings, TU-Note and Iowa (ff, the rounded corner of the string separated; BO12-2 a, probe
-                 `2026-12-28_S317_violine_abfall.py`): 4 dB at 4-5 kHz to 17 dB from 10 kHz on
+                 `2026-12-28_S317_violine_abfall.py`): 4 dB at 4-5 kHz to 17 dB from 10 kHz on.
+                 Then CORRECTION (BO25 a, S320): what the partials of the computed core lack against the mean of the recordings
+                 (Iowa, TinySOL, TU-Note, ff), from 350 Hz on, per mode; if a frequency would then radiate more power than it
+                 takes in, the whole body becomes quieter (`2026-12-28_S319_abstrahlung_je_band.md`)
   4 Damping      alpha(f) = b f + c from the fitted modes 1.5-6 kHz, for the statistical part
   5 Drawn modes  above 6 kHz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean of Re Y 6-8 kHz
                  (mean Re Y = density * phi^2 / 4; from 8 kHz on the measurement does not carry, Re Y becomes negative).
@@ -67,6 +70,11 @@ RADIATIVITY = [0.254, 0.249, 0.350, 0.361, 0.344, 0.388, 0.458, 0.545, 0.699, 0.
 # + 20 lg n without the rounded corner of the string (BO12-2 a)
 FALL = [((4000, 5000), -3.7), ((5000, 6000), -7.2), ((6000, 8000), -10.9), ((8000, 10000), -14.5)]
 FALL_FROM_10K = -17.2
+# BO25 a: dB per band, mean of the recordings minus this body at the partials of the core (probes
+# 2026-12-28_S319_abstrahlung_aus_stegkraft.py and 2026-12-28_S320_violinen_berichtigung.py). 0 below 350 Hz, half an octave of transition
+CORRECTION_EDGES = [250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000]
+CORRECTION_FROM = 350.0
+CORRECTION = {"stoppani": [8.8, -0.4, 4.2, -2.0, -1.8, -1.8, -1.9, 3.4, 3.2, 2.5]}
 LAST = 0.443                            # Bissinger, mean of the four bands 3-4 kHz
 DISTANCE = 1.2
 DENSITY_AIR, SPEED = 1.2, 343.0
@@ -75,6 +83,7 @@ SOURCE = ("H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.
           "series Phase {}; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. "
           "124(3), 1764-1773 (2008), Fig. 2; its fall above 4 kHz: own measurement of TU-Note Violin (TU Berlin, CC BY-ND 4.0) and "
           "University of Iowa Musical Instrument Samples (strings 2012)")
+CORRECTION_SOURCE = "; correction from 350 Hz on: the same two and TinySOL (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz, Zenodo 3685367, CC BY 4.0), own measurement"
 
 
 # ---------------------------------------------------------------- 1 Curve
@@ -168,9 +177,39 @@ def radiation_bands(fj, s, phi):
     return bands, target, np.where(fj <= 300, 0, 1 + np.searchsorted([hi for _, hi in bands[1:]], fj, side="right"))
 
 
-def radiation(f, fj, s, phi, bands, target, band_of, monopole_to=MONOPOLE_TO, audible_from=FROM):
+def correction(f, edges, values, from_hz=0.0):
+    """Factor on the pressure at f (BO25 a): `values` in dB at the centres of the bands, between them linear in log f, outside the last
+    value; below `from_hz` nothing, with a transition of half an octave around it. Shared with figure_body.py and make_double_bass.py."""
+    e, f = np.asarray(edges, float), np.asarray(f, float)
+    db = np.interp(np.log(f), np.log(np.sqrt(e[:-1] * e[1:])), values)
+    if from_hz:
+        db = db * np.clip(np.log2(f / from_hz) * 2 + 0.5, 0, 1)
+    return 10 ** (db / 20)
+
+
+def corrected(f, squared, G, fj, wanted, signed_to):
+    """The magnitudes G times a factor smooth over frequency, so that the level of the sound changes by `wanted` (edges, dB, from Hz) in
+    every band. The factor per mode alone is not enough: far tails of strong modes carry part of the sound of other bands. Below
+    `signed_to` the modes add with their sign; more of a factor would only raise the peaks there, not the valleys, so it stays."""
+    edges, values, from_hz = wanted
+    extra = np.zeros(len(edges) - 1)
+    inside = [(f >= a) & (f < b) for a, b in zip(edges[:-1], edges[1:])]
+    free = np.array(edges[:-1]) >= signed_to
+    plain, before = correction(fj, edges, values, from_hz), squared(G)
+    aim = 20 * np.log10(correction(f, edges, values, from_hz))
+    for _ in range(40):
+        gain = plain * correction(fj, edges, extra)
+        rest = aim - 10 * np.log10(squared(G * gain) / before)
+        extra = np.clip(extra + 0.6 * free * np.array([np.median(rest[m]) for m in inside]), -4, 4)
+    return G * gain, {"correctionDb": dict(zip(map(str, edges), values)),
+                      "restOfCorrectionDb": [round(float(np.median(rest[m])), 1) for m in inside]}
+
+
+def radiation(f, fj, s, phi, bands, target, band_of, monopole_to=MONOPOLE_TO, audible_from=FROM, wanted=None, fill=False):
     """Magnitude per mode. The mean square pressure per force over all directions: below `monopole_to` the modes add with their
-    sign, above it their powers add (independent phases per direction). Shared with make_cello.py."""
+    sign, above it their powers add (independent phases per direction). `wanted`: correction of the finished magnitudes
+    (`corrected`); then the whole is scaled down if a frequency would radiate more than it takes in, with `fill` also up to that
+    limit. Shared with figure_body.py."""
     w = 2 * np.pi * f
     B = terms(w, fj, s)
     received = B.real @ phi ** 2
@@ -200,7 +239,12 @@ def radiation(f, fj, s, phi, bands, target, band_of, monopole_to=MONOPOLE_TO, au
                 limit[j] *= (0.97 / peak) ** 0.5
         if turn >= 160 and share[audible].max() <= 1.0:
             break
-    G = level[band_of] * limit
+    G, scale, correction_check = level[band_of] * limit, 1.0, {}
+    if wanted is not None:
+        G, correction_check = corrected(f, squared, G, fj, wanted, monopole_to)
+        scale = float(np.sqrt(0.97 / (squared(G) * POWER / received)[audible].max()))
+        G = G * (scale if fill else min(1.0, scale))
+        scale = scale if fill else min(1.0, scale)
     p2 = squared(G)
     share = p2 * POWER / received
     check = {"bands": [{"fromHz": round(float(lo), 1), "toHz": round(float(hi), 1), "targetPaPerN": round(float(t), 3),
@@ -208,6 +252,8 @@ def radiation(f, fj, s, phi, bands, target, band_of, monopole_to=MONOPOLE_TO, au
                         "radiatedShare": round(float((p2[m] * POWER).sum() / received[m].sum()), 3)}
                        for (lo, hi), t, m in zip(bands, target, inside)],
              "largestRadiatedShare": round(float(share[audible].max()), 3), "limitedModes": int((limit < 0.999).sum())}
+    if wanted is not None:
+        check.update(correction_check, scaleAfterCorrectionDb=round(float(20 * np.log10(scale)), 2))
     weights = []
     for j in range(len(fj)):
         if low[j]:
@@ -272,7 +318,7 @@ def description_text(violin, files, tau, check_result):
         "version": 1,
         "fitVersion": FIT_VERSION,
         "title": f"Violin ({violin})",
-        "source": SOURCE.format(violin, SERIES),
+        "source": SOURCE.format(violin, SERIES) + (CORRECTION_SOURCE if "correctionDb" in check_result["radiation"] else ""),
         "measurement": {"files": files,
                         "content": "columns f, H (velocity per force, taken as m/s per N), Force, Velocity; step 1.5625 Hz",
                         "delayMs": round(tau * 1e3, 4),
@@ -284,7 +330,10 @@ def description_text(violin, files, tau, check_result):
                                 f"label 0.2 does not fit the ticks); real weight with a drawn sign below {MONOPOLE_TO:.0f} Hz, "
                                 "drawn phase per listening point above (seed 1); at no frequency more power radiated than taken "
                                 "in; above 4 kHz the last value falls as the mean of the anechoic recordings TU-Note and "
-                                "Iowa (ff, two other violins; the rounded corner of the string separated)",
+                                "Iowa (ff, two other violins; the rounded corner of the string separated)"
+                                + ("; BO25 a: from 350 Hz on corrected per band to the mean of the recordings Iowa, TinySOL and "
+                                   "TU-Note (ff), with the bridge force of the computed core; targetPaPerN is the value before it"
+                                   if "correctionDb" in check_result["radiation"] else ""),
                    "statistical": f"above {TO:.0f} Hz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean "
                                   "conductance 6-8 kHz (above that the measurement does not carry), damping law from the fitted "
                                   f"modes 1.5-6 kHz; up to {DRAWN_TO:.0f} Hz drawn by the script (seed {DRAWN_SEED}) and written "
@@ -348,7 +397,13 @@ def make(job):
     fitted = len(fj)
     fj, s, phi = np.concatenate([fj, fd]), np.concatenate([s, sd]), np.concatenate([phi, phid])
     fine = np.arange(FROM, DRAWN_TO, 1.0)
-    weights, p2, radiation_check = radiation(fine, fj, s, phi, *radiation_bands(fj, s, phi))
+    values = CORRECTION.get(key)
+    wanted = None if values is None else (CORRECTION_EDGES, values, CORRECTION_FROM)
+    weights, p2, radiation_check = radiation(fine, fj, s, phi, *radiation_bands(fj, s, phi), wanted=wanted)
+    if wanted is not None:                                         # the statistical part goes on from the last band
+        end = float(correction(DRAWN_TO, CORRECTION_EDGES, values)) * 10 ** (radiation_check["scaleAfterCorrectionDb"] / 20)
+        st["radiation"] = [x * end for x in st["radiation"]]
+        st_check["radiatedShareAbove10kHz"] = round(st_check["radiatedShareAbove10kHz"] * end ** 2, 3)
     areas = (("180-400", 180, 400), ("400-700", 400, 700), ("700-1500", 700, 1500), ("1500-3000", 1500, 3000), ("3000-6000", 3000, 6000))
 
     def rms(a, lo, hi):

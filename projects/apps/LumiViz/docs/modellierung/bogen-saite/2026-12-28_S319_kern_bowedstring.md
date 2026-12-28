@@ -1,7 +1,7 @@
 # Der Kern `bowedString` und seine Zielgrößen (36-7)
 
 > **Datum:** 2026-12-28 (Session 319, Opus 5.6)  
-> **Stand:** gebaut nach BO18 a bis BO22 a, neu gestimmt; Kraftgrenzen bleiben (BO24 a, §5b), Abstrahlung je Band offen (§6)  
+> **Stand:** gebaut nach BO18 a bis BO22 a, neu gestimmt; Kraftgrenzen bleiben (BO24 a, §5b), Abstrahlung je Band nach BO25 a gebaut (S320); §4 und §5 zeigen den Stand davor  
 > **Programme:** Messfälle in `tests/reference/ReferenceTests/test_InstrumentModelsBow.cpp`, Messkette `proben/2026-12-26_S311_ziele_messung.cpp`,
 > Auswertung `proben/2026-12-28_S319_kern_auswerten.py`, `…_S319_optionen.py`, `…_S319_versatz_je_band.py`, `…_S319_kraft_je_staerke.py`  
 > **Tabellen:** [alle Zielgrößen je Saite und Stärke](proben/2026-12-28_S319_kern_ziele.md)
@@ -146,7 +146,7 @@ Mehr Kraft ändert wenig. Die Aufnahmen des Kontrabasses liegen bei 10,3 und 23,
 
 ## 6 Was offen ist
 
-- **Abstrahlung je Band** der Körper aus 36-5 am Kern (§5a): Ursache gemessen, BO25 a entschieden, noch nicht gebaut ([Bericht](2026-12-28_S319_abstrahlung_je_band.md)).
+- **Abstrahlung je Band** der Körper aus 36-5 am Kern (§5a): mit BO25 a gebaut (S320), 28 statt 11 von 48 Gruppen halten BO3 a ([Bericht](2026-12-28_S319_abstrahlung_je_band.md) §7).
 - Creator und `InstrumentTuneTool` geben dem Stimmer noch keinen Körper mit. Solange es kein `.lvinst` mit diesem Kern gibt, ruft ihn dort nichts; das
   gehört zu 36-8 und 36-10.
 - Nicht gehört: der Klang, der Bogenwechsel.

@@ -19,7 +19,8 @@ Steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`; one number for 
   3 Drawn modes  above 6 kHz as in figure_body.py: 6-10 kHz written as modes, 10-20 kHz the statistical part
   4 Radiation    below 340 Hz a real weight per mode, fitted to pressure per force with a free delay; above it the course of the
                  Iowa recordings, joined in the two bands below 340 Hz. The magnitude of the whole is the largest at which no
-                 frequency radiates more power than it takes in, as for the cello and the viola
+                 frequency radiates more power than it takes in, as for the cello and the viola. Before that CORRECTION as for the
+                 violin (BO25 a, S320), over all bands
 """
 import hashlib
 import json
@@ -30,7 +31,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import make_violin  # sets the threads before numpy
-from make_violin import POWER, fit_modes, loudness_over_range, terms
+from make_violin import POWER, corrected, correction, fit_modes, loudness_over_range, terms
 from make_guitar import FIT_VERSION, fingerprint_of
 import figure_body
 
@@ -54,12 +55,16 @@ DENSITY_BAND = (1800.0, 6000.0)
 EDGES = [60, 85, 120, 170, 240, 340, 480, 680, 1000, 1400, 2000, 2800, 4000, 5600, 8000, 10000]
 RADIATION = [7.8, 8.9, 6.0, 4.3, -4.9, 0.7, -2.7, -3.4, 1.5, -0.6, -5.2, -9.1, -8.8, -8.6, -5.9]
 RADIATION_FROM_10K = -8.8               # no partials there: mean of 2.8-8 kHz carried on - assumption
+# BO25 a: dB per band, mean of Iowa and TinySOL (ff) minus this body at the partials of the core (probe
+# 2026-12-28_S319_abstrahlung_aus_stegkraft.py)
+CORRECTION_EDGES = [60, 90, 125, 180, 250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000]
+CORRECTION = [11.5, 5.0, 6.3, -2.3, -1.9, -1.1, 0.4, 1.7, 3.3, 3.1, 5.9, 6.5, 7.3, 11.0]
 RATE, N = 48000, 1 << 18
 LISTENING_DISTANCE = 1.2
 SOURCE = ("M. Rau, J. O. Smith, J. S. Abel, A comparison of modal parameter extraction methods when applied to measurements of stringed "
           "instruments, Forum Acusticum 2023, raw data of the double bass (no licence stated for the data); course of the radiation "
           "above 340 Hz: University of Iowa Electronic Music Studios, Musical Instrument Samples (strings 2012), double bass arco ff, "
-          "own measurement")
+          "own measurement; correction over all bands: the same and TinySOL (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz, Zenodo 3685367, CC BY 4.0), own measurement")
 TEXT = ("Measured body: modes fitted to the bridge admittance of a double bass from the raw data of Rau, Smith and Abel 2023, radiation "
         "below 340 Hz from the sound pressure of the same measurement, above from Iowa recordings. Four bridge points, one per open "
         "string, with the same value; two listening points at 1.2 m; 6-10 kHz drawn modes, above that a statistical part. bridgeAngle "
@@ -132,17 +137,23 @@ def radiate(fine, fj, s, phi, low):
         p2 = low_p2 + H @ level[band] ** 2
         for b in range(first, len(inside)):
             level[b] *= np.clip(target[b] / np.sqrt(p2[inside[b]]).mean(), 0.5, 2) ** 0.7
-    p2 = low_p2 + H @ level[band] ** 2
+    magnitude = low.copy()
+    magnitude[high] = level[band]
+
+    def squared(weight):
+        return np.abs(P[:, ~high] @ weight[~high]) ** 2 + H @ weight[high] ** 2
+
+    magnitude, correction_check = corrected(fine, squared, magnitude, fj, (CORRECTION_EDGES, CORRECTION, 0.0), MICROPHONE_TO)      # BO25 a
+    p2 = squared(magnitude)
     share = p2 * POWER / received
     scale = float(np.sqrt(0.97 / share.max()))
     p2, share = p2 * scale ** 2, share * scale ** 2
-    magnitude = low.copy()
-    magnitude[high] = level[band]
     draw = make_violin.Random(SEED)
     weights = [[complex(g * scale * (np.exp(2j * np.pi * draw.equal()) if h else 1.0)) for _ in LISTENING] for g, h in zip(magnitude, high)]
     check = {"bands": [{"fromHz": a, "toHz": b, "bodyPaPerN": round(float(np.sqrt(p2[m]).mean()), 4),
                         "radiatedShare": round(float((p2[m] * POWER).sum() / received[m].sum()), 3)}
                        for a, b, m in zip(EDGES[:-1], EDGES[1:], inside)],
+             **correction_check,
              "largestRadiatedShare": round(float(share.max()), 3), "largestShareAtHz": float(fine[share.argmax()]),
              "largestShareBelow340Hz": round(float(share[fine < MICROPHONE_TO].max()), 3)}
     return weights, p2, scale * target[0] / course[0], scale, check
@@ -164,7 +175,8 @@ def description_text(files, check_result):
                    "radiation": f"BO16 a: below {MICROPHONE_TO:.0f} Hz a real weight per mode, fitted to the sound pressure per force of the same "
                                 "measurement (delay free); above it the course per band from the level of the partials of Iowa ff, the "
                                 f"rounded corner of the string separated, drawn phase per listening point (seed {SEED}); magnitude: "
-                                "the largest at which no frequency radiates more power than it takes in",
+                                "the largest at which no frequency radiates more power than it takes in; BO25 a: before that corrected per "
+                                "band to the mean of the recordings Iowa and TinySOL (ff), with the bridge force of the computed core",
                    "statistical": f"above {TO:.0f} Hz: density of the fitted modes 1.8-6 kHz, spread at the bridge from the mean conductance "
                                   f"4.5-6 kHz, damping law from the modes {DAMPING_TEXT}; up to {DRAWN_TO:.0f} Hz drawn by the script "
                                   f"(seed {DRAWN_SEED}) and written as modes"},
@@ -198,7 +210,7 @@ def make(folder, target_path):
     fine = np.arange(40.0, DRAWN_TO, 0.5)
     low, error, delay = microphone_weights(f, p, fj, s, phi)
     weights, p2, at_0_db, scale, radiation_check = radiate(fine, fj, s, phi, low)
-    st_check = figure_body.set_statistical_radiation(this, st, mean, at_0_db * 10 ** (RADIATION_FROM_10K / 20))
+    st_check = figure_body.set_statistical_radiation(this, st, mean, at_0_db * float(correction(DRAWN_TO, CORRECTION_EDGES, CORRECTION)) * 10 ** (RADIATION_FROM_10K / 20))
     areas = ((45, 100), (100, 200), (200, 400), (400, 800), (800, 1600), (1600, 3000), (3000, 6000))
     ratio = 20 * np.log10(np.abs(fit / y))
     check_result = {

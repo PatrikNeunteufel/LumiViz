@@ -11,7 +11,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from make_violin import BODY_VERSION, DENSITY_AIR, POWER, SPEED, loudness_over_range, radiation, terms  # sets the threads before numpy
+from make_violin import BODY_VERSION, DENSITY_AIR, POWER, SPEED, correction, loudness_over_range, radiation, terms  # sets the threads before numpy
 from make_guitar import FIT_VERSION, drag, fingerprint_of
 
 import numpy as np
@@ -89,8 +89,14 @@ def make(i, target_path):
     scale = 1e-3
     share = largest_share(i, fine, fj, s, phi, radiation(fine, fj, s, phi, bands, course * scale, band_of, i.MONOPOLE_TO, i.AUDIBLE_FROM)[1])
     scale *= np.sqrt(0.97 / share)
-    weights, p2, radiation_check = radiation(fine, fj, s, phi, bands, course * scale, band_of, i.MONOPOLE_TO, i.AUDIBLE_FROM)
-    st_check = set_statistical_radiation(i, st, mean, scale * 10 ** (i.RADIATION_FROM_10K / 20))
+    wanted, end = None, 1.0
+    if hasattr(i, "CORRECTION"):                                 # BO25 a
+        wanted = (i.CORRECTION_EDGES, i.CORRECTION, i.CORRECTION_FROM)
+        end = float(correction(i.DRAWN_TO, i.CORRECTION_EDGES, i.CORRECTION))
+    weights, p2, radiation_check = radiation(fine, fj, s, phi, bands, course * scale, band_of, i.MONOPOLE_TO, i.AUDIBLE_FROM, wanted, True)
+    if wanted is not None:
+        end *= 10 ** (radiation_check["scaleAfterCorrectionDb"] / 20)
+    st_check = set_statistical_radiation(i, st, mean, scale * end * 10 ** (i.RADIATION_FROM_10K / 20))
     received = terms(2 * np.pi * fine, fj, s).real @ phi ** 2
     check_result = {
         "modes": len(fj), "modesReadOff": len(i.MODES), "modesDrawn": len(fd), "smallestConductance": float(received.min()),

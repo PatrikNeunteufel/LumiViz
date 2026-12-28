@@ -1,9 +1,9 @@
 # Abstrahlung je Band: warum die Körper am Kern falsch klingen (36-7)
 
 > **Datum:** 2026-12-28 (Session 319, Opus 5.6)  
-> **Stand:** Ursache gemessen, **BO25 a entschieden** (Patrik S319), noch nicht gebaut; an Körpern und Kern ist nichts geändert  
+> **Stand:** Ursache gemessen, **BO25 a entschieden** (Patrik S319) und **gebaut** (S320, §7)  
 > **Programme:** `proben/2026-12-28_S319_abstrahlung_zerlegt.py`, `…_abstrahlung_aus_stegkraft.py`, `…_abstrahlung_ursachen.py`,
-> `…_abstrahlung_fassungen.py`, `…_abstrahlung_grenze.py`  
+> `…_abstrahlung_fassungen.py`, `…_abstrahlung_grenze.py`, `2026-12-28_S320_violinen_berichtigung.py`  
 > **Vorgeschichte:** [Kern](2026-12-28_S319_kern_bowedstring.md) §4 und §5a
 
 ## 1 Verfahren
@@ -95,3 +95,42 @@ Am gebauten Körper wird neu gemessen, die Zahlen in §4 sind geschätzt.
   Vorzeichen, die zwischen zwei Moden Nullstellen erzeugen, und die Güten.
 - **Das Cello:** zu hell im pp, zu dunkel im ff (H5 bis H10 +3,9 und −3,0 dB). Das liegt am Bogen oder an der Saite.
 - **Violine, Viola und Kontrabass der TU Berlin** (32 Mikrofone, zusammen 4,9 GB) sind nicht geladen. Sie wären der unabhängige Zeuge zwischen Iowa und TinySOL.
+
+## 7 Gebaut (S320)
+
+**Wie:** `make_violin.py`, `make_viola.py` und `make_double_bass.py` tragen die Zeile „fehlt gegen die Mitte“ aus §2 als `CORRECTION`. Der Faktor je Mode ist ein glatter
+Verlauf über der Frequenz. Weil die Ausläufer starker Moden den Schall in Nachbarbändern mittragen, wird er abgeglichen, bis sich der Pegel jedes Bands um den
+gewünschten Wert ändert. Wo sich die Moden mit Vorzeichen addieren (Violine unter 660, Viola unter 570, Kontrabass unter 340 Hz), geschieht das nicht: Mehr Faktor hebt dort
+nur die Spitzen, nicht die Täler. Danach wird der ganze Körper so laut, dass keine Frequenz mehr Leistung abstrahlt, als sie aufnimmt
+(Violine −1 dB, Viola +3 dB, Kontrabass −8 dB). Die Moden am Steg sind unverändert.
+
+**Der gestimmte Weg bleibt Zeichen für Zeichen gleich**, auch die Prüfzahl: Sie hängt nur an den Moden am Steg. Eine andere Abstrahlung braucht deshalb kein neues Stimmen.
+
+Was danach noch gegen die Mitte der Sammlungen fehlt (ff, dB):
+
+| Band ab, Hz | 60 | 90 | 125 | 180 | 250 | 350 | 500 | 700 | 1000 | 1400 | 2000 | 2800 | 4000 | 5600 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Violine | – | – | – | −1,2 | 9,0 | −0,7 | 0,6 | −0,2 | 0,3 | 0,0 | −0,4 | 0,9 | 1,3 | 1,2 |
+| Viola | – | – | 0,2 | 5,7 | 2,2 | −0,1 | −1,6 | 0,6 | −1,0 | 0,2 | −0,1 | 0,1 | 1,2 | 1,0 |
+| Kontrabass | 1,2 | −0,8 | 5,3 | −1,0 | 0,0 | −0,9 | −0,3 | 0,8 | 1,3 | −0,1 | 0,0 | 0,2 | 0,4 | 1,3 |
+
+**Am Klang gemessen** (jede Taste, vier Stärken):
+
+| | vorher | geschätzt (§4, a) | gemessen |
+|---|---|---|---|
+| BO3 a, Gruppen von 48, Violine / Viola / Cello / Kontrabass | 2 / 1 / 7 / 1 = 11 | 8 / 11 / 7 / 8 = 34 | 5 / 10 / 7 / 6 = **28** |
+| BO2 a, Reihen von 12 | 5 | 5 | **5** |
+| Violine, Spanne / größter Sprung mf und ff (LU) | 17,6 / 15,5 und 12,7 / 11,9 | 15,6 / 12,7 und 11,9 / 9,1 | 17,4 / 13,9 und 13,4 / 10,3 |
+| Viola | 15,9 / 10,4 und 17,2 / 15,2 | 12,3 / 10,2 und 15,3 / 15,3 | 12,1 / 10,1 und 15,2 / 15,2 |
+| Kontrabass | 13,7 / 13,1 und 13,9 / 13,9 | 21,9 / 15,4 und 21,7 / 14,4 | 21,3 / 16,0 und 21,6 / 15,1 |
+| Dynamik Median, Violine / Viola / Kontrabass (LU) | 17,8 / 17,1 / 13,2 | höchstens +0,5 | 17,9 / 16,8 / 13,7 |
+
+- **Weniger Gruppen als geschätzt:** Die Schätzung rechnete mit einem Filter auf den fertigen Ton. Am Körper wirkt der Faktor auf Moden, zwischen ihnen ändert sich der Pegel
+  anders als an ihnen. Ob das den ganzen Unterschied erklärt, ist nicht zerlegt; schon zwei gleiche Läufe streuen um bis zu 2 Gruppen.
+- **BO2 a:** Die Viola gewinnt mf, der Kontrabass verliert −18 dB (größter Sprung 12,9 statt höchstens 12 LU, Tasten 37 / 40). Seine Spanne bleibt unter 22 LU.
+- **Schwankung:** Viola ff im Pegel 1,32 statt 1,26 (Grenze 1,25), sonst wie vorher oder besser.
+- Der Kipppunkt auf b (einzelne tiefe Basstöne stechen heraus) ist nur beim Hören zu prüfen; gehört ist noch nichts.
+
+**Die beiden anderen Violinen:** Gegen dasselbe Soll fehlt `violin_levaggi` und `violin_klimke` ab 350 Hz fast dasselbe wie `violin_stoppani` (Unterschied im Mittel 1,7 und 2,0 dB,
+höchstens 3,5 dB). **BO25-1 a (Patrik S320), noch nicht gebaut:** Jede bekommt ihre eigene Berichtigung
+gegen dasselbe Soll. Verworfen: b (die Werte von Stoppani, Rest 1,7 und 2,0 dB), c (unverändert, 3,1 und 3,0 dB). Kippt auf c, wenn die drei im Ensemble zu ähnlich klingen.

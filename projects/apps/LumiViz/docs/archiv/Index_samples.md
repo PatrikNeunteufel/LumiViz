@@ -29,7 +29,7 @@
 - measurements of stringed instruments“, Forum Acusticum 2023, DOI 10.61782/fa.2023.0418.
 - Lizenz:** für die Daten **keine genannt** (Seite und README gelesen 2026-12-28). Der Aufsatz trägt CC BY 3.0. Deshalb nur
 - messen und gegenprüfen; nichts davon ausliefern, bis die Lizenz geklärt ist.
-- Lizenz der Daten geklärt ist.
+- Lizenz der Daten geklärt ist. Neu gerechnet in S320 (BO25 a, Abstrahlung nach der Mitte von Iowa und TinySOL).
 - Unterordner: `body` (5), `MeasurementsLab` (20)
 
 ### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
@@ -221,7 +221,7 @@
 - measurements of stringed instruments“, Forum Acusticum 2023, DOI 10.61782/fa.2023.0418.
 - Lizenz:** für die Daten **keine genannt** (Seite und README gelesen 2026-12-28). Der Aufsatz trägt CC BY 3.0. Deshalb nur
 - messen und gegenprüfen; nichts davon ausliefern, bis die Lizenz geklärt ist.
-- Lizenz der Daten geklärt ist.
+- Lizenz der Daten geklärt ist. Neu gerechnet in S320 (BO25 a, Abstrahlung nach der Mitte von Iowa und TinySOL).
 - Unterordner: `body` (5), `MeasurementsLab` (20)
 
 ### Klasse 3 - Bogen-Saite/TinySOL_Strings

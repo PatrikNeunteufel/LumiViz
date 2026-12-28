@@ -6,7 +6,7 @@
 ## Aus LumiViz
 
 - [2026-12-28_S319_abstrahlung_je_band.md](2026-12-28_S319_abstrahlung_je_band.md) — warum die Körper am Kern falsch klingen (36-7): Abstrahlung aus
-  Aufnahme minus gerechneter Stegkraft, drei Ursachen, Fassungen gegen Klangfarbe und Lautheit; Entscheid BO25 a, noch nicht gebaut.
+  Aufnahme minus gerechneter Stegkraft, drei Ursachen, Fassungen gegen Klangfarbe und Lautheit; Entscheid BO25 a, gebaut in S320 (§7).
 - [2026-12-28_S319_kern_bowedstring.md](2026-12-28_S319_kern_bowedstring.md) — der Kern `bowedString` (36-7): was gebaut ist, Wächter, Raten,
   Rechenzeit, die Zielgrößen aus 36-2 am Kern, vier Fassungen für die Klangfarbe über der Stärke; Entscheide BO22 a bis BO24 a; Recherche dazu [bs24](recherche/2026-12-28_S319_bogenkraft_werkbank_bs24.md).
 - [2026-12-28_S319_ansatz_bogenwechsel.md](2026-12-28_S319_ansatz_bogenwechsel.md) — Ansatz und Bogenwechsel (36-6): das Modell gegen die

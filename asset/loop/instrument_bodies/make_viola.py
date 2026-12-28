@@ -21,7 +21,7 @@ Steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`; one number for 
                  the bridge from the mean conductance 5-6 kHz, damping law from the modes 1-6 kHz. 6-10 kHz written as modes,
                  10-20 kHz the statistical part
   3 Radiation    RADIATION as for the cello (BO14 a). Below 570 Hz a mode radiates alike in all directions, above it the phase is
-                 drawn (seed 1)
+                 drawn (seed 1). Then CORRECTION as for the violin (BO25 a, S320), from 350 Hz on
 """
 import pathlib
 import sys
@@ -73,10 +73,15 @@ MODES = [
 EDGES = [125, 190, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000]
 RADIATION = [-21.4, -1.8, 1.6, -0.1, -2.7, 1.3, -0.8, -1.1, -0.3, -5.3, -9.0, -11.5, -13.3, -15.1]
 RADIATION_FROM_10K = -13.8              # mean of 10-13 kHz (-13.9) and 13-16 kHz (-13.7) in power
+# BO25 a: dB per band, mean of Iowa and TinySOL (ff) minus this body at the partials of the core (probe
+# 2026-12-28_S319_abstrahlung_aus_stegkraft.py); 0 below 350 Hz
+CORRECTION_EDGES = [250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000]
+CORRECTION_FROM = 350.0
+CORRECTION = [2.4, -1.5, -3.8, 2.3, 0.6, 3.8, 3.2, 4.6, 5.1, 4.7]
 SOURCE = ("E. Maestre, G. P. Scavone, J. O. Smith, Digital modeling of bridge driving-point admittances from measurements on "
           "violin-family instruments, SMAC 2013, Fig. 4: bridge admittance of a viola in the direction of the bow; course of the "
           "radiation: University of Iowa Electronic Music Studios, Musical Instrument Samples (strings 2012), viola arco ff, own "
-          "measurement")
+          "measurement; correction from 350 Hz on: the same and TinySOL (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz, Zenodo 3685367, CC BY 4.0), own measurement")
 TEXT = ("Measured body: modes fitted to the bridge admittance of a viola after Maestre, Scavone and Smith 2013, course of the radiation "
         "from Iowa recordings. Four bridge points, one per open string, with the same value; two listening points at 1.2 m in drawn "
         "directions; 6-10 kHz drawn modes, above that a statistical part. bridgeAngle 0 is the direction of the bow.")
@@ -99,7 +104,9 @@ def description_text(check_result):
                    "radiation": "BO15 a, as BO14 a: course per band from the level of the partials of 100 notes ff (partial n as strong "
                                 "as 1 / n), the rounded corner of the string separated (zero up to n = 4); magnitude: the largest at "
                                 "which no frequency radiates more power than it takes in; real weight with a drawn sign below "
-                                f"{MONOPOLE_TO:.0f} Hz, drawn phase per listening point above (seed {SEED})",
+                                f"{MONOPOLE_TO:.0f} Hz, drawn phase per listening point above (seed {SEED}); BO25 a: from 350 Hz on corrected per band to "
+                                "the mean of the recordings Iowa and TinySOL (ff), with the bridge force of the computed core; targetPaPerN is "
+                                "the value before it",
                    "statistical": f"above {TO:.0f} Hz: density of the fitted modes 110 Hz - 3 kHz, spread at the bridge from the mean "
                                   f"conductance 5-6 kHz, damping law from the modes {DAMPING_TEXT}; up to {DRAWN_TO:.0f} Hz drawn by "
                                   f"the script (seed {DRAWN_SEED}) and written as modes"},
