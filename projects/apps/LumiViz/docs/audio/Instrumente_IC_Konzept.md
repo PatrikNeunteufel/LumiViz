@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.212.0  
-> **Datum:** 2026-12-28 (Session 320)  
+> **Version:** 0.213.0  
+> **Datum:** 2026-12-28 (Session 321)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3640,7 +3640,7 @@ einen gleichen Faktor. Verworfen: b (überall das Doppelte), c (dazu ein
 weiterer Weg des Abstands). Kippt, wenn eine Kraftmessung über pp bis ff den gleichen Faktor auch an Viola oder Cello zeigt, oder wenn pp
 beim Hören unsicher anspricht.
 
-✅ **BO25-1 a** (Patrik S320), noch nicht gebaut: **`violin_levaggi` und `violin_klimke` bekommen je ihre eigene Berichtigung der Abstrahlung gegen dasselbe Soll wie
+✅ **BO25-1 a** (Patrik S320), gebaut in S321: **`violin_levaggi` und `violin_klimke` bekommen je ihre eigene Berichtigung der Abstrahlung gegen dasselbe Soll wie
 `violin_stoppani`.** Verworfen: b (die Werte von Stoppani), c (unverändert). Kippt auf c, wenn die drei Violinen im Ensemble zu ähnlich klingen. Zahlen:
 [Bericht](../modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md) §7.
 
@@ -3683,6 +3683,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.213.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: BO25-1 a gebaut (`violin_levaggi`, `violin_klimke` mit eigener Berichtigung). |
 | 0.212.0 | 2026-12-28 | Session 320 (Opus 5.6). §6b: BO25 a gebaut (Körper von Violine, Viola, Kontrabass), am Klang gemessen; BO25-1 a entschieden (die zwei anderen Violinen). |
 | 0.211.0 | 2026-12-28 | Session 319 (Opus 5.6). §6b: BO25 a (Abstrahlung der Körper nach der Mitte der Sammlungen), noch nicht gebaut. |
 | 0.210.0 | 2026-12-28 | Session 319 (Opus 5.6). §6b: BO22 a (Kraft je Stärke, neu gestimmt), BO23 a (Kraftgrenzen zuerst recherchieren), Bericht bs24 abgelegt und gegengelesen, BO24 a (Kraftgrenzen bleiben). |

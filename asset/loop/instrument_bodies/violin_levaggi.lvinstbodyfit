@@ -3,7 +3,7 @@
  "version": 1,
  "fitVersion": 4,
  "title": "Violin (Levaggi)",
- "source": "H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.0: bridge admittance of the violin Levaggi, series Phase 2; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. 124(3), 1764-1773 (2008), Fig. 2; its fall above 4 kHz: own measurement of TU-Note Violin (TU Berlin, CC BY-ND 4.0) and University of Iowa Musical Instrument Samples (strings 2012)",
+ "source": "H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.0: bridge admittance of the violin Levaggi, series Phase 2; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. 124(3), 1764-1773 (2008), Fig. 2; its fall above 4 kHz: own measurement of TU-Note Violin (TU Berlin, CC BY-ND 4.0) and University of Iowa Musical Instrument Samples (strings 2012); correction from 350 Hz on: the same two and TinySOL (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz, Zenodo 3685367, CC BY 4.0), own measurement",
  "measurement": {
   "files": [
    {
@@ -21,7 +21,7 @@
  },
  "method": {
   "modes": "sum of phi^2 i w / (w0^2 - w^2 + 2 i s w), residue as a square, delay free, 180 Hz - 6 kHz, relative error; one silent mode at 40 Hz (Q 2) for the violin moving as a whole",
-  "radiation": "BO12 a: magnitude per band so that the rms pressure per force over all directions at 1.2 m has the band mean of Bissinger 2008 Fig. 2 (average of 17 violins, read by the axis labels: the label 0.2 does not fit the ticks); real weight with a drawn sign below 660 Hz, drawn phase per listening point above (seed 1); at no frequency more power radiated than taken in; above 4 kHz the last value falls as the mean of the anechoic recordings TU-Note and Iowa (ff, two other violins; the rounded corner of the string separated)",
+  "radiation": "BO12 a: magnitude per band so that the rms pressure per force over all directions at 1.2 m has the band mean of Bissinger 2008 Fig. 2 (average of 17 violins, read by the axis labels: the label 0.2 does not fit the ticks); real weight with a drawn sign below 660 Hz, drawn phase per listening point above (seed 1); at no frequency more power radiated than taken in; above 4 kHz the last value falls as the mean of the anechoic recordings TU-Note and Iowa (ff, two other violins; the rounded corner of the string separated); BO25 a: from 350 Hz on corrected per band to the mean of the recordings Iowa, TinySOL and TU-Note (ff), with the bridge force of the computed core; targetPaPerN is the value before it",
   "statistical": "above 6000 Hz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean conductance 6-8 kHz (above that the measurement does not carry), damping law from the fitted modes 1.5-6 kHz; up to 10000 Hz drawn by the script (seed 2) and written as modes"
  },
  "bridgePoints": [
@@ -84,150 +84,175 @@
      "fromHz": 260.5,
      "toHz": 280.5,
      "targetPaPerN": 0.345,
-     "bodyPaPerN": 0.345,
-     "radiatedShare": 0.265
+     "bodyPaPerN": 0.315,
+     "radiatedShare": 0.222
     },
     {
      "fromHz": 300.0,
      "toHz": 499.0,
      "targetPaPerN": 0.254,
-     "bodyPaPerN": 0.254,
-     "radiatedShare": 0.137
+     "bodyPaPerN": 0.222,
+     "radiatedShare": 0.097
     },
     {
      "fromHz": 500.0,
      "toHz": 750.0,
      "targetPaPerN": 0.249,
-     "bodyPaPerN": 0.249,
-     "radiatedShare": 0.122
+     "bodyPaPerN": 0.285,
+     "radiatedShare": 0.15
     },
     {
      "fromHz": 750.0,
      "toHz": 1000.0,
      "targetPaPerN": 0.35,
-     "bodyPaPerN": 0.35,
-     "radiatedShare": 0.245
+     "bodyPaPerN": 0.345,
+     "radiatedShare": 0.235
     },
     {
      "fromHz": 1000.0,
      "toHz": 1250.0,
      "targetPaPerN": 0.361,
-     "bodyPaPerN": 0.361,
-     "radiatedShare": 0.132
+     "bodyPaPerN": 0.25,
+     "radiatedShare": 0.064
     },
     {
      "fromHz": 1250.0,
      "toHz": 1500.0,
      "targetPaPerN": 0.344,
-     "bodyPaPerN": 0.344,
-     "radiatedShare": 0.164
+     "bodyPaPerN": 0.204,
+     "radiatedShare": 0.057
     },
     {
      "fromHz": 1500.0,
      "toHz": 1750.0,
      "targetPaPerN": 0.388,
-     "bodyPaPerN": 0.388,
-     "radiatedShare": 0.143
+     "bodyPaPerN": 0.222,
+     "radiatedShare": 0.047
     },
     {
      "fromHz": 1750.0,
      "toHz": 2000.0,
      "targetPaPerN": 0.458,
-     "bodyPaPerN": 0.458,
-     "radiatedShare": 0.224
+     "bodyPaPerN": 0.282,
+     "radiatedShare": 0.084
     },
     {
      "fromHz": 2000.0,
      "toHz": 2250.0,
      "targetPaPerN": 0.545,
-     "bodyPaPerN": 0.545,
-     "radiatedShare": 0.166
+     "bodyPaPerN": 0.377,
+     "radiatedShare": 0.08
     },
     {
      "fromHz": 2250.0,
      "toHz": 2500.0,
      "targetPaPerN": 0.699,
-     "bodyPaPerN": 0.699,
-     "radiatedShare": 0.318
+     "bodyPaPerN": 0.537,
+     "radiatedShare": 0.187
     },
     {
      "fromHz": 2500.0,
      "toHz": 2750.0,
      "targetPaPerN": 0.556,
-     "bodyPaPerN": 0.556,
-     "radiatedShare": 0.249
+     "bodyPaPerN": 0.514,
+     "radiatedShare": 0.214
     },
     {
      "fromHz": 2750.0,
      "toHz": 3000.0,
      "targetPaPerN": 0.518,
-     "bodyPaPerN": 0.518,
-     "radiatedShare": 0.181
+     "bodyPaPerN": 0.567,
+     "radiatedShare": 0.218
     },
     {
      "fromHz": 3000.0,
      "toHz": 3250.0,
      "targetPaPerN": 0.435,
-     "bodyPaPerN": 0.435,
-     "radiatedShare": 0.16
+     "bodyPaPerN": 0.557,
+     "radiatedShare": 0.26
     },
     {
      "fromHz": 3250.0,
      "toHz": 3500.0,
      "targetPaPerN": 0.453,
-     "bodyPaPerN": 0.453,
-     "radiatedShare": 0.209
+     "bodyPaPerN": 0.654,
+     "radiatedShare": 0.436
     },
     {
      "fromHz": 3500.0,
      "toHz": 3750.0,
      "targetPaPerN": 0.451,
-     "bodyPaPerN": 0.451,
-     "radiatedShare": 0.227
+     "bodyPaPerN": 0.665,
+     "radiatedShare": 0.496
     },
     {
      "fromHz": 3750.0,
      "toHz": 4000.0,
      "targetPaPerN": 0.433,
-     "bodyPaPerN": 0.433,
-     "radiatedShare": 0.2
+     "bodyPaPerN": 0.641,
+     "radiatedShare": 0.44
     },
     {
      "fromHz": 4000.0,
      "toHz": 5000.0,
      "targetPaPerN": 0.289,
-     "bodyPaPerN": 0.289,
-     "radiatedShare": 0.179
+     "bodyPaPerN": 0.423,
+     "radiatedShare": 0.384
     },
     {
      "fromHz": 5000.0,
      "toHz": 6000.0,
      "targetPaPerN": 0.193,
-     "bodyPaPerN": 0.193,
-     "radiatedShare": 0.182
+     "bodyPaPerN": 0.279,
+     "radiatedShare": 0.408
     },
     {
      "fromHz": 6000.0,
      "toHz": 8000.0,
      "targetPaPerN": 0.126,
-     "bodyPaPerN": 0.126,
-     "radiatedShare": 0.114
+     "bodyPaPerN": 0.177,
+     "radiatedShare": 0.228
     },
     {
      "fromHz": 8000.0,
      "toHz": 10000.0,
      "targetPaPerN": 0.083,
-     "bodyPaPerN": 0.092,
-     "radiatedShare": 0.06
+     "bodyPaPerN": 0.096,
+     "radiatedShare": 0.064
     }
    ],
-   "largestRadiatedShare": 0.926,
-   "limitedModes": 0
+   "largestRadiatedShare": 0.97,
+   "limitedModes": 0,
+   "correctionDb": {
+    "250": 6.8,
+    "350": -1.4,
+    "500": 3.2,
+    "700": 1.4,
+    "1000": -3.2,
+    "1400": -4.3,
+    "2000": -1.6,
+    "2800": 4.1,
+    "4000": 4.1,
+    "5600": 3.5
+   },
+   "restOfCorrectionDb": [
+    -0.0,
+    0.4,
+    0.1,
+    0.0,
+    -0.0,
+    0.0,
+    -0.0,
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "scaleAfterCorrectionDb": -0.79
   },
   "loudnessOverRangeLu": {
-   "span": 13.1,
-   "largestJump": 8.3,
-   "meanJump": 1.7,
+   "span": 11.6,
+   "largestJump": 8.0,
+   "meanJump": 1.4,
    "note": "estimate: sawtooth of equal bridge force, keys 55-100, mean over all directions; threshold BO2 a 15 / 12 / 3"
   },
   "statistical": {
@@ -239,7 +264,7 @@
    ],
    "drawnLastHz": 19929.381193743542,
    "meanConductance6to8kHz": 0.00493,
-   "radiatedShareAbove10kHz": 0.035
+   "radiatedShareAbove10kHz": 0.065
   }
  }
 }

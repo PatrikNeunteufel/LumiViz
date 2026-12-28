@@ -1,7 +1,7 @@
 # Abstrahlung je Band: warum die Körper am Kern falsch klingen (36-7)
 
 > **Datum:** 2026-12-28 (Session 319, Opus 5.6)  
-> **Stand:** Ursache gemessen, **BO25 a entschieden** (Patrik S319) und **gebaut** (S320, §7)  
+> **Stand:** Ursache gemessen, **BO25 a entschieden** (Patrik S319) und **gebaut** (S320, §7), BO25-1 a gebaut (S321, §7)  
 > **Programme:** `proben/2026-12-28_S319_abstrahlung_zerlegt.py`, `…_abstrahlung_aus_stegkraft.py`, `…_abstrahlung_ursachen.py`,
 > `…_abstrahlung_fassungen.py`, `…_abstrahlung_grenze.py`, `2026-12-28_S320_violinen_berichtigung.py`  
 > **Vorgeschichte:** [Kern](2026-12-28_S319_kern_bowedstring.md) §4 und §5a
@@ -132,5 +132,19 @@ Was danach noch gegen die Mitte der Sammlungen fehlt (ff, dB):
 - Der Kipppunkt auf b (einzelne tiefe Basstöne stechen heraus) ist nur beim Hören zu prüfen; gehört ist noch nichts.
 
 **Die beiden anderen Violinen:** Gegen dasselbe Soll fehlt `violin_levaggi` und `violin_klimke` ab 350 Hz fast dasselbe wie `violin_stoppani` (Unterschied im Mittel 1,7 und 2,0 dB,
-höchstens 3,5 dB). **BO25-1 a (Patrik S320), noch nicht gebaut:** Jede bekommt ihre eigene Berichtigung
+höchstens 3,5 dB). **BO25-1 a (Patrik S320), gebaut in S321:** Jede bekommt ihre eigene Berichtigung
 gegen dasselbe Soll. Verworfen: b (die Werte von Stoppani, Rest 1,7 und 2,0 dB), c (unverändert, 3,1 und 3,0 dB). Kippt auf c, wenn die drei im Ensemble zu ähnlich klingen.
+
+Was den drei Violinen danach noch gegen das Soll fehlt (ff, dB; `2026-12-28_S320_violinen_berichtigung.py` mit den Tönen des Kerns nach BO25 a):
+
+| Band ab, Hz | 180 | 250 | 350 | 500 | 700 | 1000 | 1400 | 2000 | 2800 | 4000 | 5600 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Stoppani | −1,2 | 9,0 | −0,7 | 0,6 | −0,2 | 0,3 | 0,0 | −0,4 | 0,9 | 1,3 | 1,2 |
+| Levaggi | −9,8 | 5,7 | −1,2 | 0,7 | 0,8 | −0,3 | −1,1 | −0,7 | 1,1 | 0,4 | −0,3 |
+| Klimke | −4,9 | 7,3 | −0,7 | 0,6 | 0,1 | −0,1 | −1,3 | 0,3 | −0,3 | 0,6 | 0,2 |
+
+- Ab 350 Hz bleiben im Mittel 0,8 dB (Levaggi, vorher 3,1) und 0,6 dB (Klimke, vorher 3,0), höchstens 1,3 dB. Darunter ist nichts berichtigt.
+- Der ganze Körper wird 0,8 dB (Levaggi) und 2,2 dB (Klimke) leiser, damit keine Frequenz mehr Leistung abstrahlt, als sie aufnimmt.
+- Lautheit über den Umfang, geschätzt mit einem Sägezahn (Spanne / größter Sprung, LU): Levaggi 13,1 / 8,3 → 11,6 / 8,0, Klimke 14,2 / 8,0 → 15,0 / 9,2.
+  Klimke liegt damit an der Grenze von BO2 a (15 LU). Am Kern gemessen ist weiter nur *Stoppani*.
+- Die Moden am Steg sind unverändert.

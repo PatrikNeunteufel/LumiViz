@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.594.0  
-> **Datum:** 2026-12-28 (Sessions 164 bis 320)  
+> **Version:** 1.595.0  
+> **Datum:** 2026-12-28 (Sessions 164 bis 321)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2364,7 +2364,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a, S320), nächster Schritt BO25-1 a bauen, dann 36-8, zuerst die Skizze
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), nächster Schritt 36-8, zuerst die Skizze
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
@@ -6687,6 +6687,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.595.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: BO25-1 a gebaut, nächster Schritt 36-8. |
 | 1.594.0 | 2026-12-28 | Session 320 (Opus 5.6). §6: BO25 a gebaut und gemessen; BO25-1 a entschieden (die zwei anderen Violinen), nicht gebaut. |
 | 1.593.0 | 2026-12-28 | Session 319 (Opus 5.6). §6: BO22 a eingetragen und neu gestimmt; Bericht bs24 abgelegt; BO24 a (Kraftgrenzen bleiben); Abstrahlung je Band gemessen, BO25 a entschieden. |
 | 1.592.0 | 2026-12-28 | Session 319 (Opus 5.6). §6: 36-7 gebaut; Reste aus 36-3, 36-4 und 36-6 darin erledigt oder ersetzt. |

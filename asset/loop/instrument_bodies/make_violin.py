@@ -74,7 +74,9 @@ FALL_FROM_10K = -17.2
 # 2026-12-28_S319_abstrahlung_aus_stegkraft.py and 2026-12-28_S320_violinen_berichtigung.py). 0 below 350 Hz, half an octave of transition
 CORRECTION_EDGES = [250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000]
 CORRECTION_FROM = 350.0
-CORRECTION = {"stoppani": [8.8, -0.4, 4.2, -2.0, -1.8, -1.8, -1.9, 3.4, 3.2, 2.5]}
+CORRECTION = {"stoppani": [8.8, -0.4, 4.2, -2.0, -1.8, -1.8, -1.9, 3.4, 3.2, 2.5],
+              "levaggi": [6.8, -1.4, 3.2, 1.4, -3.2, -4.3, -1.6, 4.1, 4.1, 3.5],                  # BO25-1 a (S321)
+              "klimke": [7.1, 0.1, 2.8, -0.7, -2.1, -4.0, -0.1, 0.3, 4.8, 5.9]}
 LAST = 0.443                            # Bissinger, mean of the four bands 3-4 kHz
 DISTANCE = 1.2
 DENSITY_AIR, SPEED = 1.2, 343.0
