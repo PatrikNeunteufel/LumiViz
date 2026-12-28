@@ -146,7 +146,7 @@ Mehr Kraft ändert wenig. Die Aufnahmen des Kontrabasses liegen bei 10,3 und 23,
 
 ## 6 Was offen ist
 
-- **Abstrahlung je Band** der Körper aus 36-5 am Kern (§5a): noch nicht vorgelegt.
+- **Abstrahlung je Band** der Körper aus 36-5 am Kern (§5a): Ursache gemessen, BO25 a entschieden, noch nicht gebaut ([Bericht](2026-12-28_S319_abstrahlung_je_band.md)).
 - Creator und `InstrumentTuneTool` geben dem Stimmer noch keinen Körper mit. Solange es kein `.lvinst` mit diesem Kern gibt, ruft ihn dort nichts; das
   gehört zu 36-8 und 36-10.
 - Nicht gehört: der Klang, der Bogenwechsel.

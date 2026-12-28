@@ -10,11 +10,12 @@
 - **BO22 a:** Die Bogenkraft wächst mit der Stärke, vom 1,4-Fachen (pp) bis zum 4-Fachen (ff) der kleinsten Kraft; alle Tasten neu gestimmt.
 - **BO23 a:** Die Kraftgrenzen von Cello und Kontrabass sind recherchiert (Bericht bs24): Cello schwach belegt, Kontrabass ohne Zahl.
 - **BO24 a:** Es bleibt bei 4 N am Cello und 8 N am Kontrabass (bekannte Annahme).
+- **BO25 a:** Die Abstrahlung von Violine, Viola und Kontrabass folgt der Mitte der Aufnahmen; das Cello bleibt. Entschieden, noch nicht gebaut.
 - **Kern `bowedString`** (`InstrumentModels` 0.70.1): thermische Reibung, Bogenführung, Tafel mit Quellen, vier Vorlagen, laufende *expression*, *pitch*
   und *vibrato*, Schwankung je Vorkommen.
 - **Stimmer `BowTuning`** (`InstrumentMeasure` 0.36.0): der Weg der Stärke je Saite und Taste, mit dem Körper am Steg.
 - Bezugsdateien `werte/bow_path.json`, `bow_core.txt`, `bow_known.txt`. Die des Kontrabasses liegen neben seinem Körper außerhalb des Repos (BO16 a).
-- Berichte `2026-12-28_S319_ansatz_bogenwechsel.md` und `2026-12-28_S319_kern_bowedstring.md` unter `docs/modellierung/bogen-saite/`.
+- Berichte `2026-12-28_S319_ansatz_bogenwechsel.md`, `2026-12-28_S319_kern_bowedstring.md` und `2026-12-28_S319_abstrahlung_je_band.md` unter `docs/modellierung/bogen-saite/`.
 
 ## Geändert
 
@@ -32,6 +33,6 @@
 
 ## Offen / Plan für die nächste Session
 
-- Abstrahlung je Band der Körper am Kern.
+- BO25 a bauen: Körper von Violine, Viola und Kontrabass, danach neu stimmen und messen.
 - Dann 36-8: der Kern in der App, zuerst die Skizze.
 - Klang und Bogenwechsel sind nicht gehört.
