@@ -8928,6 +8928,22 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>CH4 aktiv</translation>
     </message>
     <message>
+        <source>Col legno, mass of the stick at the string</source>
+        <translation>Col legno, Masse der Stange an der Saite</translation>
+    </message>
+    <message>
+        <source>Col legno, speed at ff</source>
+        <translation>Col legno, Geschwindigkeit im ff</translation>
+    </message>
+    <message>
+        <source>Col legno, stiffness of the contact</source>
+        <translation>Col legno, Steife des Kontakts</translation>
+    </message>
+    <message>
+        <source>Contact without a lane (0 = tasto, 1 = ordinary, 2 = ponticello)</source>
+        <translation>Kontaktstelle ohne Spur (0 = Tasto, 1 = normal, 2 = Ponticello)</translation>
+    </message>
+    <message>
         <source>CRT Monitor</source>
         <translation>CRT-Monitor</translation>
     </message>
@@ -10148,6 +10164,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Schwankung</translation>
     </message>
     <message>
+        <source>Force at ff</source>
+        <translation>Kraft im ff</translation>
+    </message>
+    <message>
         <source>Force over the least one at the limit</source>
         <translation>Kraft über der kleinsten an der Grenze</translation>
     </message>
@@ -10198,6 +10218,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Friction of hot rosin</source>
         <translation>Reibung heiß</translation>
+    </message>
+    <message>
+        <source>from the moment of inertia of a bow, 35 cm from its pivot (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>aus dem Trägheitsmoment eines Bogens, 35 cm von seinem Drehpunkt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
     </message>
     <message>
         <source>Greatest force</source>
@@ -10284,16 +10308,80 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Verlust, Reibung</translation>
     </message>
     <message>
+        <source>Mass of the mute</source>
+        <translation>Masse des Dämpfers</translation>
+    </message>
+    <message>
+        <source>Mute without a lane (0 = open, 1 = on)</source>
+        <translation>Dämpfer ohne Spur (0 = offen, 1 = aufgesetzt)</translation>
+    </message>
+    <message>
+        <source>one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>eine Sammlung, je Instrument ein Spieler oder eine Gruppe (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>Pizzicato, force at ff</source>
+        <translation>Pizzicato, Kraft im ff</translation>
+    </message>
+    <message>
+        <source>Pizzicato, place on the open string</source>
+        <translation>Pizzicato, Stelle an der leeren Saite</translation>
+    </message>
+    <message>
+        <source>Pizzicato, time to let go</source>
+        <translation>Pizzicato, Dauer des Loslassens</translation>
+    </message>
+    <message>
+        <source>Ponticello, distance from the bridge</source>
+        <translation>Ponticello, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Ponticello, force over the ordinary one</source>
+        <translation>Ponticello, Kraft gegen die normale</translation>
+    </message>
+    <message>
         <source>Rosin</source>
         <translation>Kolophonium</translation>
+    </message>
+    <message>
+        <source>set (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>set against the sound of six cellists, Zenodo 17207713 (BO34 a, report 2026-12-28_S321_tasto_ponticello.md)</source>
+        <translation>gesetzt im Vergleich mit dem Klang von sechs Cellisten, Zenodo 17207713 (BO34 a, Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
+    </message>
+    <message>
+        <source>set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>am Kern gesetzt: mehr Perioden mit einer Gleitphase als mit der gewöhnlichen Kraft (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>set so that ff is as loud against arco as in the notes of Iowa, key by key (report 2026-12-28_S321_vier_spielweisen.md)</source>
+        <translation>gesetzt, sodass ff gegen arco so laut ist wie in den Tönen von Iowa, Taste für Taste (Bericht 2026-12-28_S321_vier_spielweisen.md)</translation>
+    </message>
+    <message>
+        <source>set, chosen at the core so that one slip per period is reached on every string (36-8d)</source>
+        <translation>gesetzt, am Kern so gewählt, dass auf jeder Saite eine Gleitphase je Periode erreicht wird (36-8d)</translation>
     </message>
     <message>
         <source>Shear strength left when hot</source>
         <translation>Restfestigkeit, wenn heiß</translation>
     </message>
     <message>
+        <source>six cellists, Zenodo 17207713; on the violin 60 mm and a few millimeters (Askenfelt 1988, Guettler 2002), the others transferred by the length (report 2026-12-28_S321_tasto_ponticello.md)</source>
+        <translation>sechs Cellisten, Zenodo 17207713; an der Violine 60 mm und wenige Millimeter (Askenfelt 1988, Guettler 2002), die übrigen nach der Saitenlänge übertragen (Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
+    </message>
+    <message>
         <source>Softening temperature</source>
         <translation>Erweichungstemperatur</translation>
+    </message>
+    <message>
+        <source>Speed ahead of the force</source>
+        <translation>Geschwindigkeit vor der Kraft</translation>
+    </message>
+    <message>
+        <source>Speed at ff</source>
+        <translation>Geschwindigkeit im ff</translation>
     </message>
     <message>
         <source>Speed over distance at ff</source>
@@ -10308,8 +10396,36 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Tempo durch Abstand bei pp</translation>
     </message>
     <message>
+        <source>Spiccato, distance from the bridge</source>
+        <translation>Spiccato, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Spiccato, force over the speed when softer, exponent</source>
+        <translation>Spiccato, Kraft über der Geschwindigkeit, wenn leiser, Exponent</translation>
+    </message>
+    <message>
+        <source>Spiccato, share of the swing on the string</source>
+        <translation>Spiccato, Anteil des Schwungs an der Saite</translation>
+    </message>
+    <message>
+        <source>Spiccato, softer than arco at ff</source>
+        <translation>Spiccato, leiser als arco im ff</translation>
+    </message>
+    <message>
+        <source>Spiccato, time of a swing</source>
+        <translation>Spiccato, Dauer eines Schwungs</translation>
+    </message>
+    <message>
         <source>Stiffness of the contact</source>
         <translation>Steife des Kontakts</translation>
+    </message>
+    <message>
+        <source>Tasto, distance from the bridge</source>
+        <translation>Tasto, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Tasto, softer than ordinary</source>
+        <translation>Tasto, leiser als normal</translation>
     </message>
     <message>
         <source>TinySOL: 5.0 to 5.8 Hz in the median of each instrument (36-2)</source>
@@ -10328,8 +10444,32 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Torsion, Verhältnis der Wellen</translation>
     </message>
     <message>
+        <source>Tremolo, force over the ordinary one</source>
+        <translation>Tremolo, Kraft über der gewöhnlichen</translation>
+    </message>
+    <message>
+        <source>Tremolo, strokes per second</source>
+        <translation>Tremolo, Striche je Sekunde</translation>
+    </message>
+    <message>
+        <source>tuned like the way of the ordinary place, from its greatest strength downwards (36-8c)</source>
+        <translation>gestimmt wie der Weg am normalen Ort, von dessen größter Stärke abwärts (36-8c)</translation>
+    </message>
+    <message>
+        <source>tuned through the model with the body at the bridge (BO29 a): per string and key the force, speed and lead of the speed with the most periods of one slip, equally loud against arco</source>
+        <translation>durch das Modell gestimmt, mit dem Körper am Steg (BO29 a): je Saite und Taste Kraft, Geschwindigkeit und Vorlauf der Geschwindigkeit mit den meisten Perioden mit einer Gleitphase, gegen arco gleich laut</translation>
+    </message>
+    <message>
         <source>Tuned with the body</source>
         <translation>Gestimmt mit dem Körper</translation>
+    </message>
+    <message>
+        <source>violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>Violine 7 bis 9 LU in einer Sammlung, die übrigen gleich gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>violin and viola Evangelista and Freire 2022, cello a dealer's figure, double bass set (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>Violine und Viola Evangelista und Freire 2022, Cello Händlerangabe, Kontrabass gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
     </message>
     <message>
         <source>Wavering of speed and force</source>
@@ -10342,6 +10482,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Way of the strength</source>
         <translation>Weg der Stärke</translation>
+    </message>
+    <message>
+        <source>Way of the strength, tasto</source>
+        <translation>Weg der Stärke, Tasto</translation>
+    </message>
+    <message>
+        <source>Way of the strength, tasto with mute</source>
+        <translation>Weg der Stärke, Tasto mit Dämpfer</translation>
+    </message>
+    <message>
+        <source>Way of the strength, with mute</source>
+        <translation>Weg der Stärke, mit Dämpfer</translation>
     </message>
     <message>
         <source>Width of the hair</source>
@@ -12398,6 +12550,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Mouthpiece and mouthpipe (modal: the whole bore)</source>
         <translation>Mundstück und Mundrohr (modal: das ganze Rohr)</translation>
+    </message>
+    <message>
+        <source>Move of the bow between slurred notes</source>
+        <translation>Weg des Bogens zwischen gebundenen Noten</translation>
     </message>
     <message>
         <source>Move →</source>

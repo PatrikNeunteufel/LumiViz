@@ -4,6 +4,8 @@
  */
 #include "InstrumentModels/bow/BowCore.hpp"
 
+#include "InstrumentCore/HandPath.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -134,6 +136,12 @@ const std::vector<Field<BowPerformance>>& fields()
                                        "BO18 a, BO24 a: set; cello at the peak of one cellist on a short test string (O Neill et al. 2025), "
                                        "no source for viola and double bass (report 2026-12-28_S319_kern_bowedstring.md)"};
         constexpr Evidence kSpeedLimit{EvidenceLevel::Open, "set, no source for viola and double bass (BO18 a)"};
+        constexpr Evidence kContact{EvidenceLevel::Measured,
+                                    "six cellists, Zenodo 17207713; on the violin 60 mm and a few millimeters (Askenfelt 1988, Guettler 2002), the "
+                                    "others transferred by the length (report 2026-12-28_S321_tasto_ponticello.md)"};
+        constexpr Evidence kMute{EvidenceLevel::Calculation,
+                                 "violin and viola Evangelista and Freire 2022, cello a dealer's figure, double bass set (report "
+                                 "2026-12-28_S321_spielweisen_werte.md)"};
         constexpr Evidence kFinger{EvidenceLevel::Calculation, "fitted to the plucked notes of Iowa up to partial 24, the same for all four instruments (BO17 a)"};
         constexpr Evidence kWaver{EvidenceLevel::Calculation,
                                   "set at the core so that a held note wavers like the median of the recordings without vibrato (36-2, "
@@ -177,6 +185,33 @@ const std::vector<Field<BowPerformance>>& fields()
             number<S>("bowLength", "Hair per stroke", "Bowing", "m", 0.05, 1.0, [](S& s) -> double& { return s.bowLength; },
                       {EvidenceLevel::Source, "0.65 m, Guettler (bs01); the same for all four instruments (assumption)"}),
             number<S>("liftTime", "Lifting the bow", "Bowing", "s", 0.001, 1.0, [](S& s) -> double& { return s.liftTime; }, {EvidenceLevel::Open, "set"}),
+            number<S>("slurTime", "Move of the bow between slurred notes", "Bowing", "s", 0.001, 0.5, [](S& s) -> double& { return s.slurTime; },
+                      {EvidenceLevel::Open, "set"}),
+            number<S>("slideTime", "Slide time per semitone", "Bowing", "s", kGlideMsMin / 1000.0, kGlideMsMax / 1000.0, [](S& s) -> double& { return s.slideTime; },
+                      {EvidenceLevel::Open, "set"}),
+            integer<S>(std::string(kLaneContact), "Contact without a lane (0 = tasto, 1 = ordinary, 2 = ponticello)", "Bowing", "", 0, 2,
+                       [](S& s) -> int& { return s.contact; }, {EvidenceLevel::Open, "set"}),
+            number<S>("contactTasto", "Tasto, distance from the bridge", "Bowing", "", 0.05, 0.4, [](S& s) -> double& { return s.tasto; }, kContact),
+            number<S>("tastoSofter", "Tasto, softer than ordinary", "Bowing", "dB", 0.0, 20.0, [](S& s) -> double& { return s.tastoSofter; }, kContact),
+            number<S>("contactPonticello", "Ponticello, distance from the bridge", "Bowing", "", 0.005, 0.1, [](S& s) -> double& { return s.ponticello; }, kContact),
+            number<S>("ponticelloForce", "Ponticello, force over the ordinary one", "Bowing", "", 1.0, 10.0, [](S& s) -> double& { return s.ponticelloForce; },
+                      {EvidenceLevel::Open, "set against the sound of six cellists, Zenodo 17207713 (BO34 a, report 2026-12-28_S321_tasto_ponticello.md)"}),
+            integer<S>(std::string(kLaneMute), "Mute without a lane (0 = open, 1 = on)", "Bowing", "", 0, 1, [](S& s) -> int& { return s.mute; },
+                       {EvidenceLevel::Open, "set"}),
+            number<S>("muteMass", "Mass of the mute", "Bowing", "kg", 0.0, 0.1, [](S& s) -> double& { return s.muteMass; }, kMute),
+            number<S>("spiccatoTime", "Spiccato, time of a swing", "Bowing", "s", 0.03, 1.0, [](S& s) -> double& { return s.spiccatoTime; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
+            number<S>("spiccatoContact", "Spiccato, share of the swing on the string", "Bowing", "", 0.1, 0.95, [](S& s) -> double& { return s.spiccatoContact; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
+            number<S>("spiccatoPlace", "Spiccato, distance from the bridge", "Bowing", "", 0.02, 0.4, [](S& s) -> double& { return s.spiccatoPlace; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
+            number<S>("spiccatoSofter", "Spiccato, softer than arco at ff", "Bowing", "dB", 0.0, 40.0, [](S& s) -> double& { return s.spiccatoSofter; }, {EvidenceLevel::Open, "violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("spiccatoForceFall", "Spiccato, force over the speed when softer, exponent", "Bowing", "", 0.0, 2.0, [](S& s) -> double& { return s.spiccatoForceFall; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
+            number<S>("tremoloRate", "Tremolo, strokes per second", "Bowing", "Hz", 1.0, 30.0, [](S& s) -> double& { return s.tremoloRate; }, {EvidenceLevel::Measured, "one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("tremoloForce", "Tremolo, force over the ordinary one", "Bowing", "", 1.0, 10.0, [](S& s) -> double& { return s.tremoloForce; }, {EvidenceLevel::Open, "set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("pluckPlace", "Pizzicato, place on the open string", "Bowing", "", 0.02, 0.5, [](S& s) -> double& { return s.pluckPlace; }, {EvidenceLevel::Open, "set (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("pluckForce", "Pizzicato, force at ff", "Bowing", "N", 0.1, 100.0, [](S& s) -> double& { return s.pluckForce; }, {EvidenceLevel::Calculation, "set so that ff is as loud against arco as in the notes of Iowa, key by key (report 2026-12-28_S321_vier_spielweisen.md)"}),
+            number<S>("pluckRelease", "Pizzicato, time to let go", "Bowing", "s", 0.00005, 0.02, [](S& s) -> double& { return s.pluckRelease; }, {EvidenceLevel::Open, "set (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("stickMass", "Col legno, mass of the stick at the string", "Bowing", "kg", 0.001, 0.5, [](S& s) -> double& { return s.stickMass; }, {EvidenceLevel::Calculation, "from the moment of inertia of a bow, 35 cm from its pivot (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("stickSpeed", "Col legno, speed at ff", "Bowing", "m/s", 0.01, 10.0, [](S& s) -> double& { return s.stickSpeed; }, {EvidenceLevel::Open, "set (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("stickStiffness", "Col legno, stiffness of the contact", "Bowing", "N/m", 100.0, 1e8, [](S& s) -> double& { return s.stickStiffness; }, {EvidenceLevel::Open, "set (report 2026-12-28_S321_spielweisen_werte.md)"}),
             number<S>("vibratoRate", "Vibrato rate", "Bowing", "Hz", 0.5, 15.0, [](S& s) -> double& { return s.vibratoRate; },
                       {EvidenceLevel::Measured, "TinySOL: 5.0 to 5.8 Hz in the median of each instrument (36-2)"}),
             number<S>("fluctuationPitch", "Wavering of the pitch", "Fluctuation", "cent", 0.0, 50.0, [](S& s) -> double& { return s.fluctuationCent; }, kWaver),
@@ -224,6 +259,44 @@ const std::vector<PathField>& pathFields()
         return v;
     }();
     return f;
+}
+
+/// A curve of the tuned spiccato.
+struct SpiccatoField
+{
+    ParameterSpec spec;
+    Curve SpiccatoPath::* at;
+};
+
+const std::vector<SpiccatoField>& spiccatoFields()
+{
+    static const std::vector<SpiccatoField> f = [] {
+        std::vector<SpiccatoField> v;
+        const auto add = [&](const char* name, const char* title, std::string_view unit, Scale scale, double from, double to, double defaultValue, Curve SpiccatoPath::* at) {
+            ParameterSpec a = spec(name, title, "", ValueKind::Curve, unit, from, to);
+            a.scale = scale;
+            a.evidenceLevel = EvidenceLevel::Calculation;
+            a.defaultValue = curveFromPoints({{60, defaultValue}}, EvidenceLevel::Calculation, "tuned through the model");
+            v.push_back({std::move(a), at});
+        };
+        add("speed", "Speed at ff", "m/s", Scale::Logarithmic, 1e-3, 10.0, 0.3, &SpiccatoPath::speed);
+        add("force", "Force at ff", "N", Scale::Logarithmic, 1e-3, 100.0, 1.0, &SpiccatoPath::force);
+        add("lag", "Speed ahead of the force", "°", Scale::Linear, 0.0, 180.0, 80.0, &SpiccatoPath::lag);
+        return v;
+    }();
+    return f;
+}
+
+List spiccatoList(const std::vector<SpiccatoPath>& path)
+{
+    List l;
+    for (const SpiccatoPath& p : path)
+    {
+        Values e;
+        for (const SpiccatoField& f : spiccatoFields()) e.fields.emplace_back(f.spec.name, p.*f.at);
+        l.entries.push_back(std::move(e));
+    }
+    return l;
 }
 
 List stringList(const std::vector<InstrumentString>& strings)
@@ -321,7 +394,33 @@ ParameterTable buildTable(const Preset& preset)
             for (const char* n : {"strengthSoftest", "strengthLoudest", "wayDistancePp", "wayDistanceP", "wayDistanceMf", "wayDistanceF", "wayDistanceFf",
                                   "forceOverLeastPp", "forceOverLeastP", "forceOverLeastMf", "forceOverLeastF", "forceOverLeastFf", "forceOverLeastAtLimit", "forceLimit", "speedLimit", "longestRamp"})
                 l.dependsOn.emplace_back(n);
+            const ParameterSpec way = l;
             t.values.push_back(std::move(l));
+            const auto variant = [&](std::string_view name, const char* title, bool tasto, bool muted) {
+                ParameterSpec x = way;
+                x.name = std::string(name);
+                x.title = title;
+                x.entriesMin = 0;
+                x.origin = "tuned like the way of the ordinary place, from its greatest strength downwards (36-8c)";
+                x.dependsOn.emplace_back(kBowPath);
+                if (tasto) x.dependsOn.emplace_back("contactTasto"), x.dependsOn.emplace_back("tastoSofter");
+                if (muted) x.dependsOn.emplace_back("muteMass");
+                t.values.push_back(std::move(x));
+            };
+            variant(kBowPathTasto, "Way of the strength, tasto", true, false);
+            variant(kBowPathMuted, "Way of the strength, with mute", false, true);
+            variant(kBowPathTastoMuted, "Way of the strength, tasto with mute", true, true);
+            ParameterSpec x = way;
+            x.name = std::string(kBowSpiccato);
+            x.title = "Spiccato";
+            x.entriesMin = 0;
+            x.fields.clear();
+            for (const SpiccatoField& f : spiccatoFields()) x.fields.push_back(f.spec);
+            x.origin = "tuned through the model with the body at the bridge (BO29 a): per string and key the force, speed and lead of the speed with the most "
+                       "periods of one slip, equally loud against arco";
+            for (const char* n : {"spiccatoTime", "spiccatoContact", "spiccatoPlace", "spiccatoSofter", "spiccatoForceFall"}) x.dependsOn.emplace_back(n);
+            x.dependsOn.emplace_back(kBowPath);
+            t.values.push_back(std::move(x));
         }
     }
     ParameterSpec reference = spec(std::string(kReference), "Output reference", "Output", ValueKind::Number, "", 1e-12, 1e12);
@@ -351,7 +450,7 @@ Preset presetFrom(std::string name, std::string title, BowPerformance s, std::ve
     return Preset{std::move(name), std::move(title), std::move(s), std::move(q)};
 }
 
-/// A note as it is computed: silent before its start.
+/// A note or a chain as it is computed: silent before its start.
 class BowCalculation final : public BridgeCalculation
 {
 public:
@@ -414,15 +513,25 @@ const CoreType& coreType()
     static const CoreType type = [] {
         CoreType t;
         t.table = buildTable(templates().front());
-        t.info.computePath = ComputePath::Note;
+        t.info.computePath = ComputePath::Chain;  // 36-8b: slurred notes under one bow
         t.info.velocityLevelInName = true;
-        t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato)};
+        t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato), std::string(kLaneContact), std::string(kLaneMute)};
         t.info.innerQuantities = {std::string(kInnerSlips), std::string(kInnerChanges)};
         t.info.bodyOnLayer = true;
         t.info.continuousExcitation = true;
         t.info.bridgeInJob = true;
         t.info.fixedRate = kBowRate;
         t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const BowCore>(performanceFrom(w)); };
+        t.stepNames = [](const Values&, std::string_view lane) {
+            if (lane == kLaneContact) return std::vector<std::string>{"tasto", "ordinary", "ponticello"};
+            if (lane == kLaneMute) return std::vector<std::string>{"open", "mute"};
+            return std::vector<std::string>{};
+        };
+        t.bowedStringsFrom = [](const Values& w) {
+            std::vector<BowedStringRange> strings;
+            for (const InstrumentString& s : performanceFrom(w).strings) strings.push_back({s.openKey, s.highest});
+            return strings;
+        };
         t.randomPerOccurrenceFrom = [](const Values& w) { return w.number("fluctuationPitch") > 0.0 || w.number("fluctuationLevel") > 0.0; };
         return t;
     }();
@@ -441,6 +550,10 @@ Values valuesFrom(const BowPerformance& performance)
         {
             w.fields.emplace_back(std::string(kBodyChecksum), static_cast<std::int64_t>(performance.bodyChecksum));
             w.fields.emplace_back(std::string(kBowPath), pathList(performance.path));
+            w.fields.emplace_back(std::string(kBowPathTasto), pathList(performance.pathTasto));
+            w.fields.emplace_back(std::string(kBowPathMuted), pathList(performance.pathMuted));
+            w.fields.emplace_back(std::string(kBowPathTastoMuted), pathList(performance.pathTastoMuted));
+            w.fields.emplace_back(std::string(kBowSpiccato), spiccatoList(performance.spiccato));
         }
     }
     w.fields.emplace_back(std::string(kReference), performance.outputReference);
@@ -461,15 +574,26 @@ BowPerformance performanceFrom(const Values& values)
                     if (const Value* v = e.find(f.spec.name)) f.set(x, *v);
                 s.strings.push_back(x);
             }
-    if (const Value* w = values.find(kBowPath))
+    for (const auto& [name, path] : {std::pair{kBowPath, &s.path}, {kBowPathTasto, &s.pathTasto}, {kBowPathMuted, &s.pathMuted}, {kBowPathTastoMuted, &s.pathTastoMuted}})
+        if (const Value* w = values.find(name))
+            if (const List* l = std::get_if<List>(w))
+                for (const Values& e : l->entries)
+                {
+                    StringPath p;
+                    for (const PathField& f : pathFields())
+                        if (const Value* v = e.find(f.spec.name))
+                            if (const Curve* k = std::get_if<Curve>(v)) f.at(p) = *k;
+                    path->push_back(std::move(p));
+                }
+    if (const Value* w = values.find(kBowSpiccato))
         if (const List* l = std::get_if<List>(w))
             for (const Values& e : l->entries)
             {
-                StringPath p;
-                for (const PathField& f : pathFields())
+                SpiccatoPath p;
+                for (const SpiccatoField& f : spiccatoFields())
                     if (const Value* v = e.find(f.spec.name))
-                        if (const Curve* k = std::get_if<Curve>(v)) f.at(p) = *k;
-                s.path.push_back(std::move(p));
+                        if (const Curve* k = std::get_if<Curve>(v)) p.*f.at = *k;
+                s.spiccato.push_back(std::move(p));
             }
     if (const Value* w = values.find(kBodyChecksum))
         if (const auto* g = std::get_if<std::int64_t>(w)) s.bodyChecksum = static_cast<int>(*g);
@@ -509,7 +633,9 @@ Frames BowCore::tail(const ToneJob& job, Frames maximum) const
 {
     const BowStroke stroke = strokeFrom(m_performance, job);
     if (stroke.string < 0) return std::min<Frames>(maximum, 1);
-    const auto f = static_cast<Frames>(std::ceil(ringTime(m_performance, stroke.string, stroke.note) * job.rate));
+    // a push may last longer than the note is held
+    const double push = stroke.style == BowStyle::Spiccato ? m_performance.spiccatoTime * m_performance.spiccatoContact : stroke.style == BowStyle::ColLegno ? 0.02 : 0.0;
+    const auto f = static_cast<Frames>(std::ceil((push + ringTime(m_performance, stroke.string, stroke.links.empty() ? stroke.note : stroke.links.back().note)) * job.rate));
     return std::clamp<Frames>(f, 1, std::max<Frames>(1, maximum));
 }
 

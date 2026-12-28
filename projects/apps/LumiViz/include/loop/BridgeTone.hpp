@@ -36,7 +36,7 @@ struct BridgeTone
     int points = 0;             ///< this many bridge points
 };
 
-/// Computes the note of the job (rate of the core; `notes.front().end` its end, `bridge` the body) with `noiseFloor`,
+/// Computes the note of the job (rate of the core; `notes.back().end` its end, `bridge` the body) with `noiseFloor`,
 /// at most `maximum` frames. If the core cannot work in pieces (`beginAtBridge` empty), it computes in one go up to the
 /// limit. `upToLimit` switches off the end by pressure (for tests).
 [[nodiscard]] BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum,

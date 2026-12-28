@@ -32,7 +32,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     BridgeTone tone;
     const int rate = static_cast<int>(job.rate);
     if (maximum <= 0 || rate <= 0 || job.notes.empty()) return tone;
-    const std::int64_t noteEnd = job.notes.front().end;
+    const std::int64_t noteEnd = job.notes.back().end;  // 36-8e: the end of the chain; a quiet link does not end the tone
     const std::int64_t before = static_cast<std::int64_t>(soundboardPreRoll(rate));
     const std::int64_t block = std::max<std::int64_t>(1, std::llround(kBridgeToneBlockS * rate));
 

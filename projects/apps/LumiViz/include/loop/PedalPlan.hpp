@@ -46,6 +46,8 @@
 namespace lumi::loop
 {
 
+struct BowPlan;  // loop/BowPlan.hpp
+
 /// From here on a pedal counts as pressed on a synth layer (SK6 a).
 inline constexpr double kPedalThreshold = 0.5;
 
@@ -175,7 +177,8 @@ struct SustainStretch
 /// carries *Legato*, *Slide* or *Soft tongue*. The previous one is the most recent note of the same voice that starts
 /// before it (several at once: the nearest in pitch) and does not have a successor yet. No slur is made after a rest of
 /// at least one step (a smaller gap is a shortened end, N1 a), across a breath mark, after *Fall* or *Doit* and on a
-/// key that does not sound; never across the seam of a repeat.
+/// key that does not sound; never across the seam of a repeat. Since 36-8e for a bowed instrument the slurs of its plan
+/// (`planBow`).
 [[nodiscard]] std::vector<int> slursInPattern(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
 /// 34m-10h-4 (XB2 a): why a note with *Legato*, *Slide* or *Soft tongue* does not slur — the editor shows it as a red "!".
 enum class SlurObstacle : int
@@ -203,11 +206,13 @@ inline constexpr double kChainMaxS = 26.0;
 /// growl): duration up to the end of the last note, lanes over the whole chain, *Fall* and *Doit* of the last one, the
 /// intonation offset per note as steps on the line of the core, the seed of the head; if the air supply of the lungs ends
 /// within a note, the chain ends there. A link has no tone of its own — except on an instrument with layers that do not
-/// follow the chain: these play per note (`TonePart::Own`).
+/// follow the chain: these play per note (`TonePart::Own`). Since 36-8e with `bow` (`BowedClip`; `pattern` is then that of
+/// the repeat) the slurs of the plan apply, and the tone carries string, stroke and way of bowing and ends where the next
+/// note starts on its string.
 [[nodiscard]] std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                                  const InstrumentInfo& info, const std::vector<double>& harpEnds, int startBar,
                                                  std::uint32_t reason, const std::vector<int>& lungs, const std::vector<int>& slurs,
-                                                 const LoopClip* clip = nullptr);
+                                                 const LoopClip* clip = nullptr, const BowPlan* bow = nullptr);
 /// XB1 a (S296): does an instrument take the expression within the tone (a layer with sustained excitation,
 /// `InstrumentInfo:: switchesOverTime`, and no strings)? Then the tone carries it (`tonesInClip` with `clip`: the lane
 /// of the pattern and the curve of the clip, read up to the end of the held note), and `plane` no longer puts a level

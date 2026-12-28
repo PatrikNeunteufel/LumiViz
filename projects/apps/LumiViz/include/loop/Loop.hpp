@@ -43,11 +43,11 @@ namespace lumi::loop
 {
 
 /// The version of the file `.lvloop` the program writes (history in `Loop.cpp`); tests check against it, never
-/// against a number. 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
+/// against a number. 26 since S321 (36-8e: way of bowing and stroke at the note, BO26 a, BO27 a); 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
 /// with an amount, EA1 a); 22 since S281 (34m-10f-2: the breath marks `breaths` at the pattern, AZ1 a); 21 since S280
 /// (34m-10e: the lines of the core `lines` at the pattern, AT3-1 a); 20 since S266 (SPT-3: the tempo lane `tempo`, TP1
 /// a, TP1-1 a).
-inline constexpr int kLoopFormatVersion = 25;
+inline constexpr int kLoopFormatVersion = 26;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kGridMax = 16;  ///< the maximum number of beats per bar and steps per beat
@@ -320,7 +320,8 @@ struct ToneSpec
     // --- since stage 24b (S-W2 a, S-W6 a, S-W7 a): what changes the sound of the stroke ---
     Direction direction = Direction::Down;  ///< Up: struck from the other side
     /// Only the bits that change the sound: `kPalmMute`, `kTapping`, since 34m-8 `kFall`, `kDoit`, `kGrowl`, since S304
-    /// `kUpperManual`. *Let ring* is contained in duration and end, *Harmonic* in `partial`.
+    /// `kUpperManual`, since 36-8e the way of bowing (`kBowStyles`; the stroke is `direction`). *Let ring* is contained in
+    /// duration and end, *Harmonic* in `partial`.
     int articulations = 0;
     /// A flageolet: the partial that sounds (2 … 6); 1 = none. The pitch is the sounding one; the fretted one is lower
     /// by this partial.

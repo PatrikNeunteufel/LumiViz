@@ -84,6 +84,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopStringLanes.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopPluckCore.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopBrass.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_LoopBow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopBounce.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopControlSignal.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopEditorLanes.cpp"

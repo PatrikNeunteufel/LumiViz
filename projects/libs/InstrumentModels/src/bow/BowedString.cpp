@@ -398,8 +398,17 @@ double BowedString::apply(double force)
         const double free = turn(fieldsOf(m_body), m_bridgeForce);
         // F = F₀ − κ (v − v_old) − (T / L) (y_old + dt/2 (v + v_old)), v = v_free + D F
         const double spring = m_string.tension / m_length, half = 0.5 * m_dt, old = m_bridgeVelocity;
-        const double h = m_kick + half * spring;
-        onBridge = (onBridge + m_kick * old - spring * (m_bridgeDisplacement + half * old) - h * free) / (1.0 + h * m_bodyThrough);
+        double h = m_kick + half * spring;
+        onBridge = onBridge + m_kick * old - spring * (m_bridgeDisplacement + half * old);
+        if (m_mute > 0.0)
+        {
+            // the mass takes m (3 v − 4 v_old + v_older) / (2 dt)
+            const double c = 0.5 * m_mute / m_dt;
+            onBridge += c * (4.0 * old - m_olderVelocity);
+            h += 3.0 * c;
+            m_olderVelocity = old;
+        }
+        onBridge = (onBridge - h * free) / (1.0 + h * m_bodyThrough);
         m_bridgeVelocity = free + m_bodyThrough * onBridge;
         m_bridgeDisplacement += half * (m_bridgeVelocity + old);
         (void)drive(fieldsOf(m_body), onBridge);

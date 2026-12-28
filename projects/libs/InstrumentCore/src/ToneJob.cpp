@@ -63,6 +63,10 @@ std::vector<std::string> checkJob(const ToneJob& job)
         if (n.partial < 1 || n.partial > kFlageoletPartialMax)
             errorText.push_back(where + ": harmonic outside 1 ... " + std::to_string(kFlageoletPartialMax));
         if (n.direction != StrokeDirection::Down && n.direction != StrokeDirection::Up) errorText.push_back(where + ": unknown stroke direction");
+        if (static_cast<int>(n.bowStyle) < static_cast<int>(BowStyle::Arco) || static_cast<int>(n.bowStyle) > static_cast<int>(BowStyle::Pizzicato))
+            errorText.push_back(where + ": unknown way of bowing");
+        else if (i > 0 && n.slur != Slur::New && (n.bowStyle != BowStyle::Arco || job.notes[i - 1].bowStyle != BowStyle::Arco))
+            errorText.push_back(where + ": only arco notes can be bound");
         if (n.slur != Slur::New && n.slur != Slur::Legato && n.slur != Slur::Slide && n.slur != Slur::Soft)
             errorText.push_back(where + ": unknown binding");
         else if (i == 0 && n.slur != Slur::New) errorText.push_back(where + ": the first note cannot be bound");

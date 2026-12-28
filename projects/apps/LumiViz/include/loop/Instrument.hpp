@@ -470,6 +470,9 @@ void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText = nullptr);
 /// names a set from its values (`stringSetFrom`; guitar, lute, oud, not harp and harpsichord)? Then it is the
 /// string of the instrument: it follows it in chain and bend and gets the whole chain as one job.
 [[nodiscard]] bool corePlaysStrings(const Layer& layer);
+/// Since 36-8e: the strings of a core layer whose core bows them (`core::CoreType::bowedStringsFrom`); empty for any
+/// other layer. They have no frets and are not in `Instrument::strings`.
+[[nodiscard]] std::vector<core_models::BowedStringRange> bowedStringsOf(const Layer& layer);
 /// Does the core of the layer read this lane (`core::CoreInfo::lanes`, for example `core::lane::kVibrato`)? Any other
 /// layer: no.
 [[nodiscard]] bool coreReadsLane(const Layer& layer, std::string_view lane);
@@ -577,16 +580,20 @@ struct Instrument
 [[nodiscard]] bool stringsFromCore(const Instrument& instrument);
 /// Since 34k-8e (ZG2 a): applies open strings, scale length, fretless and the fret limit from the core, the arm is 0;
 /// Capo, string choice and Strum stay. Without a string set from the core the strings stay, only the fret limit is dropped
-/// (since 34k-8f; `frets` 0). Loading calls it (`loadInstrument`), the Creator at every change; whoever builds an
+/// (since 34k-8f; `frets` 0); a bowed instrument has none (36-8e). Loading calls it (`loadInstrument`), the Creator at every change; whoever builds an
 /// instrument in the program calls it themselves.
 void adoptCoreStrings(Instrument& instrument);
+/// Since 36-8e: the bow of the instrument for the planning: the first enabled layer that bows.
+[[nodiscard]] std::optional<BowInfo> bowOf(const Instrument& instrument);
 /// The job of a core layer whose core computes the body at the bridge (`core::CoreInfo::bridgeInJob`), from the
 /// spec of the tone (34k-7e; since 34k-8e with articulation and chain, ZG1 a, ZG3 b). `tone` is the note of the layer
 /// (with its offset; string and fret only for the note itself), `end` the end of the note and `onset` the onset of the
 /// layer in frames at `rate`; the job counts in frames at `coreRate`. If the core plays the strings
 /// (`corePlaysStrings`), the note carries direction, Palm mute, Tapping and partial (the fret of a flageolet counts the
 /// fretted position), every change of the contour a slurred note (Legato or Slide) on the same string, and bend
-/// (quarter tone = 50 cents) and vibrato go along as lanes if the core reads them. Without a spec a note like
+/// (quarter tone = 50 cents) and vibrato go along as lanes if the core reads them. If the core bows its strings
+/// (`bowedStringsOf`, 36-8e), the note carries string, stroke and way of bowing, every change a slurred note with its
+/// velocity level, and all contours go along as lanes (`appendContours`). Without a spec a note like
 /// `core::singleNote`.
 [[nodiscard]] core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& layer, int tone, double hz, const ToneSpec* spec,
                                              std::int64_t end, std::int64_t onset, int rate, int coreRate);
@@ -602,6 +609,8 @@ void adoptCoreStrings(Instrument& instrument);
 /// 34m-10h-3 (BH1 a): does the core of the layer play slurred blown notes as one tone — compute path chain, sustained
 /// excitation and blown articulation (today `lipReed`)? Its links are in `ToneSpec::contour`.
 [[nodiscard]] bool slursBlown(const Layer& layer);
+/// 36-8e: … or slurred bowed ones (`bowedStringsOf`)?
+[[nodiscard]] bool slursNotes(const Layer& layer);
 /// Expression (pattern times clip), Pitch and Vibrato of a tone as lanes of the core, in frames from the onset of the layer
 /// (34j-7): a single expression with its points, both together as a product at the points of both and every
 /// millisecond in between; at a jump the value before it one frame earlier. Vibrato before the first point of the lane

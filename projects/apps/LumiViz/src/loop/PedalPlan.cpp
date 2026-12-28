@@ -4,6 +4,8 @@
  */
 
 #include "loop/PedalPlan.hpp"
+
+#include "loop/BowPlan.hpp"  // 36-8e
 #include "loop/Articulation.hpp"  // kHarmonic (GS-5-4), kLetRing (GS-5-5)
 
 #include "InstrumentCore/Strike.hpp"  // velocityLevel (stage 31b, in the library since S175)
@@ -540,7 +542,8 @@ bool playsPerOccurrence(const Pattern& pattern, const InstrumentInfo& info)
     // 34m-10d-1 (SA1 a): a core with randomness sounds different per occurrence
     // 34m-10f-3 (LV1 a): with lungs every tone depends on the notes before it
     // 34m-10f-5 (ST1 a): with *Spread* every occurrence is intoned differently
-    return playsPerOccurrence(pattern) || info.randomPerOccurrence || (pattern.lungs.on && info.flow) ||
+    // 36-8e: a bowed note depends on the others: string, stroke, double stop
+    return playsPerOccurrence(pattern) || info.bow.has_value() || info.randomPerOccurrence || (pattern.lungs.on && info.flow) ||
            (pattern.spread && info.spread) ||
            // 34m-10h-3 (BH1 a): slurred blown notes sound in one tone
            (info.slurs && std::any_of(pattern.notes.begin(), pattern.notes.end(), [](const Note& n) { return (n.articulations & kSlurred) != 0; })) ||
@@ -666,7 +669,7 @@ ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int r
 
 std::vector<int> slursInPattern(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info)
 {
-    std::vector<int> previous = slursWithReason(loop, pattern, info).previous;
+    std::vector<int> previous = info.bow ? planBow(loop, pattern, info).previous : slursWithReason(loop, pattern, info).previous;
     if (std::all_of(previous.begin(), previous.end(), [](int v) { return v < 0; })) return {};
     return previous;
 }
@@ -1065,14 +1068,14 @@ ToneSpec toneInClip(const Loop& loop, const Pattern& pattern, int repeats, int r
 
 std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int repeats, int round, std::size_t note,
                                    const InstrumentInfo& info, const std::vector<double>& harpEnds, int startBar, std::uint32_t reason,
-                                   const std::vector<int>& lungs, const std::vector<int>& slurs, const LoopClip* clip)
+                                   const std::vector<int>& lungs, const std::vector<int>& slurs, const LoopClip* clip, const BowPlan* bow)
 {
     // XB1 a (S296): the expression over every tone as long as it is held; in the release tail the last value applies
     // (like pitch and vibrato). The onset lies behind the step by the swing
     if (clip != nullptr && expressionInTone(info) && note < pattern.notes.size() && loop.bpm > 0.0 && loop.stepsPerBeat > 0)
     {
         std::vector<ToneSpec> tones =
-            tonesInClip(loop, pattern, repeats, round, note, info, harpEnds, startBar, reason, lungs, slurs, nullptr);
+            tonesInClip(loop, pattern, repeats, round, note, info, harpEnds, startBar, reason, lungs, slurs, nullptr, bow);
         if (pattern.timeLanes.from(ControlLane::Expression).empty() && clip->expression.empty()) return tones;
         const TimeInClip time = loop.timeInClip(startBar);
         const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
@@ -1089,13 +1092,33 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
     }
     const auto alone = [&] { return toneInClip(loop, pattern, repeats, round, note, info, harpEnds, startBar, reason, &lungs); };
     const auto whenSounding = [](ToneSpec tone) { return tone.durationMs > 0 ? std::vector<ToneSpec>{std::move(tone)} : std::vector<ToneSpec>{}; };
-    if (note >= slurs.size()) return whenSounding(alone());
-    const std::vector<int> successors = successorsOf(slurs);
-    if (slurs[note] < 0 && successors[note] < 0) return whenSounding(alone());
+    // 36-8e: what the bow plan adds to the tone that starts with the note `i`
+    const auto withBow = [&](ToneSpec tone, std::size_t i) {
+        if (bow == nullptr || i >= bow->notes.size()) return tone;
+        const BowNote& x = bow->notes[i];
+        tone.stringIndex = x.stringIndex;
+        tone.direction = x.direction;
+        tone.articulations |= pattern.notes[i].articulations & kBowStyles;
+        const bool inNextRound = x.next < 0 && x.stringIndex >= 0 && round + 1 < repeats;
+        const int next = inNextRound ? bow->firstOnString[static_cast<std::size_t>(x.stringIndex)] : x.next;
+        if (next >= 0)
+        {
+            const TimeInClip time = loop.timeInClip(startBar);
+            const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
+            const auto at = [&](std::size_t j, int r) { return onsetMsIn(loop, pattern, time, steps, r, pattern.notes[j]); };
+            tone.endMs = std::max(1, static_cast<int>(std::lround(at(static_cast<std::size_t>(next), inNextRound ? round + 1 : round) - at(i, round))));
+        }
+        return tone;
+    };
+    const std::vector<int>& slurred = bow != nullptr ? bow->previous : slurs;
+    if (note >= slurred.size()) return whenSounding(alone());
+    const std::vector<int> successors = bow != nullptr ? bow->successors : successorsOf(slurs);
+    // the layers beside a bowed string play a tone of their own: the next note on the string does not end it
+    if (slurred[note] < 0 && successors[note] < 0 && (bow == nullptr || !info.ownLayers)) return whenSounding(withBow(alone(), note));
 
     // the whole chain from the head on, with the onset of each note
     std::size_t header = note;
-    while (slurs[header] >= 0) header = static_cast<std::size_t>(slurs[header]);
+    while (slurred[header] >= 0) header = static_cast<std::size_t>(slurred[header]);
     const TimeInClip time = loop.timeInClip(startBar);
     const double steps = static_cast<double>(pattern.bars) * loop.stepsPerBar();
     const auto onsetMs = [&](std::size_t i) { return onsetMsIn(loop, pattern, time, steps, round, pattern.notes[i]); };
@@ -1148,7 +1171,7 @@ std::vector<ToneSpec> tonesInClip(const Loop& loop, const Pattern& pattern, int 
             members.resize(l > 0 ? k + 1 : k);
             break;
         }
-    ToneSpec tone = toneWithChain(loop, pattern, repeats, round, start, info, harpEnds, startBar, reason, &lungs, members, chainMs);
+    ToneSpec tone = withBow(toneWithChain(loop, pattern, repeats, round, start, info, harpEnds, startBar, reason, &lungs, members, chainMs), start);
     if (info.ownLayers) tone.part = TonePart::Following;
     if (tone.durationMs > 0) tones.push_back(std::move(tone));
     return tones;

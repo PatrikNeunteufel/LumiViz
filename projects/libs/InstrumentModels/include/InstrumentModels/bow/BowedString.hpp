@@ -16,6 +16,8 @@
  *   piecewise linear force" like the bridge modes of the plucked string. `approach` turns the modes by one tick and gives
  *   the velocity v_h at the bow without the force of this tick; the friction law solves v = v_h + G f with
  *   `admittance()`; `apply` puts f in. The bow needs no travel time of its own: every place works at every length.
+ * - **Mute** (36-8c): a mass m at the bridge takes the force m dv/dt; the acceleration from three velocities (BDF2), which
+ *   takes no energy from nothing at any frequency. The body gets, and radiates, what is left.
  * - **Band**: modes up to `kBandStop`, from `kBandPass` on they fade out (cos²) at bow and bridge alike, so a mode that
  *   leaves the band in a glide does so without a step.
  * - **Gliding length** (`glideTo`; vibrato, slide): frequency, decay and shape follow, each mode keeps E / ω (slow change
@@ -97,6 +99,10 @@ public:
     /// The velocity of the bridge in this tick, m/s (0 if rigid).
     [[nodiscard]] double bridgeVelocity() const { return m_bridgeVelocity; }
 
+    /// A mute of this mass (kg) sits on the bridge; `apply` then gives the force that is left for the body. Without a
+    /// body nothing changes. To be set before the first tick.
+    void setMute(double mass) { m_mute = mass; }
+
     /// The length changes slowly (vibrato, slide); at most `longest`.
     void glideTo(double length);
     /// The length jumps (legato); at most `longest`.
@@ -150,6 +156,7 @@ private:
     double m_bodyThrough = 0.0;  ///< its velocity per force of the same tick
     double m_kick = 0.0;  ///< the bridge force that a change of the bridge velocity takes away in the same tick
     double m_bridgeForce = 0.0, m_bridgeVelocity = 0.0, m_bridgeDisplacement = 0.0;
+    double m_mute = 0.0, m_olderVelocity = 0.0;  ///< the mass of the mute, the bridge velocity two ticks ago
 };
 
 }  // namespace lumi::core_models::bow

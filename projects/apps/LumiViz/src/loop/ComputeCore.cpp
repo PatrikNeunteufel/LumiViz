@@ -9,6 +9,7 @@
 #include "loop/Noises.hpp"  // release and pedal (S303)
 #include "loop/SympatheticResonance.hpp"  // the windows of the sympathetic resonance (31e-2)
 #include "loop/PedalPlan.hpp"
+#include "loop/BowPlan.hpp"  // 36-8e
 #include "loop/StringPlan.hpp"
 #include "loop/Piecewise.hpp"
 #include "loop/WaveSound.hpp"
@@ -296,13 +297,15 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 const std::uint32_t reason = seedBaseOf(channel, clip);  // 34m-10d-1 (SA1 a)
                 const std::vector<int> lungs = lungsInClip(loop, *pattern, clip, info);  // 34m-10f-3 (LV1 a)
                 const std::vector<int> slurs = slursInPattern(loop, *pattern, info);  // 34m-10h-3
+                const BowedClip bowed = bowedClip(loop, *pattern, clip.repeats, clip.startBar, info);  // 36-8e
                 for (int round = 0; round < clip.repeats; ++round)
                 {
                     const std::int64_t stepBefore =
                         static_cast<std::int64_t>(clip.startBar + round * pattern->bars) * perBar;
+                    const Pattern& played = bowed.at(*pattern, round);
                     for (std::size_t noteNr = 0; noteNr < pattern->notes.size(); ++noteNr)
                     {
-                        const Note& note = pattern->notes[noteNr];
+                        const Note& note = played.notes[noteNr];
                         const PlannedTone* planned =
                             tonesOfClip.empty() ? nullptr : &tonesOfClip[static_cast<std::size_t>(round)][noteNr];
                         const bool shifted = (note.step % loop.stepsPerBeat) % 2 == 1;
@@ -339,8 +342,8 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                         {
                             // 34m-10f-3: none without air supply; 34m-10h-3: slurred blown notes sound in the tone of
                             // their head
-                            for (const ToneSpec& tone : tonesInClip(loop, *pattern, clip.repeats, round, noteNr, info, harpEnds,
-                                                                    clip.startBar, reason, lungs, slurs, &clip))
+                            for (const ToneSpec& tone : tonesInClip(loop, played, clip.repeats, round, noteNr, info, harpEnds,
+                                                                    clip.startBar, reason, lungs, slurs, &clip, bowed.planned()))
                                 strum(toneSound(tone));
                         }
                         else

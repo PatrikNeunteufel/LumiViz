@@ -2198,6 +2198,21 @@ bool corePlaysStrings(const Layer& layer)
            type->stringSetFrom(layer.coreValues).isStringSet();
 }
 
+std::vector<core_models::BowedStringRange> bowedStringsOf(const Layer& layer)
+{
+    if (!isCoreLayer(layer)) return {};
+    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+    return type != nullptr && type->bowedStringsFrom ? type->bowedStringsFrom(layer.coreValues) : std::vector<core_models::BowedStringRange>{};
+}
+
+std::optional<BowInfo> bowOf(const Instrument& instrument)
+{
+    for (const Layer& s : instrument.layers)
+        if (s.on)
+            if (std::vector<core_models::BowedStringRange> strings = bowedStringsOf(s); !strings.empty()) return BowInfo{std::move(strings)};
+    return std::nullopt;
+}
+
 bool coreReadsLane(const Layer& layer, std::string_view lane)
 {
     if (!isCoreLayer(layer)) return false;
@@ -2219,6 +2234,7 @@ void adoptCoreStrings(Instrument& instrument)
     if (!set.isStringSet())
     {
         strings.frets = 0;  // 34k-8f: without a core no limit of the instrument (the core layer is gone)
+        if (bowOf(instrument)) strings = StringSet{};  // 36-8e: bowed strings have no frets, no capo, no strum
         return;
     }
     strings.openNote = set.openStrings;
@@ -2259,6 +2275,11 @@ std::vector<core_models::LanePoint> lanePoints(const std::vector<P>& points, W v
 }
 
 }  // namespace
+
+bool slursNotes(const Layer& layer)
+{
+    return slursBlown(layer) || !bowedStringsOf(layer).empty();
+}
 
 std::vector<TonePoint> vibratoWithLayer(const std::vector<TonePoint>& vibrato, double layerCent)
 {
@@ -2990,6 +3011,35 @@ core_models::ToneJob jobAtBridge(const Instrument& instrument, const Layer& laye
     // checks it)
     if (thisNote) header.partial = partial;
     if ((spec->articulations & kUpperManual) != 0) header.manual = core_models::Manual::Top;  // S304 (RG2 a)
+    if (!bowedStringsOf(layer).empty())
+    {
+        // 36-8e (BO26 a to BO28 a): string, stroke and way of bowing from the plan of the bow; the chain like brass
+        const std::int64_t from = inCore(onset);
+        header.stringIndex = thisNote ? spec->stringIndex : -1;
+        header.direction = spec->direction == Direction::Up ? core_models::StrokeDirection::Up : core_models::StrokeDirection::Down;
+        header.bowStyle = (spec->articulations & kSpiccato) != 0    ? core_models::BowStyle::Spiccato
+                          : (spec->articulations & kTremolo) != 0   ? core_models::BowStyle::Tremolo
+                          : (spec->articulations & kColLegno) != 0  ? core_models::BowStyle::ColLegno
+                          : (spec->articulations & kPizzicato) != 0 ? core_models::BowStyle::Pizzicato
+                                                                    : core_models::BowStyle::Arco;
+        for (const ToneChange& w : spec->contour)
+        {
+            core_models::ChainNote& previous = job.notes.back();
+            const core_models::Frames start =
+                std::max<core_models::Frames>(std::llround(w.ms * static_cast<double>(coreRate) / 1000.0) - from, previous.start + 1);
+            if (start >= previous.end) break;  // after the end of the tone: no more links
+            core_models::ChainNote link = previous;
+            link.start = start;
+            link.note = std::clamp(w.height + tone - spec->height, 0, 127);
+            link.hz = toneHz(link.note);
+            link.slur = w.glides ? core_models::Slur::Slide : core_models::Slur::Legato;
+            link.velocityLevel = w.velocityLevel;
+            previous.end = start;
+            job.notes.push_back(link);
+        }
+        appendContours(*spec, coreRate, from, job, layer.vibratoCent);
+        return job;
+    }
     if (!corePlaysStrings(layer)) return job;  // the harp, the harpsichord: string, fret and partial, nothing else
 
     // 34k-8e (ZG1 a, GZ1-1 a): the articulation of the note — the core computes it itself (34k-8d)
@@ -3126,7 +3176,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         // Stage 25c (S-L12 a): in a chain the tone of the string computes the string and what
         // follows it, the tones of the notes the layers with Own note
         if (spec != nullptr && spec->part != TonePart::All &&
-            (layerFollowsString(layer) || slursBlown(layer)) != (spec->part == TonePart::Following))
+            (layerFollowsString(layer) || slursNotes(layer)) != (spec->part == TonePart::Following))
             continue;
         // the layer sets in later and ends with the note; if the note is
         // shorter than the onset delay, a short stroke remains
@@ -3393,6 +3443,7 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
     {
         case ControlLane::Sustain:
         case ControlLane::Sostenuto:
+            if (bowOf(instrument)) return false;  // 36-8e (BO26 a): the bow has no pedal
             // Stage 28b: with strings the pedals hold only the layers with Own note
             return anyLayer([&](const Layer& s) { return !withStrings || !layerFollowsString(s); });
         case ControlLane::Expression:
@@ -3620,14 +3671,23 @@ InstrumentInfo infoOf(const Instrument& instrument)
     });  // 34m-8 (BW1 a, BW2 a)
     // 34m-10h-3 (BH1 a): does a layer slur blown notes, which ones sound beside it, and which keys sound
     info.slurs = !instrument.strings.isStringInstrument() &&
-                      std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && slursBlown(s); });
+                      std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && slursNotes(s); });
     if (info.slurs)
     {
         info.ownLayers = std::any_of(instrument.layers.begin(), instrument.layers.end(),
-                                               [](const Layer& s) { return s.on && !slursBlown(s) && !layerFollowsString(s); });
+                                               [](const Layer& s) { return s.on && !slursNotes(s) && !layerFollowsString(s); });
         for (const core_models::PlayableKey& t : corePlayableKeys(instrument)) info.soundingKeys.push_back(t.note);
     }
     info.harp = harpOf(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
+    if (!instrument.strings.isStringInstrument()) info.bow = bowOf(instrument);  // 36-8e
+    if (info.bow)
+    {
+        info.soundingKeys.clear();
+        for (int note = 0; note < 128; ++note)
+            if (std::any_of(info.bow->strings.begin(), info.bow->strings.end(),
+                            [note](const core_models::BowedStringRange& s) { return note >= s.openNote && note <= s.openNote + s.highest; }))
+                info.soundingKeys.push_back(note);
+    }
     info.sympatheticResonance = sympatheticInfo(instrument);  // 31e-2 (UF8 a, MS1 a)
     info.noises = noiseInfo(instrument);  // S303 (GR2 a)
     info.randomPerOccurrence = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {

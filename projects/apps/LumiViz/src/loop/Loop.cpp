@@ -9,6 +9,7 @@
 #include "loop/Noises.hpp"  // Release and pedal (S303)
 #include "loop/SympatheticResonance.hpp"  // the windows of the sympathetic resonance (31e-2)
 #include "loop/PedalPlan.hpp"
+#include "loop/BowPlan.hpp"  // 36-8e
 #include "loop/StringPlan.hpp"
 #include "loop/Sample.hpp"
 #include "loop/WaveSound.hpp"
@@ -106,6 +107,9 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // now slur blown notes as well — an older program dropped the bit and tongued every note anew.
 // 25 (S304, 31g, RG2 a): the upper manual of the harpsichord (1024) at the note — an older program dropped the bit and
 // played the note on the lower one.
+// 26 (S321, 36-8e, BO26 a, BO27 a): the way of bowing (2048 spiccato, 4096 tremolo, 8192 col legno, 16384 pizzicato;
+// without one arco) and the set stroke (32768 down, 65536 up; without one alternating) at the note — an older program
+// dropped the bits and bowed every note arco.
 // The newest one is always written.
 constexpr int kVersion = kLoopFormatVersion;
 constexpr int kVersionOldest = 2;
@@ -652,6 +656,9 @@ QString toneSound(const ToneSpec& tone)
     if ((tone.articulations & kDoit) != 0) name += QStringLiteral(":d");
     if ((tone.articulations & kGrowl) != 0) name += QStringLiteral(":g");
     if ((tone.articulations & kUpperManual) != 0) name += QStringLiteral(":o");  // since S304 (RG2 a)
+    // since stage 36-8e: the way of bowing (1 spiccato, 2 tremolo, 3 col legno, 4 pizzicato)
+    for (int k = 0; k < 4; ++k)
+        if ((tone.articulations & (kSpiccato << k)) != 0) name += QStringLiteral(":n%1").arg(k + 1);
     // since stage 25b (S-L6 a): the contour and the bend, readable
     if (!tone.contour.empty())
     {
@@ -851,6 +858,8 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
             extra.articulations |= kGrowl;
         else if (piece == QLatin1String("o"))
             extra.articulations |= kUpperManual;
+        else if (piece.front() == QLatin1Char('n') && piece.size() == 2 && piece[1] >= QLatin1Char('1') && piece[1] <= QLatin1Char('4'))
+            extra.articulations |= kSpiccato << (piece[1].digitValue() - 1);
         else if (piece.front() == QLatin1Char('v') && piece.size() > 1 && piece[1].isDigit())
         {
             if (!parseContour(piece.mid(1), extra.contour)) return false;
@@ -1156,10 +1165,11 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
                     const std::uint32_t reason = seedBaseOf(channels[k], clip);  // 34m-10d-1 (SA1 a)
                     const std::vector<int> lungs = lungsInClip(*this, m, clip, info);  // 34m-10f-3 (LV1 a)
                     const std::vector<int> slurs = slursInPattern(*this, m, info);  // 34m-10h-3
+                    const BowedClip bowed = bowedClip(*this, m, clip.repeats, clip.startBar, info);  // 36-8e
                     for (int r = 0; r < clip.repeats; ++r)
                         for (std::size_t i = 0; i < m.notes.size(); ++i)
-                            for (const ToneSpec& tone : tonesInClip(*this, m, clip.repeats, r, i, info, harpEnds, clip.startBar,
-                                                                    reason, lungs, slurs, &clip))
+                            for (const ToneSpec& tone : tonesInClip(*this, bowed.at(m, r), clip.repeats, r, i, info, harpEnds, clip.startBar,
+                                                                    reason, lungs, slurs, &clip, bowed.planned()))
                                 take(toneSound(tone));  // without a supply none, in a chain that of the head
                 }
             continue;
@@ -1325,6 +1335,10 @@ void Loop::sanitize(QStringList* report)
                 note.loudness = inLimits(note.loudness, 0.0, 1.0, 1.0);
                 if (note.stringIndex < -1 || note.stringIndex >= kStringsMax) note.stringIndex = -1;
                 note.articulations &= kAllArticulations;
+                // 36-8e: one way of bowing and one stroke; of several the first bit applies
+                for (const int group : {kBowStyles, kBowDirections})
+                    if (const int bits = note.articulations & group; bits != 0)
+                        note.articulations = (note.articulations & ~group) | (bits & -bits);
                 sanitizeBend(note.bend);
                 // 31d-9: voice 0 … 16 (HD2-1 a), offset of the start 0 … < 1, of the end > −1 … 0 (N1 a);
                 // the note does not end behind the pattern

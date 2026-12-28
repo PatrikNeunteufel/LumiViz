@@ -121,6 +121,15 @@ struct CoreStringSet
     [[nodiscard]] bool operator==(const CoreStringSet&) const = default;
 };
 
+/// Since 0.29.0 (36-8e): a string of a bowed instrument. It has no frets, therefore no `CoreStringSet`.
+struct BowedStringRange
+{
+    int openNote = 0;  ///< MIDI
+    int highest = 0;   ///< the highest pitch above the open string, in semitones
+
+    [[nodiscard]] bool operator==(const BowedStringRange&) const = default;
+};
+
 /// Since 0.16.0 (34m-9, NT1 a): a key that an instrument plays, as its core names it. The app marks the other
 /// keys as silent in Creator and editor (sketch S273, concept §6a).
 struct PlayableKey
@@ -229,6 +238,10 @@ struct CoreType
     std::function<std::shared_ptr<const ToneCore>(const Values& values)> create;
     /// Since 0.12.0 (34k-8b, ZG2 a): the string set from sanitized values; mandatory if `info.stringSet`, otherwise empty
     std::function<CoreStringSet(const Values& values)> stringSetFrom;
+    /// Since 0.29.0 (36-8e): the strings of a bowed instrument from sanitized values, in the order of
+    /// `ChainNote::stringIndex`; the core then reads string, stroke direction, way of bowing and slur of a note.
+    /// Empty (or no function) = not bowed. Optional; cheap — without `create`
+    std::function<std::vector<BowedStringRange>(const Values& values)> bowedStringsFrom;
     /// Since 0.15.0 (34m-8, sketch S271): the names of the steps of an integer switch lane from the values of an instrument
     /// (step 0, 1, … — e.g. `mute`: `open`, then the kind per mute); empty = without names (the number is shown). Optional
     std::function<std::vector<std::string>(const Values& values, std::string_view lane)> stepNames;

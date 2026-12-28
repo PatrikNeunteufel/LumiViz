@@ -1,0 +1,23 @@
+5850 Laeufe
+
+spic: Taste, bester Anteil, Zahl ab 0.6, bester Punkt, Median der besten zehn
+  violin 55  0.61    2/450   1/beta  7.8  v 0.59  T  0.29  F 2.72  Kontakt 0.63  lag 101   |  1/beta  7.8  v 0.21  T  0.24  F 1.16  Kontakt 0.56  lag  92
+  violin 67  0.77   14/450   1/beta  7.2  v 0.94  T  0.18  F 1.45  Kontakt 0.48  lag  86   |  1/beta  9.2  v 0.46  T  0.26  F 1.21  Kontakt 0.55  lag  91
+  violin 69  0.70    2/450   1/beta  8.7  v 0.24  T  0.30  F 0.74  Kontakt 0.57  lag  96   |  1/beta  7.3  v 0.18  T  0.27  F 0.41  Kontakt 0.55  lag  90
+  viola 48   0.61    1/450   1/beta  6.2  v 0.49  T  0.13  F 0.36  Kontakt 0.47  lag  53   |  1/beta  8.1  v 0.53  T  0.13  F 0.38  Kontakt 0.57  lag  54
+  viola 67   0.77   17/450   1/beta  6.8  v 0.24  T  0.27  F 0.65  Kontakt 0.58  lag  88   |  1/beta  7.7  v 0.34  T  0.27  F 1.07  Kontakt 0.56  lag  91
+  cello 43   0.69    3/450   1/beta 11.6  v 0.81  T  0.10  F 1.40  Kontakt 0.43  lag  59   |  1/beta 10.5  v 0.82  T  0.14  F 0.88  Kontakt 0.57  lag  54
+  cello 62   0.73    6/450   1/beta 10.6  v 0.13  T  0.24  F 2.11  Kontakt 0.64  lag 113   |  1/beta 10.1  v 0.31  T  0.25  F 2.55  Kontakt 0.56  lag  89
+  bass 33    0.94   10/450   1/beta 15.7  v 1.10  T  0.15  F 6.06  Kontakt 0.63  lag  92   |  1/beta 11.5  v 0.82  T  0.19  F 2.81  Kontakt 0.58  lag  80
+  bass 48    0.69    3/450   1/beta  6.0  v 0.15  T  0.22  F 3.47  Kontakt 0.51  lag 119   |  1/beta 10.3  v 0.32  T  0.18  F 2.04  Kontakt 0.59  lag  80
+
+trem: Taste, bester Anteil, Zahl ab 0.5, bester Punkt, Median der besten zehn
+  violin 55  0.39    0/200   1/beta 10.4  v 0.10  Rate  7.81  F 1.04   |  1/beta 13.2  v 0.12  Rate  7.80  F 1.24
+  violin 67  0.76   13/200   1/beta 11.3  v 0.23  Rate  7.17  F 1.11   |  1/beta  9.3  v 0.22  Rate  7.12  F 0.57
+  violin 69  0.70    5/200   1/beta  7.2  v 0.17  Rate  6.10  F 0.38   |  1/beta  7.7  v 0.46  Rate  9.20  F 0.58
+  viola 48   0.25    0/200   1/beta  6.2  v 0.29  Rate  6.50  F 1.02   |  1/beta  7.2  v 0.21  Rate  8.56  F 1.49
+  viola 67   0.62   14/200   1/beta  6.9  v 0.18  Rate  7.29  F 0.43   |  1/beta  6.8  v 0.26  Rate  7.66  F 0.73
+  cello 43   0.28    0/200   1/beta 14.7  v 0.12  Rate 10.22  F 4.52   |  1/beta 12.8  v 0.15  Rate  9.76  F 3.04
+  cello 62   0.66    3/200   1/beta 10.6  v 0.33  Rate  6.01  F 3.37   |  1/beta  7.3  v 0.31  Rate  8.23  F 1.74
+  bass 33    0.27    0/200   1/beta  6.3  v 0.82  Rate 11.64  F 2.37   |  1/beta  9.2  v 0.28  Rate 10.47  F 1.95
+  bass 48    0.34    0/200   1/beta  9.9  v 0.98  Rate  9.77  F 1.04   |  1/beta  9.2  v 0.26  Rate  8.34  F 1.67

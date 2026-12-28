@@ -35,6 +35,12 @@ namespace lumi::core_models::bow
 inline constexpr std::string_view kCoreName = "bowedString";
 /// The tuned list.
 inline constexpr std::string_view kBowPath = "bowPath";
+/// The same for *Tasto*, with the mute, and both.
+inline constexpr std::string_view kBowPathTasto = "bowPathTasto";
+inline constexpr std::string_view kBowPathMuted = "bowPathMuted";
+inline constexpr std::string_view kBowPathTastoMuted = "bowPathTastoMuted";
+/// The spiccato (36-8d).
+inline constexpr std::string_view kBowSpiccato = "bowSpiccato";
 /// The body the list was tuned with, see `bodyChecksum`.
 inline constexpr std::string_view kBodyChecksum = "bodyChecksum";
 /// The reference of the output.

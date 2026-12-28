@@ -64,10 +64,18 @@ struct BowingTest
     core_models::bow::BowPoint point;
     double seconds = 1.0;
     bool attack = false;  ///< measure `tone`
+    double muteMass = 0.0;  ///< kg
 };
 [[nodiscard]] BowingMeasurement measureBowing(const core_models::bow::BowPerformance& performance,
                                               const std::shared_ptr<const core_models::bow::SteadyFriction>& steady, const BowingTest& test,
                                               const std::vector<core_models::bow::BodyMode>& body);
+
+/// Which way is tuned (36-8c). *Tasto* and the muted ways start at the greatest strength of the ordinary way of the same key,
+/// *Tasto* `tastoSofter` below it, all at its one distance.
+struct BowWay
+{
+    bool tasto = false, muted = false;
+};
 
 /// What the tuner found at a key of a string.
 struct TunedKey
@@ -82,11 +90,42 @@ struct TunedKey
 };
 /// One key. `bridge` as in the job of the core; nullptr = rigid.
 [[nodiscard]] TunedKey tuneBowKey(const core_models::bow::BowPerformance& performance, const std::shared_ptr<const core_models::bow::SteadyFriction>& steady,
-                                  int string, int note, const core_models::Bridge* bridge);
+                                  int string, int note, const core_models::Bridge* bridge, BowWay way = {});
 /// Every `step`-th key of every string and its highest one, on the pool.
-[[nodiscard]] std::vector<TunedKey> tuneBowKeys(const core_models::bow::BowPerformance& performance, const core_models::Bridge* bridge, int step = 1);
+[[nodiscard]] std::vector<TunedKey> tuneBowKeys(const core_models::bow::BowPerformance& performance, const core_models::Bridge* bridge, int step = 1, BowWay way = {});
 /// The curves of the table from the keys.
 [[nodiscard]] std::vector<core_models::bow::StringPath> pathsFrom(const std::vector<TunedKey>& keys, std::size_t strings);
+
+/// A spiccato through the core (36-8d).
+struct SpiccatoMeasurement
+{
+    double one = 0.0;      ///< share of the contact in which the slips follow each other in one period
+    double slips = 0.0;    ///< per period of the contact
+    double lufs = -200.0;  ///< loudness of the bridge force
+};
+struct SpiccatoPoint
+{
+    double speed = 0.3, force = 1.0, lag = 80.0;
+};
+[[nodiscard]] SpiccatoMeasurement measureSpiccato(const core_models::bow::BowPerformance& performance, const std::shared_ptr<const core_models::bow::SteadyFriction>& steady,
+                                                  int string, int note, const SpiccatoPoint& point, double levelDb, const std::vector<core_models::bow::BodyMode>& body);
+
+struct TunedSpiccato
+{
+    int string = 0;
+    int note = 60;
+    SpiccatoPoint point;
+    double one = 0.0;    ///< at ff
+    double soft = 0.0, softer = 0.0;  ///< at −8 and −16 dB
+    double worst = 0.0;  ///< the least of ff, −8 and −16 dB
+    double off = 0.0;    ///< loudness at ff against the wanted one, dB
+};
+/// BO29 a: per key the force over the speed and the lead of the speed that give the most periods with one slip at ff, 8 and 16 dB
+/// below and with a sixth more and less force; force and speed together set the loudness `spiccatoSofter` below the arco ff.
+[[nodiscard]] TunedSpiccato tuneSpiccatoKey(const core_models::bow::BowPerformance& performance, const std::shared_ptr<const core_models::bow::SteadyFriction>& steady,
+                                            int string, int note, const core_models::Bridge* bridge);
+[[nodiscard]] std::vector<TunedSpiccato> tuneSpiccatoKeys(const core_models::bow::BowPerformance& performance, const core_models::Bridge* bridge, int step = 1);
+[[nodiscard]] std::vector<core_models::bow::SpiccatoPath> spiccatoFrom(const std::vector<TunedSpiccato>& keys, std::size_t strings);
 
 /// The tuner of the core `bowedString` for `tuners()`.
 [[nodiscard]] Tuner bowTuner();

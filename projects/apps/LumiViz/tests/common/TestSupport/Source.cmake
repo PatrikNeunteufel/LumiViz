@@ -32,6 +32,7 @@ list(APPEND ${TARGET_NAME}_HEADERS
     "${CMAKE_CURRENT_LIST_DIR}/PitchFolder.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/TemplateWithoutFile.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/PluckInstrument.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/BowInstrument.hpp"
 )
 
 list(APPEND ${TARGET_NAME}_INCLUDES

@@ -973,6 +973,7 @@ Samples (3)
 Sidechain
 Single coil
 Slide
+Spiccato
 Song
 Sostenuto
 Start

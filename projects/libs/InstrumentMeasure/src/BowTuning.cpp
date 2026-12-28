@@ -106,7 +106,7 @@ BowingMeasurement measureBowing(const bow::BowPerformance& performance, const st
     const bow::InstrumentString& s = performance.strings[static_cast<std::size_t>(test.string)];
     const double rate = bow::kBowRate, hz = hzOf(test.note), dt = 1.0 / rate;
     const auto n = static_cast<std::size_t>(test.seconds * rate), from = n / 2;
-    bow::Bowing bowing(s, performance.finger, performance.friction, steady, bow::lengthFor(s, hz), test.point.distance, rate, body);
+    bow::Bowing bowing(s, performance.finger, performance.friction, steady, bow::lengthFor(s, hz), test.point.distance, rate, body, test.muteMass);
     bow::SlipCounter counter;
     std::vector<double> force(n), slips;
     // `one` counts the good gaps from `from` on: once more than a tenth of that time has gone to others it cannot be reached
@@ -170,10 +170,15 @@ struct Found
 class KeyTuner
 {
 public:
-    KeyTuner(const bow::BowPerformance& p, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note, const Bridge* bridge)
+    KeyTuner(const bow::BowPerformance& p, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note, const Bridge* bridge, BowWay way)
         : m_p(p), m_steady(steady), m_string(string), m_note(note), m_hz(hzOf(note)),
-          m_body(bow::bodyAt(bridge, p.strings[static_cast<std::size_t>(string)].openKey))
+          m_body(bow::bodyAt(bridge, p.strings[static_cast<std::size_t>(string)].openKey)), m_muteMass(way.muted ? p.muteMass : 0.0)
     {
+        if (way.tasto)
+        {
+            m_distances = {p.tasto};
+            return;
+        }
         // the distances to try: those of the way and two beyond it
         for (std::size_t i = kStrengths; i-- > 0;) m_distances.push_back(p.distance[i]);
         m_distances.push_back(p.distance[0] * 7.5 / 6.5);
@@ -189,7 +194,7 @@ public:
         const double wanted = m_p.forceOverLeast[strength], octaves = std::log2(2.0 / wanted);
         const int steps = static_cast<int>(std::ceil(std::abs(octaves) / 0.5 - 1e-9));
         Found best;
-        for (std::size_t d = first; d < m_distances.size(); ++d)
+        for (std::size_t d = std::min(first, m_distances.size() - 1); d < m_distances.size(); ++d)
         {
             BowPoint point;
             point.distance = m_distances[d];
@@ -217,7 +222,7 @@ public:
     BowingMeasurement measure(const BowPoint& point, double seconds, bool attack)
     {
         checkCancel();
-        return measureBowing(m_p, m_steady, {m_string, m_note, point, seconds, attack}, m_body);
+        return measureBowing(m_p, m_steady, {m_string, m_note, point, seconds, attack, m_muteMass}, m_body);
     }
     [[nodiscard]] double holdTime() const { return std::clamp(150.0 / m_hz, 1.0, 3.0); }
 
@@ -300,19 +305,32 @@ private:
     int m_string, m_note;
     double m_hz;
     std::vector<bow::BodyMode> m_body;
+    double m_muteMass;
     std::vector<double> m_distances;
 };
 }  // namespace
 
-TunedKey tuneBowKey(const bow::BowPerformance& performance, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note, const Bridge* bridge)
+TunedKey tuneBowKey(const bow::BowPerformance& asked, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note, const Bridge* bridge, BowWay way)
 {
-    KeyTuner tuner(performance, steady, string, note, bridge);
+    bow::BowPerformance performance = asked;
+    if (way.tasto || way.muted)
+    {
+        if (static_cast<std::size_t>(string) < asked.path.size()) performance.loudest = valueAtNote(asked.path[static_cast<std::size_t>(string)].loudest, note, Scale::Logarithmic);
+        if (way.tasto)
+        {
+            const double factor = std::pow(10.0, -asked.tastoSofter / 20.0);
+            performance.loudest *= factor;
+            performance.softest *= factor;
+            performance.distance.fill(asked.tasto);
+        }
+    }
+    KeyTuner tuner(performance, steady, string, note, bridge, way);
     TunedKey t;
     t.string = string;
     t.note = note;
     constexpr std::size_t kFf = kStrengths - 1;
     // BO20 a: the greatest strength that holds and speaks — and from which the way down to pp has no gap
-    std::array<Found, kStrengths> way;
+    std::array<Found, kStrengths> best;
     int fewest = 1000;
     for (double ratio = performance.loudest; ratio > 2.0 * performance.softest && fewest > 0; ratio /= 1.1615)
     {
@@ -334,7 +352,7 @@ TunedKey tuneBowKey(const bow::BowPerformance& performance, const std::shared_pt
         }
         if (missing >= fewest) continue;
         fewest = missing;
-        way = w;
+        best = w;
         t.loudest = ratio;
     }
     if (t.loudest <= 0.0)
@@ -342,15 +360,15 @@ TunedKey tuneBowKey(const bow::BowPerformance& performance, const std::shared_pt
         // nothing holds: the middle of the way, so that the key sounds at all
         t.loudest = 2.0 * performance.softest;
         for (std::size_t k = 0; k < kStrengths; ++k)
-            way[k].point = {performance.distance[0], performance.distance[0] * performance.softest * std::exp2(static_cast<double>(k) / kFf), 0.5 * performance.forceLimit, 2.0};
+            best[k].point = {performance.distance[0], performance.distance[0] * performance.softest * std::exp2(static_cast<double>(k) / kFf), 0.5 * performance.forceLimit, 2.0};
     }
     double before = 0.0;
     for (std::size_t k = kStrengths; k-- > 0;)
     {
-        t.point[k] = way[k].point;
-        t.holds[k] = way[k].holds;
-        t.speaks[k] = way[k].speaks;
-        t.joined[k] = k == kFf || way[k].joined;
+        t.point[k] = best[k].point;
+        t.holds[k] = best[k].holds;
+        t.speaks[k] = best[k].speaks;
+        t.joined[k] = k == kFf || best[k].joined;
         const double lufs = tuner.measure(t.point[k], tuner.holdTime(), false).lufs;
         if (k == kFf) before = lufs;
         // a strength that did not sound gives no level: the way says how much softer it should be
@@ -361,9 +379,11 @@ TunedKey tuneBowKey(const bow::BowPerformance& performance, const std::shared_pt
     return t;
 }
 
-std::vector<TunedKey> tuneBowKeys(const bow::BowPerformance& performance, const Bridge* bridge, int step)
+namespace
 {
-    const auto steady = std::make_shared<const bow::SteadyFriction>(performance.friction);
+/// Every `step`-th key of every string and its highest one.
+std::vector<std::pair<int, int>> placesOf(const bow::BowPerformance& performance, int step)
+{
     std::vector<std::pair<int, int>> places;
     for (std::size_t s = 0; s < performance.strings.size(); ++s)
     {
@@ -371,8 +391,16 @@ std::vector<TunedKey> tuneBowKeys(const bow::BowPerformance& performance, const 
         for (int k = 0; k < x.highest; k += step) places.emplace_back(static_cast<int>(s), x.openKey + k);
         places.emplace_back(static_cast<int>(s), x.openKey + x.highest);
     }
+    return places;
+}
+}  // namespace
+
+std::vector<TunedKey> tuneBowKeys(const bow::BowPerformance& performance, const Bridge* bridge, int step, BowWay way)
+{
+    const auto steady = std::make_shared<const bow::SteadyFriction>(performance.friction);
+    const auto places = placesOf(performance, step);
     std::vector<TunedKey> keys(places.size());
-    parallelCancellable(places.size(), [&](std::size_t i) { keys[i] = tuneBowKey(performance, steady, places[i].first, places[i].second, bridge); });
+    parallelCancellable(places.size(), [&](std::size_t i) { keys[i] = tuneBowKey(performance, steady, places[i].first, places[i].second, bridge, way); });
     return keys;
 }
 
@@ -398,18 +426,136 @@ std::vector<bow::StringPath> pathsFrom(const std::vector<TunedKey>& keys, std::s
     return paths;
 }
 
+SpiccatoMeasurement measureSpiccato(const bow::BowPerformance& performance, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note,
+                                    const SpiccatoPoint& point, double levelDb, const std::vector<bow::BodyMode>& body)
+{
+    checkCancel();
+    const double contact = performance.spiccatoTime * performance.spiccatoContact, seconds = contact + 0.1;
+    bow::BowStroke stroke;
+    stroke.note = note;
+    stroke.string = string;
+    stroke.hz = hzOf(note);
+    stroke.hold = static_cast<Frames>(seconds * stroke.rate);
+    stroke.path = bow::keyPath(performance, string, note);
+    stroke.start = {0.5, 1.0};
+    stroke.style = BowStyle::Spiccato;
+    stroke.levelDb = levelDb;
+    stroke.spiccatoSpeed = point.speed;
+    stroke.spiccatoForce = point.force;
+    stroke.spiccatoLag = point.lag;
+    bow::BowRun run(performance, steady, stroke, body);
+    std::vector<float> stereo;
+    stereo.reserve(static_cast<std::size_t>(0.9 * stroke.rate));
+    for (Frames i = 0; i < stroke.hold; ++i) stereo.insert(stereo.end(), 2, static_cast<float>(run.next()));
+    stereo.resize(std::max(stereo.size(), static_cast<std::size_t>(0.9 * stroke.rate)), 0.0f);
+    SpiccatoMeasurement m;
+    m.one = oneSlipPerPeriod(run.slips(), stroke.hz, 0.0, contact);
+    m.slips = static_cast<double>(run.slips().size()) / (contact * stroke.hz);
+    audio::LoudnessMeasurement loudness(static_cast<int>(stroke.rate));
+    loudness.feed(stereo.data(), stereo.size() / 2);
+    m.lufs = loudness.result().momentaryMaxLufs;
+    return m;
+}
+
+TunedSpiccato tuneSpiccatoKey(const bow::BowPerformance& performance, const std::shared_ptr<const bow::SteadyFriction>& steady, int string, int note, const Bridge* bridge)
+{
+    const auto body = bow::bodyAt(bridge, performance.strings[static_cast<std::size_t>(string)].openKey);
+    const double hz = hzOf(note);
+    const bow::KeyPath path = bow::keyPath(performance, string, note);
+    const double wanted = measureBowing(performance, steady, {string, note, path.at(1.0), std::clamp(150.0 / hz, 1.0, 3.0), false, 0.0}, body).lufs - performance.spiccatoSofter;
+    const auto measure = [&](const SpiccatoPoint& p, double db) { return measureSpiccato(performance, steady, string, note, p, db, body); };
+    struct Candidate
+    {
+        SpiccatoPoint point;
+        double score, one, worst, lufs, soft = 0.0, softer = 0.0;
+    };
+    std::vector<Candidate> all;
+    for (int i = 0; i < 12; ++i)
+        for (const double lag : {40.0, 55.0, 70.0, 85.0, 100.0, 115.0, 130.0, 145.0})
+        {
+            const double ratio = 0.7 * std::exp2(0.5 * i);  // N per m/s
+            const double fastest = std::min(performance.speedLimit, performance.forceLimit / ratio);
+            SpiccatoPoint p{std::min(0.4, fastest), std::min(0.4, fastest) * ratio, lag};
+            SpiccatoMeasurement m = measure(p, 0.0);
+            for (int again = 0; again < 2 && wanted > -150.0 && m.lufs > -150.0 && std::abs(m.lufs - wanted) > 0.5; ++again)
+            {
+                const double speed = std::clamp(p.speed * std::pow(10.0, (wanted - m.lufs) / 20.0), 0.02, fastest);
+                p = {speed, speed * ratio, lag};
+                m = measure(p, 0.0);
+            }
+            all.push_back({p, m.one, m.one, 0.0, m.lufs});
+        }
+    // equally clean ones: the louder miss counts less than a dirty motion, but it counts
+    const auto off = [&](const Candidate& c) { return wanted > -150.0 ? std::abs(c.lufs - wanted) : 0.0; };
+    for (Candidate& c : all) c.score -= 0.02 * off(c);
+    std::stable_sort(all.begin(), all.end(), [](const Candidate& a, const Candidate& b) { return a.score > b.score; });
+    all.resize(12);
+    for (Candidate& c : all)
+    {
+        c.soft = measure(c.point, -8.0).one, c.softer = measure(c.point, -16.0).one;
+        c.worst = std::min({c.one, c.soft, c.softer});
+        double sum = c.one + c.soft + c.softer;
+        for (const double f : {0.85, 1.18}) sum += measure({c.point.speed, std::min(c.point.force * f, performance.forceLimit), c.point.lag}, 0.0).one;
+        c.score = 0.5 * (c.worst + sum / 5.0) - 0.02 * off(c);
+    }
+    const Candidate& best = *std::max_element(all.begin(), all.end(), [](const Candidate& a, const Candidate& b) { return a.score < b.score; });
+    return {string, note, best.point, best.one, best.soft, best.softer, best.worst, best.lufs - wanted};
+}
+
+std::vector<TunedSpiccato> tuneSpiccatoKeys(const bow::BowPerformance& performance, const Bridge* bridge, int step)
+{
+    const auto steady = std::make_shared<const bow::SteadyFriction>(performance.friction);
+    const auto places = placesOf(performance, step);
+    std::vector<TunedSpiccato> keys(places.size());
+    parallelCancellable(places.size(), [&](std::size_t i) { keys[i] = tuneSpiccatoKey(performance, steady, places[i].first, places[i].second, bridge); });
+    return keys;
+}
+
+std::vector<bow::SpiccatoPath> spiccatoFrom(const std::vector<TunedSpiccato>& keys, std::size_t strings)
+{
+    std::vector<bow::SpiccatoPath> paths(strings);
+    for (const TunedSpiccato& t : keys)
+    {
+        bow::SpiccatoPath& p = paths[static_cast<std::size_t>(t.string)];
+        for (const auto& [curve, value] : {std::pair{&p.speed, t.point.speed}, {&p.force, t.point.force}, {&p.lag, t.point.lag}})
+        {
+            curve->points.push_back({t.note, value});
+            curve->evidenceLevel = EvidenceLevel::Calculation;
+        }
+    }
+    return paths;
+}
+
 Tuner bowTuner()
 {
     Tuner t;
     t.core = std::string(bow::kCoreName);
     t.tuneAtBridge = [](const Factory&, const Values& values, const std::vector<std::string>& names, const Bridge* bridge) {
         TunedValues v;
-        if (std::find(names.begin(), names.end(), bow::kBowPath) == names.end()) return v;
         bow::BowPerformance p = bow::performanceFrom(values);
         // tuned with another body than the values name, the list would look fresh and be wrong
         if (p.bodyChecksum != bow::bodyChecksum(p, bridge)) return v;
-        p.path = pathsFrom(tuneBowKeys(p, bridge), p.strings.size());
-        v.emplace_back(std::string(bow::kBowPath), *bow::valuesFrom(p).find(bow::kBowPath));
+        // the ordinary way first, the others start from it
+        const struct
+        {
+            std::string_view name;
+            std::vector<bow::StringPath>& path;
+            BowWay way;
+        } ways[] = {{bow::kBowPath, p.path, {}},
+                    {bow::kBowPathTasto, p.pathTasto, {true, false}},
+                    {bow::kBowPathMuted, p.pathMuted, {false, true}},
+                    {bow::kBowPathTastoMuted, p.pathTastoMuted, {true, true}}};
+        for (const auto& w : ways)
+        {
+            if (std::find(names.begin(), names.end(), w.name) == names.end()) continue;
+            w.path = pathsFrom(tuneBowKeys(p, bridge, 1, w.way), p.strings.size());
+            v.emplace_back(std::string(w.name), *bow::valuesFrom(p).find(w.name));
+        }
+        if (std::find(names.begin(), names.end(), bow::kBowSpiccato) != names.end())
+        {
+            p.spiccato = spiccatoFrom(tuneSpiccatoKeys(p, bridge), p.strings.size());
+            v.emplace_back(std::string(bow::kBowSpiccato), *bow::valuesFrom(p).find(bow::kBowSpiccato));
+        }
         return v;
     };
     return t;

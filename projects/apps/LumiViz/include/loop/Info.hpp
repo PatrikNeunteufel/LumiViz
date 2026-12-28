@@ -76,6 +76,15 @@ struct HarpInfo
     [[nodiscard]] bool operator==(const HarpInfo&) const = default;
 };
 
+/// Since 36-8e (BO26 a to BO28 a): a bowed instrument — its strings, without frets. With it the planning finds string,
+/// stroke, double stops and broken chords (`loop/BowPlan.hpp`).
+struct BowInfo
+{
+    std::vector<core_models::BowedStringRange> strings;  ///< in the order of `Note::stringIndex`, the lowest first
+
+    [[nodiscard]] bool operator==(const BowInfo&) const = default;
+};
+
 /// Since 34m-10f-3 (AZ1 a, LV1 a): how an instrument breathes — its flow law (`core::CoreType::flowLawFrom` from the
 /// values of the first enabled core layer with a law) and the line that forms the factor together with the expression.
 /// Equal means: the same law (the same pointer) and the same line.
@@ -183,6 +192,8 @@ struct InstrumentInfo
     /// without a string set as a flageolet with partial 2 on the string an octave lower, and *Let ring* holds until the
     /// next pluck of the same string or the change of its pedal (`toneInClip`).
     std::optional<HarpInfo> harp;
+    /// Since 36-8e: the bow (`bowOf`); empty for any other instrument. `strings` is then empty, `slurs` is set.
+    std::optional<BowInfo> bow;
     /// Since 34m-10d-1 (SA1 a): an enabled core layer computes randomness with its values
     /// (`core::CoreType::randomPerOccurrenceFrom`) — then the app plans the tones per occurrence, each with its own seed
     /// (`ToneSpec::seed`).

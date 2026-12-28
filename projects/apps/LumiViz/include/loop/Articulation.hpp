@@ -145,9 +145,21 @@ enum Articulation : int
     kSoft = 512,  ///< *Soft tongue*: slurred with a soft attack of the tongue
     // --- S304 (31g, RG2 a): only on an instrument with two manuals (`hasManuals`)
     kUpperManual = 1024,  ///< *Manual: Upper*: the note is on the upper manual; without the bit on the lower one
+    // --- stage 36-8e (BO26 a, BO27 a): only on a bowed instrument (`InstrumentInfo::bow`). *Bowing*: at most one of
+    // the four, without one *Arco*; *Stroke*: at most one of the two, without one the strokes alternate
+    kSpiccato = 2048,
+    kTremolo = 4096,
+    kColLegno = 8192,
+    kPizzicato = 16384,
+    kDownBow = 32768,
+    kUpBow = 65536,
 };
+/// The ways of bowing and the set stroke directions (36-8e); each group is mutually exclusive.
+inline constexpr int kBowStyles = kSpiccato | kTremolo | kColLegno | kPizzicato;
+inline constexpr int kBowDirections = kDownBow | kUpBow;
 /// All bits this program knows — others are dropped when reading.
-inline constexpr int kAllArticulations = kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kSoft | kUpperManual;
+inline constexpr int kAllArticulations =
+    kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kSoft | kUpperManual | kBowStyles | kBowDirections;
 /// The bits of a blown note (34m-8); Fall and Doit are mutually exclusive.
 inline constexpr int kBlown = kFall | kDoit | kGrowl;
 /// The bits that connect a note to the previous one on its string.

@@ -27,6 +27,7 @@
 #include <doctest.h>
 
 #include "TestPaths.hpp"
+#include "AudioCore/Loudness.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/BowTuning.hpp"
 #include "InstrumentModels/Cores.hpp"
@@ -91,7 +92,7 @@ std::shared_ptr<const lumi::loop::SoundboardInSound> bodyOf(const std::string& p
 ParameterTable tunedTable()
 {
     ParameterTable t = kb::coreType().table;
-    std::erase_if(t.values, [](const ParameterSpec& a) { return a.name != kb::kBowPath && a.name != kb::kBodyChecksum; });
+    std::erase_if(t.values, [](const ParameterSpec& a) { return !a.tuned && a.name != kb::kBodyChecksum; });
     return t;
 }
 
@@ -136,7 +137,8 @@ TEST_CASE("InstrumentModels 36-7 bowedString: write the tuned way")
     const QString wanted = qEnvironmentVariable("LUMIVIZ_BOW_PATH_WRITE");
     if (wanted.isEmpty())
     {
-        MESSAGE("LUMIVIZ_BOW_PATH_WRITE=<preset>[:<step>],… or all tunes and writes werte/bow_path.json");
+        MESSAGE("LUMIVIZ_BOW_PATH_WRITE=<preset>[:<step>],… or all tunes and writes werte/bow_path.json, "
+                "with LUMIVIZ_BOW_WAY=tasto|muted|tastoMuted|spiccato one of the other ways (the ordinary one makes them stale)");
         return;
     }
     const QStringList ratios = qEnvironmentVariable("LUMIVIZ_BOW_TUNE_FORCES").split(QLatin1Char(','));
@@ -158,10 +160,57 @@ TEST_CASE("InstrumentModels 36-7 bowedString: write the tuned way")
         const auto body = bodyOf(p.name);
         REQUIRE_MESSAGE(body != nullptr, p.name, ": body missing (LUMIVIZ_EXTRA_BODIES)");
         const auto from = std::chrono::steady_clock::now();
-        const std::vector<lumi::measure::TunedKey> keys = lumi::measure::tuneBowKeys(p.performance, body->bridge.get(), step);
         kb::BowPerformance s = p.performance;
+        const QString kind = qEnvironmentVariable("LUMIVIZ_BOW_WAY");
+        const lumi::measure::BowWay way{kind.startsWith(QLatin1String("tasto")), kind.endsWith(QLatin1String("uted"))};
+        const bool spiccato = kind == QLatin1String("spiccato");
+        if (way.tasto || way.muted || spiccato)
+        {
+            // the ways that are there already
+            Values w = kb::valuesOf(p);
+            const Values tuned = lumi::loop::valuesFromJson(tunedTable(), readPaths(p.name).value(QStringLiteral("instruments")).toObject().value(QString::fromStdString(p.name)).toObject());
+            for (const auto& [name, value] : tuned.fields) w.set(name, value);
+            s = kb::performanceFrom(w);
+            REQUIRE(!s.path.empty());
+        }
+        const auto write = [&] {
+            QJsonObject all = readPaths(p.name);
+            QJsonObject instruments = all.value(QStringLiteral("instruments")).toObject();
+            instruments[QString::fromStdString(p.name)] = lumi::loop::valuesToJson(tunedTable(), kb::valuesFrom(s));
+            all[QStringLiteral("instruments")] = instruments;
+            QSaveFile f(pathFile(p.name));
+            REQUIRE(f.open(QIODevice::WriteOnly));
+            f.write(QJsonDocument(all).toJson(QJsonDocument::Indented));
+            REQUIRE(f.commit());
+        };
+        if (spiccato)
+        {
+            // LUMIVIZ_BOW_SPICCATO=<time>:<share>:<place>:<fall> tries another stroke, for comparing options
+            if (const QStringList v = qEnvironmentVariable("LUMIVIZ_BOW_SPICCATO").split(QLatin1Char(':')); v.size() == 4)
+                s.spiccatoTime = v[0].toDouble(), s.spiccatoContact = v[1].toDouble(), s.spiccatoPlace = v[2].toDouble(), s.spiccatoForceFall = v[3].toDouble();
+            const auto keys = lumi::measure::tuneSpiccatoKeys(s, body->bridge.get(), step);
+            s.spiccato = lumi::measure::spiccatoFrom(keys, s.strings.size());
+            std::fprintf(stderr, "%s: %d keys in %.0f s, T %.3f, contact %.2f, place %.3f\n", p.name.c_str(), static_cast<int>(keys.size()), seconds(from), s.spiccatoTime, s.spiccatoContact, s.spiccatoPlace);
+            const auto print = [&](const char* what, auto value) {
+                std::vector<double> v;
+                for (const auto& t : keys) v.push_back(value(t));
+                std::sort(v.begin(), v.end());
+                std::fprintf(stderr, "  %-14s least %.2f, 10 %% %.2f, median %.2f, 90 %% %.2f, most %.2f\n", what, v.front(), v[v.size() / 10], v[v.size() / 2], v[v.size() * 9 / 10], v.back());
+            };
+            print("one slip, ff", [](const auto& t) { return t.one; });
+            print("one slip, -8", [](const auto& t) { return t.soft; });
+            print("one slip, -16", [](const auto& t) { return t.softer; });
+            print("worst level", [](const auto& t) { return t.worst; });
+            print("loudness off", [](const auto& t) { return t.off; });
+            print("speed", [](const auto& t) { return t.point.speed; });
+            print("force", [](const auto& t) { return t.point.force; });
+            print("lag", [](const auto& t) { return t.point.lag; });
+            write();
+            continue;
+        }
+        const std::vector<lumi::measure::TunedKey> keys = lumi::measure::tuneBowKeys(s, body->bridge.get(), step, way);
         s.bodyChecksum = kb::bodyChecksum(s, body->bridge.get());
-        s.path = lumi::measure::pathsFrom(keys, s.strings.size());
+        (way.tasto ? (way.muted ? s.pathTastoMuted : s.pathTasto) : way.muted ? s.pathMuted : s.path) = lumi::measure::pathsFrom(keys, s.strings.size());
         const double took = seconds(from);
         static const char* names[] = {"pp", "p", "mf", "f", "ff"};
         std::fprintf(stderr, "\n%s: %d keys in %.0f s\n", p.name.c_str(), static_cast<int>(keys.size()), took);
@@ -181,14 +230,7 @@ TEST_CASE("InstrumentModels 36-7 bowedString: write the tuned way")
         std::sort(loud.begin(), loud.end()), std::sort(range.begin(), range.end());
         std::fprintf(stderr, "  ff v/beta: least %.1f, median %.1f; pp to ff: 10 %% %.1f, median %.1f, 90 %% %.1f LU\n", loud.front(), loud[loud.size() / 2],
                      range[range.size() / 10], range[range.size() / 2], range[range.size() * 9 / 10]);
-        QJsonObject all = readPaths(p.name);
-        QJsonObject instruments = all.value(QStringLiteral("instruments")).toObject();
-        instruments[QString::fromStdString(p.name)] = lumi::loop::valuesToJson(tunedTable(), kb::valuesFrom(s));
-        all[QStringLiteral("instruments")] = instruments;
-        QSaveFile f(pathFile(p.name));
-        REQUIRE(f.open(QIODevice::WriteOnly));
-        f.write(QJsonDocument(all).toJson(QJsonDocument::Indented));
-        REQUIRE(f.commit());
+        write();
     }
 }
 
@@ -438,10 +480,12 @@ TEST_CASE("InstrumentModels 36-7 bowedString: the tuned way belongs to the body"
         CHECK(p.performance.bodyChecksum != 0);
         // another body makes it stale
         Values w = kb::valuesFrom(p.performance);
-        w.rememberFingerprint(std::string(kb::kBowPath), inputsFingerprint(kb::coreType().table, w, kb::kBowPath));
+        const std::vector<std::string> ways = {std::string(kb::kBowPath), std::string(kb::kBowPathTasto), std::string(kb::kBowPathMuted), std::string(kb::kBowPathTastoMuted),
+                                               std::string(kb::kBowSpiccato)};
+        for (const std::string& way : ways) w.rememberFingerprint(way, inputsFingerprint(kb::coreType().table, w, way));
         CHECK(lumi::measure::staleValues(cores(), kb::kCoreName, w).empty());
         kb::setBody(w, nullptr);
-        CHECK(lumi::measure::staleValues(cores(), kb::kCoreName, w) == std::vector<std::string>{std::string(kb::kBowPath)});
+        CHECK(lumi::measure::staleValues(cores(), kb::kCoreName, w) == ways);
         // the tuner refuses a body the values do not name
         const auto report = lumi::measure::tuneAndNormalize(cores(), lumi::measure::tuners(), kb::kCoreName, w, false, false, nullptr, p.body->bridge.get());
         CHECK(report.tuned.empty());
@@ -563,6 +607,585 @@ TEST_CASE("InstrumentModels 36-7 bowedString: the bow change")
     }
 }
 
+namespace
+{
+
+/// Two slurred notes on one string, the first and the second `holdS` long.
+ToneJob slurred(const Player& p, int string, int first, int second, Slur slur, int level, double holdS)
+{
+    ToneJob job = noteOn(p, string, first, level, holdS);
+    ChainNote n = job.notes.front();
+    n.start = n.end, n.end = 2 * n.start, n.note = second, n.hz = hzOf(second), n.slur = slur;
+    job.notes.push_back(n);
+    job.frames = n.end;
+    return job;
+}
+
+struct Change
+{
+    bool alone = false;    ///< both notes hold when played alone
+    bool holds = false;    ///< the second one slips once per period in its second half
+    double settled = 0.0;  ///< from the start of the second note until every later period slips once, s
+    double above = 0.0, below = 0.0;  ///< level around the change over the louder and under the softer of the two notes, dB
+};
+
+Change changeOf(const Player& p, const ToneCore& core, int string, int first, int second, Slur slur, int level)
+{
+    const double hz = std::min(hzOf(first), hzOf(second)), hold = std::clamp(100.0 / hz, 0.6, 2.4);
+    Change c;
+    c.alone = true;
+    for (const int note : {first, second}) c.alone = c.alone && play(p, core, noteOn(p, string, note, level, hold)).one > 0.9;
+    const ToneJob job = slurred(p, string, first, second, slur, level, hold);
+    std::vector<BridgeForce> forces;
+    InnerQuantities inner;
+    inner.requested = {std::string(kb::kInnerSlips)};
+    core.computeAtBridge(job, forces, &inner);
+    const std::vector<double>& slips = inner.result[0].values;
+    const double f = hzOf(second);
+    c.holds = lumi::measure::oneSlipPerPeriod(slips, f, 1.5 * hold, 2.0 * hold) > 0.9;
+    double last = hold;
+    for (std::size_t i = 1; i < slips.size(); ++i)
+        if (slips[i - 1] > hold && slips[i] < 1.5 * hold && std::abs((slips[i] - slips[i - 1]) * f - 1.0) >= 0.12) last = slips[i];
+    c.settled = last - hold;
+    // rms over two periods of the lower note, without the mean
+    const std::vector<float>& x = forces.front().force;
+    const auto w = static_cast<std::size_t>(2.0 * job.rate / hz);
+    const auto rms = [&](double from, std::size_t n) {
+        const auto a = static_cast<std::size_t>(from * job.rate);
+        double mean = 0.0, square = 0.0;
+        for (std::size_t i = a; i < a + n; ++i) mean += x[i];
+        mean /= static_cast<double>(n);
+        for (std::size_t i = a; i < a + n; ++i) square += (x[i] - mean) * (x[i] - mean);
+        return 10.0 * std::log10(square / static_cast<double>(n) + 1e-20);
+    };
+    const double a = rms(0.6 * hold, static_cast<std::size_t>(0.2 * hold * job.rate)), b = rms(1.6 * hold, static_cast<std::size_t>(0.3 * hold * job.rate));
+    c.above = c.below = -200.0;
+    for (double t = 0.85 * hold; t < 1.4 * hold; t += 0.004)
+    {
+        const double l = rms(t, w);
+        c.above = std::max(c.above, l - std::max(a, b)), c.below = std::max(c.below, std::min(a, b) - l);
+    }
+    return c;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 36-8b bowedString: slurred notes speak without a new attack")
+{
+    // `LUMIVIZ_BOW_SLUR=<slurTime>,<slideTime>` for comparing options
+    const QStringList times = qEnvironmentVariable("LUMIVIZ_BOW_SLUR").split(QLatin1Char(','));
+    for (const Player& p : players())
+    {
+        kb::BowPerformance s = p.performance;
+        s.bowLength = 100.0;
+        if (times.size() == 2) s.slurTime = times[0].toDouble(), s.slideTime = times[1].toDouble();
+        const auto core = std::make_shared<const kb::BowCore>(s);
+        struct Case { int string, first, second, level; Slur slur; };
+        std::vector<Case> cases;
+        for (int string = 0; string < 4; ++string)
+            for (const auto& [from, to] : {std::pair{0, 2}, {2, 0}, {3, 4}, {4, 3}, {5, 7}, {7, 5}, {2, 7}, {7, 2}, {1, 8}, {9, 4}, {4, 12}, {12, 0}})
+                for (const int level : {-2, -8, -14})
+                    for (const Slur slur : {Slur::Legato, Slur::Slide})
+                    {
+                        const int open = s.strings[static_cast<std::size_t>(string)].openKey;
+                        cases.push_back({string, open + from, open + to, level, slur});
+                    }
+        std::vector<Change> r(cases.size());
+        parallelPer(r.size(), [&](std::size_t i) { r[i] = changeOf(p, *core, cases[i].string, cases[i].first, cases[i].second, cases[i].slur, cases[i].level); });
+        for (const Slur slur : {Slur::Legato, Slur::Slide})
+        {
+            int all = 0, holds = 0, inTime = 0;
+            std::vector<double> settled, above, below;
+            std::string bad;
+            std::vector<double> dip[2][2];  // over a step or a leap, down or up
+            for (std::size_t i = 0; i < r.size(); ++i)
+            {
+                if (cases[i].slur != slur || !r[i].alone) continue;
+                dip[std::abs(cases[i].second - cases[i].first) > 2][cases[i].second > cases[i].first].push_back(r[i].below);
+                ++all, holds += r[i].holds;
+                inTime += r[i].holds && r[i].settled <= lumi::measure::longestAttack(hzOf(cases[i].second));
+                if (!r[i].holds) bad += " " + std::to_string(cases[i].string) + ":" + std::to_string(cases[i].first) + ">" + std::to_string(cases[i].second) + "@" + std::to_string(cases[i].level);
+                settled.push_back(1000.0 * r[i].settled), above.push_back(r[i].above), below.push_back(r[i].below);
+            }
+            const auto at = [](std::vector<double>& v, double q) { std::sort(v.begin(), v.end()); return v[static_cast<std::size_t>(q * static_cast<double>(v.size() - 1))]; };
+            std::fprintf(stderr, "%s %s: %d changes, %d hold, %d in time; settled median %.0f ms, 90 %% %.0f; above median %.1f dB, 90 %% %.1f, most %.1f; below median %.1f dB, 90 %% %.1f, most %.1f; not:%s\n",
+                         p.name.c_str(), slur == Slur::Legato ? "legato" : "slide", all, holds, inTime, at(settled, 0.5), at(settled, 0.9), at(above, 0.5), at(above, 0.9), at(above, 1.0),
+                         at(below, 0.5), at(below, 0.9), at(below, 1.0), bad.c_str());
+            std::fprintf(stderr, "   dip median, 90 %%: step down %.1f, %.1f; step up %.1f, %.1f; leap down %.1f, %.1f; leap up %.1f, %.1f dB\n", at(dip[0][0], 0.5), at(dip[0][0], 0.9),
+                         at(dip[0][1], 0.5), at(dip[0][1], 0.9), at(dip[1][0], 0.5), at(dip[1][0], 0.9), at(dip[1][1], 0.5), at(dip[1][1], 0.9));
+            REQUIRE(all > 60);
+            CHECK_MESSAGE(at(above, 1.0) < 3.0, p.name);  // no new attack
+            CHECK_MESSAGE(holds >= 0.9 * all, p.name);
+        }
+    }
+}
+
+TEST_CASE("InstrumentModels 36-8b bowedString: a chain is one tone under one bow")
+{
+    const std::vector<Player> all = players();
+    const Player& p = all.front();
+    CHECK(kb::coreType().info.computePath == ComputePath::Chain);
+    // the string that plays all notes, no open one when the note shakes, or the one asked for
+    CHECK(kb::stringFor(p.performance, {69, 71}, -1, false) == 2);
+    CHECK(kb::stringFor(p.performance, {69, 71}, -1, true) == 1);
+    CHECK(kb::stringFor(p.performance, {76, 74}, -1, false) == 2);
+    CHECK(kb::stringFor(p.performance, {69, 71}, 0, false) == 0);
+    ToneJob job = slurred(p, -1, 71, 74, Slur::Legato, -8, 0.4);
+    CHECK(checkJob(job).empty());
+    std::vector<BridgeForce> whole;
+    InnerQuantities inner;
+    inner.requested = {std::string(kb::kInnerSlips), std::string(kb::kInnerChanges)};
+    p.core->computeAtBridge(job, whole, &inner);
+    CHECK(inner.result[1].values.empty());  // both notes fit on the bow
+    // the first note is that of a single note until the change
+    ToneJob single = noteOn(p, 2, 71, -8, 0.8);
+    std::vector<BridgeForce> alone;
+    p.core->computeAtBridge(single, alone);
+    const auto change = static_cast<std::ptrdiff_t>(job.notes[1].start) - 64;
+    CHECK(std::equal(whole[0].force.begin(), whole[0].force.begin() + change, alone[0].force.begin()));
+    CHECK(whole[0].force != alone[0].force);
+    // an up-bow is the same tone with the other sign
+    ToneJob up = job;
+    up.notes[0].direction = StrokeDirection::Up;
+    p.core->computeAtBridge(up, alone);
+    CHECK(std::equal(whole[0].force.begin(), whole[0].force.end(), alone[0].force.begin(), [](float a, float b) { return a == -b; }));
+    // in pieces
+    const auto run = p.core->beginAtBridge(job);
+    std::vector<float> pieces;
+    for (const Frames n : {Frames{7}, Frames{19000}, Frames{401}, job.frames - 19408})
+    {
+        std::vector<BridgeForce> piece;
+        run->advance(n, piece);
+        pieces.insert(pieces.end(), piece[0].force.begin(), piece[0].force.end());
+    }
+    CHECK(pieces == whole[0].force);
+    // a note no string can play is left out
+    ToneJob beyond = slurred(p, 2, 71, 40, Slur::Legato, -8, 0.4);
+    p.core->computeAtBridge(beyond, alone);
+    single.frames = beyond.frames;
+    std::vector<BridgeForce> held;
+    p.core->computeAtBridge(single, held);
+    CHECK(alone[0].force == held[0].force);
+    // a slide of an octave at 25 ms per semitone passes the middle 150 ms before the note
+    ToneJob slide = slurred(p, 1, 64, 76, Slur::Slide, -8, 0.6);
+    p.core->computeAtBridge(slide, whole, &(inner = {inner.requested, {}}));
+    const std::vector<double>& slips = inner.result[0].values;
+    const auto hzNear = [&](double t) {
+        std::vector<double> gaps;
+        for (std::size_t i = 1; i < slips.size(); ++i)
+            if (slips[i] > t - 0.01 && slips[i] < t + 0.01) gaps.push_back(slips[i] - slips[i - 1]);
+        std::sort(gaps.begin(), gaps.end());
+        return gaps.empty() ? 0.0 : 1.0 / gaps[gaps.size() / 2];
+    };
+    CHECK(hzNear(0.25) == doctest::Approx(hzOf(64)).epsilon(0.01));
+    CHECK(hzNear(0.45) == doctest::Approx(hzOf(70)).epsilon(0.03));
+    CHECK(hzNear(1.0) == doctest::Approx(hzOf(76)).epsilon(0.01));
+    // the second note has its own level
+    ToneJob soft = slurred(p, -1, 71, 74, Slur::Legato, -4, 0.6);
+    soft.notes[1].velocityLevel = -16;
+    p.core->computeAtBridge(soft, whole);
+    const auto rms = [&](double from) {
+        double sum = 0.0;
+        for (int i = 0; i < 7200; ++i) sum += std::pow(whole[0].force[static_cast<std::size_t>(from * 48000.0) + static_cast<std::size_t>(i)], 2.0);
+        return 10.0 * std::log10(sum / 7200.0);
+    };
+    CHECK(rms(0.4) - rms(1.0) > 6.0);
+}
+
+namespace
+{
+
+struct Way
+{
+    const char* name;
+    kb::BowContact contact;
+    bool muted;
+};
+constexpr Way kWays[] = {{"open", kb::BowContact::Ordinary, false},  {"tasto", kb::BowContact::Tasto, false},      {"ponticello", kb::BowContact::Ponticello, false},
+                         {"muted", kb::BowContact::Ordinary, true}, {"tastoMuted", kb::BowContact::Tasto, true}, {"ponticelloMuted", kb::BowContact::Ponticello, true}};
+
+/// The job with the switch lanes of the way.
+ToneJob inWay(ToneJob job, const Way& way)
+{
+    job.lanes.push_back({std::string(kb::kLaneContact), {{0, static_cast<double>(way.contact)}}});
+    job.lanes.push_back({std::string(kb::kLaneMute), {{0, way.muted ? 1.0 : 0.0}}});
+    return job;
+}
+
+/// Slips per period in the second half.
+double slipsPerPeriod(const std::vector<double>& slips, double hz, double length)
+{
+    return static_cast<double>(std::count_if(slips.begin(), slips.end(), [&](double t) { return t > 0.5 * length; })) / (0.5 * length * hz);
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 36-8c bowedString: contact and mute as switch lanes")
+{
+    const std::vector<Player> all = players();
+    const Player& p = all.front();
+    const CoreType& type = kb::coreType();
+    CHECK(type.stepNames(kb::valuesFrom(p.performance), kb::kLaneContact).size() == 3);
+    CHECK(type.stepNames(kb::valuesFrom(p.performance), kb::kLaneMute).size() == 2);
+    const ToneJob job = noteOn(p, 2, 71, -8, 0.6);
+    std::vector<BridgeForce> plain, f;
+    p.core->computeAtBridge(job, plain);
+    // the lanes that say what holds without them change no bit
+    p.core->computeAtBridge(inWay(job, kWays[0]), f);
+    CHECK(f[0].force == plain[0].force);
+    // before its first point a lane does not hold
+    ToneJob late = job;
+    late.lanes.push_back({std::string(kb::kLaneMute), {{100, 1.0}}});
+    p.core->computeAtBridge(late, f);
+    CHECK(f[0].force == plain[0].force);
+    for (std::size_t i = 1; i < std::size(kWays); ++i)
+    {
+        p.core->computeAtBridge(inWay(job, kWays[i]), f);
+        CHECK(f[0].force != plain[0].force);
+    }
+    // the value of the instrument instead of a lane
+    kb::BowPerformance s = p.performance;
+    s.contact = 0, s.mute = 1;
+    std::vector<BridgeForce> own;
+    kb::BowCore(s).computeAtBridge(job, own);
+    p.core->computeAtBridge(inWay(job, kWays[4]), f);
+    CHECK(own[0].force == f[0].force);
+    // where the bow is and how fast: tasto as far as measured, 3.7 dB softer; ponticello at the speed of the ordinary place with twice the force
+    const kb::BowStroke open = kb::strokeFrom(p.performance, job), far = kb::strokeFrom(p.performance, inWay(job, kWays[1])), near = kb::strokeFrom(p.performance, inWay(job, kWays[2]));
+    CHECK(far.path.at(0.5).distance == doctest::Approx(p.performance.tasto).epsilon(1e-6));
+    CHECK(near.path.at(0.5).distance == p.performance.ponticello);
+    CHECK(near.path.at(0.5).speed == open.path.at(0.5).speed);
+    CHECK(near.path.at(0.5).force == doctest::Approx(2.0 * open.path.at(0.5).force));
+    CHECK(kb::strokeFrom(p.performance, inWay(job, kWays[3])).muteMass == p.performance.muteMass);
+    // the contact changes from note to note of a chain
+    ToneJob chain = slurred(p, 2, 71, 74, Slur::Legato, -8, 0.4);
+    chain.lanes.push_back({std::string(kb::kLaneContact), {{0, 1.0}, {chain.notes[1].start - 1, 1.0}, {chain.notes[1].start, 0.0}}});
+    const kb::BowStroke both = kb::strokeFrom(p.performance, chain);
+    REQUIRE(both.links.size() == 1);
+    CHECK(both.path.at(1.0).distance == open.path.at(1.0).distance);
+    CHECK(both.links[0].path.at(1.0).distance == doctest::Approx(p.performance.tasto).epsilon(1e-6));
+}
+
+TEST_CASE("InstrumentModels 36-8c bowedString guard: tasto and mute slip once per period, ponticello more often")
+{
+    // every key at three levels; what does not hold stands in `werte/bow_known_ways.txt`
+    const bool writes = qEnvironmentVariableIsSet("LUMIVIZ_BOW_KNOWN_WRITE");
+    std::vector<std::string> known, found;
+    if (!writes) known = readLines("bow_known_ways.txt");
+    constexpr int kThree[] = {-2, -8, -14};
+    for (const Player& p : players())
+    {
+        const auto core = withLongBow(p);
+        const auto at = places(p);
+        for (const Way& way : kWays)
+        {
+            if (way.contact == kb::BowContact::Ordinary && !way.muted) continue;
+            const bool ponticello = way.contact == kb::BowContact::Ponticello;
+            std::vector<Played> r(3 * at.size());
+            std::vector<double> slips(r.size());
+            parallelPer(r.size(), [&](std::size_t i) {
+                const auto [string, note] = at[i / 3];
+                const double length = std::clamp(150.0 / hzOf(note), 1.0, 3.0);
+                r[i] = play(p, *core, inWay(noteOn(p, string, note, kThree[i % 3], length), way));
+                slips[i] = slipsPerPeriod(r[i].slips, hzOf(note), length);
+            });
+            int holds = 0;
+            for (std::size_t i = 0; i < r.size(); ++i)
+            {
+                const bool good = r[i].one > 0.9 && r[i].level > -20.0;
+                holds += good;
+                if (!good && !ponticello)
+                    found.push_back(p.name + " " + way.name + " " + std::to_string(at[i / 3].first) + " " + std::to_string(at[i / 3].second) + " " + std::to_string(kThree[i % 3]));
+            }
+            std::sort(slips.begin(), slips.end());
+            std::fprintf(stderr, "%s %s: %d of %d hold; slips per period 10 %% %.1f, median %.1f, 90 %% %.1f\n", p.name.c_str(), way.name, holds, static_cast<int>(r.size()),
+                         slips[slips.size() / 10], slips[slips.size() / 2], slips[slips.size() * 9 / 10]);
+            if (ponticello)
+                CHECK_MESSAGE(slips[slips.size() / 2] > 1.5, p.name);  // BO30 a
+            else
+                CHECK_MESSAGE(holds >= 0.9 * static_cast<double>(r.size()), p.name, " ", way.name);
+        }
+    }
+    if (writes)
+    {
+        writeLines("bow_known_ways.txt",
+                   "# 36-8c: notes with tasto or mute that do not slip once per period (instrument, way, string from the lowest, key, level in dB)\n"
+                   "# written by test_InstrumentModelsBow.cpp with LUMIVIZ_BOW_KNOWN_WRITE=1\n",
+                   found);
+        return;
+    }
+    for (const std::string& f : found) CHECK_MESSAGE(std::find(known.begin(), known.end(), f) != known.end(), "new: ", f);
+    for (const std::string& k : known) CHECK_MESSAGE(std::find(found.begin(), found.end(), k) != found.end(), "holds again: ", k);
+}
+
+TEST_CASE("InstrumentModels 36-8c bowedString: measurement case of contact and mute")
+{
+    // for proben/2026-12-28_S321_stelle_kern.py
+    const QString folder = qEnvironmentVariable("LUMIVIZ_36_8C_MEASUREMENT");
+    if (folder.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_36_8C_MEASUREMENT=<folder> writes notes in every way as WAV with a list");
+        return;
+    }
+    REQUIRE(QDir().mkpath(folder));
+    std::ofstream list((folder + QStringLiteral("/list.tsv")).toStdString(), std::ios::binary);
+    list << "instrument\tstring\tnote\tlevel\tway\tfile\tone\tslips\tspeed\tforce\n";
+    constexpr int kThree[] = {0, -8, -14};
+    // LUMIVIZ_36_8C_PONTICELLO=<factor of the distance>:<factor of the force> tries another ponticello, without the other ways
+    const QStringList tried = qEnvironmentVariable("LUMIVIZ_36_8C_PONTICELLO").split(QLatin1Char(':'), Qt::SkipEmptyParts);
+    for (Player p : players())
+    {
+        if (tried.size() == 2)
+        {
+            p.performance.ponticello *= tried[0].toDouble();
+            p.performance.ponticelloForce = tried[1].toDouble();
+        }
+        const auto core = withLongBow(p);
+        constexpr std::size_t kNotes = 4;  // open, a third, an octave, near the end
+        const std::size_t n = p.performance.strings.size() * kNotes * 3 * std::size(kWays);
+        std::vector<std::string> lines(n);
+        parallelPer(n, [&](std::size_t i) {
+            const Way& way = kWays[i % std::size(kWays)];
+            if (tried.size() == 2 && (way.muted || way.contact == kb::BowContact::Tasto)) return;
+            const int level = kThree[i / std::size(kWays) % 3];
+            const std::size_t k = i / std::size(kWays) / 3, string = k / kNotes;
+            const kb::InstrumentString& s = p.performance.strings[string];
+            const int notes[kNotes] = {0, 4, 12, s.highest - 3}, note = s.openKey + notes[k % kNotes];
+            ToneJob job = inWay(noteOn(p, static_cast<int>(string), note, level, 2.0), way);
+            job.seed = static_cast<std::uint32_t>(k + 1);  // with the fluctuation, like in the app
+            const Played r = play(p, *core, job);
+            const kb::BowStroke stroke = kb::strokeFrom(p.performance, job);
+            const kb::BowPoint point = stroke.path.at(stroke.start.strength);
+            const lumi::loop::BridgeTone tone = lumi::loop::computeBridgeTone(*core, job, *p.body, 96000, true);
+            const std::string file = p.name + "_" + std::to_string(string) + "_" + std::to_string(note) + "_" + std::to_string(-level) + "_" + way.name + ".wav";
+            std::ofstream out(folder.toStdString() + "/" + file, std::ios::binary);
+            const auto bytes = static_cast<std::uint32_t>(4 * tone.stereo.size());
+            const auto put = [&](const char* id, std::initializer_list<std::uint32_t> words) {
+                out.write(id, 4);
+                for (const std::uint32_t x : words) out.write(reinterpret_cast<const char*>(&x), 4);
+            };
+            put("RIFF", {36 + bytes});
+            put("WAVE", {});
+            put("fmt ", {16, 3U | (2U << 16), 48000, 48000 * 8, 8U | (32U << 16)});
+            put("data", {bytes});
+            out.write(reinterpret_cast<const char*>(tone.stereo.data()), bytes);
+            char text[256];
+            std::snprintf(text, sizeof text, "%s\t%d\t%d\t%d\t%s\t%s\t%.3f\t%.2f\t%.3f\t%.3f\n", p.name.c_str(), static_cast<int>(string), note, level, way.name, file.c_str(), r.one,
+                          slipsPerPeriod(r.slips, hzOf(note), 2.0), point.speed, point.force);
+            lines[i] = text;
+        });
+        for (const std::string& l : lines) list << l;
+    }
+}
+
+namespace
+{
+
+ToneJob styled(ToneJob job, BowStyle style)
+{
+    job.notes.front().bowStyle = style;
+    return job;
+}
+
+/// The pitch between two times against `hz` in cents: the highest autocorrelation within two semitones.
+double centsOff(const std::vector<float>& force, double rate, double hz, double from, double to)
+{
+    const auto a = static_cast<std::size_t>(from * rate), b = std::min(force.size(), static_cast<std::size_t>(to * rate));
+    const double period = rate / hz;
+    const int turns = std::max(1, static_cast<int>(std::ceil(200.0 / period)));  // short periods: over several of them
+    const auto lo = static_cast<std::size_t>(period * turns / 1.122), hi = static_cast<std::size_t>(std::ceil(period * turns * 1.122));
+    double mean = 0.0;
+    for (std::size_t i = a; i < b; ++i) mean += force[i];
+    mean /= static_cast<double>(b - a);
+    std::vector<double> c;
+    for (std::size_t lag = lo; lag <= hi; ++lag)
+    {
+        double s = 0.0, e = 1e-30;
+        for (std::size_t i = a; i + lag < b; ++i)
+        {
+            const double x = force[i] - mean, y = force[i + lag] - mean;
+            s += x * y;
+            e += 0.5 * (x * x + y * y);
+        }
+        c.push_back(s / e);
+    }
+    // of several turns the one next to the pitch
+    std::size_t best = 0;
+    double most = -2.0;
+    for (std::size_t k = 1; k + 1 < c.size(); ++k)
+        if (const double away = std::abs(static_cast<double>(lo + k) / period - turns); away < 0.45 && c[k] > most) most = c[k], best = k;
+    if (best == 0) return 1200.0;
+    const double bend = c[best - 1] - 2.0 * c[best] + c[best + 1], shift = bend < 0.0 ? 0.5 * (c[best - 1] - c[best + 1]) / bend : 0.0;
+    return 1200.0 * std::log2(period * turns / (static_cast<double>(lo + best) + shift));
+}
+
+double loudnessOf(const std::vector<float>& stereo)
+{
+    lumi::audio::LoudnessMeasurement m(48000);
+    m.feed(stereo.data(), stereo.size() / 2);
+    return m.result().momentaryMaxLufs;
+}
+
+double levelBetween(const std::vector<float>& force, double from, double to)
+{
+    double s = 0.0;
+    const auto a = static_cast<std::size_t>(from * 48000), b = static_cast<std::size_t>(to * 48000);
+    for (std::size_t i = a; i < b; ++i) s += static_cast<double>(force[i]) * force[i];
+    return 10.0 * std::log10(s / static_cast<double>(b - a) + 1e-30);
+}
+
+double quantile(std::vector<double> v, double q)
+{
+    std::sort(v.begin(), v.end());
+    return v[std::min(v.size() - 1, static_cast<std::size_t>(q * static_cast<double>(v.size())))];
+}
+
+/// Every key once in a style: what it sounded like. The loudness of every fourth key only: the body takes most of the time.
+struct Styled
+{
+    std::vector<double> lufs, cents, slips, one, rate, fall;
+};
+
+Styled playAll(const Player& p, BowStyle style, int level, double hold = 0.6, double length = 1.0)
+{
+    const auto at = places(p);
+    Styled r;
+    r.lufs.resize((at.size() + 3) / 4);
+    for (std::vector<double>* v : {&r.cents, &r.slips, &r.one, &r.rate, &r.fall}) v->resize(at.size());
+    const double contact = p.performance.spiccatoTime * p.performance.spiccatoContact;
+    parallelPer(at.size(), [&](std::size_t i) {
+        const auto [string, note] = at[i];
+        const double hz = hzOf(note);
+        ToneJob job = styled(noteOn(p, string, note, level, hold), style);
+        job.frames = static_cast<Frames>(length * job.rate);
+        std::vector<BridgeForce> f;
+        InnerQuantities inner;
+        inner.requested = {std::string(kb::kInnerSlips), std::string(kb::kInnerChanges)};
+        p.core->computeAtBridge(job, f, &inner);
+        const std::vector<float>& force = f[0].force;
+        const auto& changes = inner.result[1].values;
+        // through the body, as in the recordings; the rest at the bridge
+        if (i % 4 == 0) r.lufs[i / 4] = loudnessOf(lumi::loop::computeBridgeTone(*p.core, job, *p.body, job.frames, true).stereo);
+        const double from = style == BowStyle::Tremolo ? 0.1 : style == BowStyle::Spiccato ? 0.2 * contact : 0.02;
+        r.cents[i] = centsOff(force, job.rate, hz, from, style == BowStyle::Tremolo ? hold : std::max(from + 0.15, from + 8.0 / hz));
+        r.slips[i] = static_cast<double>(inner.result[0].values.size());
+        r.one[i] = lumi::measure::oneSlipPerPeriod(inner.result[0].values, hz, 0.0, contact);
+        r.rate[i] = changes.size() > 1 ? static_cast<double>(changes.size() - 1) / (changes.back() - changes.front()) : 0.0;
+        r.fall[i] = levelBetween(force, 0.02, 0.12) - levelBetween(force, 0.42, 0.52);
+    });
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 36-8d bowedString: the way of playing of a note")
+{
+    const std::vector<Player> all = players();
+    const Player& p = all.front();
+    const ToneJob job = noteOn(p, 2, 71, -8, 0.6);
+    std::vector<BridgeForce> plain, f, again;
+    p.core->computeAtBridge(job, plain);
+    for (const BowStyle style : {BowStyle::Spiccato, BowStyle::Tremolo, BowStyle::ColLegno, BowStyle::Pizzicato})
+    {
+        CAPTURE(static_cast<int>(style));
+        const ToneJob s = styled(job, style);
+        p.core->computeAtBridge(s, f);
+        CHECK(f[0].force != plain[0].force);
+        CHECK(std::all_of(f[0].force.begin(), f[0].force.end(), [](float x) { return std::isfinite(x); }));
+        // in pieces the same bits
+        const auto run = p.core->beginAtBridge(s);
+        std::vector<float> pieces;
+        for (Frames at = 0; at < s.frames; at += 1000)
+        {
+            run->advance(std::min<Frames>(1000, s.frames - at), again);
+            pieces.insert(pieces.end(), again[0].force.begin(), again[0].force.end());
+        }
+        CHECK(pieces == f[0].force);
+        // a push takes its level at the start: expression later changes nothing, the tremolo follows it
+        ToneJob late = s;
+        late.lanes.push_back({std::string(lane::kExpression), {{0, 1.0}, {4800, 1.0}, {9600, 0.3}}});
+        p.core->computeAtBridge(late, again);
+        CHECK((again[0].force == f[0].force) == (style != BowStyle::Tremolo));
+        CHECK(p.core->tail(s, 480000) >= 1);
+    }
+}
+
+TEST_CASE("InstrumentModels 36-8d bowedString guard: spiccato slips once per period")
+{
+    for (const Player& p : players())
+    {
+        REQUIRE(p.performance.spiccato.size() == p.performance.strings.size());
+        const Styled arco = playAll(p, BowStyle::Arco, 0);
+        double before = 1e9;
+        for (const int level : {0, -8, -16})
+        {
+            const Styled s = playAll(p, BowStyle::Spiccato, level);
+            std::vector<double> cents;
+            for (const double c : s.cents) cents.push_back(std::abs(c));
+            std::vector<double> against;
+            for (std::size_t i = 0; i < s.lufs.size(); ++i) against.push_back(s.lufs[i] - arco.lufs[i]);
+            std::fprintf(stderr, "%s spiccato %d dB: one slip per period 10 %% %.2f, median %.2f; LU against arco ff 10 %% %.1f, median %.1f, 90 %% %.1f; pitch off median %.0f, 90 %% %.0f cents\n",
+                         p.name.c_str(), level, quantile(s.one, 0.1), quantile(s.one, 0.5), quantile(against, 0.1), quantile(against, 0.5), quantile(against, 0.9), quantile(cents, 0.5), quantile(cents, 0.9));
+            CHECK_MESSAGE(quantile(s.one, 0.5) > 0.5, p.name, " ", level);
+            CHECK_MESSAGE(quantile(s.one, 0.1) > 0.25, p.name, " ", level);
+            CHECK_MESSAGE(quantile(cents, 0.5) < 25.0, p.name, " ", level);
+            CHECK_MESSAGE(quantile(against, 0.5) < before - 4.0, p.name, " ", level);
+            before = quantile(against, 0.5);
+        }
+    }
+}
+
+TEST_CASE("InstrumentModels 36-8d bowedString guard: tremolo keeps pitch, level and rate")
+{
+    // BO31 a: the slips are not asked for
+    for (const Player& p : players())
+    {
+        const Styled arco = playAll(p, BowStyle::Arco, 0, 1.0, 1.0);
+        for (const int level : {0, -8, -16})
+        {
+            const Styled s = playAll(p, BowStyle::Tremolo, level, 1.0, 1.0);
+            std::vector<double> cents, against;
+            for (const double c : s.cents) cents.push_back(std::abs(c));
+            for (std::size_t i = 0; i < s.lufs.size(); ++i) against.push_back(s.lufs[i] - arco.lufs[i]);
+            std::fprintf(stderr, "%s tremolo %d dB: %.1f strokes per s; LU against arco ff 10 %% %.1f, median %.1f, 90 %% %.1f; pitch off median %.0f, 90 %% %.0f cents\n", p.name.c_str(), level,
+                         quantile(s.rate, 0.5), quantile(against, 0.1), quantile(against, 0.5), quantile(against, 0.9), quantile(cents, 0.5), quantile(cents, 0.9));
+            for (const double r : s.rate) CHECK(r == doctest::Approx(p.performance.tremoloRate).epsilon(0.02));
+            CHECK_MESSAGE(quantile(cents, 0.5) < 25.0, p.name, " ", level);
+            CHECK_MESSAGE(quantile(against, 0.5) > level * 1.5 - 8.0, p.name, " ", level);
+            CHECK_MESSAGE(quantile(against, 0.5) < 3.0, p.name, " ", level);
+        }
+    }
+}
+
+TEST_CASE("InstrumentModels 36-8d bowedString: pizzicato and col legno against arco")
+{
+    // the pizzicato at ff against arco as in the notes of Iowa, same keys and strings (proben/2026-12-28_S321_pizz_pegel.py)
+    for (const Player& p : players())
+    {
+        const Styled arco = playAll(p, BowStyle::Arco, 0);
+        const double wanted = p.name == "violin" ? -6.0 : p.name == "viola" ? -2.9 : p.name == "cello" ? -2.2 : 0.5;
+        for (const BowStyle style : {BowStyle::Pizzicato, BowStyle::ColLegno})
+        {
+            const bool plucked = style == BowStyle::Pizzicato;
+            const Styled s = playAll(p, style, 0), soft = playAll(p, style, -20);
+            std::vector<double> cents, against, softer;
+            for (const double c : s.cents) cents.push_back(std::abs(c));
+            for (std::size_t i = 0; i < s.lufs.size(); ++i) against.push_back(s.lufs[i] - arco.lufs[i]), softer.push_back(soft.lufs[i] - s.lufs[i]);
+            std::fprintf(stderr, "%s %s: LU against arco ff 10 %% %.1f, median %.1f, 90 %% %.1f; -20 dB gives %.1f; falls %.1f dB in 0.4 s; pitch off median %.0f, 90 %% %.0f cents\n", p.name.c_str(),
+                         plucked ? "pizzicato" : "col legno", quantile(against, 0.1), quantile(against, 0.5), quantile(against, 0.9), quantile(softer, 0.5), quantile(s.fall, 0.5), quantile(cents, 0.5),
+                         quantile(cents, 0.9));
+            for (const double x : s.slips) CHECK(x == 0.0);
+            CHECK_MESSAGE(quantile(cents, 0.5) < 15.0, p.name);
+            CHECK_MESSAGE(quantile(softer, 0.5) == doctest::Approx(-20.0).epsilon(0.02), p.name);
+            CHECK_MESSAGE(quantile(s.fall, 0.5) > 5.0, p.name);
+            if (plucked)
+                CHECK_MESSAGE(std::abs(quantile(against, 0.5) - wanted) < 2.0, p.name);
+            else
+                CHECK_MESSAGE(quantile(against, 0.5) < -15.0, p.name);
+        }
+    }
+}
+
 TEST_CASE("InstrumentModels 36-7 bowedString: 44.1, 48 and 96 kHz")
 {
     // the app computes at 48 kHz and resamples (`fixedRate`); the string itself must not hang on the rate
@@ -650,11 +1273,14 @@ TEST_CASE("InstrumentModels 36-7 bowedString: computing time")
     for (const Player& p : players())
         for (std::size_t s = 0; s < p.performance.strings.size(); ++s)
         {
-            double best[3] = {1e9, 1e9, 1e9};
+            double best[7] = {1e9, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9};
             for (int round = 0; round < 3; ++round)
-                for (int kind = 0; kind < 3; ++kind)
+                for (int kind = 0; kind < 7; ++kind)
                 {
                     ToneJob job = noteOn(p, static_cast<int>(s), p.performance.strings[s].openKey + 1, -4, 2.0);
+                    if (kind == 4) job = inWay(job, kWays[5]);  // 36-8c: several slips per period, with the mute
+                    if (kind == 5) job = styled(job, BowStyle::Tremolo);
+                    if (kind == 6) job = styled(job, BowStyle::Pizzicato);
                     if (kind == 1) job.bridge = nullptr;
                     if (kind == 2)
                     {
@@ -662,13 +1288,20 @@ TEST_CASE("InstrumentModels 36-7 bowedString: computing time")
                         job.lanes.push_back({std::string(lane::kExpression), {{0, 0.5}, {96000, 1.0}}});
                         job.lanes.push_back({std::string(lane::kVibrato), {{0, 20.0}}});
                     }
+                    if (kind == 3)  // 36-8b: 16 slurred notes, every other one a slide
+                        for (int i = 1; i < 16; ++i)
+                        {
+                            ChainNote n = job.notes.front();
+                            n.start = i * 6000, n.end = n.start + 6000, n.note += i % 3, n.hz = hzOf(n.note), n.slur = i % 2 ? Slur::Legato : Slur::Slide;
+                            job.notes.push_back(n);
+                        }
                     std::vector<BridgeForce> f;
                     const auto from = std::chrono::steady_clock::now();
                     p.core->computeAtBridge(job, f);
                     best[kind] = std::min(best[kind], seconds(from) / 2.0);
                 }
-            std::fprintf(stderr, "%-11s string %d: %.2f %% of real time, rigid bridge %.2f %%, with vibrato, expression and seed %.2f %%\n", p.name.c_str(),
-                         static_cast<int>(s), 100.0 * best[0], 100.0 * best[1], 100.0 * best[2]);
+            std::fprintf(stderr, "%-11s string %d: %.2f %% of real time, rigid bridge %.2f %%, with vibrato, expression and seed %.2f %%, 16 slurred notes %.2f %%, ponticello with mute %.2f %%, tremolo %.2f %%, pizzicato %.2f %%\n", p.name.c_str(),
+                         static_cast<int>(s), 100.0 * best[0], 100.0 * best[1], 100.0 * best[2], 100.0 * best[3], 100.0 * best[4], 100.0 * best[5], 100.0 * best[6]);
         }
 }
 

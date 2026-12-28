@@ -250,9 +250,7 @@ TEST_SUITE("LoopArticulation")
         QJsonObject wild = json;
         QJsonObject wildPattern = patternJson(wild);
         QJsonArray wildNotes = wildPattern.value(QStringLiteral("notes")).toArray();
-        wildNotes[1] = QJsonArray{0, 2, 47, 1.0, -1, 0x1800 | kTapping};  // bits from tomorrow (16 and 32 are known
-                                                                          // since S136, 64, 128, 256 since 34m-8, 512
-                                                                          // since 34m-10h-3, 1024 since S304)
+        wildNotes[1] = QJsonArray{0, 2, 47, 1.0, -1, 3 * (kAllArticulations + 1) | kTapping};  // two bits from tomorrow
         wildPattern[QStringLiteral("notes")] = wildNotes;
         wildPattern[QStringLiteral("strokes")] = QJsonArray{
             QJsonObject{{QStringLiteral("step"), 8}, {QStringLiteral("stroke"), QStringLiteral("down")}},
@@ -826,8 +824,9 @@ TEST_SUITE("LoopArticulation")
     TEST_CASE("Loop articulation 25a: Legato; Slide and Bend — the model; the limits; .lvloop version 10")
     {
         // --- the bits: two new ones, an unknown one is dropped when sanitizing
-        CHECK(kAllArticulations == 2047);  // since 34m-8 also Fall, Doit, Growl (64, 128, 256), since 34m-10h-3 Soft
-                                           // tongue (512), since S304 the upper manual (1024)
+        CHECK(kAllArticulations == 131071);  // since 34m-8 also Fall, Doit, Growl (64, 128, 256), since 34m-10h-3 Soft
+                                           // tongue (512), since S304 the upper manual (1024), since 36-8e the bow
+                                             // (2048 to 65536)
         CHECK(kConnected == (kLegato | kSlide));
 
         // --- the curve: limits, grid in quarters, sorted, the same time: the later one counts
@@ -907,12 +906,12 @@ TEST_SUITE("LoopArticulation")
             }
         CHECK(seen);
 
-        // --- an unknown bit (2048; 1024 is known since S304) is dropped, a bend without bending too
+        // --- an unknown bit is dropped, a bend without bending too
         QJsonObject foreign = asJson(probe());
         QJsonArray pattern = foreign.value(QStringLiteral("patterns")).toArray();
         QJsonObject first = pattern[0].toObject();
         QJsonArray withForeign = first.value(QStringLiteral("notes")).toArray();
-        withForeign.append(QJsonArray{2, 1, 50, 1.0, -1, 2048 | kSlide, QJsonArray{QJsonArray{0.0, 0.0}}});
+        withForeign.append(QJsonArray{2, 1, 50, 1.0, -1, (kAllArticulations + 1) | kSlide, QJsonArray{QJsonArray{0.0, 0.0}}});
         first[QStringLiteral("notes")] = withForeign;
         pattern[0] = first;
         foreign[QStringLiteral("patterns")] = pattern;

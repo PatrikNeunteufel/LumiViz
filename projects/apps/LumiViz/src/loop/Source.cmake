@@ -101,6 +101,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/RecordingClock.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/LatencyWindow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/PedalPlan.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/BowPlan.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Chord.hpp"
@@ -191,6 +192,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/RecordingClock.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/LatencyWindow.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/PedalPlan.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/BowPlan.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/loop/Piecewise.hpp"
 )
 set(_local_templates

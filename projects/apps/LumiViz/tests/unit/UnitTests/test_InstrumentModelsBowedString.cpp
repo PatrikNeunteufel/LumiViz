@@ -301,12 +301,15 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
         double position;
         kb::BodyMode mode;
         kb::Finger finger = {};
+        double mute = 0.0;  // kg, 36-8c
     };
     // strong single modes, near a partial and away from it: Hz, 1 / Q, 1 / √kg
     const std::vector<Case> cases = {{kb::Instrument::Cello, 2, 3.0, {174.6, 1.0 / 40.0, 1.0 / std::sqrt(0.12)}},
                                      {kb::Instrument::Cello, 0, 0.0, {95.0, 1.0 / 15.0, 1.0 / std::sqrt(0.05)}},
                                      {kb::Instrument::Violin, 0, 0.0, {280.0, 1.0 / 20.0, 1.0 / std::sqrt(0.03)}},
-                                     {kb::Instrument::Bass, 3, 29.0, {600.0, 1.0 / 8.0, 1.0 / std::sqrt(0.05)}, kb::Finger{0.0}}};  // with the finger no partial lasts for the window
+                                     {kb::Instrument::Bass, 3, 29.0, {600.0, 1.0 / 8.0, 1.0 / std::sqrt(0.05)}, kb::Finger{0.0}},
+                                     {kb::Instrument::Violin, 0, 0.0, {280.0, 1.0 / 20.0, 1.0 / std::sqrt(0.03)}, {}, 0.0064},
+                                     {kb::Instrument::Violin, 0, 0.0, {1200.0, 1.0 / 20.0, 1.0 / std::sqrt(0.01)}, {}, 0.02}};  // with the finger no partial lasts for the window
     for (const Case& c : cases)
     {
         const kb::InstrumentString& s = kb::stringsOf(c.instrument)[c.string];
@@ -314,6 +317,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
         CAPTURE(s.openKey);
         const auto values = kb::stoppedValues(s.values, s.length, length, c.finger);
         kb::BowedString string(s.values, {}, s.length, 0.37 * length, kRate, {c.mode}, c.finger);
+        string.setMute(c.mute);
         string.jumpTo(length);
         pull(string, 12);
         const std::size_t n = 24000, hop = 2400;
@@ -341,7 +345,8 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
             const double root = std::sqrt(0.5 * s.values.mass * length);
             const auto equation = [&](cplx l) {
                 // bridge displacement y = Y_b F, F = Σ (string modes) − (T / L) y; each fixed mode is driven by −m λ² y / k
-                const cplx body = c.mode.shape * c.mode.shape / (l * l + c.mode.loss * w0 * l + w0 * w0);
+                const cplx open = c.mode.shape * c.mode.shape / (l * l + c.mode.loss * w0 * l + w0 * w0);
+                const cplx body = open / (1.0 + c.mute * l * l * open);  // with the mass of the mute at the bridge
                 cplx sum = -s.values.tension / length;
                 for (int j = 1; j <= string.transverseModes(); ++j)
                 {

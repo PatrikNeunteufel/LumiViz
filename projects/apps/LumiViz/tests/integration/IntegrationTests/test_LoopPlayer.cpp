@@ -170,6 +170,7 @@ TEST_CASE("Loop panel: load; Play and Stop; and the most recently loaded loop co
     char* argv[2] = {arg0, nullptr};
     QApplication app{argc, argv};
     LoopSettings settings;
+    toneCache().clear();  // cases before this one may have loaded the kit
 
     // .../projects/apps/LumiViz/tests/integration/IntegrationTests -> root of the repo
     QDir rootFolder = QFileInfo(QString::fromLocal8Bit(__FILE__)).absoluteDir();

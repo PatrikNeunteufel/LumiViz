@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.147.0  
-> **Datum:** 2026-12-22 (Session 304)  
+> **Version:** 0.148.0  
+> **Datum:** 2026-12-28 (Session 321)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -5002,6 +5002,10 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.148.0** (S321, 2026-12-28): `.lvloop` Fassung 26 (36-8e, BO26 a, BO27 a): an der Note die Spielweise des Bogens (Spiccato
+  2048, Tremolo 4096, Col legno 8192, Pizzicato 16384; höchstens eine, ohne sie *Arco*) und der gesetzte Strich (ab 32768,
+  auf 65536; ohne ihn abwechselnd). Gelesen nur von einem Instrument mit Bogen; im Tonnamen `:n1` bis `:n4`. Planung in
+  [Instrumente_IC_Konzept.md](Instrumente_IC_Konzept.md) §6b.
 - **0.147.0** (S304, 2026-12-22): `.lvloop` Fassung 25 (31g, RG2 a): das obere Manual (1024) an der Note, gelesen nur von
   einem Instrument mit zwei Manualen (`hasManuals`), im Tonnamen `:o`.
 - **0.146.0** (S302, 2026-12-22): §4r — 35f MIDI-Export gebaut (ME1 a bis ME5 a; `loop/MidiSchreiben`, `loop/MidiExport`),

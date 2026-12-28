@@ -1,0 +1,63 @@
+/**
+ ****************************************************************************************
+ * @file   BowInstrument.hpp
+ * @brief  Tests: an instrument with the core `bowedString` from a preset, with the tuned way of the strength from
+ *         `werte/bow_path.json` and its body (stage 36-8e)
+ ****************************************************************************************
+ */
+#pragma once
+
+#include <doctest.h>
+
+#include "TestPaths.hpp"
+#include "InstrumentCore/ToneCore.hpp"
+#include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/bow/BowCore.hpp"
+#include "loop/CoreFile.hpp"
+#include "loop/Instrument.hpp"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QString>
+
+#include <string>
+#include <variant>
+
+namespace bowtest
+{
+
+/// `violin`, `viola` or `cello` (the body of the double bass is not in the repo, BO16 a).
+inline lumi::loop::Instrument bowedInstrument(const std::string& name)
+{
+    namespace kb = lumi::core_models::bow;
+    const kb::Preset* preset = nullptr;
+    for (const kb::Preset& p : kb::templates())
+        if (p.name == name) preset = &p;
+    REQUIRE(preset != nullptr);
+    QFile file(QString::fromStdString((testpaths::folder() / "werte" / "bow_path.json").string()));
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QJsonObject tuned =
+        QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject().value(QString::fromStdString(name)).toObject();
+    lumi::core_models::ParameterTable table = kb::coreType().table;
+    std::erase_if(table.values, [](const lumi::core_models::ParameterSpec& a) { return !a.tuned && a.name != kb::kBodyChecksum; });
+    lumi::core_models::Values values = kb::valuesOf(*preset);
+    for (const auto& [field, value] : lumi::loop::valuesFromJson(table, tuned).fields) values.set(field, value);
+    kb::BowPerformance performance = kb::performanceFrom(values);
+    REQUIRE_FALSE(performance.path.empty());
+    values.set(std::string(kb::kReference), lumi::core_models::normalizeByTable(lumi::core_models::cores(), std::string(kb::kCoreName), values));
+
+    lumi::loop::Instrument i;
+    i.layers.resize(1);
+    lumi::loop::Layer& s = i.layers.front();
+    s.coreName = QString::fromLatin1(kb::kCoreName.data(), static_cast<qsizetype>(kb::kCoreName.size()));
+    s.coreValues = values;
+    s.bodyRef = name == "violin" ? QStringLiteral("lib:violin_stoppani") : QStringLiteral("lib:") + QString::fromStdString(name);
+    std::vector<std::string> errors;
+    lumi::loop::sanitizeLayer(s, &errors);
+    CHECK_MESSAGE(errors.empty(), (errors.empty() ? std::string() : errors.front()));
+    lumi::loop::adoptCoreStrings(i);
+    return i;
+}
+
+}  // namespace bowtest

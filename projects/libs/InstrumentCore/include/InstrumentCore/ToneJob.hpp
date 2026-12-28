@@ -66,6 +66,16 @@ enum class Manual : int
     Top = 1,
 };
 
+/// Since 0.28.0 (36-8b): how a bowed string is played. Cores other than `bowedString` do not read it.
+enum class BowStyle : int
+{
+    Arco = 0,       ///< the hair stays on the string
+    Spiccato = 1,   ///< a short stroke off the string
+    Tremolo = 2,    ///< short strokes back and forth over the whole note
+    ColLegno = 3,   ///< struck with the stick
+    Pizzicato = 4,  ///< plucked with the finger
+};
+
 /// Since 0.12.0: the highest partial of a flageolet (`ChainNote::partial`; the app uses it as `kFlageoletPartialMax`).
 inline constexpr int kFlageoletPartialMax = 6;
 
@@ -101,6 +111,8 @@ struct ChainNote
     std::optional<int> velocityLevel = std::nullopt;
     /// S304 (RG2 a): the manual of the note (the harpsichord); the lower one if not specified
     Manual manual = Manual::Bottom;
+    /// Since 0.28.0 (36-8b): the way of playing a bowed string. Notes of a chain are under one bow and all *Arco*
+    BowStyle bowStyle = BowStyle::Arco;
 
     [[nodiscard]] bool operator==(const ChainNote&) const = default;
 };
@@ -173,7 +185,8 @@ struct ToneJob
 /// frame, a lane name twice; since 0.7.0 string or fret below −1, a fret without a string, and what `checkBridge` finds
 /// at the bridge (preceded by "bridge: "); since 0.12.0 a partial outside 1 … `kFlageoletPartialMax` and a
 /// direction other than down and up; since 0.13.0 an unknown slur and a slurred first note; since 0.22.0 a
-/// velocity level of the note outside `kVelocityLevelMin` … 0.
+/// velocity level of the note outside `kVelocityLevelMin` … 0; since 0.28.0 an unknown way of bowing and a slurred
+/// note, or the one before it, that is not *Arco*.
 [[nodiscard]] std::vector<std::string> checkJob(const ToneJob& job);
 
 }  // namespace lumi::core_models

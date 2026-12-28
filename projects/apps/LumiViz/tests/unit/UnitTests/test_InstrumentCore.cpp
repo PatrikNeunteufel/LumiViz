@@ -937,6 +937,22 @@ TEST_CASE("InstrumentCore 34k-8b Articulation of the note and string set of the 
     a.notes[0].partial = 0;
     CHECK(checkJob(a).size() == 1);
     a.notes[0].partial = kFlageoletPartialMax + 1;
+    a.notes[0].bowStyle = static_cast<BowStyle>(5);
+    CHECK_FALSE(checkJob(a).empty());
+    a.notes[0].bowStyle = BowStyle::Arco;
+    {
+        // 36-8b: only arco notes are bound
+        ToneJob bound = singleNote(60, 261.6, 0, 100, 200, 48000.0);
+        CHECK(bound.notes[0].bowStyle == BowStyle::Arco);
+        ChainNote second = bound.notes[0];
+        second.start = 100, second.end = 200, second.slur = Slur::Legato;
+        bound.notes.push_back(second);
+        CHECK(checkJob(bound).empty());
+        bound.notes[0].bowStyle = BowStyle::Spiccato;
+        CHECK_FALSE(checkJob(bound).empty());
+        bound.notes[1].slur = Slur::New;
+        CHECK(checkJob(bound).empty());
+    }
     a.notes[0].direction = static_cast<StrokeDirection>(2);
     CHECK(checkJob(a).size() == 2);
 
