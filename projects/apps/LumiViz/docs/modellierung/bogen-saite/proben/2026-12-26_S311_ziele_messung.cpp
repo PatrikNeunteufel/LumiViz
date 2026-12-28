@@ -10,6 +10,7 @@
  * Rahmen 12 Perioden, Blackman-Harris, an der Tonhoehe des Rahmens), Schwerpunkt, Einschwingen: Zeit vom Einsatz
  * (30 dB unter dem gehaltenen Pegel, wenigstens 10 dB ueber dem Boden) bis 3 dB unter den gehaltenen Pegel und bis die
  * Tonhoehe 25 ms lang auf 50 Cent steht. Je Ton pizz: Lautheit, `measureTone` (Teiltoene, Abklingen, Biegesteife).
+ * Mit der Umgebung ZIELE_STUECKE=<ordner> (S317) legt es jeden gezupften Ton ab: float32, 48 kHz, lauterer Kanal, hoechstens 6 s.
  * 96 kHz wird auf 48 kHz gesenkt. Laeufe werden in Toene zerlegt wie in S276 / S279, geprueft an der Tonhoehe.
  */
 #include "AudioCore/Loudness.hpp"
@@ -655,6 +656,13 @@ int main(int argc, char** argv)
             for (const auto& s : st)
             {
                 const Ton x = schneide(t, s.a, s.b);
+                if (const char* ordner = std::getenv("ZIELE_STUECKE"); ordner && pizz)
+                {
+                    const auto& k = lauterKanal(x);
+                    const std::vector<float> w(k.begin(), k.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(k.size(), 6 * static_cast<std::size_t>(x.rate))));
+                    std::ofstream o(std::string(ordner) + "/" + l[i].inst + "_" + l[i].saite + "_" + std::to_string(s.midi) + "_" + l[i].staerke + "_" + std::to_string(i) + ".f32", std::ios::binary);
+                    o.write(reinterpret_cast<const char*>(w.data()), static_cast<std::streamsize>(4 * w.size()));
+                }
                 aus[i] += pizz ? pizzZeile(l[i], x, s.midi, mel[i]) : arcoZeile(l[i], x, s.midi, mel[i]);
             }
         }

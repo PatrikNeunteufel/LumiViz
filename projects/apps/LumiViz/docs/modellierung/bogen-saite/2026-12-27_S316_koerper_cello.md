@@ -64,7 +64,7 @@ Verworfen als Maß: die Zahl der Gleitphasen (zählt am starren Steg eine kurze 
 - Das Abklingen ist die Rate der Rechnung durch die Rate der Messung (24 Werte bei Percival, 819 bei Iowa).
 - **Je Teilton trifft kein Körper gut.** Die drei Celli von Percival liegen untereinander zu 82 % innerhalb des Faktors 1,5.
 - **Offen für BO7 a:** An den leeren Saiten von Iowa ist das frühe Abklingen rund doppelt so schnell wie gerechnet (Median 0,51), das späte
-  stimmt im Median (0,97). Die Vermutung „der Finger dämpft“ trägt nicht, weil die leeren Saiten denselben Abstand zeigen. Nicht geklärt.
+  stimmt im Median (0,97). Berichtigt in S317: An gegriffenen Tönen ist der Abstand doppelt so groß, dort fehlt der Verlust am Finger ([Bericht](2026-12-28_S317_abklingen_finger.md)); der Rest an leeren Saiten ist nicht geklärt.
 - Die Leistung ist keine Lautheit: gleiche Bogenführung, K-bewertet, **ohne Abstrahlung**. Schwelle BO2 a: 15 / 12 / 3 LU.
 
 ## 4 Was dem Körper noch fehlt

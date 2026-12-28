@@ -2,7 +2,7 @@
  ****************************************************************************************
  * @file   test_InstrumentModelsBowedString.cpp
  * @brief  Stage 36-4: the bowed string as the sum of its modes (`InstrumentModels/bow`); docs/audio/Instrumente_IC_Konzept.md
- *         §6b, BO7 a to BO10 a
+ *         §6b, BO7 a to BO10 a, BO17 a
  *
  * @author Patrik Neunteufel
  * @date   December 2026
@@ -84,6 +84,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: every partial of all 16 strings s
                 const double length = lengthAt(s, position);
                 kb::BowedString string(s.values, s.torsion, s.length, 0.031 * length, kRate);
                 string.jumpTo(length);
+                const auto values = kb::stoppedValues(s.values, s.length, length);
                 pull(string, 12);
                 const std::size_t n = 24000, hop = 6000;  // 250 ms
                 std::vector<double> force(n + hop);
@@ -96,7 +97,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: every partial of all 16 strings s
                 int counted = 0;
                 for (int p = 1; p <= string.transverseModes(); ++p)
                 {
-                    const double omega = kb::modeOmega(s.values, length, p), decay = kb::modeDecay(s.values, length, p);
+                    const double omega = kb::modeOmega(values, length, p), decay = kb::modeDecay(values, length, p);
                     if (decay > 100.0 || omega > 2.0 * kPi * kb::BowedString::kBandPass) break;
                     const double hz = omega / (2.0 * kPi);
                     // two windows: the turn of the phase against e^(i ω t) gives the pitch, the magnitude the decay
@@ -106,7 +107,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: every partial of all 16 strings s
                     worstDecay = std::max(worstDecay, std::abs(-std::log(std::abs(r)) / seconds - decay));
                     ++counted;
                 }
-                CHECK(counted >= 3);
+                CHECK(counted >= (position < 24 ? 3 : 1));  // the finger takes the upper partials of the highest notes
                 CHECK(worstCent < 0.5);   // required: 3 cents
                 CHECK(worstDecay < 0.5);  // 1/s; at 100 1/s and more a partial no longer counts (UL2 a)
             }
@@ -134,6 +135,62 @@ TEST_CASE("InstrumentModels 36-4 bowed string: the open strings are in tune and 
     }
 }
 
+TEST_CASE("InstrumentModels 36-5 bowed string: the finger takes energy from stopped notes only (BO17 a)")
+{
+    // Decay of the ringing string, with the finger against without, in dB per period. Expected: the fit to the plucked notes
+    // of Iowa, 0.100 dB n (f1 / f1 open)^0.52 (2026-12-28_S317_abklingen_finger.md §5), not the formula of the core.
+    const auto rates = [](const kb::InstrumentString& s, double length, const kb::Finger& finger) {
+        kb::BowedString string(s.values, s.torsion, s.length, 0.031 * length, kRate, {}, finger);
+        string.jumpTo(length);
+        pull(string, 12);
+        const std::size_t n = 24000, hop = 4800;
+        std::vector<double> force(n + hop);
+        for (double& f : force)
+        {
+            (void)string.approach();
+            f = string.apply(0.0);
+        }
+        std::vector<double> perPeriod;
+        const double f1 = kb::modeOmega(s.values, length, 1) / (2.0 * kPi);
+        for (int p = 1; p <= 4; ++p)
+        {
+            const double hz = kb::modeOmega(s.values, length, p) / (2.0 * kPi);
+            perPeriod.push_back(-20.0 * std::log10(std::abs(share(force, hop, n, hz) / share(force, 0, n, hz))) * kRate / static_cast<double>(hop) / f1);
+        }
+        return perPeriod;
+    };
+    for (int i = 0; i < 4; ++i)
+        for (const kb::InstrumentString& s : kb::stringsOf(kAll[i]))
+        {
+            CAPTURE(kNames[i]);
+            CAPTURE(s.openKey);
+            CHECK(rates(s, s.length, {}) == rates(s, s.length, kb::Finger{0.0}));                          // open: the same bits
+            CHECK(rates(s, s.length * (1.0 - 1e-12), {})[0] == doctest::Approx(rates(s, s.length, {})[0]));  // a rounding is no finger
+            for (const int position : {1, 7, 12})
+            {
+                CAPTURE(position);
+                const double length = lengthAt(s, position);
+                const auto with = rates(s, length, {}), without = rates(s, length, kb::Finger{0.0});
+                for (int p = 1; p <= 4; ++p)
+                {
+                    CAPTURE(p);
+                    CHECK(with[static_cast<std::size_t>(p - 1)] - without[static_cast<std::size_t>(p - 1)] ==
+                          doctest::Approx(0.100 * p * std::exp2(position * 0.52 / 12.0)).epsilon(0.03));
+                }
+            }
+        }
+    // the finger leaves again: back on the open string the loss is the old one
+    const kb::InstrumentString& s = kb::stringsOf(kb::Instrument::Cello)[2];
+    kb::BowedString there(s.values, s.torsion, s.length, 0.05, kRate), open(s.values, s.torsion, s.length, 0.05, kRate);
+    there.jumpTo(lengthAt(s, 5.0));
+    there.jumpTo(s.length);
+    pull(there, 12);
+    pull(open, 12);
+    ring(there, 24000);
+    ring(open, 24000);
+    CHECK(there.energy() == doctest::Approx(open.energy()).epsilon(1e-9));
+}
+
 TEST_CASE("InstrumentModels 36-4 bowed string: vibrato and bend there and back change no level (GW5 a)")
 {
     for (int i = 0; i < 4; ++i)
@@ -150,7 +207,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: vibrato and bend there and back c
             for (const bool bend : {false, true})
             {
                 CAPTURE(bend);
-                kb::BowedString string(values, torsion, s.length, 0.0713 * from, kRate);
+                kb::BowedString string(values, torsion, s.length, 0.0713 * from, kRate, {}, kb::Finger{0.0});
                 string.jumpTo(from);
                 pull(string, 8);
                 ring(string, 1);  // the last force has gone
@@ -243,18 +300,20 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
         std::size_t string;
         double position;
         kb::BodyMode mode;
+        kb::Finger finger = {};
     };
     // strong single modes, near a partial and away from it: Hz, 1 / Q, 1 / √kg
     const std::vector<Case> cases = {{kb::Instrument::Cello, 2, 3.0, {174.6, 1.0 / 40.0, 1.0 / std::sqrt(0.12)}},
                                      {kb::Instrument::Cello, 0, 0.0, {95.0, 1.0 / 15.0, 1.0 / std::sqrt(0.05)}},
                                      {kb::Instrument::Violin, 0, 0.0, {280.0, 1.0 / 20.0, 1.0 / std::sqrt(0.03)}},
-                                     {kb::Instrument::Bass, 3, 29.0, {600.0, 1.0 / 8.0, 1.0 / std::sqrt(0.05)}}};
+                                     {kb::Instrument::Bass, 3, 29.0, {600.0, 1.0 / 8.0, 1.0 / std::sqrt(0.05)}, kb::Finger{0.0}}};  // with the finger no partial lasts for the window
     for (const Case& c : cases)
     {
         const kb::InstrumentString& s = kb::stringsOf(c.instrument)[c.string];
         const double length = lengthAt(s, c.position);
         CAPTURE(s.openKey);
-        kb::BowedString string(s.values, {}, s.length, 0.37 * length, kRate, {c.mode});
+        const auto values = kb::stoppedValues(s.values, s.length, length, c.finger);
+        kb::BowedString string(s.values, {}, s.length, 0.37 * length, kRate, {c.mode}, c.finger);
         string.jumpTo(length);
         pull(string, 12);
         const std::size_t n = 24000, hop = 2400;
@@ -273,7 +332,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
         int compared = 0;
         for (int p = 1; p <= 8; ++p)
         {
-            const double own = kb::modeOmega(s.values, length, p), decay = kb::modeDecay(s.values, length, p);
+            const double own = kb::modeOmega(values, length, p), decay = kb::modeDecay(values, length, p);
             if (own > 2.0 * kPi * 5000.0) break;
             const double w0 = 2.0 * kPi * c.mode.hz;
             // next to the mode of the body two partials beat within the window: compared by eigenvalues in
@@ -286,7 +345,7 @@ TEST_CASE("InstrumentModels 36-4 bowed string: a body at the bridge against the 
                 cplx sum = -s.values.tension / length;
                 for (int j = 1; j <= string.transverseModes(); ++j)
                 {
-                    const double kj = j * kPi / length, wj = kb::modeOmega(s.values, length, j), sj = kb::modeDecay(s.values, length, j);
+                    const double kj = j * kPi / length, wj = kb::modeOmega(values, length, j), sj = kb::modeDecay(values, length, j);
                     const double g = s.values.mass / kj / root;
                     sum -= g * wj * wj * g * l * l / (l * l + 2.0 * sj * l + wj * wj);
                 }

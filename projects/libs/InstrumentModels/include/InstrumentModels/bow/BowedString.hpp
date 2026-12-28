@@ -8,6 +8,8 @@
  *
  * - **Transverse modes** sin(n π x / L), modal mass m L / 2, ω_n² = (T k² + EI k⁴) / m with k = n π / L, decay after
  *   Valette σ_n = (T (η_F ω + η_A) + EI η_B k² ω) / (2 (T + EI k²)) — the quality per partial as Mansour 2016 gives it.
+ * - **Finger** (BO17 a): a stopped note has a higher η_F than the open string, see `Finger`. The finger rests on the string
+ *   whenever the length is shorter than the open one.
  * - **Torsion** likewise: fundamental c_R / (2 L), wave impedance Z_R, one quality for all modes. The bow drives both with
  *   the same force; the velocity of the string surface is their sum.
  * - **One tick**: each mode is a rotating complex state z, velocity Re z, displacement Re(z / λ), driven "exact for
@@ -50,9 +52,20 @@ struct Torsion
     [[nodiscard]] bool operator==(const Torsion&) const = default;
 };
 
+/// What the finger takes from a stopped note: added to η_F, `loss` · (open length / length)^`place`. The same for violin,
+/// viola, cello and double bass, fitted to the plucked notes of Iowa up to partial 24
+/// (`docs/modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md`, BO17 a).
+struct Finger
+{
+    double loss = 3.66e-3;
+    double place = 0.52;
+};
+
+/// The values of the string at this length: η_F with the finger if `length` is shorter than the open string.
+[[nodiscard]] roundtrip::StringValues stoppedValues(const roundtrip::StringValues& string, double openLength, double length, const Finger& finger = {});
 /// ω_n of the transverse mode `n` at the length `length`, rad/s.
 [[nodiscard]] double modeOmega(const roundtrip::StringValues& string, double length, int n);
-/// The decay rate σ_n of the transverse mode `n`, 1/s (amplitude e^(−σ t)).
+/// The decay rate σ_n of the transverse mode `n`, 1/s (amplitude e^(−σ t)); for a stopped note with `stoppedValues`.
 [[nodiscard]] double modeDecay(const roundtrip::StringValues& string, double length, int n);
 
 /// A mode of the body at the bridge point, in the direction of the bow.
@@ -73,7 +86,7 @@ public:
     /// distance of the bow from the bridge, m. Without `body` the bridge is rigid. Throws `std::invalid_argument` if a
     /// value is not usable (rate below 40 kHz, tension, mass or length not positive).
     BowedString(const roundtrip::StringValues& string, const Torsion& torsion, double longest, double bowPlace, double rate,
-                const std::vector<BodyMode>& body = {});
+                const std::vector<BodyMode>& body = {}, const Finger& finger = {});
 
     /// One tick on: the velocity of the string surface at the bow without the bow force of this tick, m/s.
     [[nodiscard]] double approach();
@@ -125,6 +138,7 @@ private:
 
     roundtrip::StringValues m_string;
     Torsion m_torsion;
+    Finger m_finger;
     double m_longest = 0.0;
     double m_length = 0.0;
     double m_bowPlace = 0.0;

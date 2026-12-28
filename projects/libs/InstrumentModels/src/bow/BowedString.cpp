@@ -159,6 +159,14 @@ Fields fieldsOf(M& m)
 
 }  // namespace
 
+roundtrip::StringValues stoppedValues(const roundtrip::StringValues& string, double openLength, double length, const Finger& finger)
+{
+    roundtrip::StringValues s = string;
+    // a length that misses the open one by rounding only is the open string
+    if (length < openLength * (1.0 - 1e-6)) s.lossInner += finger.loss * std::pow(openLength / length, finger.place);
+    return s;
+}
+
 double modeOmega(const roundtrip::StringValues& s, double length, int n)
 {
     const double k2 = std::pow(n * kPi / length, 2);
@@ -180,8 +188,8 @@ void BowedString::Modes::resize(std::size_t n)
 }
 
 BowedString::BowedString(const roundtrip::StringValues& string, const Torsion& torsion, double longest, double bowPlace, double rate,
-                         const std::vector<BodyMode>& body)
-    : m_string(string), m_torsion(torsion), m_longest(longest), m_length(longest), m_bowPlace(bowPlace)
+                         const std::vector<BodyMode>& body, const Finger& finger)
+    : m_string(string), m_torsion(torsion), m_finger(finger), m_longest(longest), m_length(longest), m_bowPlace(bowPlace)
 {
     if (!(rate >= 2.0 * kBandStop) || !(string.tension > 0.0) || !(string.mass > 0.0) || !(longest > 0.0) || !(string.bendingStiffness >= 0.0) ||
         (torsion.speedRatio > 0.0 && (!(torsion.impedanceRatio > 0.0) || !(torsion.quality > 0.5))))
@@ -210,7 +218,8 @@ void BowedString::tune(Modes& m, bool transverse, bool gliding)
 {
     const double speed = std::sqrt(m_string.tension / m_string.mass), z0 = std::sqrt(m_string.tension * m_string.mass);
     const double T = m_string.tension, EI = m_string.bendingStiffness, base = kPi / m_length;
-    const double tOverM = T / m_string.mass, eOverM = EI / m_string.mass, torsional = m_torsion.speedRatio * speed, inner = m_string.lossInner,
+    const double tOverM = T / m_string.mass, eOverM = EI / m_string.mass, torsional = m_torsion.speedRatio * speed,
+                 inner = stoppedValues(m_string, m_longest, m_length, m_finger).lossInner,
                  air = m_string.lossAir, bending = m_string.lossBending, perQuality = 0.5 / m_torsion.quality, dt = m_dt;
     const auto omegaOf = [&](std::size_t i) {
         const double k = static_cast<double>(i + 1) * base, k2 = k * k;

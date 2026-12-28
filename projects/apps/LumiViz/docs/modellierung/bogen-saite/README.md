@@ -5,6 +5,8 @@
 
 ## Aus LumiViz
 
+- [2026-12-28_S317_abklingen_finger.md](2026-12-28_S317_abklingen_finger.md) — warum gezupfte Töne zu lange klingen (BO7 a): der Verlust am Finger,
+  gegen Iowa, Percival und den gestrichenen Ton gerechnet; Entscheid BO17 a, gebaut.
 - [2026-12-28_S317_koerper_kontrabass.md](2026-12-28_S317_koerper_kontrabass.md) — Körper des Kontrabasses (36-5): Rohdaten von Rau u. a. 2023 und
   Guettler u. a. 2008 (Achse geklärt), Abstrahlung, Wolfton; gebaut nach BO16 a, wegen der Lizenz nicht im Repo.
 - [2026-12-28_S317_koerper_viola.md](2026-12-28_S317_koerper_viola.md) — Körper der Viola (36-5): Stegadmittanz aus Maestre u. a. 2013 mit geklärtem Bezug, Abstrahlung nach Iowa; Entscheid BO15 a und der gebaute Körper.

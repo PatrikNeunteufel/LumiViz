@@ -3,6 +3,8 @@
 //
 //   wolf <bodies.txt> <out.tsv> <string 0..3 = C G D A> <key from> <key to> <step> <beta> <vb> <seconds> <threads> <forces N,N,...>
 //   [instrument 0..3 = violin viola cello bass, default 2] as the last argument (S317)
+//   environment (S317, BO7): FINGER = added to eta_F on stopped notes, times (length open / length)^FINGER_PLACE; REST = added to eta_F
+//   on all notes; the last columns are the levels of the partials 1 to 30 of the bridge force, dB against partial 1
 //   bodies.txt: one body per line: name file|- qFactor frequencyFactor   (file: lines "f_Hz Q mass_kg", # = comment)
 //
 // Per run (bow from rest, 1 m/s^2, then constant) the second half is judged:
@@ -37,14 +39,24 @@ struct BodyCase
 struct Result
 {
     double one = 0, depth = 0, rate = 0, body = 0, level = 0;
+    double partial[30] = {};
 };
+
+static double fromEnvironment(const char* name, double other)
+{
+    const char* v = std::getenv(name);
+    return v ? std::atof(v) : other;
+}
 
 static Result run(const bow::InstrumentString& s, const std::vector<bow::BodyMode>& body, double key, double beta, double vb, double force,
                   double seconds)
 {
     const double rate = 96000.0;
     const double length = s.length * std::pow(2.0, -(key - s.openKey) / 12.0);
-    bow::BowedString string(s.values, s.torsion, s.length, beta * length, rate, body);
+    auto values = s.values;
+    static const double finger = fromEnvironment("FINGER", 0.0), place = fromEnvironment("FINGER_PLACE", 0.52), rest = fromEnvironment("REST", 0.0);
+    values.lossInner += rest;
+    bow::BowedString string(values, s.torsion, s.length, beta * length, rate, body, bow::Finger{finger, place});
     string.jumpTo(length);
     string.setBowPlace(beta * length);
     ThermLoeser friction;
@@ -110,6 +122,36 @@ static Result run(const bow::InstrumentString& s, const std::vector<bow::BodyMod
     for (double e : env) mean += e;
     mean /= env.size();
     out.level = mean;
+    // partials over whole periods at the end of the run
+    // at the pitch that sounds: phase advance of the fundamental between two windows
+    const auto quarter = bridge.size() / 4;
+    double sounding = f0;
+    for (const std::size_t gap : {static_cast<std::size_t>(0.02 * rate), quarter / 4, quarter})
+    {
+        std::complex<double> a = 0.0, b = 0.0;
+        for (std::size_t i = 0; i < 2 * quarter; ++i)
+        {
+            const double h = 0.5 - 0.5 * std::cos(kPi * (i + 0.5) / quarter), ph = 2.0 * kPi * sounding * i / rate;
+            const std::complex<double> turn(std::cos(ph), -std::sin(ph));
+            a += h * bridge[quarter + i] * turn;
+            b += h * bridge[quarter + i + gap] * turn;
+        }
+        // b turns by the whole gap against its own start: take the turn of `sounding` over the gap out
+        const double ph = 2.0 * kPi * sounding * gap / rate;
+        sounding += std::arg(b * std::conj(a) * std::complex<double>(std::cos(ph), -std::sin(ph))) / (2.0 * kPi * gap / rate);
+    }
+    const auto whole = static_cast<std::size_t>(std::floor(bridge.size() * 0.5 / rate * sounding) / sounding * rate);
+    for (int p = 1; p <= 30; ++p)
+    {
+        std::complex<double> z = 0.0;
+        for (std::size_t i = 0; i < whole; ++i)
+        {
+            const double h = 0.5 - 0.5 * std::cos(2.0 * kPi * (i + 0.5) / whole), ph = 2.0 * kPi * sounding * p * i / rate;
+            z += h * bridge[bridge.size() - whole + i] * std::complex<double>(std::cos(ph), -std::sin(ph));
+        }
+        out.partial[p - 1] = 20.0 * std::log10(std::abs(z) + 1e-12);
+    }
+    for (int p = 30; p >= 1; --p) out.partial[p - 1] -= out.partial[0];
     double best = 0.0;
     for (double f = 2.0; f <= 40.0; f += 0.25)
     {
@@ -167,14 +209,18 @@ int main(int argc, char** argv)
         });
     for (auto& t : pool) t.join();
     std::ofstream out(argv[2]);
-    out << "body\tkey\tforce\tone\tdepth\trate\tbridge\tlevel\n";
+    out << "body\tkey\tforce\tone\tdepth\trate\tbridge\tlevel";
+    for (int p = 1; p <= 30; ++p) out << "\tp" << p;
+    out << "\n";
     for (std::size_t i = 0; i < results.size(); ++i)
     {
         const Result& r = results[i];
         char line[256];
-        std::snprintf(line, sizeof line, "%s\t%.2f\t%.3f\t%.3f\t%.3f\t%.2f\t%.4f\t%.4f\n", bodies[i / (keys.size() * forces.size())].name.c_str(),
+        std::snprintf(line, sizeof line, "%s\t%.2f\t%.3f\t%.3f\t%.3f\t%.2f\t%.4f\t%.4f", bodies[i / (keys.size() * forces.size())].name.c_str(),
                       keys[i / forces.size() % keys.size()], forces[i % forces.size()], r.one, r.depth, r.rate, r.body, r.level);
         out << line;
+        for (double p : r.partial) out << '\t' << std::round(p * 10.0) / 10.0;
+        out << '\n';
     }
     return 0;
 }

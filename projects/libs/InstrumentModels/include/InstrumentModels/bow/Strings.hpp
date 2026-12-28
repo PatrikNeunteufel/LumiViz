@@ -6,7 +6,7 @@
  * Tension and mass: violin Pickering 1985 p. 7 (measured), cello Mansour 2016 Tab. 2.1 (measured), viola and double bass
  * from the maker's tension (catalogue Thomastik). Bending stiffness, losses after Valette and torsion with their sources
  * and what is transferred rather than measured: `docs/modellierung/bogen-saite/2026-12-27_S313_saiten.md` §2 to §5. The
- * losses are those of the string alone; what the body takes comes with the body.
+ * losses are those of the open string alone; what the body takes comes with the body, what the finger takes with `Finger`.
  *
  * Pure C++ without Qt.
  */
