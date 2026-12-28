@@ -170,7 +170,7 @@ TEST_CASE("Instrument sources 34f: the register is complete and unique")
     CHECK_MESSAGE(errorText.empty(), joined(errorText));
     // the entries from IC §3 that allow nothing to be shipped (IK2-12 a), and our own default
     REQUIRE(r.count("tu-note-violine") == 1);
-    CHECK_FALSE(r.at("tu-note-violine").shippable);
+    CHECK(r.at("tu-note-violine").shippable);  // figures measured by LumiViz only (BO12-2 a)
     REQUIRE(r.count("weinzierl2017") == 1);
     CHECK_FALSE(r.at("weinzierl2017").shippable);
     REQUIRE(r.count("lumiviz") == 1);
@@ -233,7 +233,7 @@ TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an un
         return joined(p.errorText);
     };
     CHECK(errorsOf(withSources({QStringLiteral("salamander")})).empty());
-    CHECK(errorsOf(withSources({QStringLiteral("salamander"), QStringLiteral("tu-note-violine")})).find("darf nichts ausgeliefert") !=
+    CHECK(errorsOf(withSources({QStringLiteral("salamander"), QStringLiteral("weinzierl2017")})).find("darf nichts ausgeliefert") !=
           std::string::npos);
     CHECK(errorsOf(withSources({QStringLiteral("gibt-es-nicht")})).find("nicht im Register") != std::string::npos);
     CHECK(errorsOf(withSources({})).find("nennt keine Quelle") != std::string::npos);

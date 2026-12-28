@@ -151,8 +151,8 @@
       "credit": "University of Iowa Electronic Music Studios, Musical Instrument Samples (strings 2012)",
       "license": "no standard license: \"without restrictions\" (MIS.html)",
       "creditRequired": true,
-      "shippable": false,
-      "note": "IC: wie die Iowa-Gitarre — vor jeder Auslieferung schriftliche Bestaetigung"
+      "shippable": true,
+      "note": "QL1 a (S243, gilt fuer Iowa MIS), genutzt seit S317 (BO14 a, BO12-2 a): nur von LumiViz gemessene Kennzahlen (Verlauf der Abstrahlung von Cello und Violine), keine Aufnahme und keine Bearbeitung ausgeliefert; die Quelle wird genannt. Fuer Aufnahmen gilt weiter: vor jeder Auslieferung schriftliche Bestaetigung (IC)"
     },
     {
       "key": "tinysol",
@@ -167,8 +167,8 @@
       "credit": "TU-Note Violin Sample Library",
       "license": "CC BY-ND 4.0",
       "creditRequired": true,
-      "shippable": false,
-      "note": "IC: nichts ausliefern (ND) — nur messen"
+      "shippable": true,
+      "note": "BO12-2 a (S317), wie QL1 a: nur von LumiViz gemessene Kennzahlen (Abfall der Abstrahlung der Violine ueber 4 kHz), keine Aufnahme und keine Bearbeitung ausgeliefert; die Quelle wird genannt. Fuer Aufnahmen gilt weiter: nichts ausliefern (ND)"
     },
     {
       "key": "vsco2-streicher",

@@ -5,6 +5,8 @@
 
 ## Aus LumiViz
 
+- [2026-12-28_S317_abstrahlung_cello.md](2026-12-28_S317_abstrahlung_cello.md) — Abstrahlung des Cellos je Band (36-5), gemessen an
+  TU Berlin, Iowa und TinySOL, die runde Ecke der Saite abgetrennt; Entscheid BO14 a und der gebaute Körper; Violine über 4 kHz (Programme unter `proben/2026-12-28_S317_*`).
 - [2026-12-27_S316_koerper_cello.md](2026-12-27_S316_koerper_cello.md) — Körper des Cellos (36-5): vier Angaben zur Wolfmode, der
   Wolfton am Baustein, Abklingen und Leistung je Option; Entscheid BO13 a (Programme unter `proben/2026-12-27_S316_*`).
 - [2026-12-27_S314_bauart_schleife.md](2026-12-27_S314_bauart_schleife.md) — Bauart der gestrichenen Saite (36-4): Umlauf-Filter

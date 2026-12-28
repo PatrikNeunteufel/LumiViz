@@ -1,0 +1,186 @@
+{
+ "format": "lumiviz-instrument-body-fit",
+ "version": 1,
+ "fitVersion": 4,
+ "title": "Cello (Mansour)",
+ "source": "H. Mansour, The bowed string and its playability: Theory, simulation and analysis, PhD thesis, McGill University (2016), Fig. 2.13a: bridge admittance of a cello in the direction of the bow; course of the radiation: University of Iowa Electronic Music Studios, Musical Instrument Samples (strings 2012), cello arco ff, own measurement",
+ "measurement": {
+  "files": [],
+  "content": "no measured data published: modes read off the curve of the body model in the figure (vector graphic), the one at 97 Hz off the measured curve; listed in make_cello.py",
+  "notStated": "outside 90 Hz - 7 kHz nothing is measured; the mode at 60 Hz comes from the body model"
+ },
+ "method": {
+  "modes": "sum of phi^2 i w / (w0^2 - w^2 + 2 i s w), phi = 1 / sqrt(modal mass); strings damped",
+  "radiation": "BO14 a: course per band from the level of the partials of 100 notes ff (partial n as strong as 1 / n), the rounded corner of the string separated (zero up to n = 4); magnitude: the largest at which no frequency radiates more power than it takes in; real weight with a drawn sign below 310 Hz, drawn phase per listening point above (seed 1)",
+  "statistical": "above 7200 Hz: density 61 modes per 1.5 kHz (counted by Schleske on a cello), spread at the bridge from the mean conductance 5-7 kHz, damping law from the modes 200-1500 Hz; up to 10000 Hz drawn by the script (seed 2) and written as modes"
+ },
+ "bridgePoints": [
+  {
+   "key": 36,
+   "source": "open string 4 (C2): the one measured point (corner at the C string), the same for all four strings - assumption"
+  },
+  {
+   "key": 43,
+   "source": "open string 3 (G2): the one measured point (corner at the C string), the same for all four strings - assumption"
+  },
+  {
+   "key": 50,
+   "source": "open string 2 (D3): the one measured point (corner at the C string), the same for all four strings - assumption"
+  },
+  {
+   "key": 57,
+   "source": "open string 1 (A3): the one measured point (corner at the C string), the same for all four strings - assumption"
+  }
+ ],
+ "listeningPoints": [
+  {
+   "name": "left",
+   "source": "a drawn direction at 1.2 m (the radiation is known as a course over frequency only)"
+  },
+  {
+   "name": "right",
+   "source": "a drawn direction at 1.2 m (the radiation is known as a course over frequency only)"
+  }
+ ],
+ "assumptions": [
+  "bridgeAngle 0 means the direction of the bow, not the normal of the top plate",
+  "all four strings meet the bridge with the same shape value",
+  "the radiation comes from another cello and one microphone position; above 8 kHz it may be up to 5 dB too high (cross-check against a measurement with 32 microphones); which mode radiates how strongly within a band is not measured",
+  "the wolf note lies at F#3 to G3, on the strongest modes of this body"
+ ],
+ "check": {
+  "modes": 163,
+  "modesReadOff": 55,
+  "modesDrawn": 108,
+  "smallestConductance": 0.00010790724814332922,
+  "radiationAt0Db": 0.132,
+  "radiation": {
+   "bands": [
+    {
+     "fromHz": 60.0,
+     "toHz": 90.0,
+     "targetPaPerN": 0.014,
+     "bodyPaPerN": 0.034,
+     "radiatedShare": 0.031
+    },
+    {
+     "fromHz": 90.0,
+     "toHz": 125.0,
+     "targetPaPerN": 0.132,
+     "bodyPaPerN": 0.132,
+     "radiatedShare": 0.887
+    },
+    {
+     "fromHz": 125.0,
+     "toHz": 180.0,
+     "targetPaPerN": 0.157,
+     "bodyPaPerN": 0.157,
+     "radiatedShare": 0.492
+    },
+    {
+     "fromHz": 180.0,
+     "toHz": 250.0,
+     "targetPaPerN": 0.16,
+     "bodyPaPerN": 0.16,
+     "radiatedShare": 0.115
+    },
+    {
+     "fromHz": 250.0,
+     "toHz": 350.0,
+     "targetPaPerN": 0.123,
+     "bodyPaPerN": 0.123,
+     "radiatedShare": 0.092
+    },
+    {
+     "fromHz": 350.0,
+     "toHz": 500.0,
+     "targetPaPerN": 0.12,
+     "bodyPaPerN": 0.12,
+     "radiatedShare": 0.04
+    },
+    {
+     "fromHz": 500.0,
+     "toHz": 700.0,
+     "targetPaPerN": 0.143,
+     "bodyPaPerN": 0.143,
+     "radiatedShare": 0.075
+    },
+    {
+     "fromHz": 700.0,
+     "toHz": 1000.0,
+     "targetPaPerN": 0.118,
+     "bodyPaPerN": 0.118,
+     "radiatedShare": 0.031
+    },
+    {
+     "fromHz": 1000.0,
+     "toHz": 1400.0,
+     "targetPaPerN": 0.132,
+     "bodyPaPerN": 0.132,
+     "radiatedShare": 0.065
+    },
+    {
+     "fromHz": 1400.0,
+     "toHz": 2000.0,
+     "targetPaPerN": 0.13,
+     "bodyPaPerN": 0.13,
+     "radiatedShare": 0.059
+    },
+    {
+     "fromHz": 2000.0,
+     "toHz": 2800.0,
+     "targetPaPerN": 0.207,
+     "bodyPaPerN": 0.207,
+     "radiatedShare": 0.181
+    },
+    {
+     "fromHz": 2800.0,
+     "toHz": 4000.0,
+     "targetPaPerN": 0.104,
+     "bodyPaPerN": 0.104,
+     "radiatedShare": 0.382
+    },
+    {
+     "fromHz": 4000.0,
+     "toHz": 5600.0,
+     "targetPaPerN": 0.064,
+     "bodyPaPerN": 0.064,
+     "radiatedShare": 0.157
+    },
+    {
+     "fromHz": 5600.0,
+     "toHz": 8000.0,
+     "targetPaPerN": 0.057,
+     "bodyPaPerN": 0.057,
+     "radiatedShare": 0.163
+    },
+    {
+     "fromHz": 8000.0,
+     "toHz": 10000.0,
+     "targetPaPerN": 0.078,
+     "bodyPaPerN": 0.078,
+     "radiatedShare": 0.25
+    }
+   ],
+   "largestRadiatedShare": 0.97,
+   "limitedModes": 0
+  },
+  "loudnessOverRangeLu": {
+   "span": 13.4,
+   "largestJump": 12.9,
+   "meanJump": 2.3,
+   "note": "estimate: sawtooth of equal bridge force, keys 36-81, mean over all directions; threshold BO2 a 15 / 12 / 3"
+  },
+  "statistical": {
+   "drawnModes": 397,
+   "drawnFirstHz": [
+    10020.914883297826,
+    10040.570911280436,
+    10063.8092990227
+   ],
+   "drawnLastHz": 19999.99176932235,
+   "meanConductance5to7kHz": 0.00085,
+   "radiatedShareAbove10kHz": 0.181
+  }
+ }
+}

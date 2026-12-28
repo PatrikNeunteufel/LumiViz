@@ -1,7 +1,8 @@
 # Körper der Violine (36-5): Modalfit an CNSM und Abstrahlung
 
 > **Datum:** 2026-12-27 (Session 315, Opus 5.6)  
-> **Stand:** drei Körper gebaut (`violin_stoppani`, `violin_levaggi`, `violin_klimke`); BO11 a, BO12 a und BO12-1 a entschieden  
+> **Stand:** drei Körper gebaut (`violin_stoppani`, `violin_levaggi`, `violin_klimke`); BO11 a und BO12 a entschieden; BO12-1 a ist seit S317 durch BO12-2 a ersetzt
+> ([Bericht](2026-12-28_S317_abstrahlung_cello.md) §7), die Körper sind neu gerechnet  
 > **Zahlen:** [Moden](proben/2026-12-27_S315_cnsm_moden.json), Proben `proben/2026-12-27_S315_*.py`
 
 ## 1 Was CNSM enthält
@@ -70,7 +71,7 @@ Alle steigen um rund 2 LU je Oktave; die Aufnahmen liegen für Violine, Viola un
 - **BO12 a (Patrik, S315):** Der Betrag der Abstrahlung folgt je Band Bissinger 2008 Fig. 2, gelesen nach der Beschriftung, die Phase wird
   gezogen. Kein Punkt strahlt mehr Leistung ab, als hineingeht. Über 4 kHz gilt der letzte Wert weiter, geprüft an den schalltoten Aufnahmen
   von TU-Note (dieser Satz ist durch BO12-1 a ersetzt). Kippt auf die Lesart nach den Teilstrichen, wenn die tiefen Töne gegen TU-Note um mehrere dB zu laut werden.
-- **BO12-1 a (Patrik, S315, nach der Prüfung in §6):** Über 4 kHz fällt der letzte Wert so, wie es die schalltoten Aufnahmen von TU-Note im ff
+- **BO12-1 a (Patrik, S315, nach der Prüfung in §6; ersetzt durch BO12-2 a, S317):** Über 4 kHz fällt der letzte Wert so, wie es die schalltoten Aufnahmen von TU-Note im ff
   zeigen: um 6,3 / 8,5 / 11,1 / 14,8 / 16,7 dB bei 4–5, 5–6, 6–8, 8–10 und ab 10 kHz. Verworfen: der letzte Wert nur mit Energiegrenze; ein
   fester Anteil der Leistung wie bei 3 bis 4 kHz (hängt am Leitwert, der ab 8 kHz nicht trägt). Kippt, wenn die Violine mit Bogen und Saite
   über 4 kHz um mehr als etwa 3 dB dunkler ist als TU-Note: dann ist die runde Ecke der Saite doppelt gezählt, und der Abfall wird um diesen

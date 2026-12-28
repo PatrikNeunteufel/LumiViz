@@ -10,13 +10,13 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\samples`
 
-*Stand 2026-12-27.*
+*Stand 2026-12-28.*
 
-**Gesamt:** 40 Dateien, 3.2 GB.
+**Gesamt:** 41 Dateien, 6.1 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
-| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 5 | 2.9 GB | .zip 1, .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
@@ -56,9 +56,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\samples`
 
-*Stand 2026-12-27.*
+*Stand 2026-12-28.*
 
-**Gesamt:** 44811 Dateien, 45.1 GB.
+**Gesamt:** 44812 Dateien, 48.0 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -78,7 +78,7 @@
 | `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 9 | 14.2 GB | .npz 4, .7z 1, (ohne) 1, .tsv 1, .md 1 |
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
-| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 4 | 7.5 MB | .csv 1, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 5 | 2.9 GB | .csv 1, .md 1, .tsv 1, (ohne) 1, .zip 1 |
 | `Klasse 3 - Bogen-Saite/VSCO-2-CE_Strings` | 749 | 686.9 MB | .wav 744, .md 2, (ohne) 2, .tsv 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |

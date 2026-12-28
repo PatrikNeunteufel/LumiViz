@@ -3,7 +3,7 @@
  "version": 1,
  "fitVersion": 4,
  "title": "Violin (Levaggi)",
- "source": "H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.0: bridge admittance of the violin Levaggi, series Phase 2; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. 124(3), 1764-1773 (2008), Fig. 2",
+ "source": "H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.0: bridge admittance of the violin Levaggi, series Phase 2; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. 124(3), 1764-1773 (2008), Fig. 2; its fall above 4 kHz: own measurement of TU-Note Violin (TU Berlin, CC BY-ND 4.0) and University of Iowa Musical Instrument Samples (strings 2012)",
  "measurement": {
   "files": [
    {
@@ -21,7 +21,7 @@
  },
  "method": {
   "modes": "sum of phi^2 i w / (w0^2 - w^2 + 2 i s w), residue as a square, delay free, 180 Hz - 6 kHz, relative error; one silent mode at 40 Hz (Q 2) for the violin moving as a whole",
-  "radiation": "BO12 a: magnitude per band so that the rms pressure per force over all directions at 1.2 m has the band mean of Bissinger 2008 Fig. 2 (average of 17 violins, read by the axis labels: the label 0.2 does not fit the ticks); real weight with a drawn sign below 660 Hz, drawn phase per listening point above (seed 1); at no frequency more power radiated than taken in; above 4 kHz the last value falls as in the anechoic recordings TU-Note (ff, 84 notes, another violin; the rounded corner of the string is contained in it)",
+  "radiation": "BO12 a: magnitude per band so that the rms pressure per force over all directions at 1.2 m has the band mean of Bissinger 2008 Fig. 2 (average of 17 violins, read by the axis labels: the label 0.2 does not fit the ticks); real weight with a drawn sign below 660 Hz, drawn phase per listening point above (seed 1); at no frequency more power radiated than taken in; above 4 kHz the last value falls as the mean of the anechoic recordings TU-Note and Iowa (ff, two other violins; the rounded corner of the string separated)",
   "statistical": "above 6000 Hz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean conductance 6-8 kHz (above that the measurement does not carry), damping law from the fitted modes 1.5-6 kHz; up to 10000 Hz drawn by the script (seed 2) and written as modes"
  },
  "bridgePoints": [
@@ -190,42 +190,42 @@
      "toHz": 4000.0,
      "targetPaPerN": 0.433,
      "bodyPaPerN": 0.433,
-     "radiatedShare": 0.204
+     "radiatedShare": 0.2
     },
     {
      "fromHz": 4000.0,
      "toHz": 5000.0,
-     "targetPaPerN": 0.214,
-     "bodyPaPerN": 0.214,
-     "radiatedShare": 0.099
+     "targetPaPerN": 0.289,
+     "bodyPaPerN": 0.289,
+     "radiatedShare": 0.179
     },
     {
      "fromHz": 5000.0,
      "toHz": 6000.0,
-     "targetPaPerN": 0.166,
-     "bodyPaPerN": 0.166,
-     "radiatedShare": 0.133
+     "targetPaPerN": 0.193,
+     "bodyPaPerN": 0.193,
+     "radiatedShare": 0.182
     },
     {
      "fromHz": 6000.0,
      "toHz": 8000.0,
-     "targetPaPerN": 0.123,
-     "bodyPaPerN": 0.123,
-     "radiatedShare": 0.109
+     "targetPaPerN": 0.126,
+     "bodyPaPerN": 0.126,
+     "radiatedShare": 0.114
     },
     {
      "fromHz": 8000.0,
      "toHz": 10000.0,
-     "targetPaPerN": 0.081,
-     "bodyPaPerN": 0.089,
-     "radiatedShare": 0.056
+     "targetPaPerN": 0.083,
+     "bodyPaPerN": 0.092,
+     "radiatedShare": 0.06
     }
    ],
    "largestRadiatedShare": 0.926,
    "limitedModes": 0
   },
   "loudnessOverRangeLu": {
-   "span": 13.2,
+   "span": 13.1,
    "largestJump": 8.3,
    "meanJump": 1.7,
    "note": "estimate: sawtooth of equal bridge force, keys 55-100, mean over all directions; threshold BO2 a 15 / 12 / 3"
@@ -239,7 +239,7 @@
    ],
    "drawnLastHz": 19929.381193743542,
    "meanConductance6to8kHz": 0.00493,
-   "radiatedShareAbove10kHz": 0.039
+   "radiatedShareAbove10kHz": 0.035
   }
  }
 }

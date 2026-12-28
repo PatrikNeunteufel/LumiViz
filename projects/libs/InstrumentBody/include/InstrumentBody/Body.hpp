@@ -58,7 +58,7 @@ inline constexpr int kBodyVersion = 9;
 /// 3 (KQ28 a, S201): the shape per mode along the bridge fitted jointly to bridge and sound curves.
 /// 4 (KQ35-1 a, KQ35-2 a, S206): the mode density 2.2–5 kHz and above filled up after Elie 2011, the direction at the
 /// bridge per mode after Elie 2012 and per mode a second one only parallel to the top plate.
-/// One number for all fit scripts: `make_violin.py` (S315) takes it over from `make_guitar.py`.
+/// One number for all fit scripts: `make_violin.py` (S315) and `make_cello.py` (S317) take it over from `make_guitar.py`.
 inline constexpr int kFitVersion = 4;
 
 /// Where a body comes from (KQ25 a).

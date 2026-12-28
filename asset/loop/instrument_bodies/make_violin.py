@@ -22,8 +22,9 @@ The fit in five steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`;
   3 Radiation    one magnitude per band of Bissinger Fig. 2, set so that the band mean of the rms pressure per force over all
                  directions is the measured one. Below 660 Hz a mode radiates alike in all directions (real weight, sign
                  drawn), above it the phase is drawn per mode and listening point (seed 1). At no frequency does the body
-                 radiate more power than it takes in. Above 4 kHz the last value falls as in the anechoic recordings TU-Note
-                 (ff, 84 notes; probe `2026-12-27_S315_abstrahlung_tunote.py`): 6 dB at 4-5 kHz to 17 dB from 10 kHz on
+                 radiate more power than it takes in. Above 4 kHz the last value falls as the mean of two anechoic
+                 recordings, TU-Note and Iowa (ff, the rounded corner of the string separated; BO12-2 a, probe
+                 `2026-12-28_S317_violine_abfall.py`): 4 dB at 4-5 kHz to 17 dB from 10 kHz on
   4 Damping      alpha(f) = b f + c from the fitted modes 1.5-6 kHz, for the statistical part
   5 Drawn modes  above 6 kHz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean of Re Y 6-8 kHz
                  (mean Re Y = density * phi^2 / 4; from 8 kHz on the measurement does not carry, Re Y becomes negative).
@@ -37,7 +38,7 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
+os.environ["OPENBLAS_NUM_THREADS"] = "2"   # fixed: the fit depends on it
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import numpy as np
@@ -62,16 +63,18 @@ MONOPOLE_TO = 660.0
 BANDS = [(300, 499)] + [(c - 125, c + 125) for c in range(625, 4000, 250)]
 RADIATIVITY_A0 = 0.345
 RADIATIVITY = [0.254, 0.249, 0.350, 0.361, 0.344, 0.388, 0.458, 0.545, 0.699, 0.556, 0.518, 0.435, 0.453, 0.451, 0.433]
-# above 4 kHz: dB against 3-4 kHz, TU-Note Violin (anechoic, ff, microphone BuK), level of the partials + 20 lg n
-FALL = [((4000, 5000), -6.3), ((5000, 6000), -8.5), ((6000, 8000), -11.1), ((8000, 10000), -14.8)]
-FALL_FROM_10K = -16.7
+# above 4 kHz: dB against 3-4 kHz, mean of TU-Note Violin (microphone BuK) and Iowa (both anechoic, ff), level of the partials
+# + 20 lg n without the rounded corner of the string (BO12-2 a)
+FALL = [((4000, 5000), -3.7), ((5000, 6000), -7.2), ((6000, 8000), -10.9), ((8000, 10000), -14.5)]
+FALL_FROM_10K = -17.2
 LAST = 0.443                            # Bissinger, mean of the four bands 3-4 kHz
 DISTANCE = 1.2
 DENSITY_AIR, SPEED = 1.2, 343.0
 POWER = 4 * np.pi * DISTANCE ** 2 / (DENSITY_AIR * SPEED)      # radiated power per squared pressure
 SOURCE = ("H. Pauget Ballesteros, CNSM Dataset, Zenodo 18696786 (2026), CC BY 4.0: bridge admittance of the violin {}, "
           "series Phase {}; radiation: G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. "
-          "124(3), 1764-1773 (2008), Fig. 2")
+          "124(3), 1764-1773 (2008), Fig. 2; its fall above 4 kHz: own measurement of TU-Note Violin (TU Berlin, CC BY-ND 4.0) and "
+          "University of Iowa Musical Instrument Samples (strings 2012)")
 
 
 # ---------------------------------------------------------------- 1 Curve
@@ -156,28 +159,32 @@ def fit_modes(f, Y, rounds=7):
 
 
 # ---------------------------------------------------------------- 3 Radiation
-def radiation(f, fj, s, phi):
-    """Magnitude per mode. The mean square pressure per force over all directions: below MONOPOLE_TO the modes add with their
-    sign, above it their powers add (independent phases per direction)."""
-    w = 2 * np.pi * f
-    B = terms(w, fj, s)
-    received = B.real @ phi ** 2
-    P = B * (1j * w[:, None]) * phi                              # pressure per force and unit weight
-    low = fj < MONOPOLE_TO
-    draw = Random(SEED)
-    sign = np.array([1.0 if draw.equal() < 0.5 else -1.0 for _ in fj])
+def radiation_bands(fj, s, phi):
+    """Bands, target per band in Pa/N and band per mode: Bissinger 2008, above 4 kHz the fall from TU-Note and Iowa."""
     a0 = np.flatnonzero((fj > 240) & (fj < 300))
     a0 = fj[a0[np.argmax(phi[a0] ** 2 / s[a0])]]
     bands = [(a0 - 10, a0 + 10)] + BANDS + [b for b, _ in FALL]
     target = np.array([RADIATIVITY_A0] + RADIATIVITY + [LAST * 10 ** (d / 20) for _, d in FALL])
-    band_of = np.where(fj <= 300, 0, 1 + np.searchsorted([hi for _, hi in bands[1:]], fj, side="right"))
+    return bands, target, np.where(fj <= 300, 0, 1 + np.searchsorted([hi for _, hi in bands[1:]], fj, side="right"))
+
+
+def radiation(f, fj, s, phi, bands, target, band_of, monopole_to=MONOPOLE_TO, audible_from=FROM):
+    """Magnitude per mode. The mean square pressure per force over all directions: below `monopole_to` the modes add with their
+    sign, above it their powers add (independent phases per direction). Shared with make_cello.py."""
+    w = 2 * np.pi * f
+    B = terms(w, fj, s)
+    received = B.real @ phi ** 2
+    P = B * (1j * w[:, None]) * phi                              # pressure per force and unit weight
+    low = fj < monopole_to
+    draw = Random(SEED)
+    sign = np.array([1.0 if draw.equal() < 0.5 else -1.0 for _ in fj])
     inside = [(f >= lo) & (f <= hi) for lo, hi in bands]
     level, limit = np.full(len(bands), 0.05), np.ones(len(fj))
 
     def squared(weight):
         return np.abs(P[:, low] @ (weight * sign)[low]) ** 2 + np.abs(P[:, ~low]) ** 2 @ weight[~low] ** 2
 
-    audible = f >= FROM
+    audible = f >= audible_from
     own = [np.abs(f - x) <= max(y / (2 * np.pi), STEP) for x, y in zip(fj, s)]
     for turn in range(200):
         p2 = squared(level[band_of] * limit)
@@ -236,8 +243,8 @@ def statistics(grid, Y, tau, fj, s):
     return st, check, np.array(between[0]), np.array(between[1]), np.abs(np.array(between[2])[:, 0])
 
 
-def loudness_over_range(f, p2):
-    """Span, largest and mean jump (pairs up to 4 semitones) in LU for a sawtooth of equal bridge force at the keys 55-100:
+def loudness_over_range(f, p2, keys=range(55, 101)):
+    """Span, largest and mean jump (pairs up to 4 semitones) in LU for a sawtooth of equal bridge force at the given keys:
     K-weighted, over +-15 cents. An estimate without the bow and without the reaction of the body on the string."""
     def k_weight(x):
         z = np.exp(-2j * np.pi * x / 48000)
@@ -246,7 +253,7 @@ def loudness_over_range(f, p2):
         return np.abs(shelf * high) ** 2
 
     level = []
-    for key in range(55, 101):
+    for key in keys:
         total = 0.0
         for cent in np.linspace(-15, 15, 7):
             fn = 440 * 2 ** ((key - 69 + cent / 100) / 12) * np.arange(1, 60)
@@ -276,8 +283,8 @@ def description_text(violin, files, tau, check_result):
                                 "the band mean of Bissinger 2008 Fig. 2 (average of 17 violins, read by the axis labels: the "
                                 f"label 0.2 does not fit the ticks); real weight with a drawn sign below {MONOPOLE_TO:.0f} Hz, "
                                 "drawn phase per listening point above (seed 1); at no frequency more power radiated than taken "
-                                "in; above 4 kHz the last value falls as in the anechoic recordings TU-Note (ff, 84 notes, "
-                                "another violin; the rounded corner of the string is contained in it)",
+                                "in; above 4 kHz the last value falls as the mean of the anechoic recordings TU-Note and "
+                                "Iowa (ff, two other violins; the rounded corner of the string separated)",
                    "statistical": f"above {TO:.0f} Hz: density of the fitted modes 3-6 kHz, spread at the bridge from the mean "
                                   "conductance 6-8 kHz (above that the measurement does not carry), damping law from the fitted "
                                   f"modes 1.5-6 kHz; up to {DRAWN_TO:.0f} Hz drawn by the script (seed {DRAWN_SEED}) and written "
@@ -341,7 +348,7 @@ def make(job):
     fitted = len(fj)
     fj, s, phi = np.concatenate([fj, fd]), np.concatenate([s, sd]), np.concatenate([phi, phid])
     fine = np.arange(FROM, DRAWN_TO, 1.0)
-    weights, p2, radiation_check = radiation(fine, fj, s, phi)
+    weights, p2, radiation_check = radiation(fine, fj, s, phi, *radiation_bands(fj, s, phi))
     areas = (("180-400", 180, 400), ("400-700", 400, 700), ("700-1500", 700, 1500), ("1500-3000", 1500, 3000), ("3000-6000", 3000, 6000))
 
     def rms(a, lo, hi):
