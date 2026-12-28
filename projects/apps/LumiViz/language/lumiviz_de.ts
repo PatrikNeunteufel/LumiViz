@@ -8256,12 +8256,20 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>BLEND_AVG mit dem Original statt Ersetzen</translation>
     </message>
     <message>
-        <source>BO18 a: violin after Askenfelt 1988 (distance halves per 6 dB, the force about twice the least one), transferred to the other instruments; the tuner starts here (report 2026-12-28_S318_weg_der_staerke.md)</source>
-        <translation>BO18 a: Violine nach Askenfelt 1988 (der Abstand halbiert sich je 6 dB, die Kraft rund das Doppelte der kleinsten), auf die anderen Instrumente übertragen; der Stimmer beginnt hier (Bericht 2026-12-28_S318_weg_der_staerke.md)</translation>
+        <source>BO18 a: set, less than twice the least one where the greatest force ends the way (report 2026-12-28_S318_weg_der_staerke.md)</source>
+        <translation>BO18 a: gesetzt, weniger als das Doppelte der kleinsten, wo die größte Kraft den Weg beendet (Bericht 2026-12-28_S318_weg_der_staerke.md)</translation>
+    </message>
+    <message>
+        <source>BO18 a: violin after Askenfelt 1988 (distance halves per 6 dB), transferred to the other instruments; the tuner starts here (report 2026-12-28_S318_weg_der_staerke.md)</source>
+        <translation>BO18 a: Violine nach Askenfelt 1988 (der Abstand halbiert sich je 6 dB), auf die anderen Instrumente übertragen; der Stimmer beginnt hier (Bericht 2026-12-28_S318_weg_der_staerke.md)</translation>
     </message>
     <message>
         <source>BO19 a (report 2026-12-28_S319_ansatz_bogenwechsel.md)</source>
         <translation>BO19 a (Bericht 2026-12-28_S319_ansatz_bogenwechsel.md)</translation>
+    </message>
+    <message>
+        <source>BO22 a: chosen at the core for the timbre over the strength, not measured on players; Askenfelt 1988 finds the same factor from piano to forte on the violin (report 2026-12-28_S319_kern_bowedstring.md)</source>
+        <translation>BO22 a: am Kern für die Klangfarbe über der Stärke gewählt, nicht an Spielern gemessen; Askenfelt 1988 findet an der Violine von piano bis forte denselben Faktor (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
     </message>
     <message>
         <source>BPM estimator keeps the beat going through fade-outs (AVS smart beat)</source>
@@ -15340,6 +15348,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>set at the core so that a held note wavers like the median of the recordings without vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md section 7)</source>
         <translation>am Kern so gesetzt, dass ein gehaltener Ton schwankt wie der Median der Aufnahmen ohne Vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md Abschnitt 7)</translation>
+    </message>
+    <message>
+        <source>BO18 a, BO24 a: set; cello at the peak of one cellist on a short test string (O Neill et al. 2025), no source for viola and double bass (report 2026-12-28_S319_kern_bowedstring.md)</source>
+        <translation>BO18 a, BO24 a: gesetzt; Cello bei der Spitze eines Cellisten an einer kurzen Messsaite (O Neill u. a. 2025), für Viola und Kontrabass ohne Quelle (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
     </message>
     <message>
         <source>set, no source for viola and double bass (BO18 a)</source>

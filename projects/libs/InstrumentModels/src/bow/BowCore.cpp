@@ -122,9 +122,18 @@ const std::vector<Field<BowPerformance>>& fields()
         constexpr Evidence kRosin{EvidenceLevel::Source,
                                   "van Walstijn et al. 2026 Tab. 1 (a cello G string, chosen there, not measured), BO6 a"};
         constexpr Evidence kWay{EvidenceLevel::Calculation,
-                                "BO18 a: violin after Askenfelt 1988 (distance halves per 6 dB, the force about twice the least one), transferred to the "
-                                "other instruments; the tuner starts here (report 2026-12-28_S318_weg_der_staerke.md)"};
-        constexpr Evidence kLimit{EvidenceLevel::Open, "set, no source for viola and double bass (BO18 a)"};
+                                "BO18 a: violin after Askenfelt 1988 (distance halves per 6 dB), transferred to the other instruments; the tuner starts "
+                                "here (report 2026-12-28_S318_weg_der_staerke.md)"};
+        constexpr Evidence kRatio{EvidenceLevel::Calculation,
+                                  "BO22 a: chosen at the core for the timbre over the strength, not measured on players; Askenfelt 1988 finds the same "
+                                  "factor from piano to forte on the violin (report 2026-12-28_S319_kern_bowedstring.md)"};
+        constexpr Evidence kRatioAtLimit{EvidenceLevel::Open,
+                                         "BO18 a: set, less than twice the least one where the greatest force ends the way (report "
+                                         "2026-12-28_S318_weg_der_staerke.md)"};
+        constexpr Evidence kForceLimit{EvidenceLevel::Open,
+                                       "BO18 a, BO24 a: set; cello at the peak of one cellist on a short test string (O Neill et al. 2025), "
+                                       "no source for viola and double bass (report 2026-12-28_S319_kern_bowedstring.md)"};
+        constexpr Evidence kSpeedLimit{EvidenceLevel::Open, "set, no source for viola and double bass (BO18 a)"};
         constexpr Evidence kFinger{EvidenceLevel::Calculation, "fitted to the plucked notes of Iowa up to partial 24, the same for all four instruments (BO17 a)"};
         constexpr Evidence kWaver{EvidenceLevel::Calculation,
                                   "set at the core so that a held note wavers like the median of the recordings without vibrato (36-2, "
@@ -157,12 +166,12 @@ const std::vector<Field<BowPerformance>>& fields()
                                   0.5, [i](S& s) -> double& { return s.distance[i]; }, kWay));
         for (std::size_t i = 0; i < kStrengths; ++i)
             v.push_back(number<S>("forceOverLeast" + std::string(kStrengthNames[i]), std::string(kRatioTitles[i]), "Bowing", "", 1.0, 10.0,
-                                  [i](S& s) -> double& { return s.forceOverLeast[i]; }, kWay));
+                                  [i](S& s) -> double& { return s.forceOverLeast[i]; }, kRatio));
         const std::vector<Field<S>> rest = {
             number<S>("forceOverLeastAtLimit", "Force over the least one at the limit", "Bowing", "", 1.0, 10.0,
-                      [](S& s) -> double& { return s.forceOverLeastAtLimit; }, kWay),
-            number<S>("forceLimit", "Greatest force", "Bowing", "N", 0.05, 50.0, [](S& s) -> double& { return s.forceLimit; }, kLimit),
-            number<S>("speedLimit", "Greatest speed", "Bowing", "m/s", 0.05, 5.0, [](S& s) -> double& { return s.speedLimit; }, kLimit),
+                      [](S& s) -> double& { return s.forceOverLeastAtLimit; }, kRatioAtLimit),
+            number<S>("forceLimit", "Greatest force", "Bowing", "N", 0.05, 50.0, [](S& s) -> double& { return s.forceLimit; }, kForceLimit),
+            number<S>("speedLimit", "Greatest speed", "Bowing", "m/s", 0.05, 5.0, [](S& s) -> double& { return s.speedLimit; }, kSpeedLimit),
             number<S>("longestRamp", "Longest start of the bow", "Bowing", "s", 0.05, 3.0, [](S& s) -> double& { return s.longestRamp; },
                       {EvidenceLevel::Calculation, "BO19 a (report 2026-12-28_S319_ansatz_bogenwechsel.md)"}),
             number<S>("bowLength", "Hair per stroke", "Bowing", "m", 0.05, 1.0, [](S& s) -> double& { return s.bowLength; },

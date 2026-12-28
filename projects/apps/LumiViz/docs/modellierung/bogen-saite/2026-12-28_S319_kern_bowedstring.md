@@ -1,9 +1,9 @@
 # Der Kern `bowedString` und seine Zielgrößen (36-7)
 
 > **Datum:** 2026-12-28 (Session 319, Opus 5.6)  
-> **Stand:** gebaut nach BO18 a bis BO21 a; Klangfarbe über der Stärke und Kraftgrenzen offen (§5)  
+> **Stand:** gebaut nach BO18 a bis BO22 a, neu gestimmt; Kraftgrenzen bleiben (BO24 a, §5b), Abstrahlung je Band offen (§6)  
 > **Programme:** Messfälle in `tests/reference/ReferenceTests/test_InstrumentModelsBow.cpp`, Messkette `proben/2026-12-26_S311_ziele_messung.cpp`,
-> Auswertung `proben/2026-12-28_S319_kern_auswerten.py`, `…_S319_optionen.py`, `…_S319_versatz_je_band.py`  
+> Auswertung `proben/2026-12-28_S319_kern_auswerten.py`, `…_S319_optionen.py`, `…_S319_versatz_je_band.py`, `…_S319_kraft_je_staerke.py`  
 > **Tabellen:** [alle Zielgrößen je Saite und Stärke](proben/2026-12-28_S319_kern_ziele.md)
 
 ## 1 Was gebaut ist
@@ -31,20 +31,22 @@ tragen deshalb eine Prüfzahl des Körpers; mit einem anderen Körper meldet der
 
 | | Violine | Viola | Cello | Kontrabass |
 |---|---|---|---|---|
-| Eine Gleitphase je Periode, jede Taste jeder Saite bei 0, −4, … −20 dB | 628 / 630 | 608 / 618 | 617 / 618 | 624 / 630 |
-| davon spricht rechtzeitig an (BO4 a: 85 %) | 628 | 607 | 617 | 622 |
-| findet nach dem Bogenwechsel zurück, jede dritte Taste | 34 / 35 | 35 / 35 | 34 / 35 | 34 / 35 |
-| hält bei 44,1 / 48 / 96 kHz, jede vierte Taste | 26 / 26 / 25 von 27 | 25 / 26 / 26 von 26 | 26 / 26 / 26 von 26 | 27 / 27 / 27 von 27 |
-| Pegel gegen 48 kHz, größte Abweichung | 0,21 dB | 0,15 dB | 0,18 dB | 0,05 dB |
-| Rechenzeit, höchster Wert aus zwei Läufen (Grenze 4,6 %) | 3,1 % | 3,3 % | 3,9 % | 3,8 % |
+| Eine Gleitphase je Periode, jede Taste jeder Saite bei 0, −4, … −20 dB | 624 / 630 | 610 / 618 | 615 / 618 | 626 / 630 |
+| davon spricht rechtzeitig an (BO4 a: 85 %) | 624 | 608 | 614 | 624 |
+| findet nach dem Bogenwechsel zurück, jede dritte Taste | 34 / 35 | 34 / 35 | 35 / 35 | 34 / 35 |
+| hält bei 44,1 / 48 / 96 kHz, jede vierte Taste | 25 / 26 / 25 von 27 | 26 / 26 / 26 von 26 | 26 / 26 / 26 von 26 | 27 / 27 / 27 von 27 |
+| Pegel gegen 48 kHz, größte Abweichung | 0,21 dB | 0,15 dB | 0,15 dB | 0,03 dB |
+| Rechenzeit vor BO22 a, höchster Wert aus zwei Läufen (Grenze 4,6 %) | 3,1 % | 3,3 % | 3,9 % | 3,8 % |
 | mit Vibrato, Expression und Schwankung | 3,4 % | 3,7 % | 4,3 % | 4,2 % |
 
-Die 19 Töne, die nicht halten, stehen mit Taste und Stufe in `werte/bow_known.txt` (Kontrabass: neben seinem Körper). **Die Rechenzeit hält, der
-Kipppunkt von BO10 a greift nicht.**
+Stand nach BO22 a: 2475 von 2496 Tönen halten, vorher 2477. Die 21 Töne, die nicht halten, stehen mit Taste und Stufe in `werte/bow_known.txt` (Kontrabass: neben seinem Körper). **Die Rechenzeit hielt vor BO22 a, der
+Kipppunkt von BO10 a griff nicht.** Danach, auf ruhigerem Rechner
+abwechselnd mit dem alten Weg gemessen: höchstens 3,3 %, mit Vibrato, Expression und Schwankung 3,9 %, alt und neu gleich.
 
 ## 4 Zielgrößen aus 36-2 am Kern
 
-Gemessen über den Weg der App mit Körper, jede Taste bei vier Stärken (pp, −18, −9, 0 dB), mit demselben Messprogramm wie die Aufnahmen.
+Gemessen über den Weg der App mit Körper, jede Taste bei vier Stärken (pp, −18, −9, 0 dB), mit demselben Messprogramm wie die Aufnahmen. Die Tabelle
+steht auf dem Stand vor BO22 a, aus ihr folgte der Entscheid; der Stand danach folgt in §5a und in der Tabelle je Saite.
 
 | Zielgröße | Ergebnis |
 |---|---|
@@ -87,10 +89,64 @@ Neu gestimmt an jeder vierten Taste und an denselben Tasten verglichen. „Kraft
 - **Kraftgrenzen:** 4 N am Cello und 8 N am Kontrabass sind gesetzt. Die einzige Zahl aus einer Quelle ist 1,15 bis 3,5 N beim Ansatz am Cello
   („üblich“, Lampis u. a. 2024); für den Kontrabass gibt es keine.
 
+## 5a Nach dem Entscheid BO22 a
+
+Fassung b ist eingetragen, alle 416 Tasten sind neu gestimmt (9 Minuten) und gemessen:
+
+| | vorher (BO18 a) | nach BO22 a |
+|---|---|---|
+| Kippen H5–H10 von pp nach ff, Violine / Viola / Cello / Kontrabass | −4,4 / −7,2 / −8,4 / −6,0 dB | **−2,0 / −3,3 / −6,9 / −3,9 dB** |
+| Dynamik Median | 16,9 / 16,4 / 15,8 / 12,3 LU | **17,8 / 17,1 / 16,4 / 13,2 LU** |
+| Tasten unter 14 LU | 13 / 21 / 25 / 73 % | **11 / 13 / 20 / 55 %** |
+| BO3 a, Gruppen von 48 | 13 | 11 |
+| dieselben ohne Schwerpunkt | 15 | 13 |
+| … wenn der Versatz je Band wegfiele (Obergrenze) | 30 | **38** |
+| … Korrektur ohne die geprüfte Saite angepasst | 20 | **26** |
+| Lautheit über den Umfang (BO2 a), Reihen von 12 | 4 | 5 |
+| Schwankung, Verhältnisse in 0,8 bis 1,25 von 24 | 21 | 19 |
+
+- **Die Kraft tut, was sie sollte:** Der Klang kippt weniger, die Dynamik wächst an allen vier. Die Zahl der Gruppen nach BO3 a steigt nicht (13 → 11, in der
+  Streuung von 2), weil der feste Versatz je Band sie bestimmt.
+- **Der Versatz je Band ist jetzt die größte Abweichung:** Ohne ihn hielten bis zu 38 statt 30 Gruppen. Mit einer Korrektur, die die geprüfte Saite nicht
+  kennt, sind es 26. Der Viola fehlen bei 4 kHz rund 5 dB, dem Kontrabass 9 dB; bei 0,5 kHz hat er 4,5 dB zu viel.
+- **Der Kontrabass bleibt zu flach:** 13,2 LU im Median, 55 % der Tasten unter 14 LU. Bekannte Abweichung (BO24 a).
+- **Schwankung:** neu außerhalb liegen Viola ff (Pegel 1,26), Cello pp (Tonhöhe 1,26) und Kontrabass pp (Pegel 0,77), alle knapp. Nicht nachgestellt.
+
+## 5b Kraft und Kraftgrenzen nach der Recherche
+
+Bericht: [bs24](recherche/2026-12-28_S319_bogenkraft_werkbank_bs24.md) (Kopf: was gegengelesen ist).
+
+**BO22 a hat jetzt einen Beleg an der Violine.** Askenfelt 1988, Abb. 5, misst ein Crescendo von pp nach ff mit der Kraft in N, bei halbiertem Abstand
+und dreifacher Geschwindigkeit, also fast dem Weg nach BO18 a:
+
+| Tiefste Violinsaite | pp | ff | Faktor |
+|---|---|---|---|
+| Askenfelt, ein Spieler | 0,3 bis 0,7 N | rund 2,6 N (Aufstrich), mindestens 3 N (Abstrich) | 3,7 bis 9, im Abstrich eher mehr |
+| Kern, überall das Doppelte (vorher) | 0,38 N | 1,50 N | 4,0 |
+| Kern nach BO22 a | 0,26 N | 3,00 N | 11,3 |
+
+Im ff trifft der neue Weg, der alte gab die Hälfte. Im pp liegt der neue an der Untergrenze. Es ist ein Spieler mit zwei Strichen, und die Saite nennt die Quelle
+nicht (nach dem Notenbild die tiefste).
+
+**Kraftgrenzen:** Am Cello gibt ein Cellist im Martelé Spitzen um 4 N, aber auf einem Messaufbau mit kurzer Saite (Ó Néill u. a. 2025); eine Streichmaschine
+kommt mit dem Cellobogen bis 5 N, begrenzt durch dessen Steife (Mores 2015). Für den Kontrabass gibt es keine Zahl. Einziger Anhalt: Sein Bogen wiegt zwei- bis
+dreimal so viel wie der der Violine (Guettler 2002). Die Grenze bestimmt das ff: Nach BO22 a liegen dort am Cello 79 bis 100 % der Tasten jeder Saite auf 5 % an ihr, am
+Kontrabass 43 bis 96 %. Gestimmt an jeder vierten Taste, Kraft nach BO22 a:
+
+| Grenze Cello / Kontrabass | 4 / 8 N (heute) | 5 / 10 N | 6 / 12 N |
+|---|---|---|---|
+| Dynamik Median | 16,1 / 13,3 LU | 16,1 / 13,9 | 16,6 / 14,2 |
+| Kippen H5–H10 | −6,9 / −4,1 dB | −6,6 / −5,3 | −6,3 / −4,9 |
+| BO3 a, Gruppen von 12 je Instrument (Streuung 2) | 4 / 1 | 6 / 1 | 6 / 2 |
+| hält im Wächter, Cello von 174 / Kontrabass von 180 | 172 / 179 | 174 / 178 | 173 / 179 |
+
+Mehr Kraft ändert wenig. Die Aufnahmen des Kontrabasses liegen bei 10,3 und 23,4 LU (Median je Sammlung); die 13,2 LU des Kerns liegen dazwischen.
+
+**BO24 a:** Es bleibt bei 4 und 8 N. Die 8 N sind eine bekannte Annahme.
+
 ## 6 Was offen ist
 
-- Kraft je Stärke (§5) und Kraftgrenzen: Entscheid Patrik. Danach neu stimmen (11 Minuten) und die Abstrahlung je Band am Kern prüfen; die Zahl in
-  §5 ist dafür eine Obergrenze. Lässt man die geprüfte Saite beim Anpassen weg, bleiben 16 von 48.
+- **Abstrahlung je Band** der Körper aus 36-5 am Kern (§5a): noch nicht vorgelegt.
 - Creator und `InstrumentTuneTool` geben dem Stimmer noch keinen Körper mit. Solange es kein `.lvinst` mit diesem Kern gibt, ruft ihn dort nichts; das
   gehört zu 36-8 und 36-10.
 - Nicht gehört: der Klang, der Bogenwechsel.

@@ -185,7 +185,7 @@ public:
     /// first that speaks, otherwise the first that holds.
     Found find(double ratio, std::size_t strength, std::size_t first, const BowPoint* louder)
     {
-        // from the wanted force over the least one towards the double (BO18 a), in steps of at most √2
+        // from the wanted force over the least one (BO22 a) towards the double, in steps of at most √2
         const double wanted = m_p.forceOverLeast[strength], octaves = std::log2(2.0 / wanted);
         const int steps = static_cast<int>(std::ceil(std::abs(octaves) / 0.5 - 1e-9));
         Found best;

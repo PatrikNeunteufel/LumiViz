@@ -1,13 +1,13 @@
 /**
  * @file Bow.hpp
  * @brief InstrumentModels, family 3 (bow and string): how the bow is led and a bowed note as it runs
- *        (Instrumente_IC_Konzept.md stage 36-7; BO6 a, BO10 a, BO17 a, BO18 a to BO21 a)
+ *        (Instrumente_IC_Konzept.md stage 36-7; BO6 a, BO10 a, BO17 a, BO18 a to BO22 a)
  *
  * - **Way of the strength** (BO18 a): the strength is v / β (bow speed over distance from the bridge as a fraction of the
  *   sounding length). Five strengths pp to ff lie evenly in dB between `softest` and the loudest of the key; each has its
  *   distance, its force and its acceleration, per string and key in `StringPath` — tuned (`InstrumentMeasure/BowTuning`):
- *   the force is twice the least Helmholtz force, ff is the greatest strength per key that holds and speaks in time (BO20
- *   a). Between two strengths everything runs evenly in the logarithm.
+ *   the force is 1.4 (pp) to 4 times (ff) the least Helmholtz force (BO22 a), ff is the greatest strength per key that
+ *   holds and speaks in time (BO20 a). Between two strengths everything runs evenly in the logarithm.
  * - **Attack** (BO19 a): the bow lies on the string with its full force and accelerates evenly from rest.
  * - **Bow change** (BO21 a): the speed runs straight through zero with the acceleration of the attack, force and distance
  *   stay. The strokes of a note are equally long, none longer than `bowLength` (F-4 a).
@@ -72,7 +72,7 @@ struct BowPerformance
     double softest = 0.8;                                                                               ///< v / β at pp, m/s
     double loudest = 7.0;                                                                               ///< v / β at ff at most, m/s
     std::array<double, kStrengths> distance{1.0 / 7.5, 1.0 / 9.5, 1.0 / 12.5, 1.0 / 15.5, 1.0 / 19.5};  ///< β to start from
-    std::array<double, kStrengths> forceOverLeast{2.0, 2.0, 2.0, 2.0, 2.0};                             ///< force over the least Helmholtz force
+    std::array<double, kStrengths> forceOverLeast{1.4, 1.7, 2.0, 2.8, 4.0};                             ///< force over the least Helmholtz force (BO22 a)
     double forceOverLeastAtLimit = 1.4;                                                                 ///< the same at `forceLimit`
     double forceLimit = 3.0;                                                                            ///< N
     double speedLimit = 1.0;                                                                            ///< m/s

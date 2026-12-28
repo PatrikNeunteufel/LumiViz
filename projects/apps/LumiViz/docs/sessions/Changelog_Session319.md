@@ -7,7 +7,10 @@
 - **BO19 a:** Der Stimmer bestimmt je Taste und Stärke, wie schnell der Bogen anfährt. Kraft und Abstand bleiben beim Ansatz gleich.
 - **BO20 a:** ff ist je Taste die größte Stärke, die hält und rechtzeitig anspricht (ergänzt BO18 a).
 - **BO21 a:** Beim Bogenwechsel kehrt der Bogen mit der Beschleunigung des Ansatzes um.
-- **Kern `bowedString`** (`InstrumentModels` 0.70.0): thermische Reibung, Bogenführung, Tafel mit Quellen, vier Vorlagen, laufende *expression*, *pitch*
+- **BO22 a:** Die Bogenkraft wächst mit der Stärke, vom 1,4-Fachen (pp) bis zum 4-Fachen (ff) der kleinsten Kraft; alle Tasten neu gestimmt.
+- **BO23 a:** Die Kraftgrenzen von Cello und Kontrabass sind recherchiert (Bericht bs24): Cello schwach belegt, Kontrabass ohne Zahl.
+- **BO24 a:** Es bleibt bei 4 N am Cello und 8 N am Kontrabass (bekannte Annahme).
+- **Kern `bowedString`** (`InstrumentModels` 0.70.1): thermische Reibung, Bogenführung, Tafel mit Quellen, vier Vorlagen, laufende *expression*, *pitch*
   und *vibrato*, Schwankung je Vorkommen.
 - **Stimmer `BowTuning`** (`InstrumentMeasure` 0.36.0): der Weg der Stärke je Saite und Taste, mit dem Körper am Steg.
 - Bezugsdateien `werte/bow_path.json`, `bow_core.txt`, `bow_known.txt`. Die des Kontrabasses liegen neben seinem Körper außerhalb des Repos (BO16 a).
@@ -22,12 +25,13 @@
 ## Prüfung
 
 - Unit 1135 / 1135 unter beiden Compilern.
+- Nach BO22 a noch einmal: 36-7 12 / 12 und Leser 12 / 12 unter beiden, Integration 29 / 29 (Release-clang), Rechenzeit höchstens 3,9 %.
 - Referenz gezielt: 36-7 12 / 12 unter beiden, Leser des geänderten Codes 19 / 19 (Release-clang) und 15 / 15 (Testing-MSVC).
 - Integration gezielt 32 / 32 (Release-clang; Sprache, Snapshots, Kern-Editor, Creator). Kein voller Lauf.
 - Rechenzeit höchstens 4,3 % der Echtzeit (Grenze 4,6 %).
 
 ## Offen / Plan für die nächste Session
 
-- Entscheide: Bogenkraft je Stärke, Kraftgrenzen von Cello und Kontrabass. Danach neu stimmen und die Abstrahlung je Band prüfen.
+- Abstrahlung je Band der Körper am Kern.
 - Dann 36-8: der Kern in der App, zuerst die Skizze.
 - Klang und Bogenwechsel sind nicht gehört.

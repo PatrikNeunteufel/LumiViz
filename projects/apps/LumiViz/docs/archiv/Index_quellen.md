@@ -12,7 +12,7 @@
 
 *Stand 2026-12-28.*
 
-**Gesamt:** 435 Dateien, 1.2 GB.
+**Gesamt:** 451 Dateien, 1.3 GB.
 
 ### .
 
@@ -35,9 +35,12 @@
 
 ### bogen-saite
 
+- `Arbizu_etal_2026_CelloForceGlove_FrontPsychol.pdf` (1.3 MB)
 - `ArchivesOfAcoustics_104462_CelloTailpiece.pdf` (751.7 KB)
 - `Askenfelt_1982_EigenmodesDoubleBass_QPSR.pdf` (2.0 MB)
 - `Askenfelt_1988_BowingParametersViolin_QPSR.pdf` (2.6 MB)
+- `Bader_Mores_2018_CochlearDoubleSlipCello_arXiv1804.05695.pdf` (4.9 MB)
+- `Beigi_Conneely_2026_LearnedBowControl_arXiv2609.14990.pdf` (1.9 MB)
 - `Bissinger_2008_StructuralAcousticsGoodBadViolins_JASA.pdf` (738.5 KB)
 - `Brown_2004_FlatRoundBackedDoubleBass_Diss.pdf` (4.4 MB)
 - `Chatziioannou_Mayer_2025_ReconstructedRababs_HKB20.pdf` (969.3 KB)
@@ -48,12 +51,19 @@
 - `Galluzzo_2003_PlayabilityStringedInstruments_Diss.pdf` (1.9 MB)
 - `Galluzzo_Woodhouse_Mansour_2017_FrictionLaws_AAM.pdf` (1.8 MB)
 - `Giampiccolo_etal_2026_EigensystemRealizationViolinBridgeAdmittances_DAFx26.pdf` (1.5 MB)
+- `Guettler_1992_EMGDoubleBass_MusicPerception.pdf` (970.2 KB)
+- `Guettler_1992_GuideDoubleBass_Ch10-11.pdf` (8.8 MB)
+- `Guettler_1997_BowNotes_IOA.pdf` (278.3 KB)
+- `Guettler_2002_Thesis_KTH.pdf` (708.8 KB)
+- `Guettler_2010_TableForRossing.pdf` (22.1 KB)
 - `Guettler_2010_ViennaTalk_Pap_01_20.pdf` (818.9 KB)
 - `Guettler_Askenfelt_1997_KinematicsSpiccato_TMH-QPSR.pdf` (734.1 KB)
 - `Guettler_Buen_Askenfelt_2008_DoubleBassStageFloor_IOA.pdf` (368.0 KB)
+- `Guettler_oJ_SomeBowProperties_CISM.pdf` (382.9 KB)
 - `Guettler_oJ_StringStiffness.pdf` (231.5 KB)
 - `Guettler_oJ_TypicalStringProperties.pdf` (60.1 KB)
-- `HERKUNFT.md` (10.3 KB)
+- `Guettler_Thelin_2010_BowedStringMultiphonics_ISMA.pdf` (731.1 KB)
+- `HERKUNFT.md` (13.4 KB)
 - `Houssay_Fouilhe_2015_ModalAnalysisCelloTailpieces_ViennaTalk.pdf` (5.8 MB)
 - `Hu_etal_2025_CelloVibratoRegister_arXiv2512.18162.pdf` (1.0 MB)
 - `Inacio_Antunes_Wright_2004_ViolinFamilyStringBodyCoupling_IOA.pdf` (441.3 KB)
@@ -67,16 +77,22 @@
 - `Matusiak_Chatziioannou_2024_ElastoPlasticFrictionTransients_JASA.pdf` (5.3 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_ElastoPlasticPassivity_FrontSignalProcess.pdf` (3.5 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_RefinedBowStringHysteresis_POMA.pdf` (3.6 MB)
+- `Mizuho_Sugiura_2024_ViolinBowingPressure_arXiv2411.05126.pdf` (502.4 KB)
+- `Mores_2015_PreciseCelloBowingPendulum_ViennaTalk.pdf` (1.6 MB)
+- `ONeill_etal_2026_BringYourOwnBow_NIME.pdf` (1.3 MB)
+- `ONeill_vanWalstijn_Ortiz_2025_BowingSensing_FA2025.pdf` (5.7 MB)
 - `PamiesVila_etal_2023_CelloBowingPlaybackDevice_FA2023.pdf` (3.2 MB)
 - `PamiesVila_etal_2024_CelloBowKinematicsRoboticArm_ActaAcustica.pdf` (1.3 MB)
 - `Pantelic_2017_KorrelacijaKontrabas_Diss_Beograd.pdf` (7.4 MB)
+- `Pantelic_Prezelj_2013_SoundGeneratingDoubleBass_Telfor.pdf` (6.8 MB)
 - `Percival_2013_PhysicalModellingMeetsML_PhD_Glasgow.pdf` (10.2 MB)
 - `Pickering_1985_PhysicalPropertiesViolinStrings_CASJ.pdf` (529.4 KB)
 - `Pickering_1986_ElasticityViolinStrings_CASJ.pdf` (1.1 MB)
+- `Rasamimanana_2008_PhD_Paris6.pdf` (6.7 MB)
 - `Russo_Ducceschi_Bilbao_2022_EfficientSimulationBowedStringModalForm_DAFx20in22.pdf` (2.3 MB)
 - `Schoonderwaldt_2010_ViennaTalk_Pap_01_11.pdf` (1.6 MB)
 - `Schoonderwaldt_Guettler_Askenfelt_2008_EmpiricalSchelleng.pdf` (784.4 KB)
-- `SHA256SUMS` (5.8 KB)
+- `SHA256SUMS` (7.6 KB)
 - `Smith_Woodhouse_1999_ModellingFrictionRosin_IOA.pdf` (605.6 KB)
 - `Su_etal_2022_CelloPizzicatoT60_arXiv2210.08920.pdf` (2.1 MB)
 - `Thomastik_Dominant_Viola_gear4music.pdf` (4.0 MB)
@@ -502,7 +518,7 @@
 
 *Stand 2026-12-28.*
 
-**Gesamt:** 435 Dateien, 1.2 GB.
+**Gesamt:** 451 Dateien, 1.3 GB.
 
 ### .
 
@@ -525,9 +541,12 @@
 
 ### bogen-saite
 
+- `Arbizu_etal_2026_CelloForceGlove_FrontPsychol.pdf` (1.3 MB)
 - `ArchivesOfAcoustics_104462_CelloTailpiece.pdf` (751.7 KB)
 - `Askenfelt_1982_EigenmodesDoubleBass_QPSR.pdf` (2.0 MB)
 - `Askenfelt_1988_BowingParametersViolin_QPSR.pdf` (2.6 MB)
+- `Bader_Mores_2018_CochlearDoubleSlipCello_arXiv1804.05695.pdf` (4.9 MB)
+- `Beigi_Conneely_2026_LearnedBowControl_arXiv2609.14990.pdf` (1.9 MB)
 - `Bissinger_2008_StructuralAcousticsGoodBadViolins_JASA.pdf` (738.5 KB)
 - `Brown_2004_FlatRoundBackedDoubleBass_Diss.pdf` (4.4 MB)
 - `Chatziioannou_Mayer_2025_ReconstructedRababs_HKB20.pdf` (969.3 KB)
@@ -538,12 +557,19 @@
 - `Galluzzo_2003_PlayabilityStringedInstruments_Diss.pdf` (1.9 MB)
 - `Galluzzo_Woodhouse_Mansour_2017_FrictionLaws_AAM.pdf` (1.8 MB)
 - `Giampiccolo_etal_2026_EigensystemRealizationViolinBridgeAdmittances_DAFx26.pdf` (1.5 MB)
+- `Guettler_1992_EMGDoubleBass_MusicPerception.pdf` (970.2 KB)
+- `Guettler_1992_GuideDoubleBass_Ch10-11.pdf` (8.8 MB)
+- `Guettler_1997_BowNotes_IOA.pdf` (278.3 KB)
+- `Guettler_2002_Thesis_KTH.pdf` (708.8 KB)
+- `Guettler_2010_TableForRossing.pdf` (22.1 KB)
 - `Guettler_2010_ViennaTalk_Pap_01_20.pdf` (818.9 KB)
 - `Guettler_Askenfelt_1997_KinematicsSpiccato_TMH-QPSR.pdf` (734.1 KB)
 - `Guettler_Buen_Askenfelt_2008_DoubleBassStageFloor_IOA.pdf` (368.0 KB)
+- `Guettler_oJ_SomeBowProperties_CISM.pdf` (382.9 KB)
 - `Guettler_oJ_StringStiffness.pdf` (231.5 KB)
 - `Guettler_oJ_TypicalStringProperties.pdf` (60.1 KB)
-- `HERKUNFT.md` (10.3 KB)
+- `Guettler_Thelin_2010_BowedStringMultiphonics_ISMA.pdf` (731.1 KB)
+- `HERKUNFT.md` (13.4 KB)
 - `Houssay_Fouilhe_2015_ModalAnalysisCelloTailpieces_ViennaTalk.pdf` (5.8 MB)
 - `Hu_etal_2025_CelloVibratoRegister_arXiv2512.18162.pdf` (1.0 MB)
 - `Inacio_Antunes_Wright_2004_ViolinFamilyStringBodyCoupling_IOA.pdf` (441.3 KB)
@@ -557,16 +583,22 @@
 - `Matusiak_Chatziioannou_2024_ElastoPlasticFrictionTransients_JASA.pdf` (5.3 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_ElastoPlasticPassivity_FrontSignalProcess.pdf` (3.5 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_RefinedBowStringHysteresis_POMA.pdf` (3.6 MB)
+- `Mizuho_Sugiura_2024_ViolinBowingPressure_arXiv2411.05126.pdf` (502.4 KB)
+- `Mores_2015_PreciseCelloBowingPendulum_ViennaTalk.pdf` (1.6 MB)
+- `ONeill_etal_2026_BringYourOwnBow_NIME.pdf` (1.3 MB)
+- `ONeill_vanWalstijn_Ortiz_2025_BowingSensing_FA2025.pdf` (5.7 MB)
 - `PamiesVila_etal_2023_CelloBowingPlaybackDevice_FA2023.pdf` (3.2 MB)
 - `PamiesVila_etal_2024_CelloBowKinematicsRoboticArm_ActaAcustica.pdf` (1.3 MB)
 - `Pantelic_2017_KorrelacijaKontrabas_Diss_Beograd.pdf` (7.4 MB)
+- `Pantelic_Prezelj_2013_SoundGeneratingDoubleBass_Telfor.pdf` (6.8 MB)
 - `Percival_2013_PhysicalModellingMeetsML_PhD_Glasgow.pdf` (10.2 MB)
 - `Pickering_1985_PhysicalPropertiesViolinStrings_CASJ.pdf` (529.4 KB)
 - `Pickering_1986_ElasticityViolinStrings_CASJ.pdf` (1.1 MB)
+- `Rasamimanana_2008_PhD_Paris6.pdf` (6.7 MB)
 - `Russo_Ducceschi_Bilbao_2022_EfficientSimulationBowedStringModalForm_DAFx20in22.pdf` (2.3 MB)
 - `Schoonderwaldt_2010_ViennaTalk_Pap_01_11.pdf` (1.6 MB)
 - `Schoonderwaldt_Guettler_Askenfelt_2008_EmpiricalSchelleng.pdf` (784.4 KB)
-- `SHA256SUMS` (5.8 KB)
+- `SHA256SUMS` (7.6 KB)
 - `Smith_Woodhouse_1999_ModellingFrictionRosin_IOA.pdf` (605.6 KB)
 - `Su_etal_2022_CelloPizzicatoT60_arXiv2210.08920.pdf` (2.1 MB)
 - `Thomastik_Dominant_Viola_gear4music.pdf` (4.0 MB)

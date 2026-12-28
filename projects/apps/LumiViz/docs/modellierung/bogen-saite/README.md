@@ -6,7 +6,7 @@
 ## Aus LumiViz
 
 - [2026-12-28_S319_kern_bowedstring.md](2026-12-28_S319_kern_bowedstring.md) — der Kern `bowedString` (36-7): was gebaut ist, Wächter, Raten,
-  Rechenzeit, die Zielgrößen aus 36-2 am Kern, vier Fassungen für die Klangfarbe über der Stärke.
+  Rechenzeit, die Zielgrößen aus 36-2 am Kern, vier Fassungen für die Klangfarbe über der Stärke; Entscheide BO22 a bis BO24 a; Recherche dazu [bs24](recherche/2026-12-28_S319_bogenkraft_werkbank_bs24.md).
 - [2026-12-28_S319_ansatz_bogenwechsel.md](2026-12-28_S319_ansatz_bogenwechsel.md) — Ansatz und Bogenwechsel (36-6): das Modell gegen die
   gemessenen Ansätze von Lampis u. a., Beschleunigung je Taste, größte Stärke, die anspricht, Umkehr des Bogens; Entscheide BO19 a, BO20 a, BO21 a.
 - [2026-12-28_S318_weg_der_staerke.md](2026-12-28_S318_weg_der_staerke.md) — der Weg der Stärke (36-6): Abstand, Geschwindigkeit und Kraft
