@@ -107,6 +107,14 @@
       "note": "IC: Stegadmittanz (Verfahren)"
     },
     {
+      "key": "rau2023",
+      "credit": "M. Rau, J. O. Smith, J. S. Abel, raw data of a double bass, Forum Acusticum 2023, DOI 10.61782/fa.2023.0418",
+      "license": "paper: CC BY 3.0; data: none stated",
+      "creditRequired": true,
+      "shippable": false,
+      "note": "BO16 a (S317): Koerper des Kontrabasses aus den Rohdaten, nicht im Repo; shippable erst, wenn Mark Rau die Lizenz der Daten geklaert hat"
+    },
+    {
       "key": "k18-upright",
       "credit": "K18 Upright Piano by Rudi Fiasco, archive.org/details/K18UprightPiano, CC BY 4.0; used for measurement",
       "license": "CC BY 4.0",
@@ -152,7 +160,7 @@
       "license": "no standard license: \"without restrictions\" (MIS.html)",
       "creditRequired": true,
       "shippable": true,
-      "note": "QL1 a (S243, gilt fuer Iowa MIS), genutzt seit S317 (BO14 a, BO12-2 a): nur von LumiViz gemessene Kennzahlen (Verlauf der Abstrahlung von Cello und Violine), keine Aufnahme und keine Bearbeitung ausgeliefert; die Quelle wird genannt. Fuer Aufnahmen gilt weiter: vor jeder Auslieferung schriftliche Bestaetigung (IC)"
+      "note": "QL1 a (S243, gilt fuer Iowa MIS), genutzt seit S317 (BO14 a, BO12-2 a, BO15 a): nur von LumiViz gemessene Kennzahlen (Verlauf der Abstrahlung von Cello, Violine, Viola und Kontrabass), keine Aufnahme und keine Bearbeitung ausgeliefert; die Quelle wird genannt. Fuer Aufnahmen gilt weiter: vor jeder Auslieferung schriftliche Bestaetigung (IC)"
     },
     {
       "key": "tinysol",

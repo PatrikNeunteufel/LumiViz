@@ -5,6 +5,9 @@
 
 ## Aus LumiViz
 
+- [2026-12-28_S317_koerper_kontrabass.md](2026-12-28_S317_koerper_kontrabass.md) — Körper des Kontrabasses (36-5): Rohdaten von Rau u. a. 2023 und
+  Guettler u. a. 2008 (Achse geklärt), Abstrahlung, Wolfton; gebaut nach BO16 a, wegen der Lizenz nicht im Repo.
+- [2026-12-28_S317_koerper_viola.md](2026-12-28_S317_koerper_viola.md) — Körper der Viola (36-5): Stegadmittanz aus Maestre u. a. 2013 mit geklärtem Bezug, Abstrahlung nach Iowa; Entscheid BO15 a und der gebaute Körper.
 - [2026-12-28_S317_abstrahlung_cello.md](2026-12-28_S317_abstrahlung_cello.md) — Abstrahlung des Cellos je Band (36-5), gemessen an
   TU Berlin, Iowa und TinySOL, die runde Ecke der Saite abgetrennt; Entscheid BO14 a und der gebaute Körper; Violine über 4 kHz (Programme unter `proben/2026-12-28_S317_*`).
 - [2026-12-27_S316_koerper_cello.md](2026-12-27_S316_koerper_cello.md) — Körper des Cellos (36-5): vier Angaben zur Wolfmode, der

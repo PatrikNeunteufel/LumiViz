@@ -1,6 +1,6 @@
 """S317, 36-5 (BO14 a): Abstrahlung je Band an den Iowa-Aufnahmen bis 16 kHz, die runde Ecke der Saite abgetrennt.
 
-Aufruf: python -X utf8 -B <diese Datei> <Iowa_MIS_Strings2012_stereo2496> <cello|violin> [<ergebnis.json>]
+Aufruf: python -X utf8 -B <diese Datei> <Iowa_MIS_Strings2012_stereo2496> <cello|viola|violin|bass> [<ergebnis.json>]
 
 Die Tabelle aus S311 reicht nur bis zum Teilton 30. Hier werden die Laeufe selbst zerlegt: Toene an der Huelle getrennt, Grundton am
 Kamm, jeder Teilton bis 16 kHz, der 6 dB ueber dem Boden zwischen den Teiltoenen liegt; Leistungsmittel der zwei Kanaele.
@@ -25,6 +25,8 @@ e = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(e)
 SETUP = {
     "cello": ([60, 90, 125, 180, 250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000, 10000, 13000, 16000], slice(3, 9)),
+    "bass": ([40, 60, 85, 120, 170, 240, 340, 480, 680, 1000, 1400, 2000, 2800, 4000, 5600, 8000, 10000, 13000, 16000], slice(3, 9)),
+    "viola": ([125, 190, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 13000, 16000], slice(2, 6)),
     "violin": ([190, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 13000, 16000], slice(4, 8)),
 }
 TOP = 16000.0
@@ -72,7 +74,7 @@ def notes(path):
         seen.append(round(key, 1))
         for k in range(1, int(TOP / f0) + 1):
             c = k * f0
-            if c < 60:
+            if c < min(e.EDGES[0], 60):
                 continue
             w = max(3 * df, min(0.012 * c, 0.3 * f0))
             i, j = int((c - w) / df), int((c + w) / df) + 2

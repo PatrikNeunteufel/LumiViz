@@ -328,7 +328,7 @@ TEST_CASE("Loop body 31c-5d Guard")
 {
     const QDir folder(QStringLiteral("asset/loop/instrument_bodies"));
     REQUIRE_MESSAGE(folder.exists(), "start the test exe from the project root");
-    const QStringList body = folder.entryList({QStringLiteral("*") + QLatin1String(kBodyExtension)}, QDir::Files, QDir::Name);
+    QStringList body = folder.entryList({QStringLiteral("*") + QLatin1String(kBodyExtension)}, QDir::Files, QDir::Name);
     CHECK(body.contains(QStringLiteral("steinway_d") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("oud") + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("lute") + QLatin1String(kBodyExtension)));
@@ -338,6 +338,17 @@ TEST_CASE("Loop body 31c-5d Guard")
     for (const char* violin : {"violin_stoppani", "violin_levaggi", "violin_klimke"})                      // measured (BO11 a)
         CHECK(body.contains(QLatin1String(violin) + QLatin1String(kBodyExtension)));
     CHECK(body.contains(QStringLiteral("cello") + QLatin1String(kBodyExtension)));             // measured (BO13 a, BO14 a)
+    CHECK(body.contains(QStringLiteral("viola") + QLatin1String(kBodyExtension)));             // measured (BO15 a)
+    // BO16 a: the double bass is not shipped until the licence of its data is settled. LUMIVIZ_EXTRA_BODIES=<folder>
+    // checks the bodies there as well
+    CHECK_FALSE(body.contains(QStringLiteral("double_bass") + QLatin1String(kBodyExtension)));
+    if (const QString extra = qEnvironmentVariable("LUMIVIZ_EXTRA_BODIES"); !extra.isEmpty())
+    {
+        const QDir outside(extra);
+        const QStringList names = outside.entryList({QStringLiteral("*") + QLatin1String(kBodyExtension)}, QDir::Files, QDir::Name);
+        REQUIRE_FALSE(names.isEmpty());
+        for (const QString& name : names) body << outside.absoluteFilePath(name);
+    }
     for (const QString& name : body)
     {
         CAPTURE(name.toStdString());
@@ -348,13 +359,13 @@ TEST_CASE("Loop body 31c-5d Guard")
         {
             // KQ25 a: a measured body depends on its description `.lvinstbodyfit` and on the version of the
             // fit. Otherwise write it again: python asset/loop/instrument_bodies/make_guitar.py <measurement file>
-            // or make_violin.py <folder of the measurements> or make_cello.py
-            QFile fitFile(folder.filePath(QString::fromStdString(k.measurement)));
+            // or make_violin.py <folder of the measurements>, make_cello.py, make_viola.py or make_double_bass.py
+            QFile fitFile(QFileInfo(filePath).dir().filePath(QString::fromStdString(k.measurement)));
             REQUIRE_MESSAGE(fitFile.open(QIODevice::ReadOnly), "description ", k.measurement, " missing");
             const QByteArray content = fitFile.readAll();
             CHECK_MESSAGE(k.measurementFingerprint == measurementFingerprint(content).toStdString(),
-                          "the description has changed — run make_guitar.py, make_violin.py or make_cello.py again");
-            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "the fit has changed (kFitVersion) — run make_guitar.py, make_violin.py or make_cello.py again");
+                          "the description has changed — run the make_*.py of this body again");
+            CHECK_MESSAGE(k.fitVersion == kp::kFitVersion, "the fit has changed (kFitVersion) — run the make_*.py of this body again");
             const QJsonObject fit = QJsonDocument::fromJson(content).object();
             CHECK(fit.value(QStringLiteral("format")).toString() == QLatin1String(kFitFormat));
             CHECK(fit.value(QStringLiteral("fitVersion")).toInt() == kp::kFitVersion);

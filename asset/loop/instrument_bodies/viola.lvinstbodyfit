@@ -1,0 +1,178 @@
+{
+ "format": "lumiviz-instrument-body-fit",
+ "version": 1,
+ "fitVersion": 4,
+ "title": "Viola (Maestre)",
+ "source": "E. Maestre, G. P. Scavone, J. O. Smith, Digital modeling of bridge driving-point admittances from measurements on violin-family instruments, SMAC 2013, Fig. 4: bridge admittance of a viola in the direction of the bow; course of the radiation: University of Iowa Electronic Music Studios, Musical Instrument Samples (strings 2012), viola arco ff, own measurement",
+ "measurement": {
+  "files": [],
+  "content": "no measured data published: magnitude and phase read off the curve of a figure (vector graphic) and fitted; the modes are listed in make_viola.py",
+  "notStated": "the reference of the axis in dB (read as 1 s/kg, checked against the violin and the cello of the same figure), name and size of the viola; below 100 Hz the figure shows the holder"
+ },
+ "method": {
+  "modes": "sum of phi^2 i w / (w0^2 - w^2 + 2 i s w), phi = 1 / sqrt(modal mass), fitted 110 Hz - 6 kHz, relative error, delay free (-6 us, the same for the three instruments of the figure); one silent mode at 40 Hz (Q 2) for the viola moving as a whole; strings damped",
+  "radiation": "BO15 a, as BO14 a: course per band from the level of the partials of 100 notes ff (partial n as strong as 1 / n), the rounded corner of the string separated (zero up to n = 4); magnitude: the largest at which no frequency radiates more power than it takes in; real weight with a drawn sign below 570 Hz, drawn phase per listening point above (seed 1)",
+  "statistical": "above 6000 Hz: density of the fitted modes 110 Hz - 3 kHz, spread at the bridge from the mean conductance 5-6 kHz, damping law from the modes 1-6 kHz; up to 10000 Hz drawn by the script (seed 2) and written as modes"
+ },
+ "bridgePoints": [
+  {
+   "key": 48,
+   "source": "open string 4 (C3): the one measured point (edge of the bridge), the same for all four strings - assumption"
+  },
+  {
+   "key": 55,
+   "source": "open string 3 (G3): the one measured point (edge of the bridge), the same for all four strings - assumption"
+  },
+  {
+   "key": 62,
+   "source": "open string 2 (D4): the one measured point (edge of the bridge), the same for all four strings - assumption"
+  },
+  {
+   "key": 69,
+   "source": "open string 1 (A4): the one measured point (edge of the bridge), the same for all four strings - assumption"
+  }
+ ],
+ "listeningPoints": [
+  {
+   "name": "left",
+   "source": "a drawn direction at 1.2 m (the radiation is known as a course over frequency only)"
+  },
+  {
+   "name": "right",
+   "source": "a drawn direction at 1.2 m (the radiation is known as a course over frequency only)"
+  }
+ ],
+ "assumptions": [
+  "bridgeAngle 0 means the direction of the bow, not the normal of the top plate",
+  "all four strings meet the bridge with the same shape value",
+  "the radiation comes from another viola and one microphone position, without a cross-check; which mode radiates how strongly within a band is not measured"
+ ],
+ "check": {
+  "modes": 177,
+  "modesReadOff": 84,
+  "modesDrawn": 93,
+  "smallestConductance": 0.000198152733737427,
+  "radiationAt0Db": 0.1606,
+  "radiation": {
+   "bands": [
+    {
+     "fromHz": 125.0,
+     "toHz": 190.0,
+     "targetPaPerN": 0.014,
+     "bodyPaPerN": 0.014,
+     "radiatedShare": 0.009
+    },
+    {
+     "fromHz": 190.0,
+     "toHz": 300.0,
+     "targetPaPerN": 0.131,
+     "bodyPaPerN": 0.131,
+     "radiatedShare": 0.214
+    },
+    {
+     "fromHz": 300.0,
+     "toHz": 500.0,
+     "targetPaPerN": 0.193,
+     "bodyPaPerN": 0.193,
+     "radiatedShare": 0.066
+    },
+    {
+     "fromHz": 500.0,
+     "toHz": 750.0,
+     "targetPaPerN": 0.159,
+     "bodyPaPerN": 0.159,
+     "radiatedShare": 0.218
+    },
+    {
+     "fromHz": 750.0,
+     "toHz": 1000.0,
+     "targetPaPerN": 0.118,
+     "bodyPaPerN": 0.118,
+     "radiatedShare": 0.035
+    },
+    {
+     "fromHz": 1000.0,
+     "toHz": 1500.0,
+     "targetPaPerN": 0.187,
+     "bodyPaPerN": 0.187,
+     "radiatedShare": 0.052
+    },
+    {
+     "fromHz": 1500.0,
+     "toHz": 2000.0,
+     "targetPaPerN": 0.146,
+     "bodyPaPerN": 0.146,
+     "radiatedShare": 0.025
+    },
+    {
+     "fromHz": 2000.0,
+     "toHz": 2500.0,
+     "targetPaPerN": 0.141,
+     "bodyPaPerN": 0.141,
+     "radiatedShare": 0.01
+    },
+    {
+     "fromHz": 2500.0,
+     "toHz": 3000.0,
+     "targetPaPerN": 0.155,
+     "bodyPaPerN": 0.155,
+     "radiatedShare": 0.08
+    },
+    {
+     "fromHz": 3000.0,
+     "toHz": 4000.0,
+     "targetPaPerN": 0.087,
+     "bodyPaPerN": 0.087,
+     "radiatedShare": 0.03
+    },
+    {
+     "fromHz": 4000.0,
+     "toHz": 5000.0,
+     "targetPaPerN": 0.057,
+     "bodyPaPerN": 0.057,
+     "radiatedShare": 0.025
+    },
+    {
+     "fromHz": 5000.0,
+     "toHz": 6000.0,
+     "targetPaPerN": 0.043,
+     "bodyPaPerN": 0.037,
+     "radiatedShare": 0.032
+    },
+    {
+     "fromHz": 6000.0,
+     "toHz": 8000.0,
+     "targetPaPerN": 0.035,
+     "bodyPaPerN": 0.035,
+     "radiatedShare": 0.024
+    },
+    {
+     "fromHz": 8000.0,
+     "toHz": 10000.0,
+     "targetPaPerN": 0.028,
+     "bodyPaPerN": 0.032,
+     "radiatedShare": 0.021
+    }
+   ],
+   "largestRadiatedShare": 0.97,
+   "limitedModes": 0
+  },
+  "loudnessOverRangeLu": {
+   "span": 11.1,
+   "largestJump": 7.7,
+   "meanJump": 1.8,
+   "note": "estimate: sawtooth of equal bridge force, keys 48-96, mean over all directions; threshold BO2 a 15 / 12 / 3"
+  },
+  "statistical": {
+   "drawnModes": 243,
+   "drawnFirstHz": [
+    10034.139673857164,
+    10066.224499533593,
+    10104.156864117702
+   ],
+   "drawnLastHz": 19964.351056335694,
+   "meanConductance5to6kHz": 0.00176,
+   "radiatedShareAbove10kHz": 0.027
+  }
+ }
+}

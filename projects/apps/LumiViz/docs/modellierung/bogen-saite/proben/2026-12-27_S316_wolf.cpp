@@ -2,6 +2,7 @@
 // bowed with the friction law of BO6 a (ThermLoeser, taken unchanged from 2026-12-26_S312_pruefstand.cpp by 2026-12-27_S316_reibung.py).
 //
 //   wolf <bodies.txt> <out.tsv> <string 0..3 = C G D A> <key from> <key to> <step> <beta> <vb> <seconds> <threads> <forces N,N,...>
+//   [instrument 0..3 = violin viola cello bass, default 2] as the last argument (S317)
 //   bodies.txt: one body per line: name file|- qFactor frequencyFactor   (file: lines "f_Hz Q mass_kg", # = comment)
 //
 // Per run (bow from rest, 1 m/s^2, then constant) the second half is judged:
@@ -149,7 +150,7 @@ int main(int argc, char** argv)
         }
         bodies.push_back(std::move(c));
     }
-    const auto& s = bow::stringsOf(bow::Instrument::Cello)[static_cast<std::size_t>(std::atoi(argv[3]))];
+    const auto& s = bow::stringsOf(argc > 12 ? static_cast<bow::Instrument>(std::atoi(argv[12])) : bow::Instrument::Cello)[static_cast<std::size_t>(std::atoi(argv[3]))];
     std::vector<double> keys, forces;
     for (double k = std::atof(argv[4]); k <= std::atof(argv[5]) + 1e-9; k += std::atof(argv[6])) keys.push_back(k);
     const double beta = std::atof(argv[7]), vb = std::atof(argv[8]), seconds = std::atof(argv[9]);

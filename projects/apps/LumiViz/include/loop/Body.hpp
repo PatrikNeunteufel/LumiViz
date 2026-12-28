@@ -42,8 +42,8 @@ bool loadBody(const QString& filePath, body::Body& body, bool* tooNew = nullptr)
 
 /// `format` in the description of a modal fit `.lvinstbodyfit` (KQ25 a): where a measured body comes from
 /// (data set, channels, placement of strike and sensors, settings of the fit, bridge points, listening points,
-/// assumptions). Written by `make_guitar.py`, `make_violin.py` and `make_cello.py` in `asset/loop/instrument_bodies/`; the
-/// program does not read it, only the guard does.
+/// assumptions). Written by the scripts `make_guitar.py`, `make_violin.py`, `make_cello.py` and `make_viola.py` in
+/// `asset/loop/instrument_bodies/`; the program does not read it, only the guard does.
 inline constexpr const char* kFitFormat = "lumiviz-instrument-body-fit";
 inline constexpr const char* kFitExtension = ".lvinstbodyfit";
 

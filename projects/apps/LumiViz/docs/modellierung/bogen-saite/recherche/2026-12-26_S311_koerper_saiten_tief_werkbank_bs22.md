@@ -24,6 +24,12 @@
 > - **Nachtrag S316 zu Lücke 4:** Mansour 2016, hier nur für die Saiten ausgewertet, misst in §2.3.4 (Abb. 2.13, 2.20) die ganze
 >   Stegadmittanz eines Cellos kalibriert, 90 Hz bis 7 kHz; daraus der Körper nach BO13 a
 >   ([Bericht](../2026-12-27_S316_koerper_cello.md)).
+> - **Nachtrag S317 zu §1d (Viola):** Abb. 4 von Maestre u. a. 2013 ist eine Vektorgrafik mit Betrag, Phase und Kohärenz; der fehlende Bezug
+>   ist 1 s/kg, geprüft an Violine und Cello derselben Abbildung. Daraus der Körper nach BO15 a
+>   ([Bericht](../2026-12-28_S317_koerper_viola.md)).
+> - **Nachtrag S317 zu §1a und §1b (Kontrabass):** die Lesart 10·log₁₀ bei Guettler Abb. 7 ist bewiesen (Phase aus dem Betrag gerechnet), die Phase ist die der
+>   Impedanz. Die Achse bei Rau 2023 ist dB re 1 s/kg mit 20·log; die Rohdaten sind veröffentlicht und geladen
+>   ([Bericht](../2026-12-28_S317_koerper_kontrabass.md)).
 > - **Nicht gegengelesen:** Rau 2023, Brown 2004, Desvages 2018, Pantelić 2017, Schleske, Guettler Bild 8 und Tab. 1, die
 >   Güten aus Bild 7.
 

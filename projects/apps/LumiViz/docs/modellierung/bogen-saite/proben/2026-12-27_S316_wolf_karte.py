@@ -1,4 +1,5 @@
 # S316 (36-5): die Ausgabe von 2026-12-27_S316_wolf.cpp auswerten: <beta> <vb> <Z0> <karte.tsv> ...
+# Umgebung GRENZE_N: hoechste Kraft der Auswertung (Vorgabe 3,3; Kontrabass 8, S317)
 # Ein Lauf haelt den Ton, wenn der Grundton der Stegkraft ueber 80 % des Sollwerts der Helmholtz-Bewegung liegt
 # (Saegezahn mit Hub 2 Z0 vb / beta, Grundton Hub / pi) und seine Huelle um weniger als 10 % schwankt. Die Zahl der
 # Gleitphasen taugt nicht: am starren Steg zaehlt sie eine kurze zweite Gleitphase im sauberen Ton mit.
@@ -7,6 +8,7 @@
 #                   (darueber wird auch der starre Steg rau)
 import csv
 import math
+import os
 import sys
 
 beta, vb, z0 = map(float, sys.argv[1:4])
@@ -14,7 +16,7 @@ soll = 2 * z0 * vb / beta / math.pi
 for datei in sys.argv[4:]:
     z = list(csv.DictReader(open(datei, encoding="utf-8"), delimiter="\t"))
     print("\n== " + datei.replace("\\", "/").split("/")[-1] + f"   Soll {soll:.3f} N")
-    kraft = sorted({float(r["force"]) for r in z if float(r["force"]) <= 3.3})
+    kraft = sorted({float(r["force"]) for r in z if float(r["force"]) <= float(os.environ.get("GRENZE_N", 3.3))})
     tasten = sorted({float(r["key"]) for r in z})
     print("kleinste Kraft N, * = Schwebung bei einer Kraft bis 3,2 N (Hz der staerksten)")
     print(f"{'Koerper':20s}" + "".join(f"{440 * 2 ** ((k - 69) / 12):9.1f}" for k in tasten))

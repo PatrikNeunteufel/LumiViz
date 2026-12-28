@@ -25,7 +25,7 @@ def run(seed=1, monopole=310.0, q_low=None, no_sign=False):
     if q_low:
         t[t[:, 0] < 125, 1] = np.minimum(t[t[:, 0] < 125, 1], q_low)
     f, s, phi = t[:, 0], np.pi * t[:, 0] / t[:, 1], 1 / np.sqrt(t[:, 2])
-    _, _, fd, sd, pd = c.statistics(f, s, phi)
+    _, _, fd, sd, pd = c.figure_body.statistics(c, f, s, phi)
     f, s, phi = np.concatenate([f, fd]), np.concatenate([s, sd]), np.concatenate([phi, pd])
     band = np.clip(np.searchsorted(c.EDGES, f, side="right") - 1, 0, len(bands) - 1)
     v.SEED = seed
@@ -37,7 +37,7 @@ def run(seed=1, monopole=310.0, q_low=None, no_sign=False):
         v.Random = Same
     p2 = v.radiation(fine, f, s, phi, bands, course * 1e-3, band, monopole, c.FROM)[1]
     v.Random = keep
-    share = c.largest_share(fine, f, s, phi, p2)
+    share = c.figure_body.largest_share(c, fine, f, s, phi, p2)
     return p2, 1e-3 * np.sqrt(0.97 / share), levels(p2)
 
 

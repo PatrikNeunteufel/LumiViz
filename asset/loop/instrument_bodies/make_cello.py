@@ -23,18 +23,13 @@ Steps (FIT_VERSION = `kFitVersion` in `InstrumentBody/Body.hpp`; one number for 
                  separated). It leaves the magnitude free: as large as possible with no frequency radiating more power than it takes
                  in. Below 310 Hz a mode radiates alike in all directions, above it the phase is drawn (seed 1)
 """
-import json
 import pathlib
 import sys
-import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import numpy as np
-from scipy.optimize import nnls
-
-from make_guitar import FIT_VERSION, drag, fingerprint_of
-from make_violin import BODY_VERSION, DENSITY_AIR, POWER, SPEED, loudness_over_range, radiation, terms
+import figure_body
+from make_guitar import FIT_VERSION
 
 NAME = "cello"
 TO, DRAWN_TO, STAT_TO = 7200.0, 10000.0, 20000.0      # the last mode read off lies at 7.1 kHz
@@ -45,6 +40,11 @@ LISTENING = ("left", "right")
 SEED, DRAWN_SEED = 1, 2
 MONOPOLE_TO = 310.0                     # 660 Hz of the violin, scaled by the length of the body (0.355 to 0.75 m)
 DENSITY = 61 / 1500.0
+TITLE = "Cello (Mansour)"
+RANGE = (36, 81)                        # keys of the estimate of the loudness
+AUDIBLE_FROM = FROM
+DAMPING_BAND, DAMPING_TEXT = (200.0, 1500.0), "200-1500 Hz"
+CONDUCTANCE_BAND = (5000.0, 7000.0)
 # Mansour 2016 Fig. 2.13a: f in Hz, Q, modal mass at the bridge in kg. The mode at 97 Hz is fitted to the measured curve (S317, probe
 # 2026-12-28_S317_cello_mode97.py): the curve of the body model is 3 dB too high and too narrow there (Q 78)
 MODES = [
@@ -70,31 +70,9 @@ RADIATION_FROM_10K = -7.0               # mean of 10-13 kHz (-6.3) and 13-16 kHz
 SOURCE = ("H. Mansour, The bowed string and its playability: Theory, simulation and analysis, PhD thesis, McGill University (2016), "
           "Fig. 2.13a: bridge admittance of a cello in the direction of the bow; course of the radiation: University of Iowa "
           "Electronic Music Studios, Musical Instrument Samples (strings 2012), cello arco ff, own measurement")
-
-
-def statistics(fj, s, phi):
-    use = (fj >= 200) & (fj < 1500)
-    b, c = nnls(np.stack([fj[use], np.ones(use.sum())], axis=1) / fj[use][:, None], 2 * s[use] / fj[use])[0]
-    f = np.arange(5000.0, 7000.0, 1.0)
-    mean = float((terms(2 * np.pi * f, fj, s).real @ phi ** 2).mean())
-    st = {"fromHz": DRAWN_TO, "toHz": STAT_TO, "density": DENSITY, "rise": 0.0,
-          "bridgeSpread": [float(np.sqrt(4 * mean / DENSITY))] * len(KEYS), "bridgeAngle": 0.0, "parallelFactor": 0.0,
-          "radiation": [1.0] * len(LISTENING), "seed": SEED, "bandFromHz": 200.0, "bandToHz": 1500.0, "bandModes": int(use.sum()),
-          "damping": [0.0, float(b), float(c)]}
-    between = drag({**st, "fromHz": TO, "toHz": DRAWN_TO, "seed": DRAWN_SEED})
-    return st, mean, np.array(between[0]), np.array(between[1]), np.abs(np.array(between[2])[:, 0])
-
-
-def set_statistical_radiation(st, mean, target):
-    f = np.arange(DRAWN_TO, STAT_TO, 5.0)
-    w = 2 * np.pi * f
-    drawn = drag(st)
-    fd = np.array(drawn[0])
-    p2 = np.abs(terms(w, fd, np.array(drawn[1])) * w[:, None]) ** 2 @ np.array(drawn[2])[:, 0] ** 2
-    st["radiation"] = [float(target / np.sqrt(p2).mean())] * len(LISTENING)
-    return {"drawnModes": len(fd), "drawnFirstHz": [float(v) for v in fd[:3]], "drawnLastHz": float(fd[-1]),
-            "meanConductance5to7kHz": round(mean, 5),
-            "radiatedShareAbove10kHz": round(float((p2 * st["radiation"][0] ** 2 * POWER).mean() / mean), 3)}
+TEXT = ("Measured body: modes of the bridge admittance of a cello after Mansour 2016, course of the radiation from Iowa "
+        "recordings. Four bridge points, one per open string, with the same value; two listening points at 1.2 m in drawn "
+        "directions; 7-10 kHz drawn modes, above that a statistical part. bridgeAngle 0 is the direction of the bow.")
 
 
 def description_text(check_result):
@@ -129,84 +107,5 @@ def description_text(check_result):
     }
 
 
-def body(modes, st, fingerprint, seconds):
-    a, b, c = st["damping"]
-    return {
-        "format": "lumiviz-instrument-body",
-        "version": BODY_VERSION,
-        "title": "Cello (Mansour)",
-        "description": "Measured body: modes of the bridge admittance of a cello after Mansour 2016, course of the radiation from Iowa "
-                       "recordings. Four bridge points, one per open string, with the same value; two listening points at 1.2 m in "
-                       "drawn directions; 7-10 kHz drawn modes, above that a statistical part. bridgeAngle 0 is the direction of the "
-                       f"bow. See {NAME}.lvinstbodyfit.",
-        "units": "f in Hz; eta loss factor; bridge: mode shape at the bridge point along the measured direction, 1/sqrt(kg) (modal "
-                 "mass 1/value^2); radiation: complex pressure per modal acceleration at the listening point, sqrt(kg)/m^2",
-        "origin": "measurement",
-        "plan": {"file": "", "fingerprint": ""},
-        "measurement": {"file": f"{NAME}.lvinstbodyfit", "fingerprint": fingerprint, "fitVersion": FIT_VERSION},
-        "computation": {"version": 0, "mesher": "", "solver": "read off a figure (make_cello.py)", "order": 0, "meshForHz": 0,
-                        "fromHz": FROM, "toHz": DRAWN_TO, "unknowns": 0, "seconds": round(seconds, 1)},
-        "bridgePoints": KEYS,
-        "bridgePointBridges": [0] * len(KEYS),
-        "listeningPoints": list(LISTENING),
-        "air": {"density": DENSITY_AIR, "speedOfSound": SPEED},
-        "damping": {"law": "alpha(f) = a f^2 + b f + c in 1/s, f in Hz; eta = alpha / (2 pi f)", "a": a, "b": b, "c": c,
-                    "source": "drawn modes and statistical part only: fitted to the modes 200-1500 Hz; the loss factor of each mode "
-                              "below is read off",
-                    "perMaterial": "not used: no materials"},
-        "materials": [],
-        "modes": modes,
-        "statistical": {"fromHz": st["fromHz"], "toHz": st["toHz"], "density": st["density"], "rise": st["rise"],
-                        "bridgeSpread": st["bridgeSpread"], "bridgeAngle": st["bridgeAngle"],
-                        "parallelFactor": st["parallelFactor"], "radiation": st["radiation"], "seed": str(st["seed"]),
-                        "bandFromHz": st["bandFromHz"], "bandToHz": st["bandToHz"], "bandModes": st["bandModes"],
-                        "materialShares": [], "damping": {"a": a, "b": b, "c": c}},
-    }
-
-
-def make(target_path):
-    start = time.time()
-    table = np.array(MODES)
-    fj, s, phi = table[:, 0], np.pi * table[:, 0] / table[:, 1], 1 / np.sqrt(table[:, 2])
-    st, mean, fd, sd, phid = statistics(fj, s, phi)
-    fj, s, phi = np.concatenate([fj, fd]), np.concatenate([s, sd]), np.concatenate([phi, phid])
-    fine = np.arange(FROM - 5, DRAWN_TO, 0.5)
-    bands = list(zip(EDGES[:-1], EDGES[1:]))
-    band_of = np.clip(np.searchsorted(EDGES, fj, side="right") - 1, 0, len(bands) - 1)
-    course = 10 ** (np.array(RADIATION) / 20)
-    # the magnitude: first far below the limit, then scaled up to it (the radiated power grows with the square)
-    scale = 1e-3
-    share = largest_share(fine, fj, s, phi, radiation(fine, fj, s, phi, bands, course * scale, band_of, MONOPOLE_TO, FROM)[1])
-    scale *= np.sqrt(0.97 / share)
-    weights, p2, radiation_check = radiation(fine, fj, s, phi, bands, course * scale, band_of, MONOPOLE_TO, FROM)
-    st_check = set_statistical_radiation(st, mean, scale * 10 ** (RADIATION_FROM_10K / 20))
-    received = terms(2 * np.pi * fine, fj, s).real @ phi ** 2
-    check_result = {
-        "modes": len(fj), "modesReadOff": len(MODES), "modesDrawn": len(fd), "smallestConductance": float(received.min()),
-        "radiationAt0Db": round(float(scale), 4), "radiation": radiation_check,
-        "loudnessOverRangeLu": dict(zip(("span", "largestJump", "meanJump"), loudness_over_range(fine, p2, range(36, 82))),
-                                    note="estimate: sawtooth of equal bridge force, keys 36-81, mean over all directions; "
-                                         "threshold BO2 a 15 / 12 / 3"),
-        "statistical": st_check,
-    }
-
-    modes = [{"f": float(f), "eta": float(2 * sj / (2 * np.pi * f)), "airShare": 0.0, "springShare": 0.0, "tubeShare": 0.0,
-              "airLoss": 0.0, "materialShares": [], "bridge": [float(q)] * len(KEYS), "bridgeAngle": 0.0,
-              "radiation": [[g.real, g.imag] for g in row]} for f, sj, q, row in zip(fj, s, phi, weights)]
-    content = (json.dumps(description_text(check_result), indent=1) + "\n").encode("utf-8")
-    (target_path / f"{NAME}.lvinstbodyfit").write_bytes(content)
-    k = body(modes, st, fingerprint_of(content), time.time() - start)
-    (target_path / f"{NAME}.lvinstbody").write_bytes((json.dumps(k, indent=4) + "\n").encode("utf-8"))
-    return check_result
-
-
-def largest_share(f, fj, s, phi, p2):
-    received = terms(2 * np.pi * f, fj, s).real @ phi ** 2
-    return float((p2 * POWER / received)[f >= FROM].max())
-
-
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    target = pathlib.Path(args[args.index("--ziel") + 1]) if "--ziel" in args else pathlib.Path(__file__).resolve().parent
-    target.mkdir(parents=True, exist_ok=True)
-    print(json.dumps(make(target), indent=1))
+    figure_body.run(sys.modules[__name__])
