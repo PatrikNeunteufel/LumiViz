@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.589.0  
+> **Version:** 1.590.0  
 > **Datum:** 2026-12-28 (Sessions 164 bis 317)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2378,7 +2378,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   ([Violine](modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md)): Klang über 4 kHz mit Bogen und Saite gegen TU-Note und Iowa (BO12-2 a, S317)
   ([Bericht](modellierung/bogen-saite/2026-12-28_S317_abstrahlung_cello.md) §7); Körper des Cellos gebaut (S317, BO14 a), größter Sprung in der Schätzung 12,9 statt 12 LU,
   über 8 kHz vielleicht zu hell: beides mit Bogen und Saite prüfen (36-7); Verlust am Finger
-  gebaut (S317, BO17 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md)), offen daraus: leere Saiten klingen bei Iowa 2,6-mal so schnell ab wie gerechnet, bei Percival 2013 nicht; die Viola gegriffen 0,54; Körper der Viola gebaut (S317, BO15 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md)), Körper des Kontrabasses gebaut (BO16 a), **nicht im Repo, bis Mark Rau die Lizenz der Messdaten klärt** (Anfrage durch Patrik; danach [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md) §5); CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
+  gebaut (S317, BO17 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md)), offen daraus: leere Saiten klingen bei Iowa 2,6-mal so schnell ab wie gerechnet, bei Percival 2013 nicht; die Viola gegriffen 0,54; Körper der Viola gebaut (S317, BO15 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md)), Körper des Kontrabasses gebaut (BO16 a), **nicht im Repo, bis Mark Rau die Lizenz der Messdaten klärt** (Anfrage durch Patrik; danach [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md) §5); 36-6: Weg der Stärke entschieden (S318, BO18 a, [Bericht](modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md)), offen daraus: Ansatz und Bogenwechsel, Helligkeit je Stärke (H5 ändert sich nicht, Ziel +1,1 bis +6,6 dB), Kraftgrenzen von Viola und Kontrabass ohne Quelle; CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
   Auslieferung.
 - 🟡 **Umlauf-Filter dämpft hohe Teiltöne steifer Saiten zu stark (Befund S314):** die Vorgabe `k · (1 − i η / 2)` in `common/RoundTrip` weicht
   von der Güte je Teilton (Q = 1 / η) um k · v_g / ω ab, an den Streichersaiten 1,03 bis 1,49. Dieselbe Vorgabe tragen die
@@ -6689,6 +6689,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.590.0 | 2026-12-28 | Session 318 (Fable 5.2). §6: 36-6, Weg der Stärke entschieden (BO18 a); offen Ansatz, Bogenwechsel, Helligkeit je Stärke, Kraftgrenzen. |
 | 1.589.0 | 2026-12-28 | Session 317 (Opus 5.6). §6: 36-5, Verlust am Finger gebaut (BO17 a); offen der Rest an leeren Saiten. |
 | 1.588.0 | 2026-12-28 | Session 317 (Opus 5.6). §6: 36-5, Körper des Kontrabasses gebaut (BO16 a), offen die Lizenz. |
 | 1.587.0 | 2026-12-28 | Session 317 (Opus 5.6). §6: 36-5, Körper der Viola gebaut (BO15 a); offen Kontrabass. |
