@@ -297,7 +297,7 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 const std::uint32_t reason = seedBaseOf(channel, clip);  // 34m-10d-1 (SA1 a)
                 const std::vector<int> lungs = lungsInClip(loop, *pattern, clip, info);  // 34m-10f-3 (LV1 a)
                 const std::vector<int> slurs = slursInPattern(loop, *pattern, info);  // 34m-10h-3
-                const BowedClip bowed = bowedClip(loop, *pattern, clip.repeats, clip.startBar, info);  // 36-8e
+                const BowedClip bowed = bowedClip(loop, *pattern, clip.repeats, clip.startBar, info, &clip);  // 36-8e
                 for (int round = 0; round < clip.repeats; ++round)
                 {
                     const std::int64_t stepBefore =

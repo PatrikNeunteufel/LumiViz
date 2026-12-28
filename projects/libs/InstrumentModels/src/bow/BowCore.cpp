@@ -532,6 +532,14 @@ const CoreType& coreType()
             for (const InstrumentString& s : performanceFrom(w).strings) strings.push_back({s.openKey, s.highest});
             return strings;
         };
+        t.bowTurnsFrom = [](const Values& w) -> BowTurns {
+            const auto performance = std::make_shared<const BowPerformance>(performanceFrom(w));
+            const auto steady = std::make_shared<const SteadyFriction>(performance->friction);
+            return [performance, steady](const ToneJob& job) {
+                const BowStroke stroke = strokeFrom(*performance, job);
+                return stroke.string < 0 ? std::vector<Frames>{} : BowRun(*performance, steady, stroke, {}).plannedTurns();
+            };
+        };
         t.randomPerOccurrenceFrom = [](const Values& w) { return w.number("fluctuationPitch") > 0.0 || w.number("fluctuationLevel") > 0.0; };
         return t;
     }();

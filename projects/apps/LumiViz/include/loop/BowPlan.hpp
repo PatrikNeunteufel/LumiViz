@@ -10,7 +10,8 @@
  *   the core chooses it; an open string gives way to a stopped one when the note shakes. A slurred chain lies on one
  *   string.
  * - **Stroke** (BO27 a): every new onset is a stroke; down and up alternate from the start of the pattern, a direction
- *   set at the note (`kDownBow`, `kUpBow`) applies and the alternation goes on from there. *Pizzicato* takes none.
+ *   set at the note (`kDownBow`, `kUpBow`) applies and the alternation goes on from there. *Pizzicato* takes none. A long
+ *   note in which the bow turns ends in the other direction, and the next stroke goes on from that (36-8f).
  * - **Double stops** (BO28 a): one bow holds two neighbouring strings. Three or four new notes at once are broken: first
  *   the low ones, then the two high ones, which are held.
  * - What does not work that way sounds anyway and carries its reason (`BowObstacle`), which the editor shows as "!".
@@ -59,6 +60,7 @@ struct BowNote
     bool late = false;        ///< a high note of a broken chord
     double breakMost = 0.0;   ///< in a broken chord: the longest delay of the high notes in steps
     int next = -1;            ///< the note that starts next on the same string in the pattern
+    std::vector<int> turnsMs;  ///< where the bow turns within the stroke that starts here, ms from its start (`bowedClip`)
 
     [[nodiscard]] bool operator==(const BowNote&) const = default;
 };
@@ -79,7 +81,7 @@ struct BowPlan
     return note.articulations & kBowStyles;
 }
 
-/// The plan of a (sanitized) pattern; empty lists without a bow.
+/// The plan of a (sanitized) pattern; empty lists without a bow. Without a tempo it knows no turns: `bowedClip` adds them.
 [[nodiscard]] BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
 
 /// A clip as the bow plays it: the plan, and the pattern with the times of the broken chords and without pedals.
@@ -98,6 +100,8 @@ struct BowedClip
     /// For `tonesInClip`; null without a bow.
     [[nodiscard]] const BowPlan* planned() const { return on() ? &plan : nullptr; }
 };
-[[nodiscard]] BowedClip bowedClip(const Loop& loop, const Pattern& pattern, int repeats, int startBar, const InstrumentInfo& info);
+/// `clip` as in `tonesInClip`: its expression moves the turns. They are those of the first repeat.
+[[nodiscard]] BowedClip bowedClip(const Loop& loop, const Pattern& pattern, int repeats, int startBar, const InstrumentInfo& info,
+                                  const LoopClip* clip = nullptr);
 
 }  // namespace lumi::loop

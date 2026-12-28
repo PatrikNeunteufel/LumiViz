@@ -2207,10 +2207,33 @@ std::vector<core_models::BowedStringRange> bowedStringsOf(const Layer& layer)
 
 std::optional<BowInfo> bowOf(const Instrument& instrument)
 {
-    for (const Layer& s : instrument.layers)
-        if (s.on)
-            if (std::vector<core_models::BowedStringRange> strings = bowedStringsOf(s); !strings.empty()) return BowInfo{std::move(strings)};
+    for (std::size_t i = 0; i < instrument.layers.size(); ++i)
+    {
+        const Layer& layer = instrument.layers[i];
+        if (!layer.on) continue;
+        BowInfo bow{bowedStringsOf(layer), {}};
+        if (bow.strings.empty()) continue;
+        const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
+        if (type->bowTurnsFrom)
+        {
+            // 36-8f: the job as the tone gets it, at the rate of the core
+            const int rate = type->info.fixedRate > 0 ? type->info.fixedRate : 48000;
+            bow.turns = [held = std::make_shared<const Instrument>(instrument), i, rate, turns = type->bowTurnsFrom(layer.coreValues)](const ToneSpec& tone) {
+                const auto end = static_cast<std::int64_t>(std::llround(tone.durationMs * static_cast<double>(rate) / 1000.0));
+                std::vector<int> ms;
+                for (const core_models::Frames f : turns(jobAtBridge(*held, held->layers[i], tone.height, toneHz(tone.height), &tone, end, 0, rate, rate)))
+                    ms.push_back(static_cast<int>(std::lround(static_cast<double>(f) * 1000.0 / rate)));
+                return ms;
+            };
+        }
+        return bow;
+    }
     return std::nullopt;
+}
+
+bool isBowed(const Instrument& instrument)
+{
+    return std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && !bowedStringsOf(s).empty(); });
 }
 
 bool coreReadsLane(const Layer& layer, std::string_view lane)
@@ -2234,7 +2257,7 @@ void adoptCoreStrings(Instrument& instrument)
     if (!set.isStringSet())
     {
         strings.frets = 0;  // 34k-8f: without a core no limit of the instrument (the core layer is gone)
-        if (bowOf(instrument)) strings = StringSet{};  // 36-8e: bowed strings have no frets, no capo, no strum
+        if (isBowed(instrument)) strings = StringSet{};  // 36-8e: bowed strings have no frets, no capo, no strum
         return;
     }
     strings.openNote = set.openStrings;
@@ -3443,7 +3466,7 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
     {
         case ControlLane::Sustain:
         case ControlLane::Sostenuto:
-            if (bowOf(instrument)) return false;  // 36-8e (BO26 a): the bow has no pedal
+            if (isBowed(instrument)) return false;  // 36-8e (BO26 a): the bow has no pedal
             // Stage 28b: with strings the pedals hold only the layers with Own note
             return anyLayer([&](const Layer& s) { return !withStrings || !layerFollowsString(s); });
         case ControlLane::Expression:

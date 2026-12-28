@@ -15,6 +15,10 @@
  * - The tone of the app is sample by sample the tone of the core with a job built by hand: every way of bowing, a chain
  *   with lanes, tasto with mute, a double stop, a broken chord through planning and loop core.
  *
+ * - Since 36-8f the turns of the bow within a note (as planned by the core, against those it plays) and the editor: every
+ *   choice of the menu, the keys, the *Bow* lane, the names of the steps, the reasons. `LUMIVIZ_EDITOR_BOW_IMAGE=<png>`
+ *   writes a picture of the sketch.
+ *
  * Without a window, without sound; computes tones with the body of the violin (some seconds).
  ****************************************************************************************
  */
@@ -23,13 +27,25 @@
 #include "BowInstrument.hpp"
 #include "InstrumentCore/Resampler.hpp"
 #include "LoopWithoutEngine.hpp"
+#include "InstrumentModels/bow/BowCore.hpp"
+#include "UI/widgets/OperationHelp.hpp"  // setMenuObserverForTests
 #include "loop/BowPlan.hpp"
 #include "loop/BridgeTone.hpp"
 #include "loop/ComputeCore.hpp"
+#include "loop/InstrumentEditor.hpp"
+#include "loop/Keyboard.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/Soundboard.hpp"
 
+#include <QApplication>
+#include <QCheckBox>
+#include <QContextMenuEvent>
 #include <QJsonArray>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPixmap>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -44,15 +60,15 @@ namespace lk = lumi::core_models;
 namespace
 {
 
-/// One bar of 4/4 at 120 BPM: a step lasts 125 ms.
-Loop loopWith(std::vector<Note> notes, const QString& instrument = QStringLiteral("violin"), int repeats = 1)
+/// 4/4 at 120 BPM: a step lasts 125 ms.
+Loop loopWith(std::vector<Note> notes, const QString& instrument = QStringLiteral("violin"), int repeats = 1, int bars = 1)
 {
     Loop loop;
     Pattern m;
     m.name = QStringLiteral("Line");
     m.kind = PatternKind::Instrument;
     m.instrument = instrument;
-    m.bars = 1;
+    m.bars = bars;
     m.notes = std::move(notes);
     loop.pattern.push_back(m);
     loop.channels = {{QStringLiteral("Violin"), true, {{m.name, 0, repeats}}}};
@@ -470,4 +486,295 @@ TEST_CASE("Loop bow 36-8e: a double stop and a broken chord through planning and
     }
     CHECK(peak > 1e-3);
     CHECK(most < 1e-5);
+}
+
+TEST_CASE("Loop bow 36-8f: where the bow turns within a note — the core says it before it plays, and the alternation goes on from there")
+{
+    const Instrument& instrument = violin();
+    const Layer& layer = instrument.layers.front();
+    const std::shared_ptr<const lk::ToneCore> core = toneCoreFor(layer);
+    REQUIRE(core != nullptr);
+    const lk::BowTurns turns = lk::cores().type(std::string(lk::bow::kCoreName))->bowTurnsFrom(layer.coreValues);
+    const std::shared_ptr<const SoundboardInSound> body = soundboardOf(layer.bodyRef);
+    REQUIRE(body != nullptr);
+    constexpr int kRate = 48000;
+    for (const int level : {0, -8, -16})
+    {
+        CAPTURE(level);
+        lk::ToneJob job = lk::singleNote(59, toneHz(59), level, 5 * kRate, 5 * kRate, kRate);
+        job.bridge = body->bridge;
+        std::vector<lk::BridgeForce> forces;
+        lk::InnerQuantities inner;
+        inner.requested = {std::string(lk::bow::kInnerChanges)};
+        core->computeAtBridge(job, forces, &inner);
+        const std::vector<double>& played = inner.result.front().values;
+        const std::vector<lk::Frames> planned = turns(job);
+        REQUIRE(planned.size() == played.size());
+        if (level == 0) CHECK_FALSE(planned.empty());
+        // the bow brakes and starts again: the turns come later than planned, by less than a fifth of a stroke
+        for (std::size_t i = 0; i < played.size(); ++i) CHECK(std::abs(static_cast<double>(planned[i]) / kRate - played[i]) < 0.2 * 5.0 / (static_cast<double>(planned.size()) + 1.0));
+    }
+    // a style without a drawn bow has none
+    lk::ToneJob plucked = lk::singleNote(59, toneHz(59), 0, 5 * kRate, 0, kRate);
+    plucked.notes.front().bowStyle = lk::BowStyle::Pizzicato;
+    CHECK(turns(plucked).empty());
+    plucked.notes.front().bowStyle = lk::BowStyle::Tremolo;
+    CHECK(turns(plucked).empty());
+
+    // in the plan: a note of 7 s in ff turns, the next stroke goes the other way than the bow went last
+    const InstrumentInfo info = infoOf(instrument);
+    Loop loop = loopWith({note(0, 14, 59), note(14, 1, 62), note(15, 1, 64)});
+    loop.bpm = 30.0;
+    const BowPlan plan = bowedClip(loop, loop.pattern.front(), 1, 0, info).plan;
+    const std::size_t count = at(plan, loop, 0, 59).turnsMs.size();
+    CHECK(count >= 1);
+    CHECK(at(plan, loop, 14, 62).turnsMs.empty());
+    CHECK(at(plan, loop, 0, 59).direction == Direction::Down);
+    CHECK(at(plan, loop, 14, 62).direction == (count % 2 == 0 ? Direction::Up : Direction::Down));
+    CHECK(at(plan, loop, 15, 64).direction == (count % 2 == 0 ? Direction::Down : Direction::Up));
+    // without a tempo the plan knows none
+    CHECK(at(planBow(loop, loop.pattern.front(), info), loop, 0, 59).turnsMs.empty());
+}
+
+TEST_CASE("Loop bow 36-8f: the bow in the instrument editor after the sketch BO26 a — menu; keys; lane; reasons (LUMIVIZ_EDITOR_BOW_IMAGE)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    const OwnViolin own;
+    // bar 1: a long note, then single ones; bar 2: ways of playing; bar 3: a double stop, a broken chord, a rest
+    Loop loop = loopWith({note(0, 8, 57), note(8, 2, 62), note(10, 2, 64), note(12, 2, 66), note(14, 2, 67), note(16, 2, 69), note(18, 2, 71), note(20, 4, 72),
+                          note(24, 2, 74), note(26, 2, 76), note(28, 4, 79), note(32, 4, 62), note(32, 4, 71), note(36, 6, 55), note(36, 6, 62), note(36, 6, 71),
+                          note(36, 6, 79), note(44, 4, 74)},
+                         own.name, 1, 3);
+    loop.bpm = 60.0;
+    const QString name = loop.pattern.front().name;
+    InstrumentEditor editor;
+    QStringList reported;
+    QObject::connect(&editor, &InstrumentEditor::edited, &editor, [&](const Loop& fresh, const QString& what) {
+        reported << what;
+        loop = fresh;
+        editor.setLoop(loop);
+    });
+    REQUIRE(editor.showState(loop, name));
+    NoteGrid* grid = editor.grid();
+    REQUIRE(grid->isBowed());
+    CHECK_FALSE(grid->isSlurring());  // that is the brass
+    grid->resize(1300, 800);
+    grid->showPitch(66);
+    const auto slotAt = [&](int step, int height = -1) {
+        const std::vector<Note>& notes = grid->pattern().notes;
+        for (std::size_t i = 0; i < notes.size(); ++i)
+            if (notes[i].step == step && (height < 0 || notes[i].height == height)) return static_cast<int>(i);
+        return -1;
+    };
+    const auto kindOf = [&](int step) { return grid->pattern().notes[static_cast<std::size_t>(slotAt(step))].articulations; };
+    const auto mark = [&](std::vector<int> steps) {
+        std::vector<NotePlace> markers;
+        for (const int s : steps) markers.push_back({s, grid->pattern().notes[static_cast<std::size_t>(slotAt(s))].height});
+        grid->mark(markers);
+    };
+    const auto rightClickOn = [&](int step) {
+        const Note& n = grid->pattern().notes[static_cast<std::size_t>(slotAt(step))];
+        const QPoint place(grid->xFromStep(n.step) + 4, grid->yOfPitch(n.height) + 4);
+        QContextMenuEvent right(QContextMenuEvent::Mouse, place, grid->mapToGlobal(place));
+        QCoreApplication::sendEvent(grid, &right);
+    };
+    const auto choose = [&](int step, const QString& object) {
+        mark({step});
+        lumi::ui::setMenuObserverForTests([object](QMenu& menu) -> QAction* { return menu.findChild<QAction*>(object); });
+        rightClickOn(step);
+        lumi::ui::setMenuObserverForTests({});
+    };
+    const auto press = [&](int key) {
+        QKeyEvent pressure(QEvent::KeyPress, key, Qt::NoModifier);
+        QCoreApplication::sendEvent(grid, &pressure);
+    };
+
+    // the four menus with their choices; what applies is checked
+    QStringList entries;
+    mark({8});
+    lumi::ui::setMenuObserverForTests([&](QMenu& menu) -> QAction* {
+        for (const char* object : {"instrumentBowingMenu", "instrumentBowBindMenu", "instrumentBowStrokeMenu", "instrumentStringMenu"})
+        {
+            const auto* sub = menu.findChild<QMenu*>(QLatin1String(object));
+            REQUIRE(sub != nullptr);
+            for (QAction* a : sub->actions()) entries << a->text() + (a->isChecked() ? QStringLiteral(" [x]") : QString()) + (a->isEnabled() ? QString() : QStringLiteral(" [-]"));
+        }
+        for (const QAction* a : menu.actions()) CHECK_FALSE(a->text().startsWith(QStringLiteral("Soft tongue")));
+        return nullptr;
+    });
+    rightClickOn(8);
+    lumi::ui::setMenuObserverForTests({});
+    CHECK(entries.join(QLatin1Char('|')).toStdString() ==
+          "Arco [x]|Spiccato|Tremolo|Col legno|Pizzicato|New stroke [x]|Legato|Slide|Alternate [x]|Down  ⊓|Up  V|Auto (now 3) [x]|1 · E5 (not playable) [-]|"
+          "2 · A4 (not playable) [-]|3 · D4|4 · G3");
+    CHECK(reported.isEmpty());
+
+    // every way of bowing through the menu; one excludes the other
+    const std::pair<int, const char*> kStyles[] = {{kSpiccato, "Sp"}, {kTremolo, "Tr"}, {kColLegno, "CL"}, {kPizzicato, "Pz"}};
+    for (const auto& [bit, abbreviation] : kStyles)
+    {
+        CAPTURE(bit);
+        choose(10, QStringLiteral("instrumentBowing%1").arg(bit));
+        CHECK(kindOf(10) == bit);
+        CHECK(reported.back() == NoteGrid::bowStyleName(bit));
+        CHECK(NoteGrid::bowAbbreviation(kindOf(10), false) == QLatin1String(abbreviation));
+        CHECK(grid->bowPlan().notes[static_cast<std::size_t>(slotAt(10))].stroke == (bit != kPizzicato));
+        CHECK(grid->bowText(slotAt(10)).contains(NoteGrid::bowStyleName(bit)));
+    }
+    choose(10, QStringLiteral("instrumentBowing0"));
+    CHECK(kindOf(10) == 0);
+
+    // binding: legato and slide lie under one stroke
+    choose(10, QStringLiteral("instrumentBowBind%1").arg(kLegato));
+    CHECK(kindOf(10) == kLegato);
+    choose(12, QStringLiteral("instrumentBowBind%1").arg(kSlide));
+    CHECK(kindOf(12) == kSlide);
+    CHECK(grid->bowPlan().previous[static_cast<std::size_t>(slotAt(10))] == slotAt(8));
+    CHECK(grid->bowPlan().previous[static_cast<std::size_t>(slotAt(12))] == slotAt(10));
+    CHECK(grid->bowText(slotAt(12)).contains(QStringLiteral("Slide from E4: glides into this note")));
+    {
+        int strokes = 0;
+        for (const NoteGrid::BowSection& s : grid->bowSections())
+            if (s.from >= 8.0 && s.from < 14.0)
+            {
+                ++strokes;
+                CHECK(s.to == 14.0);
+            }
+        CHECK(strokes == 1);
+    }
+    choose(12, QStringLiteral("instrumentBowBind0"));
+    CHECK(kindOf(12) == 0);
+    CHECK(reported.back() == QStringLiteral("New stroke"));
+
+    // the string: the G string for D4; back to automatic
+    lumi::ui::setMenuObserverForTests([](QMenu& menu) -> QAction* { return menu.findChild<QMenu*>(QStringLiteral("instrumentStringMenu"))->actions().at(4); });
+    mark({8});
+    rightClickOn(8);
+    lumi::ui::setMenuObserverForTests({});
+    CHECK(grid->pattern().notes[static_cast<std::size_t>(slotAt(8))].stringIndex == 0);
+    CHECK(reported.back() == QStringLiteral("String 4"));
+    CHECK(grid->bowText(slotAt(8)).startsWith(QStringLiteral("String 4 — set by you")));
+
+    // the stroke through the menu, then through a click into the lane: Alternate, Down, Up
+    const auto direction = [&](int step) { return grid->bowPlan().notes[static_cast<std::size_t>(slotAt(step))].direction; };
+    choose(14, QStringLiteral("instrumentBowStroke%1").arg(kUpBow));
+    CHECK(kindOf(14) == kUpBow);
+    CHECK(direction(14) == Direction::Up);
+    CHECK(direction(16) == Direction::Down);
+    CHECK(reported.back() == QStringLiteral("Stroke: Up"));
+    choose(14, QStringLiteral("instrumentBowStroke0"));
+    CHECK(kindOf(14) == 0);
+    CHECK(grid->strumHeight() == NoteGrid::kBowHeight);
+    const auto clickLane = [&](int step) {
+        const QPointF place(grid->xFromStep(step) + 6, grid->strumTop() + 10);
+        QMouseEvent down(QEvent::MouseButtonPress, place, grid->mapToGlobal(place), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(grid, &down);
+        QMouseEvent up(QEvent::MouseButtonRelease, place, grid->mapToGlobal(place), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(grid, &up);
+    };
+    clickLane(32);  // a double stop: both notes
+    CHECK(grid->pattern().notes[static_cast<std::size_t>(slotAt(32, 62))].articulations == kDownBow);
+    CHECK(grid->pattern().notes[static_cast<std::size_t>(slotAt(32, 71))].articulations == kDownBow);
+    CHECK(grid->strokeText(slotAt(32, 62)) == QStringLiteral("Down-bow — set by you"));
+    clickLane(32);
+    CHECK(grid->pattern().notes[static_cast<std::size_t>(slotAt(32, 71))].articulations == kUpBow);
+    clickLane(32);
+    CHECK(grid->pattern().notes[static_cast<std::size_t>(slotAt(32, 62))].articulations == 0);
+    const std::size_t before = static_cast<std::size_t>(reported.size());
+    clickLane(43);  // a rest
+    CHECK(static_cast<std::size_t>(reported.size()) == before);
+
+    // the keys L, S, P; T is that of the brass and does nothing here
+    mark({24});
+    press(Qt::Key_P);
+    CHECK(kindOf(24) == kPizzicato);
+    press(Qt::Key_P);
+    CHECK(kindOf(24) == 0);
+    mark({18});
+    press(Qt::Key_L);
+    CHECK(kindOf(18) == kLegato);
+    press(Qt::Key_S);
+    CHECK(kindOf(18) == kSlide);
+    press(Qt::Key_S);
+    CHECK(kindOf(18) == 0);
+    press(Qt::Key_T);
+    CHECK(kindOf(18) == 0);
+
+    // what does not work and why: after a rest, after pizzicato, a pitch below the range
+    mark({44});
+    press(Qt::Key_L);
+    CHECK(grid->bowObstacle(slotAt(44)) == QStringLiteral("Legato has no effect: there is a rest of 1 step or more before it — it starts with a new stroke"));
+    CHECK(NoteGrid::bowAbbreviation(kindOf(44), false) == QStringLiteral("L"));
+    choose(24, QStringLiteral("instrumentBowing%1").arg(kPizzicato));
+    mark({26});
+    press(Qt::Key_S);
+    CHECK(grid->bowObstacle(slotAt(26)) == QStringLiteral("Slide has no effect: only arco notes can be bound — it starts with a new stroke"));
+    CHECK(grid->bowObstacle(slotAt(8)).isEmpty());
+    CHECK(grid->bowText(slotAt(36, 79)).contains(QStringLiteral("Broken chord: starts after the low notes")));
+    CHECK(grid->bowText(slotAt(36, 55)).contains(QStringLiteral("Broken chord: the bow leaves this note")));
+
+    // the lanes: Bow first with its check box, contact and mute by the names of their steps, no Sustain
+    auto* bow = editor.findChild<QCheckBox*>(QStringLiteral("editorBow"));
+    REQUIRE(bow != nullptr);
+    CHECK_FALSE(bow->isHidden());
+    const int top = grid->gridTop();
+    bow->setChecked(false);
+    CHECK(grid->gridTop() == top - NoteGrid::kBowHeight);
+    CHECK(grid->bowStrokeAt({grid->xFromStep(32) + 6, grid->strumTop() + 10}) == -1);
+    bow->setChecked(true);
+    CHECK(grid->gridTop() == top);
+    QStringList lanes;
+    for (const NoteGrid::StripLane& lane : grid->offeredLanes())
+    {
+        lanes << NoteGrid::laneName(lane);
+        if (lane.switchControl == QStringLiteral("contact"))
+        {
+            CHECK(grid->laneValueText(lane, 0.0) == QStringLiteral("Tasto"));
+            CHECK(grid->laneValueText(lane, 1.0) == QStringLiteral("Ord."));
+            CHECK(grid->laneValueText(lane, 2.0) == QStringLiteral("Pont."));
+        }
+        if (lane.switchControl == QStringLiteral("mute")) CHECK(grid->laneValueText(lane, 1.0) == QStringLiteral("Mute"));
+    }
+    CHECK(lanes.contains(QStringLiteral("contact")));
+    CHECK(lanes.contains(QStringLiteral("mute")));
+    CHECK(lanes.contains(QStringLiteral("Expression")));
+    CHECK_FALSE(lanes.contains(QStringLiteral("Sustain")));
+    auto* hint = editor.findChild<QLabel*>(QStringLiteral("instrumentBowHint"));
+    REQUIRE(hint != nullptr);
+    CHECK_FALSE(hint->isHidden());
+    CHECK(editor.findChild<QLabel*>(QStringLiteral("instrumentBindHint"))->isHidden());
+
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_EDITOR_BOW_IMAGE"); !target.isEmpty())
+    {
+        choose(14, QStringLiteral("instrumentBowing%1").arg(kSpiccato));
+        choose(16, QStringLiteral("instrumentBowing%1").arg(kColLegno));
+        choose(12, QStringLiteral("instrumentBowBind%1").arg(kSlide));
+        choose(20, QStringLiteral("instrumentBowing%1").arg(kTremolo));
+        choose(28, QStringLiteral("instrumentBowStroke%1").arg(kUpBow));
+        for (const NoteGrid::StripLane& lane : grid->offeredLanes())
+            if (!lane.switchControl.isEmpty()) grid->setLaneVisible(lane, true);
+        grid->mark({});
+        editor.setAttribute(Qt::WA_DontShowOnScreen);
+        editor.resize(1400, 860);
+        editor.show();
+        grid->showPitch(66);
+        QCoreApplication::processEvents();
+        CHECK(editor.grab().save(target));
+    }
+
+    // another instrument: no bow, no lane, the choices do nothing
+    Loop piano = loopWith({note(0, 4, 60), note(4, 4, 62)}, QStringLiteral("grand_piano"));
+    InstrumentEditor other;
+    REQUIRE(other.showState(piano, piano.pattern.front().name));
+    CHECK_FALSE(other.grid()->isBowed());
+    CHECK(other.grid()->strumHeight() == 0);
+    CHECK(other.findChild<QCheckBox*>(QStringLiteral("editorBow"))->isHidden());
+    CHECK(other.findChild<QLabel*>(QStringLiteral("instrumentBowHint"))->isHidden());
+    other.grid()->markAll();
+    CHECK_FALSE(other.grid()->setBowStyle(kPizzicato));
+    CHECK_FALSE(other.grid()->setBowSlur(kLegato));
+    CHECK_FALSE(other.grid()->setBowStroke(kUpBow));
 }

@@ -121,6 +121,9 @@ struct CoreStringSet
     [[nodiscard]] bool operator==(const CoreStringSet&) const = default;
 };
 
+/// Since 0.30.0 (36-8f): where the bow turns within the first tone of a job, in frames from its start, ascending.
+using BowTurns = std::function<std::vector<Frames>(const ToneJob& job)>;
+
 /// Since 0.29.0 (36-8e): a string of a bowed instrument. It has no frets, therefore no `CoreStringSet`.
 struct BowedStringRange
 {
@@ -242,6 +245,9 @@ struct CoreType
     /// `ChainNote::stringIndex`; the core then reads string, stroke direction, way of bowing and slur of a note.
     /// Empty (or no function) = not bowed. Optional; cheap — without `create`
     std::function<std::vector<BowedStringRange>(const Values& values)> bowedStringsFrom;
+    /// Since 0.30.0 (36-8f): the turns of the bow of an instrument from sanitized values, as planned before the note is
+    /// computed. Optional; cheap — without `create`
+    std::function<BowTurns(const Values& values)> bowTurnsFrom;
     /// Since 0.15.0 (34m-8, sketch S271): the names of the steps of an integer switch lane from the values of an instrument
     /// (step 0, 1, … — e.g. `mute`: `open`, then the kind per mute); empty = without names (the number is shown). Optional
     std::function<std::vector<std::string>(const Values& values, std::string_view lane)> stepNames;

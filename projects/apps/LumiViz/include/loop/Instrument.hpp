@@ -585,6 +585,8 @@ struct Instrument
 void adoptCoreStrings(Instrument& instrument);
 /// Since 36-8e: the bow of the instrument for the planning: the first enabled layer that bows.
 [[nodiscard]] std::optional<BowInfo> bowOf(const Instrument& instrument);
+/// … whether there is one (cheaper).
+[[nodiscard]] bool isBowed(const Instrument& instrument);
 /// The job of a core layer whose core computes the body at the bridge (`core::CoreInfo::bridgeInJob`), from the
 /// spec of the tone (34k-7e; since 34k-8e with articulation and chain, ZG1 a, ZG3 b). `tone` is the note of the layer
 /// (with its offset; string and fret only for the note itself), `end` the end of the note and `onset` the onset of the

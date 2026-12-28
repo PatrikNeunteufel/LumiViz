@@ -52,6 +52,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/ToneState.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/InstrumentEditorLanes.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/InstrumentEditorVoices.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/InstrumentEditorBow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Voices.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/VoiceRow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Kit.cpp"

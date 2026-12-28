@@ -171,7 +171,7 @@ void NoteGrid::showCursor(QPoint place)
         shape = atEdge(m_pattern.notes[static_cast<std::size_t>(slot)], place.x()) ? Qt::SizeHorCursor : Qt::SizeAllCursor;
     else if (place.x() < kKeyboardWidth && pitchAt(place.y()) >= 0)
         shape = Qt::PointingHandCursor;
-    else if (strumAt(place) >= 0)
+    else if (m_bow ? bowStrokeAt(place) >= 0 : strumAt(place) >= 0)
         shape = Qt::PointingHandCursor;  // J: a stroke in the Strum lane can be toggled
     else if (m_breathes && place.y() >= breathTop() && place.y() < gridTop() && place.x() >= kKeyboardWidth)
         shape = breathMarkAt(place) >= 0 ? Qt::OpenHandCursor : Qt::CrossCursor;  // 34m-10f-6b
@@ -609,12 +609,13 @@ QString NoteGrid::articulationAbbreviation(int articulations)
 
 bool NoteGrid::setString(int position)
 {
-    if (!m_strings.isStringInstrument() || m_markers.empty() || position < -1 || position >= m_strings.count()) return false;
+    const int count = m_bow ? static_cast<int>(m_bow->strings.size()) : m_strings.count();  // 36-8f
+    if (m_markers.empty() || position < -1 || position >= count || count == 0) return false;
     Pattern fresh = m_pattern;
     for (Note& note : fresh.notes)
         if (isMarked(note)) note.stringIndex = position;
     if (fresh.notes == m_pattern.notes) return false;
-    apply(fresh, m_markers, position < 0 ? tr("String: Auto") : tr("String %1").arg(stringNumber(m_strings, position)));
+    apply(fresh, m_markers, position < 0 ? tr("String: Auto") : tr("String %1").arg(m_bow ? count - position : stringNumber(m_strings, position)));
     return true;
 }
 
@@ -1178,6 +1179,19 @@ bool NoteGrid::event(QEvent* event)
             return true;
         }
     }
+    // 36-8f: the stroke under the mouse, or string, stroke and binding of the note
+    if (event->type() == QEvent::ToolTip && m_bow)
+    {
+        const auto* help = static_cast<QHelpEvent*>(event);
+        QString text = bowText(noteAt(help->pos()));
+        if (const QString stroke = strokeText(bowStrokeAt(help->pos())); !stroke.isEmpty())
+            text = tr("%1 — click: Alternate, Down, Up in turn. Down and up do not sound different yet").arg(stroke);
+        if (!text.isEmpty())
+        {
+            QToolTip::showText(help->globalPos(), text, this);
+            return true;
+        }
+    }
     // S304 (RG2 a): the manual of the note and whether a register plucks there
     if (event->type() == QEvent::ToolTip && hasTwoManuals())
     {
@@ -1686,8 +1700,9 @@ void NoteGrid::paintEvent(QPaintEvent*)
         if (covered(note)) continue;
         // I (stage 24e): shifted by the Strum offset
         const int offset = offsetPixels(allStrokes[static_cast<std::size_t>(i)].offsetMs);
-        const QRect r(xFromStep(note.step) + 1 + offset, yOfPitch(note.height) + 1,
-                      note.length * stepWidth() - 1, rowHeight() - 2);
+        QRect r(xFromStep(note.step) + 1 + offset, yOfPitch(note.height) + 1,
+                note.length * stepWidth() - 1, rowHeight() - 2);
+        if (m_bow) r.setLeft(r.left() + bowOffset(i));  // 36-8f: a broken chord
         const Handle& handleWidth = allGrips[static_cast<std::size_t>(i)];
         const bool notGrabbable = withStrings && !handleWidth.playable;
         // 34m-10f-6c: the supply runs out at this note — red (AZ1-S a)
@@ -1774,6 +1789,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
                 p.drawText(r.adjusted(!keySoundsHere(note.height) ? 10 : 5, -1, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, abbreviation);
             }
         }
+        if (m_bow) drawBowSigns(p, i, r, pal.color(QPalette::HighlightedText));  // 36-8f
         if (!withStrings) continue;
         if (notGrabbable)
         {
@@ -1842,6 +1858,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         QColor slurColor = text;
         slurColor.setAlpha(220);
         drawSlurs(p, slurred, slurColor);
+        if (m_bow) drawBowSlursAndTurns(p, slurColor);  // 36-8f
     }
     // A–C (stage 26d, S-L3 a): coming from the previous note on the same string — hammer-on and pull-off
     // as an arc with h or p, a slide as a slanted line with an arrow
@@ -2113,6 +2130,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
         p.setClipping(false);
         p.setFont(font());
     }
+    drawBowLane(p);  // 36-8f: in the place of the Strum lane
     // --- Stage 28d (sketch §1a): the lanes over time below the Strum lane
     drawLanes(p);
     p.setFont(font());
@@ -2327,7 +2345,10 @@ void NoteGrid::mousePressEvent(QMouseEvent* event)
     // J (stage 24e, S-W14 a): a click into the Strum lane advances the stroke at this step
     if (place.y() < lanesTop())
     {
-        if (const int step = stepAt(place.x()); step >= 0) (void)toggleStroke(step);
+        if (m_bow)
+            (void)toggleBowStroke(bowStrokeAt(place));  // 36-8f
+        else if (const int step = stepAt(place.x()); step >= 0)
+            (void)toggleStroke(step);
         return;
     }
     // Stage 28d: grab a point in a lane over time — or set one and keep dragging
@@ -2675,9 +2696,14 @@ void NoteGrid::keyPressEvent(QKeyEvent* event)
             }
             break;
         // 34m-10h-4 (XB2 a): L, T, S toggle Legato, Soft tongue, Slide on the marked blown notes
+        // 36-8f (BO26 a): on a bowed instrument L, S, P for Legato, Slide, Pizzicato
+        case Qt::Key_P:
+            if (keys == Qt::NoModifier && bowKey(event->key())) return;
+            break;
         case Qt::Key_L:
         case Qt::Key_T:
         case Qt::Key_S:
+            if (keys == Qt::NoModifier && bowKey(event->key())) return;
             if (keys == Qt::NoModifier && m_slurs && !m_markers.empty())
             {
                 (void)toggleArticulation(event->key() == Qt::Key_L ? kLegato : event->key() == Qt::Key_T ? kSoft : kSlide);
@@ -2885,6 +2911,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
         bend->addSeparator();
         bend->addAction(tr("Edit bend..."), this, [this] { askBend(); });
     }
+    addBowMenu(menu);  // 36-8f
     // 34m-10h-4 (sketch approved, Patrik S296, XB2 a): how the marked notes are slurred to the previous one — exactly one
     if (m_slurs)
     {
@@ -3205,6 +3232,13 @@ void InstrumentEditor::setupUI()
         m_laneTitle->setToolTip(tr("Show or hide the lanes above the notes. Hiding only hides — the values stay and play;\n"
                                    "a dot after the name: hidden, still playing. Right-click in a lane: Clear lane"));
         series->addWidget(m_laneTitle);
+        // 36-8f (sketch S321): the Bow lane first, only on a bowed instrument
+        m_bowCheckBox = new QCheckBox(tr("Bow"), m_laneRow);
+        m_bowCheckBox->setObjectName(QStringLiteral("editorBow"));
+        m_bowCheckBox->setToolTip(tr("Show the strokes of the bow above the notes. Click a stroke: Alternate, Down, Up in turn"));
+        m_bowCheckBox->setChecked(true);
+        m_bowCheckBox->setVisible(false);
+        series->addWidget(m_bowCheckBox);
         series->addStretch(1);
         m_tabCheckBox = new QCheckBox(tr("Tab"), m_laneRow);
         m_tabCheckBox->setObjectName(QStringLiteral("editorTab"));
@@ -3287,6 +3321,10 @@ void InstrumentEditor::setupUI()
     body->setSpacing(0);
     m_grid = new NoteGrid(this);
     m_grid->setTabOn(m_tabCheckBox->isChecked());
+    connect(m_bowCheckBox, &QCheckBox::toggled, this, [this](bool on) {
+        m_grid->setBowVisible(on);
+        fitScrollBars();
+    });
     connect(m_tabCheckBox, &QCheckBox::toggled, this, [this](bool on) {
         m_grid->setTabOn(on);
         fitScrollBars();  // the notes have more or less height
@@ -3325,6 +3363,17 @@ void InstrumentEditor::setupUI()
     m_slurHint->setWordWrap(true);
     m_slurHint->setVisible(false);
     outer->addWidget(m_slurHint);
+    // 36-8f (sketch S321): the same for bowed notes
+    m_bowHint = new QLabel(tr("⊓ down · V up · dot = set by you · upright line = the bow turns within the note · arc = legato, one "
+                              "stroke · SL slide · Sp spiccato · Tr tremolo · CL col legno · Pz pizzicato · number = string (1 = "
+                              "highest), pin = set by you · red ! = does not work that way, hover says why · right-click a note, or "
+                              "select notes and press L / S / P"),
+                           this);
+    m_bowHint->setObjectName(QStringLiteral("instrumentBowHint"));
+    m_bowHint->setEnabled(false);
+    m_bowHint->setWordWrap(true);
+    m_bowHint->setVisible(false);
+    outer->addWidget(m_bowHint);
     m_voiceHint = new QLabel(this);  // 31g
     m_voiceHint->setObjectName(QStringLiteral("instrumentVoiceHint"));
     m_voiceHint->setEnabled(false);
@@ -3590,7 +3639,7 @@ void InstrumentEditor::showLaneRow()
             showLaneRow();      // the dot after the name
             fitScrollBars();   // the notes have more or less height
         });
-        series->insertWidget(1 + slot, checkBox);
+        series->insertWidget(series->indexOf(m_bowCheckBox) + 1 + slot, checkBox);
         m_laneCheckBoxes.push_back(checkBox);
     }
     for (std::size_t i = 0; i < lanes.size(); ++i)
@@ -3613,7 +3662,7 @@ void InstrumentEditor::showLaneRow()
     }
     const auto first = std::find_if(lanes.begin(), lanes.end(), [](const NoteGrid::StripLane& s) { return NoteGrid::registerSlot(s) >= 0; });
     m_registerSeparator->setVisible(first != lanes.end() && first != lanes.begin());
-    series->insertWidget(1 + static_cast<int>(first - lanes.begin()), m_registerSeparator);
+    series->insertWidget(series->indexOf(m_bowCheckBox) + 1 + static_cast<int>(first - lanes.begin()), m_registerSeparator);
     m_laneTitle->setVisible(!lanes.empty());  // the Voices check box is always there (31g)
 }
 
@@ -3702,7 +3751,8 @@ void InstrumentEditor::showAll()
         {
             const InstrumentInfo a = infoOf(instrument);
             m_grid->setCoreSwitches(a.switches, a.blown);
-            m_grid->setSlurs(a.slurs, a.soundingKeys);  // 34m-10h-4
+            m_grid->setSlurs(a.slurs && !a.bow, a.soundingKeys);  // 34m-10h-4
+            m_grid->setBow(a.bow);  // 36-8f
             m_grid->setCoreLines(a.lines);  // 34m-10e (sketch S280): breath and lip for brass
             showBreathRow(*target, &a);            // 34m-10f-6a
             m_grid->setBreathes(a.flow.has_value());  // 34m-10f-6b: the Breath marks lane
@@ -3711,6 +3761,7 @@ void InstrumentEditor::showAll()
         {
             m_grid->setCoreSwitches({}, false);
             m_grid->setSlurs(false);
+            m_grid->setBow(std::nullopt);
             m_grid->setCoreLines({});
             showBreathRow(*target, nullptr);
             m_grid->setBreathes(false);
@@ -3721,6 +3772,8 @@ void InstrumentEditor::showAll()
         m_stringChoice->setVisible(withStrings);
         m_stringHint->setVisible(withStrings);
         m_slurHint->setVisible(m_grid->isSlurring());
+        m_bowHint->setVisible(m_grid->isBowed());  // 36-8f
+        m_bowCheckBox->setVisible(m_grid->isBowed());
         m_manualHint->setVisible(m_grid->hasTwoManuals());  // S304
         const QSignalBlocker rest(m_stringChoice);
         m_stringChoice->setCurrentIndex(m_stringChoice->findData(static_cast<int>(target->stringChoice)));

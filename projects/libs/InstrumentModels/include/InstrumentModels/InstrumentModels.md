@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.74.0  
+> **Version:** 0.75.0  
 > **Datum:** 2026-12-28  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
@@ -228,6 +228,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.75.0 | 2026-12-28 | Session 321 (36-8f): der Kern `bowedString` sagt vorher, wo der Bogen in einer langen Note wechselt (`BowRun::plannedTurns`, `CoreType::bowTurnsFrom`); Bremsen und Schwankung verschieben den gespielten Wechsel. Gerechnet wird wie vorher. |
 | 0.74.0 | 2026-12-28 | Session 321 (36-8e): der Kern `bowedString` nennt seine Saiten (`CoreType::bowedStringsFrom`): je Saite die leere Taste und den Umfang. Gerechnet wird wie vorher. |
 | 0.73.0 | 2026-12-28 | Session 321 (36-8d, BO29 a, BO31 a): **Spiccato, Tremolo, Pizzicato, Col legno** am Kern `bowedString` nach `ChainNote::bowStyle` — Werte `spiccato…`, `tremolo…`, `pluck…`, `stick…`, gestimmte Liste `bowSpiccato`. *Arco* Bit für Bit wie vorher, die übrigen Kerne unverändert. |
 | 0.72.0 | 2026-12-28 | Session 321 (36-8c, BO30 a, BO33 a): ***Tasto*, *Ponticello* und Dämpfer** am Kern `bowedString` — Spuren `contact` und `mute` mit benannten Stufen, Werte `contactTasto`, `tastoSofter`, `contactPonticello`, `muteMass`, gestimmte Wege `bowPathTasto`, `bowPathMuted`, `bowPathTastoMuted`. Ohne diese Spuren Bit für Bit wie vorher, die übrigen Kerne unverändert. |

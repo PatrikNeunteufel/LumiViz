@@ -76,13 +76,17 @@ struct HarpInfo
     [[nodiscard]] bool operator==(const HarpInfo&) const = default;
 };
 
+struct ToneSpec;  // loop/Loop.hpp
+
 /// Since 36-8e (BO26 a to BO28 a): a bowed instrument — its strings, without frets. With it the planning finds string,
-/// stroke, double stops and broken chords (`loop/BowPlan.hpp`).
+/// stroke, double stops and broken chords (`loop/BowPlan.hpp`). Equal means: the same strings.
 struct BowInfo
 {
     std::vector<core_models::BowedStringRange> strings;  ///< in the order of `Note::stringIndex`, the lowest first
+    /// Since 36-8f: where the bow turns within a tone, ms from its start; empty = the core does not say.
+    std::function<std::vector<int>(const ToneSpec& tone)> turns;
 
-    [[nodiscard]] bool operator==(const BowInfo&) const = default;
+    [[nodiscard]] bool operator==(const BowInfo& o) const { return strings == o.strings; }
 };
 
 /// Since 34m-10f-3 (AZ1 a, LV1 a): how an instrument breathes — its flow law (`core::CoreType::flowLawFrom` from the

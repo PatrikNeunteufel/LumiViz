@@ -1165,7 +1165,7 @@ QStringList Loop::soundNames(const InstrumentLookup& strings, const Frozen& froz
                     const std::uint32_t reason = seedBaseOf(channels[k], clip);  // 34m-10d-1 (SA1 a)
                     const std::vector<int> lungs = lungsInClip(*this, m, clip, info);  // 34m-10f-3 (LV1 a)
                     const std::vector<int> slurs = slursInPattern(*this, m, info);  // 34m-10h-3
-                    const BowedClip bowed = bowedClip(*this, m, clip.repeats, clip.startBar, info);  // 36-8e
+                    const BowedClip bowed = bowedClip(*this, m, clip.repeats, clip.startBar, info, &clip);  // 36-8e
                     for (int r = 0; r < clip.repeats; ++r)
                         for (std::size_t i = 0; i < m.notes.size(); ++i)
                             for (const ToneSpec& tone : tonesInClip(*this, bowed.at(m, r), clip.repeats, r, i, info, harpEnds, clip.startBar,

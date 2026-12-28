@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.217.0  
+> **Version:** 0.218.0  
 > **Datum:** 2026-12-28 (Session 321)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3703,7 +3703,7 @@ Cello oder Kontrabass höhere Kräfte zeigt oder das Spiccato dort beim Hören z
 | 36-8c | Kern: *Tasto* und *Ponticello* (Bogenkraft neu gestimmt), Dämpfer am Steg | **gebaut 2026-12-28 (S321), BO33 a, BO34 a** ([Bericht](../modellierung/bogen-saite/2026-12-28_S321_tasto_ponticello.md)): *Tasto* und Dämpfer halten im Wächter an 96 bis 100 % der Töne |
 | 36-8d | Kern: Pizzicato, Spiccato, Tremolo, Col legno | **gebaut 2026-12-28 (S321)** ([Bericht](../modellierung/bogen-saite/2026-12-28_S321_vier_spielweisen.md)): Spiccato je Taste gestimmt (BO29 a), an Cello und Kontrabass leiser als das Ziel, weil die Bogenkraft begrenzt (BO35 a) |
 | 36-8e | App: Körper am Steg für diesen Kern, Saitensatz ohne Bünde, Planung der Striche, Doppelgriff und Brechung (BO28 a), Felder in der `.lvloop` | **gebaut 2026-12-28 (S321)**, Einzelheiten unter der Tabelle: Töne der App Abtastwert für Abtastwert gleich dem Kern, Datei hin und zurück |
-| 36-8f | Editor nach BO26 a und BO27 a | je Spielweise ein Fall durch den Editor, Bild |
+| 36-8f | Editor nach BO26 a und BO27 a | **gebaut 2026-12-28 (S321)**, Einzelheiten unter der Tabelle: je Spielweise ein Fall durch den Editor, Bild |
 | 36-8g | Creator: *Playing*, *Body*, *Play as*; der Stimmer bekommt den Körper | Fall durch den Creator, Bild; Handbuch, Übersetzung |
 
 **36-8e, gebaut** (`loop/BowPlan`, `InstrumentInfo::bow`, `jobAtBridge`; Tests `test_LoopBow`):
@@ -3722,6 +3722,19 @@ Cello oder Kontrabass höhere Kräfte zeigt oder das Spiccato dort beim Hören z
 - **Nicht geprüft:** ob die Hand einen Doppelgriff erreicht. Es gibt keine Quelle zur Spanne; die Wahl der Saiten bevorzugt nur nahe Lagen.
 - **`.lvloop` Fassung 26:** an der Note Spiccato 2048, Tremolo 4096, Col legno 8192, Pizzicato 16384 (ohne: *Arco*), Strich ab 32768, auf 65536 (ohne: abwechselnd).
 - **Noch keine mitgelieferte `.lvinst`** mit diesem Kern; die Tests bauen Violine, Viola und Cello aus den Vorlagen.
+
+**36-8f, gebaut** (`NoteGrid::setBow`, `src/loop/InstrumentEditorBow.cpp`; Tests `test_LoopBow`, Bild mit `LUMIVIZ_EDITOR_BOW_IMAGE`):
+
+- **Spur *Bow*** am Ort von *Strum*, abschaltbar in der Zeile *Lanes*: je Strich ⊓ oder V und eine Linie über seine Dauer, Tremolo als Zickzack, Pizzicato ohne Strich.
+  Von selbst gesetzte Striche sind grau, vom Nutzer gesetzte blau mit Punkt. Ein Klick wechselt *Alternate*, *Down*, *Up*; bei einem Doppelgriff für beide Noten.
+- **An der Note:** Nummer der Saite (1 = höchste, mit Stecknadel, wenn gesetzt), *Sp*, *Tr*, *CL*, *Pz*, *SL*; Legato als Bogen, Slide als Linie; die hohen Noten eines gebrochenen
+  Akkords beginnen sichtbar später. Ein rotes „!“ mit Grund im Tooltip, wo etwas so nicht geht (BO28 a).
+- **Menü** *Bowing*, *Bind to previous*, *Stroke*, *String*; Tasten L, S, P. Die Tooltips zum Strich sagen, dass Ab- und Aufstrich noch nicht verschieden klingen (BO27 a).
+- **Bogenwechsel in der Note:** ein senkrechter Strich in der Note und zwei Striche in der Spur. Der Kern sagt die Stellen vorher (`CoreType::bowTurnsFrom`, `BowRun::plannedTurns`);
+  gespielt wird der Wechsel etwas später, weil der Bogen bremst. **Folge für die Planung:** Der nächste Strich zählt von der Richtung weiter, in der der Bogen zuletzt ging,
+  sonst stünden zwei gleiche Striche hintereinander. Das ändert gegen 36-8e nur das Vorzeichen des Tons nach einer solchen Note.
+- **`contact` und `mute`** zeigen ihre Stufen als *Tasto*, *Ord.*, *Pont.* und *Open*, *Mute*.
+- **Grenze:** Der Editor rechnet die Wechsel mit dem Tempo des Loops und ohne die Expression am Clip; unter einer Tempo-Spur oder mit einer solchen Kurve weicht die Anzeige vom Klang ab.
 
 ✅ **BO25-1 a** (Patrik S320), gebaut in S321: **`violin_levaggi` und `violin_klimke` bekommen je ihre eigene Berichtigung der Abstrahlung gegen dasselbe Soll wie
 `violin_stoppani`.** Verworfen: b (die Werte von Stoppani), c (unverändert). Kippt auf c, wenn die drei Violinen im Ensemble zu ähnlich klingen. Zahlen:
@@ -3766,6 +3779,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.218.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8f gebaut (Editor: Spur *Bow*, Zeichen an den Noten, Menü, Tasten; Bogenwechsel in der Note). |
 | 0.217.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8e gebaut (App: Körper am Steg, Saiten ohne Bünde, Striche, Doppelgriff, Brechung, `.lvloop` Fassung 26). |
 | 0.216.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8d gebaut (Spiccato, Tremolo, Pizzicato, Col legno), BO35 a. |
 | 0.215.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: BO33 a (Cello-Datensatz geladen und gemessen, BO30 a bestätigt), BO34 a (*Ponticello* mit doppelter Kraft), 36-8c gebaut. |

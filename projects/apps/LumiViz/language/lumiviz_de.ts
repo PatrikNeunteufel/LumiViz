@@ -25416,6 +25416,10 @@ Der Saite folgen: die Schicht geht mit der Saite als ein Ton — sie springt, gl
         <translation>Basis</translation>
     </message>
     <message>
+        <source>Bow</source>
+        <translation>Bogen</translation>
+    </message>
+    <message>
         <source>Breath</source>
         <translation>Atem</translation>
     </message>
@@ -25684,6 +25688,10 @@ a dot after the name: hidden, still playing. Right-click in a lane: Clear lane</
 ein Punkt hinter dem Namen: ausgeblendet, klingt weiter. Rechtsklick in eine Spur: Spur leeren</translation>
     </message>
     <message>
+        <source>Show the strokes of the bow above the notes. Click a stroke: Alternate, Down, Up in turn</source>
+        <translation>Die Striche des Bogens über den Noten zeigen. Klick auf einen Strich: der Reihe nach Im Wechsel, Abwärts, Aufwärts</translation>
+    </message>
+    <message>
         <source>Show the tab lines above the notes: one line per string,
 the fret at every note. Click a line and type a fret; drag a number to another line</source>
         <translation>Die Tab-Linien über den Noten zeigen: eine Linie je Saite,
@@ -25792,6 +25800,10 @@ Atemzeichen setzen (Atmen nach Noten...) oder mehr Luft geben, um sie zu füllen
     <message>
         <source>· used by %1 clips</source>
         <translation>· von %1 Clips verwendet</translation>
+    </message>
+    <message>
+        <source>⊓ down · V up · dot = set by you · upright line = the bow turns within the note · arc = legato, one stroke · SL slide · Sp spiccato · Tr tremolo · CL col legno · Pz pizzicato · number = string (1 = highest), pin = set by you · red ! = does not work that way, hover says why · right-click a note, or select notes and press L / S / P</source>
+        <translation>⊓ Abstrich · V Aufstrich · Punkt = von dir gesetzt · senkrechter Strich = der Bogen wechselt in der Note · Bogen = Legato, ein Strich · SL Slide · Sp Spiccato · Tr Tremolo · CL Col legno · Pz Pizzicato · Zahl = Saite (1 = höchste), Stecknadel = von dir gesetzt · rotes ! = geht so nicht, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / S / P drücken</translation>
     </message>
 </context>
 <context>
@@ -27029,6 +27041,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>%1 Cent</translation>
     </message>
     <message>
+        <source>%1 has no effect: %2 — it starts with a new stroke</source>
+        <translation>%1 wirkt nicht: %2 — die Note beginnt mit einem neuen Strich</translation>
+    </message>
+    <message>
         <source>%1 has no effect: %2 — it starts with the tongue</source>
         <translation>%1 wirkt nicht: %2 — die Note beginnt mit der Zunge</translation>
     </message>
@@ -27063,6 +27079,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>%1 · upper manual</source>
         <translation>%1 · oberes Manual</translation>
+    </message>
+    <message>
+        <source>%1 — click: Alternate, Down, Up in turn. Down and up do not sound different yet</source>
+        <translation>%1 — Klick: der Reihe nach Im Wechsel, Abwärts, Aufwärts. Ab- und Aufstrich klingen noch nicht verschieden</translation>
     </message>
     <message>
         <source>%1%2 cents</source>
@@ -27107,6 +27127,14 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>, Bend %1</translation>
     </message>
     <message>
+        <source>, the bow turns %1 times</source>
+        <translation>, der Bogen wechselt %1-mal</translation>
+    </message>
+    <message>
+        <source>, the bow turns once</source>
+        <translation>, der Bogen wechselt einmal</translation>
+    </message>
+    <message>
         <source>4′</source>
         <translation>4′</translation>
     </message>
@@ -27143,8 +27171,16 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Stimme hinzufügen</translation>
     </message>
     <message>
+        <source>Alternate</source>
+        <translation>Im Wechsel</translation>
+    </message>
+    <message>
         <source>Amount</source>
         <translation>Menge</translation>
+    </message>
+    <message>
+        <source>Arco</source>
+        <translation>Arco</translation>
     </message>
     <message>
         <source>Auto</source>
@@ -27171,8 +27207,20 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Bend: %1</translation>
     </message>
     <message>
+        <source>Bind to previous</source>
+        <translation>An die vorige binden</translation>
+    </message>
+    <message>
         <source>Bind to the previous note</source>
         <translation>An die vorige Note binden</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Bogen</translation>
+    </message>
+    <message>
+        <source>Bowing</source>
+        <translation>Strichart</translation>
     </message>
     <message>
         <source>Breath</source>
@@ -27189,6 +27237,14 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>Breath mark: %1 s — the note sounding into it ends %1 s before it; breathes in %2 % of the lungs</source>
         <translation>Atemzeichen: %1 s — die Note, die hineinklingt, endet %1 s davor; atmet %2 % der Lunge ein</translation>
+    </message>
+    <message>
+        <source>Broken chord: starts after the low notes</source>
+        <translation>Gebrochener Akkord: beginnt nach den tiefen Noten</translation>
+    </message>
+    <message>
+        <source>Broken chord: the bow leaves this note for the two high ones</source>
+        <translation>Gebrochener Akkord: der Bogen verlässt diese Note für die zwei hohen</translation>
     </message>
     <message>
         <source>Buff stop</source>
@@ -27225,6 +27281,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>Click: set the harp pedals here</source>
         <translation>Klick: die Harfenpedale hier stellen</translation>
+    </message>
+    <message>
+        <source>Col legno</source>
+        <translation>Col legno</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -27267,6 +27327,14 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Abwärts</translation>
     </message>
     <message>
+        <source>Down and up do not sound different yet</source>
+        <translation>Ab- und Aufstrich klingen noch nicht verschieden</translation>
+    </message>
+    <message>
+        <source>Down-bow</source>
+        <translation>Abstrich</translation>
+    </message>
+    <message>
         <source>Drag a point · double-click an empty spot to add one, a point to remove it · left to right: the length of the note</source>
         <translation>Einen Punkt ziehen · Doppelklick auf eine freie Stelle fügt einen hinzu, auf einen Punkt entfernt ihn · von links nach rechts: die Länge der Note</translation>
     </message>
@@ -27305,6 +27373,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>Edit bend...</source>
         <translation>Bend bearbeiten...</translation>
+    </message>
+    <message>
+        <source>Every string that plays this note is taken by another one — it sounds beside them</source>
+        <translation>Jede Saite, die diese Note spielt, ist von einer anderen belegt — sie klingt daneben</translation>
     </message>
     <message>
         <source>Expr</source>
@@ -27363,6 +27435,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Legato von %1: gebunden, ohne die Zunge</translation>
     </message>
     <message>
+        <source>Legato from %1: under the same stroke</source>
+        <translation>Legato von %1: unter demselben Strich</translation>
+    </message>
+    <message>
         <source>Let ring</source>
         <translation>Let ring</translation>
     </message>
@@ -27419,6 +27495,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Am nächsten: %1 oder %2</translation>
     </message>
     <message>
+        <source>New stroke</source>
+        <translation>Neuer Strich</translation>
+    </message>
+    <message>
         <source>New voice</source>
         <translation>Neue Stimme</translation>
     </message>
@@ -27429,6 +27509,14 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>No bend</source>
         <translation>Kein Bend</translation>
+    </message>
+    <message>
+        <source>no string plays all of these notes</source>
+        <translation>keine Saite spielt alle diese Noten</translation>
+    </message>
+    <message>
+        <source>No string plays this pitch — this note stays silent</source>
+        <translation>Keine Saite spielt diese Höhe — die Note bleibt still</translation>
     </message>
     <message>
         <source>No voice</source>
@@ -27453,6 +27541,18 @@ lautst.</translation>
         <translation>Note %1</translation>
     </message>
     <message>
+        <source>One bow holds only two neighbouring strings — it sounds anyway</source>
+        <translation>Ein Bogen hält nur zwei benachbarte Saiten — sie klingt trotzdem</translation>
+    </message>
+    <message>
+        <source>only arco notes can be bound</source>
+        <translation>nur Arco-Noten lassen sich binden</translation>
+    </message>
+    <message>
+        <source>Ord.</source>
+        <translation>Ord.</translation>
+    </message>
+    <message>
         <source>Palm mute</source>
         <translation>Palm Mute</translation>
     </message>
@@ -27475,6 +27575,14 @@ lautst.</translation>
     <message>
         <source>Pitch</source>
         <translation>Pitch</translation>
+    </message>
+    <message>
+        <source>Pizzicato</source>
+        <translation>Pizzicato</translation>
+    </message>
+    <message>
+        <source>Pont.</source>
+        <translation>Pont.</translation>
     </message>
     <message>
         <source>Pre-bend</source>
@@ -27533,6 +27641,10 @@ lautst.</translation>
         <translation>Sostenuto</translation>
     </message>
     <message>
+        <source>Spiccato</source>
+        <translation>Spiccato</translation>
+    </message>
+    <message>
         <source>Spread</source>
         <translation>Streuung</translation>
     </message>
@@ -27577,6 +27689,14 @@ lautst.</translation>
         <translation>Saite: Auto</translation>
     </message>
     <message>
+        <source>Stroke</source>
+        <translation>Strich</translation>
+    </message>
+    <message>
+        <source>Stroke: %1</source>
+        <translation>Strich: %1</translation>
+    </message>
+    <message>
         <source>Strum</source>
         <translation>Strum</translation>
     </message>
@@ -27605,8 +27725,16 @@ lautst.</translation>
         <translation>Tapping</translation>
     </message>
     <message>
+        <source>Tasto</source>
+        <translation>Tasto</translation>
+    </message>
+    <message>
         <source>Template</source>
         <translation>Vorlage</translation>
+    </message>
+    <message>
+        <source>the bow has already left the low notes of the broken chord</source>
+        <translation>der Bogen hat die tiefen Noten des gebrochenen Akkords schon verlassen</translation>
     </message>
     <message>
         <source>The core does not play this key — this note stays silent.</source>
@@ -27629,8 +27757,16 @@ lautst.</translation>
         <translation>Gestoßen (nicht gebunden)</translation>
     </message>
     <message>
+        <source>Tremolo</source>
+        <translation>Tremolo</translation>
+    </message>
+    <message>
         <source>Up</source>
         <translation>Aufwärts</translation>
+    </message>
+    <message>
+        <source>Up-bow</source>
+        <translation>Aufstrich</translation>
     </message>
     <message>
         <source>Upper</source>

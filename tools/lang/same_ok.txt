@@ -832,6 +832,7 @@ Alpha
 Alpha (mv_a)
 alpha / decal / additive / srccolor / colorkey
 Amplitude
+Arco
 Attack
 AUDIO
 Audio
@@ -853,6 +854,7 @@ Blur3 Min
 Clip
 Clip:
 Clips
+Col legno
 Colorkey
 Composer
 Decay
@@ -942,6 +944,7 @@ Name:
 Normal
 Note
 Note %1
+Ord.
 Original
 Palette
 Panels
@@ -950,8 +953,10 @@ Partner
 Pause
 Piezo
 Pitch
+Pizzicato
 Player
 Playlist
+Pont.
 Position
 Position X
 Position Y
@@ -988,7 +993,9 @@ Swing
 Tags...
 Take %1
 Tapping
+Tasto
 Trail
+Tremolo
 Trigger
 Variation
 Vibrato

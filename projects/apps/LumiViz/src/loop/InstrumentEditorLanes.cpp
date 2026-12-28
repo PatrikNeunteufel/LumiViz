@@ -218,6 +218,8 @@ QString NoteGrid::laneValueText(const StripLane& lane, double value) const
     const CoreSwitch* k = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
     if (k == nullptr) return valueText(lane, value);
     const auto velocityLevel = static_cast<qsizetype>(std::lround(value));
+    if (m_bow && lane.switchControl == QLatin1String("contact"))  // 36-8f (sketch S321)
+        return velocityLevel <= 0 ? tr("Tasto") : velocityLevel == 1 ? tr("Ord.") : tr("Pont.");
     if (!k->steps.empty() && velocityLevel >= 0 && velocityLevel < k->steps.size())
     {
         QString name = k->steps[velocityLevel];
@@ -294,6 +296,7 @@ QString NoteGrid::laneAbbreviation(const StripLane& lane)
     if (lane.pedals) return tr("Pedals");
     if (!lane.line.isEmpty()) return lane.line.left(6);
     if (const int r = registerSlot(lane); r >= 0) return tr(kRegister[r].name);  // S304
+    if (lane.switchControl == QLatin1String("contact")) return lane.switchControl;  // 36-8f: written narrower if need be
     if (!lane.switchControl.isEmpty()) return lane.switchControl.left(6);
     switch (lane.controller)
     {

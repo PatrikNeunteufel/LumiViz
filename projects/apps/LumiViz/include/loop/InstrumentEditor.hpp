@@ -29,6 +29,7 @@
 #include "loop/Editing.hpp"  // ClipPlace
 #include "loop/Loop.hpp"
 #include "loop/PedalPlan.hpp"  // LungsState (34m-10f-6c)
+#include "loop/BowPlan.hpp"  // 36-8f
 #include "loop/StringPlan.hpp"  // Grip (stage 23f)
 #include "UI/widgets/Axis.hpp"  // Following the playhead
 #include "InstrumentCore/ToneCore.hpp"  // PlayableKey (34m-9, NT1 a)
@@ -248,7 +249,47 @@ public:
     [[nodiscard]] int strumAt(QPoint place) const;
     /// Top edge of the Strum lane: directly below the row of bars (S-W14 a).
     [[nodiscard]] int strumTop() const { return kHeaderHeight; }
-    [[nodiscard]] int strumHeight() const { return m_strings.isStringInstrument() ? kStrumHeight : 0; }
+    /// The height of the Strum lane, on a bowed instrument of the Bow lane in its place (36-8f).
+    [[nodiscard]] int strumHeight() const { return m_bow ? (m_bowVisible ? kBowHeight : 0) : m_strings.isStringInstrument() ? kStrumHeight : 0; }
+
+    // --- 36-8f (sketch approved, Patrik S321: BO26 a, BO27 a): a bowed instrument -------------------------------------
+    // The *Bow* lane shows per stroke its sign (down, up) and a line over its duration, a tremolo as a zigzag; grey from
+    // itself, blue with a dot set by the user, a click goes on to the next choice. A note carries the number of its
+    // string and Sp, Tr, CL, Pz, SL; an upright line in it shows where the bow turns; a red "!" says that something
+    // does not work that way (`BowObstacle`), the tooltip why. The menu offers *Bowing*, *Bind to previous*, *Stroke* and
+    // *String*, the keys L, S and P toggle Legato, Slide and Pizzicato.
+    /// The bow of the instrument (`InstrumentInfo::bow`); empty = none.
+    void setBow(std::optional<BowInfo> bow);
+    [[nodiscard]] bool isBowed() const { return m_bow.has_value(); }
+    void setBowVisible(bool visible);
+    [[nodiscard]] bool bowVisible() const { return m_bowVisible; }
+    /// The plan of the pattern at the tempo of the loop (`bowedClip`); empty without a bow.
+    [[nodiscard]] const BowPlan& bowPlan() const;
+    /// One stroke in the lane, from turn to turn.
+    struct BowSection
+    {
+        int note = -1;  ///< the slot of the note with which the stroke starts (of several the longest)
+        double from = 0.0, to = 0.0;  ///< steps
+        bool up = false, set = false, tremolo = false;
+    };
+    [[nodiscard]] std::vector<BowSection> bowSections() const;
+    /// The note whose stroke lies under the point in the lane; -1 = none.
+    [[nodiscard]] int bowStrokeAt(QPoint place) const;
+    /// Alternate, Down, Up in turn for the stroke that starts with this note.
+    bool toggleBowStroke(int slot);
+    /// On all marked notes: the way of bowing (a bit of `kBowStyles`, 0 = *Arco*), the slur (`kLegato`, `kSlide`, 0 = a
+    /// new stroke), the stroke (`kDownBow`, `kUpBow`, 0 = alternating). false = nothing marked, no bow, no change.
+    bool setBowStyle(int bit);
+    bool setBowSlur(int bit);
+    bool setBowStroke(int bit);
+    [[nodiscard]] static QString bowStyleName(int bit);
+    /// What is written in the bar after the string: Sp, Tr, CL, Pz, SL — and L only if the legato has no effect.
+    [[nodiscard]] static QString bowAbbreviation(int articulations, bool slurred);
+    /// Why the note carries a red "!"; empty = it does not.
+    [[nodiscard]] QString bowObstacle(int slot) const;
+    /// The tooltip of a note and of its stroke.
+    [[nodiscard]] QString bowText(int slot) const;
+    [[nodiscard]] QString strokeText(int slot) const;
 
     // --- Tab lines (stage 26c; sketch approved, Patrik S137, S-T5 a A, B, F) --
     // Between the Strum lane and the notes one line per string, the highest at the top;
@@ -514,6 +555,7 @@ public:
     static constexpr int kLoudnessHeight = 56;     ///< the volume per note, at the bottom
     static constexpr int kStrumHeight = 20;    ///< Stage 24e (J, S-W14 a): the Strum lane below the header, only with
                                                ///< strings
+    static constexpr int kBowHeight = 24;    ///< 36-8f: the Bow lane in its place
     static constexpr int kEdge = 5;          ///< the minimum width of the handle at the end of a note
     static constexpr int kEdgeMax = 9;       ///< and the maximum (a third of the note, in between)
     /// Is `x` on the handle at the end of this note? Its length is dragged there;
@@ -805,6 +847,21 @@ private:
     bool m_slurs = false;
     std::vector<int> m_soundingKeys;
     void drawSlurs(QPainter& p, const Slurs& b, const QColor& color);
+    // --- 36-8f: the bow
+    std::optional<BowInfo> m_bow;
+    bool m_bowVisible = true;
+    mutable std::optional<Pattern> m_bowPlanOf;  ///< the pattern, tempo and grid `m_bowPlan` belongs to
+    mutable double m_bowPlanBpm = 0.0;
+    mutable int m_bowPlanPerBeat = 0;
+    mutable BowPlan m_bowPlan;
+    bool setStrokeOf(const std::vector<int>& chosen, int bit);
+    bool bowKey(int key);
+    /// How far a high note of a broken chord is shifted, in pixels.
+    [[nodiscard]] int bowOffset(int slot) const;
+    void drawBowSigns(QPainter& p, int slot, const QRect& r, const QColor& bright);
+    void drawBowSlursAndTurns(QPainter& p, const QColor& color);
+    void drawBowLane(QPainter& p);
+    void addBowMenu(QMenu& menu);
     [[nodiscard]] const CoreSwitch* coreSwitchOf(const QString& name) const;
     bool m_pedalsVisible = false;
     /// Draw the *Pedals* lane (from `drawLanes`).
@@ -1033,6 +1090,8 @@ private:
     QComboBox* m_stringChoice = nullptr;
     QLabel* m_stringHint = nullptr;
     QLabel* m_slurHint = nullptr;  ///< 34m-10h-4: what the signs at blown notes mean
+    QLabel* m_bowHint = nullptr;   ///< 36-8f: … at bowed notes
+    QCheckBox* m_bowCheckBox = nullptr;  ///< 36-8f: the Bow lane, first in the Lanes row
     StrumRow* m_strumRow = nullptr;  ///< H (stage 24e, S-W5 a)
     GridRow* m_gridRow = nullptr;  ///< Grid of the loop and Swing offset (stage 15a)
     QCheckBox* m_tabCheckBox = nullptr;     ///< F (stage 26c, S-T5 a): show the tab lines; the editor remembers the state

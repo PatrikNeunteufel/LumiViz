@@ -278,6 +278,9 @@ public:
     [[nodiscard]] const std::vector<double>& slips() const { return m_slips; }
     /// The moments at which the bow turned, s.
     [[nodiscard]] const std::vector<double>& changes() const { return m_changes; }
+    /// Before the first `next`: where the bow of an *Arco* note is going to turn, frames from the start of the note (36-8f).
+    /// Fluctuation and braking move the turn a little.
+    [[nodiscard]] std::vector<Frames> plannedTurns() const;
 
 private:
     /// What the bow is to do at a moment, `place` its distance from the bridge in m.
@@ -301,6 +304,9 @@ private:
     [[nodiscard]] double bridgeAfterHit(double t);
     [[nodiscard]] Aim aimOf(const Member& member, Frames t) const;
     [[nodiscard]] Aim aimAt(Frames t) const;
+    /// The way of the bow in the piece of the note that starts at `t`, m; the pieces are `wayStep` long.
+    [[nodiscard]] double wayFrom(Frames t) const;
+    [[nodiscard]] Frames wayStep() const;
 
     BowStroke m_stroke;
     InstrumentString m_values;

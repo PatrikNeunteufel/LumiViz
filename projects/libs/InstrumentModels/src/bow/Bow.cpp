@@ -319,9 +319,7 @@ BowRun::BowRun(const BowPerformance& performance, std::shared_ptr<const SteadyFr
     }
     // strokes of the same time over the whole note, none longer than the bow
     double way = 0.0;
-    const Frames step = std::max<Frames>(1, static_cast<Frames>(stroke.rate / 200.0));
-    for (Frames t = 0; t < stroke.hold; t += step)
-        way += aimAt(t).point.speed * static_cast<double>(std::min(step, stroke.hold - t)) * m_dt;
+    for (Frames t = 0; t < stroke.hold; t += wayStep()) way += wayFrom(t);
     const double strokes = std::max(1.0, std::ceil(way / performance.bowLength));
     m_changesLeft = static_cast<int>(strokes) - 1;
     // speeding up and braking take half of speed² / acceleration each
@@ -338,6 +336,31 @@ BowRun::BowRun(const BowPerformance& performance, std::shared_ptr<const SteadyFr
     m_target = m_point.speed;
     m_force = pressed(m_point.force);
     m_rest = stroke.start.level;
+}
+
+Frames BowRun::wayStep() const
+{
+    return std::max<Frames>(1, static_cast<Frames>(m_stroke.rate / 200.0));
+}
+
+double BowRun::wayFrom(Frames t) const
+{
+    return aimAt(t).point.speed * static_cast<double>(std::min(wayStep(), m_stroke.hold - t)) * m_dt;
+}
+
+std::vector<Frames> BowRun::plannedTurns() const
+{
+    std::vector<Frames> turns;
+    if (m_stroke.style != BowStyle::Arco || m_changesLeft <= 0) return turns;
+    double way = 0.0, done = 0.0;
+    for (Frames t = 0; t < m_stroke.hold; t += wayStep()) way += wayFrom(t);
+    for (Frames t = 0; t < m_stroke.hold; t += wayStep())
+    {
+        done += wayFrom(t);
+        while (static_cast<int>(turns.size()) < m_changesLeft && done >= way * static_cast<double>(turns.size() + 1) / (m_changesLeft + 1))
+            turns.push_back(std::min(t + wayStep(), m_stroke.hold));
+    }
+    return turns;
 }
 
 double BowRun::pressed(double force) const

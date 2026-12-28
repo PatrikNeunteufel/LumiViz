@@ -29,6 +29,47 @@ bool moves(const std::vector<LanePoint>& lane, double from, double to)
            std::any_of(lane.begin(), lane.end(), [&](const LanePoint& p) { return p.position > from && p.position < to && p.value != 0.0; });
 }
 
+/// The slots in the order of the onsets.
+std::vector<std::size_t> byOnset(const std::vector<Note>& notes)
+{
+    std::vector<std::size_t> sequence(notes.size());
+    for (std::size_t i = 0; i < notes.size(); ++i) sequence[i] = i;
+    std::stable_sort(sequence.begin(), sequence.end(), [&](std::size_t a, std::size_t b) { return noteStart(notes[a]) < noteStart(notes[b]); });
+    return sequence;
+}
+
+/// The directions: a set one, otherwise the other way than the bow went last; the notes of an onset share a stroke.
+void alternate(BowPlan& plan, const std::vector<Note>& notes)
+{
+    const std::vector<std::size_t> sequence = byOnset(notes);
+    const auto opposite = [](Direction d) { return d == Direction::Up ? Direction::Down : Direction::Up; };
+    Direction last = Direction::Up;  // before the first stroke: that is a down bow
+    for (std::size_t a = 0; a < sequence.size();)
+    {
+        std::size_t b = a;
+        int set = 0;
+        std::size_t turns = 0;
+        bool strokes = false;
+        for (; b < sequence.size() && noteStart(notes[sequence[b]]) - noteStart(notes[sequence[a]]) < kSame; ++b)
+        {
+            const BowNote& x = plan.notes[sequence[b]];
+            if (!x.stroke) continue;
+            strokes = true;
+            turns = std::max(turns, x.turnsMs.size());
+            if (set == 0) set = notes[sequence[b]].articulations & kBowDirections;
+        }
+        const Direction now = set == 0 ? opposite(last) : set == kUpBow ? Direction::Up : Direction::Down;
+        for (std::size_t k = a; k < b; ++k)
+        {
+            BowNote& x = plan.notes[sequence[k]];
+            if (x.stroke) x.direction = now;
+            else if (const int p = plan.previous[sequence[k]]; p >= 0) x.direction = plan.notes[static_cast<std::size_t>(p)].direction;
+        }
+        if (strokes) last = turns % 2 == 0 ? now : opposite(now);
+        a = b;
+    }
+}
+
 /// A chain of slurred notes (or a single one) from its first note on.
 struct Slurred
 {
@@ -73,9 +114,7 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
         return set >= 0 && set < count && (mask & (1u << set)) != 0 ? 1u << set : mask;
     };
 
-    std::vector<std::size_t> sequence(n);
-    for (std::size_t i = 0; i < n; ++i) sequence[i] = i;
-    std::stable_sort(sequence.begin(), sequence.end(), [&](std::size_t a, std::size_t b) { return noteStart(notes[a]) < noteStart(notes[b]); });
+    const std::vector<std::size_t> sequence = byOnset(notes);
 
     // the slurs: which note comes from which one as on brass (voice, rest), then what a bow and one string allow
     {
@@ -120,7 +159,6 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
 
     std::vector<Held> held;
     std::vector<int> last(static_cast<std::size_t>(count), -1);  // per string the last note that started on it
-    Direction direction = Direction::Up;                         // the stroke before the first one: that is a down bow
     for (std::size_t a = 0; a < n;)
     {
         // one onset: the notes that start at the same place
@@ -141,7 +179,6 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
                 if (!before.cut)
                 {
                     x.stringIndex = before.stringIndex;
-                    x.direction = before.direction;
                     continue;
                 }
                 plan.previous[i] = -1;
@@ -249,21 +286,10 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
             for (const std::size_t j : onBow)
                 if (BowNote& x = plan.notes[fresh[j]]; x.obstacle == BowObstacle::Nothing) x.obstacle = BowObstacle::Reach;
 
-        // the stroke: a direction set at one of the notes, otherwise the other way than before
-        int set = 0;
-        bool strokes = false;
-        for (std::size_t j = 0; j < fresh.size(); ++j)
-            if (bowed[j])
-            {
-                strokes = true;
-                if (set == 0) set = notes[fresh[j]].articulations & kBowDirections;
-            }
-        if (strokes) direction = set != 0 ? (set == kUpBow ? Direction::Up : Direction::Down) : direction == Direction::Up ? Direction::Down : Direction::Up;
         for (std::size_t j = 0; j < fresh.size(); ++j)
         {
             BowNote& x = plan.notes[fresh[j]];
             x.stroke = bowed[j];
-            if (bowed[j]) x.direction = direction;
             if (best[j] < 0) continue;
             const auto s = static_cast<std::size_t>(best[j]);
             if (last[s] >= 0) plan.notes[static_cast<std::size_t>(last[s])].next = static_cast<int>(fresh[j]);
@@ -276,10 +302,11 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
     // a slurred note ends where its chain ends
     for (const std::size_t i : sequence)
         if (const int p = plan.previous[i]; p >= 0) plan.notes[i].next = plan.notes[static_cast<std::size_t>(p)].next;
+    alternate(plan, notes);
     return plan;
 }
 
-BowedClip bowedClip(const Loop& loop, const Pattern& pattern, int repeats, int startBar, const InstrumentInfo& info)
+BowedClip bowedClip(const Loop& loop, const Pattern& pattern, int repeats, int startBar, const InstrumentInfo& info, const LoopClip* inClip)
 {
     BowedClip clip;
     if (!info.bow || info.bow->strings.empty() || loop.bpm <= 0.0 || loop.stepsPerBeat <= 0) return clip;
@@ -308,6 +335,22 @@ BowedClip bowedClip(const Loop& loop, const Pattern& pattern, int repeats, int s
             }
         }
         clip.rounds.push_back(std::move(played));
+    }
+    // 36-8f: a note longer than the bow — the core says where it turns, and the next stroke goes on from there
+    if (info.bow->turns)
+    {
+        bool any = false;
+        for (std::size_t i = 0; i < pattern.notes.size(); ++i)
+        {
+            BowNote& x = clip.plan.notes[i];
+            if (!x.stroke || x.stringIndex < 0 || bowStyleOf(pattern.notes[i]) != 0) continue;
+            const std::vector<ToneSpec> tones =
+                tonesInClip(loop, clip.rounds.front(), std::max(1, repeats), 0, i, info, {}, startBar, 0, {}, clip.plan.previous, inClip, &clip.plan);
+            if (tones.empty()) continue;
+            x.turnsMs = info.bow->turns(tones.back());
+            any = any || !x.turnsMs.empty();
+        }
+        if (any) alternate(clip.plan, pattern.notes);
     }
     return clip;
 }
