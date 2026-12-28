@@ -271,6 +271,12 @@ struct CoreType
     /// Since 0.24.0 (34m-10h-4, XB2 a): why an adjustable value has no effect on this instrument (English, short — e.g.
     /// `no valves`); empty (or no function) = it has an effect. Optional
     std::function<std::string(const Values& values, std::string_view value)> withoutEffect;
+    /// Since 0.31.0 (36-8g): the default of an adjustable value for the instrument these values describe, where one core
+    /// serves many (the tremolo of a viola is not that of a violin). No function = the default of the table. Optional
+    std::function<Value(const Values& values, std::string_view value)> defaultFrom;
+    /// Since 0.31.0 (36-8g): writes into the values what the core remembers of the body at its bridge (`nullptr` =
+    /// rigid), so that values tuned with another body are stale. No function = nothing is tuned with the body. Optional
+    std::function<void(Values& values, const Bridge* bridge)> setBody;
     /// S304 (RG1 a): does an instrument with these values read the lane `lane` of the info? (e.g. the registers only
     /// the harpsichord); no function = every one. Optional
     std::function<bool(const Values& values, std::string_view lane)> readsLane;
@@ -284,6 +290,9 @@ struct CoreType
 /// Since 0.16.0 (NT1 a): the playable keys of an instrument — those of the core (`playableKeysFrom`), limited to the range
 /// (`keyRangeOf`) and ascending, otherwise every key of the range with natural tone 0.
 [[nodiscard]] std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values);
+
+/// Since 0.31.0 (36-8g): the default of a value for this instrument — `defaultFrom`, otherwise that of the table.
+[[nodiscard]] Value defaultOf(const CoreType& type, const Values& values, const ParameterSpec& spec);
 
 /// Since 0.16.0 (NT1 a): the playable key nearest to the middle of the range (the lower one in a tie);
 /// with a range without gaps the middle itself (rounded down) like `referenceProbe`. −1 if no key is playable.

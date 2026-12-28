@@ -100,7 +100,9 @@ void clear(QLayout* layout)
 QString controlText(double value, const core_models::ParameterSpec& a)
 {
     if (a.unit.empty() && a.from == 0.0 && a.to == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * value));
+    if (a.unit.empty() && a.to <= 1.0) return QStringLiteral("%1 %").arg(numberText(std::round(1000.0 * value) / 10.0));  // e.g. of the string
     if (a.unit == "s") return QStringLiteral("%1 ms").arg(std::lround(1000.0 * value));
+    if (a.unit == "kg") return withUnit(numberText(1000.0 * value), "g");
     return withUnit(numberText(value), a.unit);
 }
 
@@ -155,17 +157,17 @@ protected:
 /// Is this value set by a human? Not the tuned ones and the reference (both are set by *Retune*).
 bool settableByHand(const core_models::ParameterTable& table, const core_models::ParameterSpec& a)
 {
-    return !a.tuned && a.name != table.referenceValue;
+    return !a.tuned && a.name != table.referenceValue && (a.adjustable || !table.onlyAdjustable);
 }
 
 /// Does it already carry the set-by-hand key?
-bool isByHand(const core_models::Values& values, const core_models::ParameterSpec& a)
+bool isByHand(const core_models::CoreType& type, const core_models::Values& values, const core_models::ParameterSpec& a)
 {
     const auto carries = [](const std::vector<std::string>& q) { return std::find(q.begin(), q.end(), CoreView::kByHand) != q.end(); };
     const core_models::Value* w = values.find(a.name);
     if (w == nullptr) return false;
     if (const auto* k = std::get_if<core_models::Curve>(w)) return carries(k->sources);
-    if (a.adjustable) return *w != a.defaultValue;  // XB2 a: measured at the default
+    if (a.adjustable) return *w != core_models::defaultOf(type, values, a);  // XB2 a: measured at the default
     const std::vector<std::string>* q = values.sourcesOf(a.name);
     return q != nullptr && carries(*q);
 }
@@ -334,7 +336,7 @@ CoreView::CoreView(QWidget* parent) : QWidget(parent)
     m_tuningButton = new QPushButton(tr("Retune"), m_tuningRow);
     m_tuningButton->setObjectName(QStringLiteral("creatorCoreRetune"));
     m_tuningButton->setToolTip(tr("Calculate the tuned values and the output reference again from the values as they are now.\n"
-                                "Runs in the background: seconds for a bar, minutes for a reed or a brass instrument,\n"
+                                "Runs in the background: seconds for a bar, minutes for a reed, a brass or a bowed instrument,\n"
                                 "up to more than an hour for a plucked instrument"));
     connect(m_tuningButton, &QPushButton::clicked, this, [this] {
         if (m_isTuning)
@@ -564,7 +566,8 @@ QString CoreView::tuningHint() const
 void CoreView::showTuning()
 {
     const core_models::CoreType* type = typeOf(m_layer);
-    if (type == nullptr || m_part != Part::Core)
+    // with the body only where the core is tuned with it (36-8g)
+    if (type == nullptr || (m_part == Part::Body && !type->setBody))
     {
         m_tuningRow->setVisible(false);
         return;
@@ -734,7 +737,7 @@ void CoreView::showValues()
         const ControlValue& controlValue = *place;
         const core_models::Value* w = m_layer.coreValues.find(a.name);
         const std::string reason = a.adjustable && type->withoutEffect ? type->withoutEffect(m_layer.coreValues, a.name) : std::string();
-        const bool own = isByHand(m_layer.coreValues, a);
+        const bool own = isByHand(*type, m_layer.coreValues, a);
         QString text = tr("missing");
         core_models::EvidenceLevel evidence = a.evidenceLevel;
         QString origin = trTable(a.origin);
@@ -837,6 +840,7 @@ void CoreView::showState(const Layer& layer, Part part)
         if (part == Part::Body)
         {
             showBody();
+            showTuning();
             return;
         }
         showValues();
@@ -944,6 +948,8 @@ void CoreView::build()
     const core_models::ParameterTable& table = type->table;
     showHeader();
     m_hint->setVisible(m_part == Part::Core);
+    m_hint->setText(table.onlyAdjustable ? tr("Only the group at the top can be edited. A value you change is marked \"Set by you\"")
+                                         : tr("Click a curve to edit it. A value you change is marked \"Set by you\""));
     // 34m-10h-4 (XB2 a): the groups to adjust first
     std::vector<std::string> groups = table.groups;
     std::stable_partition(groups.begin(), groups.end(), [&](const std::string& g) { return hasAdjustable(table, g); });
@@ -971,8 +977,8 @@ void CoreView::build()
         m_grid->addWidget(new QLabel(tr("Heard at"), m_content), 1, 0);
         m_grid->addWidget(m_bodyPlaces, 1, 1, 1, 2);
         m_grid->setRowStretch(2, 1);
-        m_tuningRow->setVisible(false);
         showBody();
+        showTuning();
         return;
     }
     // there is always a curve in the editor: the selected one, otherwise the first that can be changed
@@ -1011,7 +1017,7 @@ void CoreView::build()
             defaults->setToolTip(tr("Set the values of this group back to those of the core"));
             connect(defaults, &QPushButton::clicked, this, [this, groupStd, type] {
                 for (const core_models::ParameterSpec& a : type->table.values)
-                    if (a.adjustable && a.group == groupStd) Q_EMIT valueChanged(qs(a.name), core_models::Value(numberOf(&a.defaultValue, a.from)));
+                    if (a.adjustable && a.group == groupStd) Q_EMIT valueChanged(qs(a.name), core_models::defaultOf(*type, m_layer.coreValues, a));
             });
             m_grid->addWidget(defaults, row, 2, Qt::AlignRight);
         }

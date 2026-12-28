@@ -14,15 +14,20 @@
  * change nothing is written; `--check` never writes and returns 1 if something is stale (like the
  * guard `*Instrument tuning*`). `--threads <n>` limits the pool (`core::setPoolMax`; S243, for long
  * runs such as the table of the round-trip filter of the plucked instruments).
+ * A core that is tuned with its body (`CoreType::setBody`, the bowed string; 36-8g) gets the one the layer names
+ * (`"body": "lib:<name>"`, from `asset/loop/instrument_bodies`); a missing body is an error.
  *
  * Written indented with Qt — for the bundled ones, run `python asset/loop/instrument_catalog.py` afterwards, which
  * sets the layout and the header from the catalog (command in `asset/loop/README.md`).
  ****************************************************************************************
  */
 
+#include "InstrumentBody/BodyAtBridge.hpp"
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/Tuning.hpp"
 #include "InstrumentModels/Cores.hpp"
+#include "loop/Body.hpp"
+#include "loop/BodyBuildPlan.hpp"
 #include "loop/CoreFile.hpp"
 
 #include <QCommandLineParser>
@@ -34,6 +39,7 @@
 #include <QSaveFile>
 #include <QTextStream>
 
+#include <memory>
 #include <string>
 
 int main(int argc, char* argv[])
@@ -102,6 +108,23 @@ int main(int argc, char* argv[])
             continue;
         }
         lumi::core_models::Values values = lumi::loop::valuesFromJson(type->table, layer.value(QStringLiteral("coreParams")).toObject());
+        std::unique_ptr<const lumi::core_models::Bridge> bridge;
+        if (type->setBody)
+        {
+            if (const QString link = layer.value(QStringLiteral("body")).toString(); !link.isEmpty())
+            {
+                lumi::body::Body body;
+                const QString file = lumi::loop::bundledBodyFolder() + QLatin1Char('/') + link.mid(link.indexOf(QLatin1Char(':')) + 1) + QStringLiteral(".lvinstbody");
+                if (!lumi::loop::loadBody(file, body))
+                {
+                    errorOut << "layer " << i << ": cannot read the body " << file << "\n";
+                    errorText = true;
+                    continue;
+                }
+                bridge = std::make_unique<const lumi::core_models::Bridge>(lumi::body::bridgeFrom(body));
+            }
+            type->setBody(values, bridge.get());
+        }
         if (parser.isSet(checkOpt))
         {
             for (const std::string& n : lumi::measure::staleValues(factory, core, values))
@@ -117,7 +140,8 @@ int main(int argc, char* argv[])
             continue;
         }
         const lumi::measure::TuningReport b =
-            lumi::measure::tuneAndNormalize(factory, lumi::measure::tuners(), core, values, parser.isSet(allOpt), parser.isSet(referenceOpt));
+            lumi::measure::tuneAndNormalize(factory, lumi::measure::tuners(), core, values, parser.isSet(allOpt), parser.isSet(referenceOpt), nullptr,
+                                            bridge.get());
         for (const std::string& e : b.errorText)
         {
             errorOut << "layer " << i << ": " << QString::fromStdString(e) << "\n";

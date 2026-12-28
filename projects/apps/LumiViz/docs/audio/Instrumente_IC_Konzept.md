@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.218.0  
+> **Version:** 0.219.0  
 > **Datum:** 2026-12-28 (Session 321)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3543,7 +3543,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-5 | **in Arbeit seit 2026-12-27 (S315): Violine gebaut** ([Bericht](../modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md); BO11 a: *Stoppani* ist die Violine, *Levaggi* und *Klimke* für das Ensemble; BO12 a, BO12-2 a: Abstrahlung je Band nach Bissinger 2008, über 4 kHz der mittlere Abfall aus TU-Note und Iowa). **Cello gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_abstrahlung_cello.md); BO13 a, S316: der Körper von Mansour 2016 wie gemessen; BO14 a: Abstrahlung je Band nach Iowa im ff, TU Berlin nur Gegenprobe). **Viola gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md); BO15 a: Maestre u. a. 2013, Bezug 1 s/kg an Violine und Cello derselben Abbildung geprüft, Abstrahlung nach Iowa im ff). **Kontrabass gebaut, nicht im Repo** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md); BO16 a: Rohdaten von Rau u. a. 2023, Abstrahlung bis 340 Hz aus deren Mikrofon, darüber nach Iowa im ff; gepusht und ausgeliefert erst, wenn die Lizenz der Daten geklärt ist). **Abklingen gezupfter Töne geklärt und gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md); BO17 a: Verlust am Finger). Körper: Violine als Modalfit an CNSM (F-7 a, Weg wie die Gitarre), Abstrahlung an Hörorten; Cello, Viola, Kontrabass nach den Funden aus 36-1 | Wolfton des Cellos an der stärksten Mode des Körpers da (F♯3 bis G3, BO13 a); Lautheit über den Umfang nach 36-2; **Haltepunkt** Körper je Instrument (gemessen, gerechnet oder zurückgestellt) |
 | 36-6 | **erledigt 2026-12-28 (S319)**: Weg der Stärke (BO18 a, [Bericht](../modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md)), Ansatz, größte Stärke und Bogenwechsel (BO19 a, BO20 a, BO21 a, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_ansatz_bogenwechsel.md)). Bogenführung: Weg der Stärke durch Abstand, Kraft und Geschwindigkeit (F-3 a), Ansatz, Bogenwechsel (F-4 a); Fenster nur mit einer Gleitphase je Periode | jede Taste spielt bei fünf Stärken Helmholtz; Dynamik gegen 36-2; **Haltepunkt** Weg der Stärke |
 | 36-7 | **gebaut 2026-12-28 (S319, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)); Kraft je Stärke nach BO22 a; Kraftgrenzen nach BO24 a; Abstrahlung der Körper nach BO25 a gebaut (S320, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md)).** Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
-| 36-8 | **in Arbeit seit 2026-12-28 (S321): Skizze gebilligt** (BO26 a bis BO28 a). App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
+| 36-8 | **erledigt 2026-12-28 (S321)**, 36-8a bis 36-8g (BO26 a bis BO35 a). App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
 | 36-9 | Ensemble (F-8 a): Zahl der Stimmen, gestreute Stimmung, Einsätze, Vibrato, Körper | Rechenzeit für acht Stimmen gemessen und vorgelegt |
 | 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble; Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
 | 36-11 | Ganze Stücke mit Begleitung: Kandidaten (gemeinfrei) vorlegen, übertragen | nach Patriks Wahl; Spitze LV1 a, Loop-Werte, Klangfassung |
@@ -3704,7 +3704,7 @@ Cello oder Kontrabass höhere Kräfte zeigt oder das Spiccato dort beim Hören z
 | 36-8d | Kern: Pizzicato, Spiccato, Tremolo, Col legno | **gebaut 2026-12-28 (S321)** ([Bericht](../modellierung/bogen-saite/2026-12-28_S321_vier_spielweisen.md)): Spiccato je Taste gestimmt (BO29 a), an Cello und Kontrabass leiser als das Ziel, weil die Bogenkraft begrenzt (BO35 a) |
 | 36-8e | App: Körper am Steg für diesen Kern, Saitensatz ohne Bünde, Planung der Striche, Doppelgriff und Brechung (BO28 a), Felder in der `.lvloop` | **gebaut 2026-12-28 (S321)**, Einzelheiten unter der Tabelle: Töne der App Abtastwert für Abtastwert gleich dem Kern, Datei hin und zurück |
 | 36-8f | Editor nach BO26 a und BO27 a | **gebaut 2026-12-28 (S321)**, Einzelheiten unter der Tabelle: je Spielweise ein Fall durch den Editor, Bild |
-| 36-8g | Creator: *Playing*, *Body*, *Play as*; der Stimmer bekommt den Körper | Fall durch den Creator, Bild; Handbuch, Übersetzung |
+| 36-8g | Creator: *Playing*, *Body*, *Play as*; der Stimmer bekommt den Körper | **gebaut 2026-12-28 (S321)**, Einzelheiten unter der Tabelle: Fälle durch den Creator, Bild, Handbuch 1.224.0 |
 
 **36-8e, gebaut** (`loop/BowPlan`, `InstrumentInfo::bow`, `jobAtBridge`; Tests `test_LoopBow`):
 
@@ -3735,6 +3735,19 @@ Cello oder Kontrabass höhere Kräfte zeigt oder das Spiccato dort beim Hören z
   sonst stünden zwei gleiche Striche hintereinander. Das ändert gegen 36-8e nur das Vorzeichen des Tons nach einer solchen Note.
 - **`contact` und `mute`** zeigen ihre Stufen als *Tasto*, *Ord.*, *Pont.* und *Open*, *Mute*.
 - **Grenze:** Der Editor rechnet die Wechsel mit dem Tempo des Loops und ohne die Expression am Clip; unter einer Tempo-Spur oder mit einer solchen Kurve weicht die Anzeige vom Klang ab.
+
+**36-8g, gebaut** (`CoreView`, `InstrumentCreator`; Tests `test_LoopBow`, Bild mit `LUMIVIZ_CREATOR_BOW_IMAGE`):
+
+- **Gruppe *Playing*** oben und als einzige stellbar (`ParameterTable::onlyAdjustable`), mit *Defaults*: Bogenlänge, *Slide* je Halbton, Abstand *Tasto* und *Ponticello*, Masse des
+  Dämpfers, Anteil des *Spiccato* an der Saite, Tremolo, Vibrato. Die übrigen Gruppen sind zu und nur zum Ansehen. Vorgabe ist der Wert des eigenen Instruments, nicht der
+  der Violine (`CoreType::defaultFrom`, erkannt an den leeren Saiten).
+- **Gegen die Skizze:** Die Abstände stehen als Anteil der Saite in Prozent statt in mm und die Berührung des *Spiccato* als Anteil des Schwungs statt in ms, weil der Kern so rechnet und
+  die Länge je Ton eine andere ist.
+- **Gestimmt gegen stellbar:** Bogenlänge, *Slide*, *Ponticello*, Tremolo und Vibrato wirken sofort. *Tasto*, Dämpfer und *Spiccato* machen nur ihre eigenen gestimmten Wege alt; *Retune* rechnet nur diese.
+- ***Body*:** Ein anderer Körper setzt seine Prüfzahl (`CoreType::setBody`), alles Gestimmte gilt dann als alt, und *Retune* steht auch im Kasten *Body*. Zurück auf den alten Körper passt es wieder.
+- **Stimmer:** *Retune* und `InstrumentTuneTool` geben den Körper der Schicht mit. Fehlt seine Datei, wird nicht am starren Steg gestimmt, sondern abgebrochen.
+- ***Play as*:** *Arco*, *Spiccato*, *Tremolo*, *Col legno*, *Pizzicato*, *Legato*, *Slide*. Die gebundenen kommen einen Ganzton von unten; auf den zwei tiefsten Tönen von oben.
+- **Grenze:** Ändert sich eine Körperdatei bei gleichem Namen, merkt es der Creator erst bei *Retune*; `InstrumentTuneTool --check` meldet es.
 
 ✅ **BO25-1 a** (Patrik S320), gebaut in S321: **`violin_levaggi` und `violin_klimke` bekommen je ihre eigene Berichtigung der Abstrahlung gegen dasselbe Soll wie
 `violin_stoppani`.** Verworfen: b (die Werte von Stoppani), c (unverändert). Kippt auf c, wenn die drei Violinen im Ensemble zu ähnlich klingen. Zahlen:
@@ -3779,6 +3792,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.219.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8g gebaut (Creator: *Playing*, *Body*, *Play as*; Stimmer mit Körper), damit 36-8 erledigt. |
 | 0.218.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8f gebaut (Editor: Spur *Bow*, Zeichen an den Noten, Menü, Tasten; Bogenwechsel in der Note). |
 | 0.217.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8e gebaut (App: Körper am Steg, Saiten ohne Bünde, Striche, Doppelgriff, Brechung, `.lvloop` Fassung 26). |
 | 0.216.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8d gebaut (Spiccato, Tremolo, Pizzicato, Col legno), BO35 a. |

@@ -1,6 +1,6 @@
 # InstrumentCore — die Bibliothek der Rechenkerne
 
-> **Version:** 0.28.0  
+> **Version:** 0.29.0  
 > **Datum:** 2026-12-28  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34c; 34g: Umfang je Instrument, gestimmte Werte in Reihenfolge; QM1 a: Quellen am Wert; 34k-7b: Steg im Auftrag, Saite und Bund, Kraft je Stegpunkt; 34k-7d: gestimmte Liste; 34k-7d-4: Ausgleichsrechnung aus `InstrumentMeasure`; 34k-7e: feste Rate, Rechnung am Steg in Stücken, Umsetzer der Rate; 34k-8b: Spielweise der Note, Saitensatz des Kerns; 34k-8c: Weg der Hand, Bindung; 34m-8: Fall, Doit, Growl an der Note, Namen der Stufen einer Schalter-Spur; 34m-9: spielbare Tasten des Kerns; 34m-10d-1: Saat je Vorkommen; 34m-10e: Linien des Kerns; 34m-10f-1: Flussgesetz des Kerns; 34m-10f-3: Atem-Linie, Massstab der Dynamik; 34m-10f-5: Streuung der Intonation; 34m-10h-4: stellbare Werte; 36-8e: Saiten eines Streichinstruments); die Kerne in `InstrumentModels` (34d, BK1 a)  
@@ -73,6 +73,7 @@ näher, meldet die Zerlegung `degenerate` (L11) — die Vektoren des Paars sind 
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.29.0 | 2026-12-28 | Session 321 (Bibliothek 0.31.0). 36-8g: `CoreType::defaultFrom` und `defaultOf` (Vorgabe eines stellbaren Werts je Instrument), `CoreType::setBody` (was der Kern vom Körper am Steg merkt), `ParameterTable::onlyAdjustable`; ein stellbarer Wert darf Gestimmtes alt machen. Kein Kern rechnet anders. |
 | 0.28.0 | 2026-12-28 | Session 321 (Bibliothek 0.30.0). Bogenwechsel innerhalb eines Tons als Auskunft (36-8f): `BowTurns`, `CoreType::bowTurnsFrom`, freiwillig und ohne `create`. Kein Kern rechnet anders. |
 | 0.27.0 | 2026-12-28 | Session 321 (Bibliothek 0.29.0). Saiten eines Streichinstruments als Auskunft (36-8e): `BowedStringRange`, `CoreType::bowedStringsFrom`, freiwillig und ohne `create`. Kein Kern rechnet anders. |
 | 0.26.0 | 2026-12-28 | Session 321 (Bibliothek 0.28.0). Spielweise am Bogen im Auftrag (36-8b): `BowStyle` und `ChainNote::bowStyle`, Vorgabe *Arco*. Ohne Angabe wie bisher. |
