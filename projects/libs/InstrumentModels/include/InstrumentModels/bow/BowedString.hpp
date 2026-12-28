@@ -35,7 +35,6 @@
 
 #include "InstrumentModels/common/RoundTrip.hpp"
 
-#include <complex>
 #include <cstddef>
 #include <vector>
 
@@ -147,13 +146,8 @@ private:
     double m_admittance = 0.0;
     double m_force = 0.0;
 
-    struct Body
-    {
-        std::vector<std::complex<double>> pole, b0, b1, z;
-        std::vector<double> shape;
-        double through = 0.0;  ///< velocity per force of the same tick
-    };
-    Body m_body;
+    Modes m_body;                ///< the body at the bridge; `inBand` its modes
+    double m_bodyThrough = 0.0;  ///< its velocity per force of the same tick
     double m_kick = 0.0;  ///< the bridge force that a change of the bridge velocity takes away in the same tick
     double m_bridgeForce = 0.0, m_bridgeVelocity = 0.0, m_bridgeDisplacement = 0.0;
 };

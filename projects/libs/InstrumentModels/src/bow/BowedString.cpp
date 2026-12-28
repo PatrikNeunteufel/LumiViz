@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <numbers>
 #include <stdexcept>
 
@@ -150,6 +151,36 @@ double drive(const Fields& f, double force)
     return driveScalar(f, force);
 }
 
+/// The bridge has changed its velocity: every transverse mode gets its share.
+void kickScalar(double* zR, double* zI, const double* kickR, const double* kickI, std::size_t n, double change)
+{
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        zR[i] -= kickR[i] * change;
+        zI[i] -= kickI[i] * change;
+    }
+}
+
+#if defined(LUMI_X64)
+LUMI_AVX void kickAvx(double* zR, double* zI, const double* kickR, const double* kickI, std::size_t n, double change)
+{
+    const __m256d c = _mm256_set1_pd(change);
+    for (std::size_t i = 0; i < n; i += 4)
+    {
+        _mm256_storeu_pd(zR + i, _mm256_sub_pd(_mm256_loadu_pd(zR + i), _mm256_mul_pd(_mm256_loadu_pd(kickR + i), c)));
+        _mm256_storeu_pd(zI + i, _mm256_sub_pd(_mm256_loadu_pd(zI + i), _mm256_mul_pd(_mm256_loadu_pd(kickI + i), c)));
+    }
+}
+#endif
+
+void kick(double* zR, double* zI, const double* kickR, const double* kickI, std::size_t n, double change)
+{
+#if defined(LUMI_X64)
+    if (tickWithAvx()) return kickAvx(zR, zI, kickR, kickI, n, change);
+#endif
+    kickScalar(zR, zI, kickR, kickI, n, change);
+}
+
 template <class M>
 Fields fieldsOf(M& m)
 {
@@ -200,16 +231,18 @@ BowedString::BowedString(const roundtrip::StringValues& string, const Torsion& t
     m_transverse.resize(static_cast<std::size_t>(n));
     if (torsion.speedRatio > 0.0)
         m_torsional.resize(static_cast<std::size_t>(kBandStop * 2.0 * longest / (torsion.speedRatio * std::sqrt(string.tension / string.mass))));
-    for (const BodyMode& b : body)
+    m_body.resize(body.size());
+    m_body.inBand = static_cast<int>(body.size());
+    for (std::size_t i = 0; i < body.size(); ++i)
     {
+        const BodyMode& b = body[i];
         const double omega = 2.0 * kPi * b.hz;
         const TickMode t = tickMode(omega, 0.5 * b.loss * omega, m_dt);
-        m_body.pole.push_back(t.pole);
-        m_body.b0.push_back(t.b0);
-        m_body.b1.push_back(t.b1);
-        m_body.z.emplace_back(0.0);
-        m_body.shape.push_back(b.shape);
-        m_body.through += b.shape * b.shape * t.b0.real();
+        m_body.poleR[i] = t.pole.real(), m_body.poleI[i] = t.pole.imag();
+        m_body.b0R[i] = t.b0.real(), m_body.b0I[i] = t.b0.imag();
+        m_body.b1R[i] = t.b1.real(), m_body.b1I[i] = t.b1.imag();
+        m_body.shape[i] = b.shape;
+        m_bodyThrough += b.shape * b.shape * t.b0.real();
     }
     tuneAll(false);
 }
@@ -360,27 +393,17 @@ double BowedString::apply(double force)
     if (m_torsional.inBand > 0) (void)drive(fieldsOf(m_torsional), force);
     m_force = force;
     Modes& m = m_transverse;
-    if (!m_body.z.empty())
+    if (m_body.inBand > 0)
     {
-        double free = 0.0;
-        for (std::size_t b = 0; b < m_body.z.size(); ++b)
-        {
-            m_body.z[b] = m_body.z[b] * m_body.pole[b] + m_body.b1[b] * (m_body.shape[b] * m_bridgeForce);
-            free += m_body.shape[b] * m_body.z[b].real();
-        }
+        const double free = turn(fieldsOf(m_body), m_bridgeForce);
         // F = F₀ − κ (v − v_old) − (T / L) (y_old + dt/2 (v + v_old)), v = v_free + D F
         const double spring = m_string.tension / m_length, half = 0.5 * m_dt, old = m_bridgeVelocity;
         const double h = m_kick + half * spring;
-        onBridge = (onBridge + m_kick * old - spring * (m_bridgeDisplacement + half * old) - h * free) / (1.0 + h * m_body.through);
-        m_bridgeVelocity = free + m_body.through * onBridge;
+        onBridge = (onBridge + m_kick * old - spring * (m_bridgeDisplacement + half * old) - h * free) / (1.0 + h * m_bodyThrough);
+        m_bridgeVelocity = free + m_bodyThrough * onBridge;
         m_bridgeDisplacement += half * (m_bridgeVelocity + old);
-        for (std::size_t b = 0; b < m_body.z.size(); ++b) m_body.z[b] += m_body.b0[b] * (m_body.shape[b] * onBridge);
-        const double change = m_bridgeVelocity - old;
-        for (std::size_t i = 0; i < m.sounding(); ++i)
-        {
-            m.zR[i] -= m.kickR[i] * change;
-            m.zI[i] -= m.kickI[i] * change;
-        }
+        (void)drive(fieldsOf(m_body), onBridge);
+        kick(m.zR.data(), m.zI.data(), m.kickR.data(), m.kickI.data(), m.computed(), m_bridgeVelocity - old);
     }
     m_bridgeForce = onBridge;
     return onBridge;

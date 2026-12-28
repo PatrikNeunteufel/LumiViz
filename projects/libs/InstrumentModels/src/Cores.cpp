@@ -4,6 +4,7 @@
  */
 #include "InstrumentModels/Cores.hpp"
 
+#include "InstrumentModels/bow/BowCore.hpp"
 #include "InstrumentModels/brass/BrassCore.hpp"
 #include "InstrumentModels/hammer/HammerCore.hpp"
 #include "InstrumentModels/struckstring/StruckStringCore.hpp"
@@ -37,6 +38,8 @@ const Factory& cores()
         assert(errorsPluck.empty());
         [[maybe_unused]] const std::vector<std::string> errorsBrass = f.registerType(brass::coreType());  // 34m: family 7
         assert(errorsBrass.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsBow = f.registerType(bow::coreType());  // 36-7: family 3
+        assert(errorsBow.empty());
         return f;
     }();
     return builtIn;

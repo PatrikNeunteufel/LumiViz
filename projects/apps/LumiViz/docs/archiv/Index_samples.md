@@ -12,11 +12,11 @@
 
 *Stand 2026-12-28.*
 
-**Gesamt:** 67 Dateien, 6.3 GB.
+**Gesamt:** 70 Dateien, 6.3 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
-| `Klasse 3 - Bogen-Saite/Rau_FA2023_Impulsantworten` | 26 | 209.5 MB | .mat 20, .md 1, .tsv 1, .rtf 1, (ohne) 1 |
+| `Klasse 3 - Bogen-Saite/Rau_FA2023_Impulsantworten` | 29 | 209.8 MB | .mat 20, .txt 2, .md 1, .tsv 1, .rtf 1 |
 | `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 5 | 2.9 GB | .zip 1, .csv 1, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
@@ -30,7 +30,7 @@
 - Lizenz:** für die Daten **keine genannt** (Seite und README gelesen 2026-12-28). Der Aufsatz trägt CC BY 3.0. Deshalb nur
 - messen und gegenprüfen; nichts davon ausliefern, bis die Lizenz geklärt ist.
 - Lizenz der Daten geklärt ist.
-- Unterordner: `body` (2), `MeasurementsLab` (20)
+- Unterordner: `body` (5), `MeasurementsLab` (20)
 
 ### Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858
 
@@ -69,7 +69,7 @@
 
 *Stand 2026-12-28.*
 
-**Gesamt:** 44838 Dateien, 48.2 GB.
+**Gesamt:** 44841 Dateien, 48.2 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -87,7 +87,7 @@
 | `Klasse 3 - Bogen-Saite/Iowa_MIS_Strings2012_stereo2496` | 267 | 7.5 GB | .aif 264, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/Lampis_Zenodo13374477` | 37298 | 4.8 GB | .wav 37295, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/Lampis_Zenodo17782538` | 9 | 14.2 GB | .npz 4, .7z 1, (ohne) 1, .tsv 1, .md 1 |
-| `Klasse 3 - Bogen-Saite/Rau_FA2023_Impulsantworten` | 26 | 209.5 MB | .mat 20, .tsv 1, (ohne) 1, .rtf 1, .md 1 |
+| `Klasse 3 - Bogen-Saite/Rau_FA2023_Impulsantworten` | 29 | 209.8 MB | .mat 20, .txt 2, .tsv 1, (ohne) 1, .rtf 1 |
 | `Klasse 3 - Bogen-Saite/TinySOL_Strings` | 1197 | 719.1 MB | .wav 1193, .md 1, .tsv 1, (ohne) 1, .csv 1 |
 | `Klasse 3 - Bogen-Saite/TU-Note_Violin` | 2083 | 2.1 GB | .wav 1384, .txt 695, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 3 - Bogen-Saite/TU_Berlin_Weinzierl_DepositOnce19858` | 5 | 2.9 GB | .csv 1, .md 1, .tsv 1, (ohne) 1, .zip 1 |
@@ -222,7 +222,7 @@
 - Lizenz:** für die Daten **keine genannt** (Seite und README gelesen 2026-12-28). Der Aufsatz trägt CC BY 3.0. Deshalb nur
 - messen und gegenprüfen; nichts davon ausliefern, bis die Lizenz geklärt ist.
 - Lizenz der Daten geklärt ist.
-- Unterordner: `body` (2), `MeasurementsLab` (20)
+- Unterordner: `body` (5), `MeasurementsLab` (20)
 
 ### Klasse 3 - Bogen-Saite/TinySOL_Strings
 

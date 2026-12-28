@@ -5,6 +5,7 @@
 #include "InstrumentMeasure/Tuning.hpp"
 
 #include "InstrumentMeasure/Cancellation.hpp"
+#include "InstrumentMeasure/BowTuning.hpp"
 #include "InstrumentMeasure/BrassTuning.hpp"
 #include "InstrumentMeasure/ToneBarTuning.hpp"
 #include "InstrumentMeasure/ReedTuning.hpp"
@@ -19,8 +20,9 @@ namespace lumi::measure
 const std::vector<Tuner>& tuners()
 {
     // the families bring their own: family 4 in 34g (KS2 a, KS3 a), family 10 in 34j, family 2 in 34k
-    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner()};  // 34j-3: family 10, 34k-3: family 2,
-                                                                                                    // 34m-3: family 7
+    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner(), bowTuner()};  // 34j-3: family 10, 34k-3:
+                                                                                                                // family 2, 34m-3: family 7,
+                                                                                                                // 36-7: family 3
     return list;
 }
 
@@ -33,7 +35,7 @@ const Tuner* tunerFor(const std::vector<Tuner>& list, std::string_view core)
 namespace
 {
 TuningReport computeTuning(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core, core_models::Values& values,
-                            bool all, bool reference)
+                            bool all, bool reference, const core_models::Bridge* bridge)
 {
     TuningReport b;
     const core_models::CoreType* type = factory.type(core);
@@ -63,12 +65,12 @@ TuningReport computeTuning(const core_models::Factory& factory, const std::vecto
     if (!toTune.empty())
     {
         const Tuner* s = tunerFor(list, core);
-        if (s == nullptr || !s->tune)
+        if (s == nullptr || (!s->tune && !s->tuneAtBridge))
         {
             b.errorText.push_back("no tuner for core: " + std::string(core));
             return b;
         }
-        const TunedValues fresh = s->tune(factory, values, toTune);
+        const TunedValues fresh = s->tuneAtBridge ? s->tuneAtBridge(factory, values, toTune, bridge) : s->tune(factory, values, toTune);
         for (const std::string& name : toTune)
         {
             const auto it = std::find_if(fresh.begin(), fresh.end(), [&](const auto& p) { return p.first == name; });
@@ -105,14 +107,14 @@ TuningReport computeTuning(const core_models::Factory& factory, const std::vecto
 }  // namespace
 
 TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core, core_models::Values& values,
-                               bool all, bool reference, const std::atomic<bool>* cancel)
+                               bool all, bool reference, const std::atomic<bool>* cancel, const core_models::Bridge* bridge)
 {
-    if (cancel == nullptr) return computeTuning(factory, list, core, values, all, reference);
+    if (cancel == nullptr) return computeTuning(factory, list, core, values, all, reference, bridge);
     const CancelScope range(cancel);
     try
     {
         core_models::Values fresh = values;  // only the complete result goes into the values
-        TuningReport b = computeTuning(factory, list, core, fresh, all, reference);
+        TuningReport b = computeTuning(factory, list, core, fresh, all, reference, bridge);
         checkCancel();
         values = std::move(fresh);
         return b;

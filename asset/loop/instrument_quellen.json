@@ -905,6 +905,54 @@
       "creditRequired": true,
       "shippable": true,
       "note": "34m-10h-1 (S295): die Zeit der Ventile zwischen gebundenen Noten; schwache Quelle, die Arbeit dahinter nicht gelesen (S294)"
+    },
+    {
+      "key": "walstijn2026",
+      "credit": "M. van Walstijn, V. Chatziioannou, A. Lampis, E. Matusiak, A thermal elasto-plastic friction model for bowed-string simulation, Acta Acustica 10, 47 (2026), Tab. 1",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO6 a: Reibung des Kerns bowedString, Gl. 8 bis 32 und Tab. 1; gelesen in S311 / S312"
+    },
+    {
+      "key": "pickering1985",
+      "credit": "N. C. Pickering, Physical Properties of Violin Strings, Journal of the Catgut Acoustical Society 44 (1985), p. 7",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO7 a: Zug und Masse der Violinsaiten (Dominant); am Seitenbild gelesen (S313)"
+    },
+    {
+      "key": "mansour2016",
+      "credit": "H. Mansour, The Bowed String and its Playability: Theory, Simulation and Analysis, PhD thesis, McGill University (2016), Tab. 2.1, p. 38, p. 70",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO7 a, BO8 a: Saiten des Cellos, Form der Verluste, Torsion; am Seitenbild gelesen (S313)"
+    },
+    {
+      "key": "wollman2010",
+      "credit": "Wollman et al. (2010), torsion of a Flexocor E1 double bass string (16 / 13.5 ms)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO8 a: Torsion der Kontrabasssaiten; in der Textebene gelesen (S313, 2026-12-27_S313_saiten.md)"
+    },
+    {
+      "key": "thomastik-streicher",
+      "credit": "Thomastik-Infeld, catalogue: tensions of Dominant 141 (viola) and Spirocore 3885 (double bass)",
+      "license": "catalogue - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO7 a: Zug des Herstellers, Masse daraus gerechnet (S313)"
+    },
+    {
+      "key": "askenfelt1988",
+      "credit": "A. Askenfelt, Measurement of the bowing parameters in violin playing, STL-QPSR 1/1988, 1-30",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-7 (S319), BO18 a: Abstand, Kraft und Geschwindigkeit je Staerke an der Violine; Seiten am Bild gelesen (S318)"
     }
   ]
 }

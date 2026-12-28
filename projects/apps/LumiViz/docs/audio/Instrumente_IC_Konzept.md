@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.207.0  
-> **Datum:** 2026-12-28 (Session 317)  
+> **Version:** 0.209.0  
+> **Datum:** 2026-12-28 (Session 319)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3541,8 +3541,8 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-3 | **erledigt 2026-12-26 (S312, BO6 a, [Bericht](../modellierung/bogen-saite/2026-12-26_S312_pruefstand_reibung.md)):** Prüfstand Saite ohne Körper, als Probe: Torsion, Biegesteife und Verlust nach Galluzzo Tab. 1, Laufzeit richtig gezählt; darauf die drei Reibgesetze (klassisch, rekonstruiert, thermisch). Zuerst Abb. 3b und 3c der Quelle nachstellen, dann gegen Abb. 3a, Schoonderwaldt Tab. VII und den Ansatz nach Lampis messen | die eigene Rechnung trifft Abb. 3b und 3c; **Haltepunkt** Reibgesetz |
 | 36-4 | **erledigt 2026-12-27 (S314, BO7 a bis BO10 a, Berichte [Saiten](../modellierung/bogen-saite/2026-12-27_S313_saiten.md), [Bauart](../modellierung/bogen-saite/2026-12-27_S314_bauart_schleife.md)):** Saiten der vier Instrumente: Zug, Masse, Steife, Verlust, Torsion je Saite mit Quelle; die Saite als Summe ihrer Moden mit dem Bogen an beliebiger Stelle (`InstrumentModels/bow`, BO10 a); laufende Länge ohne Energiepumpen (GW5 a). Das Abklingen mit Körper prüft 36-5 (BO7 a) | Teiltöne ±3 Cent, Abklingen gegen die Zielgröße aus 36-2; Vibrato hin und zurück ohne Pegeländerung je Teilton |
 | 36-5 | **in Arbeit seit 2026-12-27 (S315): Violine gebaut** ([Bericht](../modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md); BO11 a: *Stoppani* ist die Violine, *Levaggi* und *Klimke* für das Ensemble; BO12 a, BO12-2 a: Abstrahlung je Band nach Bissinger 2008, über 4 kHz der mittlere Abfall aus TU-Note und Iowa). **Cello gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_abstrahlung_cello.md); BO13 a, S316: der Körper von Mansour 2016 wie gemessen; BO14 a: Abstrahlung je Band nach Iowa im ff, TU Berlin nur Gegenprobe). **Viola gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md); BO15 a: Maestre u. a. 2013, Bezug 1 s/kg an Violine und Cello derselben Abbildung geprüft, Abstrahlung nach Iowa im ff). **Kontrabass gebaut, nicht im Repo** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md); BO16 a: Rohdaten von Rau u. a. 2023, Abstrahlung bis 340 Hz aus deren Mikrofon, darüber nach Iowa im ff; gepusht und ausgeliefert erst, wenn die Lizenz der Daten geklärt ist). **Abklingen gezupfter Töne geklärt und gebaut** (S317, [Bericht](../modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md); BO17 a: Verlust am Finger). Körper: Violine als Modalfit an CNSM (F-7 a, Weg wie die Gitarre), Abstrahlung an Hörorten; Cello, Viola, Kontrabass nach den Funden aus 36-1 | Wolfton des Cellos an der stärksten Mode des Körpers da (F♯3 bis G3, BO13 a); Lautheit über den Umfang nach 36-2; **Haltepunkt** Körper je Instrument (gemessen, gerechnet oder zurückgestellt) |
-| 36-6 | **in Arbeit seit 2026-12-28 (S318): Weg der Stärke entschieden** (BO18 a, [Bericht](../modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md)); offen Ansatz und Bogenwechsel. Bogenführung: Weg der Stärke durch Abstand, Kraft und Geschwindigkeit (F-3 a), Ansatz, Bogenwechsel (F-4 a); Fenster nur mit einer Gleitphase je Periode | jede Taste spielt bei fünf Stärken Helmholtz; Dynamik gegen 36-2; **Haltepunkt** Weg der Stärke |
-| 36-7 | Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
+| 36-6 | **erledigt 2026-12-28 (S319)**: Weg der Stärke (BO18 a, [Bericht](../modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md)), Ansatz, größte Stärke und Bogenwechsel (BO19 a, BO20 a, BO21 a, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_ansatz_bogenwechsel.md)). Bogenführung: Weg der Stärke durch Abstand, Kraft und Geschwindigkeit (F-3 a), Ansatz, Bogenwechsel (F-4 a); Fenster nur mit einer Gleitphase je Periode | jede Taste spielt bei fünf Stärken Helmholtz; Dynamik gegen 36-2; **Haltepunkt** Weg der Stärke |
+| 36-7 | **gebaut 2026-12-28 (S319, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)); offen Klangfarbe über der Stärke und Kraftgrenzen (Entscheid Patrik).** Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
 | 36-8 | App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
 | 36-9 | Ensemble (F-8 a): Zahl der Stimmen, gestreute Stimmung, Einsätze, Vibrato, Körper | Rechenzeit für acht Stimmen gemessen und vorgelegt |
 | 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble; Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
@@ -3618,6 +3618,20 @@ Tasten ohne Helmholtz als bekannte Abweichung), c (nur Geschwindigkeit: 471 stat
 klären“, wenn der Stimmer in 36-7 an vielen Tasten unter 14 LU Dynamik misst oder eine Quelle für Viola oder Kontrabass höhere Kräfte
 belegt. **Bekannt offen:** H5 ändert sich von pp nach ff nicht (Ziel +1,1 bis +6,6 dB), Vorlage in 36-7 an der Messkette.
 
+✅ **BO19 a** (Patrik S319): **Der Stimmer bestimmt je Taste und Stärke die Beschleunigung des Bogens beim Ansatz**, die auch bei ±10 % Kraft
+hält, mit höchstens 0,65 s Anlauf und bei Gleichstand nahe 150 ms. Kraft und Abstand bleiben beim Ansatz gleich. BO4 a halten damit 95 %
+der gerechneten Fälle (Violine 98, Viola 97, Cello 99, Kontrabass 87). Kippt auf ein Gesetz aus Kraft, Saitenmasse und Abstand (89 %),
+wenn benachbarte Tasten hörbar verschieden ansprechen.
+
+✅ **BO20 a** (Patrik S319, ergänzt BO18 a): **ff ist je Taste die größte Stärke, die hält und nach BO4 a anspricht**, höchstens 7,0 m/s; die
+Stufen darunter teilen den Bereich bis pp gleichmäßig in dB. Gegen BO18 a werden 30 von 150 Tasten im ff leiser, 16 davon am Kontrabass.
+Kippt, wenn der Kontrabass mit mehr als 8 N besser anspricht; dann zuerst die Kraftgrenze ändern.
+
+✅ **BO21 a** (Patrik S319, führt F-4 a aus): **Beim Bogenwechsel bremst und beschleunigt der Bogen mit der gestimmten Beschleunigung des Ansatzes
+gerade durch null**, Kraft und Abstand bleiben gleich. 90 % der Fälle halten danach (Kontrabass 74 %). Kippt auf eine kurz gesenkte Kraft,
+wenn der Wechsel in Hörproben als Loch auffällt. Zahlen und Verworfenes zu allen dreien:
+[Bericht](../modellierung/bogen-saite/2026-12-28_S319_ansatz_bogenwechsel.md).
+
 ✅ **BO1 a** (Patrik S311): **Kein Umzug Bit für Bit.** Der Kern `bowedString` entsteht in 36-7 aus den Ergebnissen von 36-3 bis
 36-6; die Vorlage bleibt bis 36-12 als Vergleich in den Proben. Grund: ein Umzug schriebe ein Verhalten fest, das in 53 % der
 Töne falsch ist, und Saite, Verlust, Bogenkraft und Ausgang werden ersetzt; die Reibung ist mit den gestrichenen Stäben schon
@@ -3638,6 +3652,8 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.209.0 | 2026-12-28 | Session 319 (Opus 5.6). §6b: 36-7 gebaut (Kern `bowedString`, Stimmer, Wächter, Messfall); Rechenzeit und Raten halten, Klangfarbe (BO3 a) und Dynamik des Kontrabasses nicht. |
+| 0.208.0 | 2026-12-28 | Session 319 (Opus 5.6). §6b: BO19 a, BO20 a, BO21 a (Ansatz, größte Stärke, Bogenwechsel), 36-6 erledigt. |
 | 0.207.0 | 2026-12-28 | Session 318 (Fable 5.2). §6b: BO18 a, Weg der Stärke am Bogen (36-6, Haltepunkt). |
 | 0.206.0 | 2026-12-28 | Session 317 (Opus 5.6). §6b: BO17 a, Verlust am Finger an gegriffenen Tönen, gebaut. |
 | 0.205.0 | 2026-12-28 | Session 317 (Opus 5.6). §6b: BO16 a, Körper des Kontrabasses gebaut, wegen der Lizenz nicht im Repo. |

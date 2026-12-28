@@ -46,6 +46,11 @@ struct Tuner
 {
     std::string core;
     std::function<TunedValues(const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names)> tune;
+    /// Since 0.36.0 (36-7): instead of `tune` for a core whose tuned values depend on the body at the bridge (the bowed
+    /// string); nullptr = a rigid bridge.
+    std::function<TunedValues(const core_models::Factory& factory, const core_models::Values& values, const std::vector<std::string>& names,
+                              const core_models::Bridge* bridge)>
+        tuneAtBridge = nullptr;
 };
 
 /// The built-in tuners (IK2-11 a: family 4 `bar` since 34g, `ToneBarTuning.hpp`; family 10 in 34j, family 2 in 34k).
@@ -69,10 +74,11 @@ struct TuningReport
 /// with `all`, every one), remembers their fingerprints and
 /// then — with `reference` — recomputes the reference. If a core with tuned values lacks its tuner, `errorText` says so.
 /// If `*cancel` is set meanwhile (nullptr = none), the calculation stops at the next step: `cancelled`, `values`
-/// as before. The signal must live until the return; without it everything computes the same, bit for bit.
+/// as before. The signal must live until the return; without it everything computes the same, bit for bit. `bridge`: the body
+/// of the instrument for a tuner that needs it (`Tuner::tuneAtBridge`).
 [[nodiscard]] TuningReport tuneAndNormalize(const core_models::Factory& factory, const std::vector<Tuner>& list, std::string_view core,
                                              core_models::Values& values, bool all, bool reference,
-                                             const std::atomic<bool>* cancel = nullptr);
+                                             const std::atomic<bool>* cancel = nullptr, const core_models::Bridge* bridge = nullptr);
 
 /// What is stale in `values`, without computing: the tuned values with a foreign fingerprint (IK2-11 a). The reference is
 /// checked by `referenceStale` (it has to compute a tone).

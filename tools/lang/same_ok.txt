@@ -1001,3 +1001,7 @@ Warp
 Waveguide
 Zoom
 — Presets —
+
+# The core bowedString (36-7): the same word, or a decision by its number
+Finger
+BO9 a

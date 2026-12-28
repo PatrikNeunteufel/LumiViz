@@ -1,10 +1,16 @@
 # Bogen-Saite (Klasse 3)
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 36
-> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — die Saite ist gebaut (`InstrumentModels/bow`), der Kern folgt in 36-7.
+> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — der Kern `bowedString` ist gebaut (36-7), in der App folgt er in 36-8.
 
 ## Aus LumiViz
 
+- [2026-12-28_S319_kern_bowedstring.md](2026-12-28_S319_kern_bowedstring.md) — der Kern `bowedString` (36-7): was gebaut ist, Wächter, Raten,
+  Rechenzeit, die Zielgrößen aus 36-2 am Kern, vier Fassungen für die Klangfarbe über der Stärke.
+- [2026-12-28_S319_ansatz_bogenwechsel.md](2026-12-28_S319_ansatz_bogenwechsel.md) — Ansatz und Bogenwechsel (36-6): das Modell gegen die
+  gemessenen Ansätze von Lampis u. a., Beschleunigung je Taste, größte Stärke, die anspricht, Umkehr des Bogens; Entscheide BO19 a, BO20 a, BO21 a.
+- [2026-12-28_S318_weg_der_staerke.md](2026-12-28_S318_weg_der_staerke.md) — der Weg der Stärke (36-6): Abstand, Geschwindigkeit und Kraft
+  je Stärke; Entscheid BO18 a.
 - [2026-12-28_S317_abklingen_finger.md](2026-12-28_S317_abklingen_finger.md) — warum gezupfte Töne zu lange klingen (BO7 a): der Verlust am Finger,
   gegen Iowa, Percival und den gestrichenen Ton gerechnet; Entscheid BO17 a, gebaut.
 - [2026-12-28_S317_koerper_kontrabass.md](2026-12-28_S317_koerper_kontrabass.md) — Körper des Kontrabasses (36-5): Rohdaten von Rau u. a. 2023 und
