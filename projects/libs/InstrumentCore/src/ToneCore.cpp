@@ -130,6 +130,11 @@ std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values
     return keys;
 }
 
+Value defaultOf(const CoreType& type, const Values& values, const ParameterSpec& spec)
+{
+    return type.defaultFrom ? type.defaultFrom(values, spec.name) : spec.defaultValue;
+}
+
 int middlePlayableKey(const CoreType& type, const Values& values)
 {
     const auto [noteMin, noteMax] = keyRangeOf(type.table, values);

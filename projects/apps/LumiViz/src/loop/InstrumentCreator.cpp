@@ -7,8 +7,10 @@
 
 #include "UI/dialogs/PackageDialogs.hpp"
 #include "audio/IAudioEngine.hpp"
+#include "loop/InstrumentEditor.hpp"  // the names of the ways of bowing (36-8g)
 #include "loop/RecordingWindow.hpp"
 #include "loop/ShapeWindow.hpp"
+#include "loop/Soundboard.hpp"  // the body for Retune (36-8g)
 #include "InstrumentCore/Strike.hpp"  // Play at: the velocity level (31g)
 #include "InstrumentMeasure/Tuning.hpp"  // Retune (31g, IK2-13 a)
 #include "InstrumentModels/Cores.hpp"  // the info of the core: body on the layer (34g)
@@ -567,6 +569,7 @@ struct InstrumentCreator::Tuning
     bool cancelled = false;
     std::string core;
     core_models::Values previous;   ///< what is tuned from
+    std::shared_ptr<const core_models::Bridge> bridge;  ///< the body, for a core that is tuned with it (36-8g)
     core_models::Values after;
     std::vector<std::string> errorText;
 };
@@ -1599,7 +1602,17 @@ void InstrumentCreator::setupUI()
             changeLayer([&](Layer& s) { CoreView::setByHand(s, name, value, templateValue); });
         });
         connect(m_coreView, &CoreView::bodyChanged, this,
-                [this](const QString& link) { changeLayer([&link](Layer& s) { s.bodyRef = link; }); });
+                [this](const QString& link) {
+                    m_coreView->setTuning(isTuning());
+                    changeLayer([&link](Layer& s) {
+                        s.bodyRef = link;
+                        // 36-8g: what was tuned with the other body no longer fits
+                        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+                        if (type == nullptr || !type->setBody) return;
+                        const std::shared_ptr<const SoundboardInSound> body = soundboardOf(link);
+                        type->setBody(s.coreValues, body != nullptr ? body->bridge.get() : nullptr);
+                    });
+                });
         connect(m_coreView, &CoreView::tuningRequested, this, [this] { (void)retune(); });
         connect(m_coreView, &CoreView::tuningCancelRequested, this, &InstrumentCreator::cancelTuning);
         m_tuningDoneTimer = new QTimer(this);
@@ -1669,18 +1682,7 @@ void InstrumentCreator::setupUI()
         series->addWidget(new QLabel(tr("Play as"), m_playAsRow));
         m_playAsSelection = new QComboBox(m_playAsRow);
         m_playAsSelection->setObjectName(QStringLiteral("creatorPlayAs"));
-        m_playAsSelection->addItem(tr("Normal"), static_cast<int>(PlayAs::Normal));
-        m_playAsSelection->addItem(tr("Up stroke"), static_cast<int>(PlayAs::Up));
-        m_playAsSelection->addItem(tr("Palm mute"), static_cast<int>(PlayAs::PalmMute));
-        m_playAsSelection->addItem(tr("Tapping"), static_cast<int>(PlayAs::Tapping));
-        m_playAsSelection->addItem(tr("Harmonic"), static_cast<int>(PlayAs::Harmonic));
-        m_playAsSelection->addItem(tr("Strum chord"), static_cast<int>(PlayAs::Chord));
-        m_playAsSelection->addItem(tr("Hammer-on"), static_cast<int>(PlayAs::HammerOn));
-        m_playAsSelection->addItem(tr("Slide"), static_cast<int>(PlayAs::Slide));
-        m_playAsSelection->addItem(tr("Bend"), static_cast<int>(PlayAs::Bend));
-        m_playAsSelection->setToolTip(tr("How a click on a key plays: as an up stroke, muted, tapped, as a harmonic —\n"
-                                      "or Strum chord: the open strings, strummed like the Strum row says.\n"
-                                      "Hammer-on, Slide, Bend arrive on the clicked note from a whole tone below"));
+        fillPlayAs();
         series->addWidget(m_playAsSelection);
         series->addStretch(1);
         right->addWidget(m_playAsRow);
@@ -2169,11 +2171,47 @@ bool InstrumentCreator::audition(int totalHeight)
     return true;
 }
 
+void InstrumentCreator::fillPlayAs()
+{
+    const QSignalBlocker rest(m_playAsSelection);
+    m_playAsSelection->clear();
+    const auto entry = [this](const QString& name, PlayAs as) { m_playAsSelection->addItem(name, static_cast<int>(as)); };
+    if (m_playAsBowed)
+    {
+        // 36-8g (BO26 a): the ways of the Bowing menu of the instrument editor
+        entry(NoteGrid::bowStyleName(0), PlayAs::Normal);
+        entry(NoteGrid::bowStyleName(kSpiccato), PlayAs::Spiccato);
+        entry(NoteGrid::bowStyleName(kTremolo), PlayAs::Tremolo);
+        entry(NoteGrid::bowStyleName(kColLegno), PlayAs::ColLegno);
+        entry(NoteGrid::bowStyleName(kPizzicato), PlayAs::Pizzicato);
+        entry(tr("Legato"), PlayAs::Legato);
+        entry(tr("Slide"), PlayAs::Slide);
+        m_playAsSelection->setToolTip(tr("How a click on a key plays: with the bow, bounced, trembling, with the wood, plucked.\n"
+                                      "Legato and Slide arrive on the clicked note from a whole tone below, under one stroke"));
+    }
+    else
+    {
+        entry(tr("Normal"), PlayAs::Normal);
+        entry(tr("Up stroke"), PlayAs::Up);
+        entry(tr("Palm mute"), PlayAs::PalmMute);
+        entry(tr("Tapping"), PlayAs::Tapping);
+        entry(tr("Harmonic"), PlayAs::Harmonic);
+        entry(tr("Strum chord"), PlayAs::Chord);
+        entry(tr("Hammer-on"), PlayAs::HammerOn);
+        entry(tr("Slide"), PlayAs::Slide);
+        entry(tr("Bend"), PlayAs::Bend);
+        m_playAsSelection->setToolTip(tr("How a click on a key plays: as an up stroke, muted, tapped, as a harmonic —\n"
+                                      "or Strum chord: the open strings, strummed like the Strum row says.\n"
+                                      "Hammer-on, Slide, Bend arrive on the clicked note from a whole tone below"));
+    }
+}
+
 void InstrumentCreator::setPlayAs(PlayAs as)
 {
-    m_playAs = as;
+    const int slot = m_playAsSelection->findData(static_cast<int>(as));
+    m_playAs = slot >= 0 ? as : PlayAs::Normal;  // a way this instrument does not have
     const QSignalBlocker rest(m_playAsSelection);
-    m_playAsSelection->setCurrentIndex(m_playAsSelection->findData(static_cast<int>(as)));
+    m_playAsSelection->setCurrentIndex(std::max(0, slot));
 }
 
 void InstrumentCreator::setPlayVelocityLevel(int velocityLevel)
@@ -2187,15 +2225,27 @@ void InstrumentCreator::setPlayVelocityLevel(int velocityLevel)
 bool InstrumentCreator::retune()
 {
     if (m_tuning != nullptr || !isCoreLayer(layer())) return false;
+    // 36-8g: some cores are tuned with the body at the bridge
+    const core_models::CoreType* type = core_models::cores().type(layer().coreName.toStdString());
+    const bool withBody = type != nullptr && type->setBody && !layer().bodyRef.isEmpty();
+    const std::shared_ptr<const SoundboardInSound> body = withBody ? soundboardOf(layer().bodyRef) : nullptr;
+    if (withBody && (body == nullptr || body->bridge == nullptr))
+    {
+        m_coreView->setTuning(false, tr("Retune failed: %1").arg(tr("%1 (not found)").arg(layer().bodyRef)));
+        return false;
+    }
     m_tuning = std::make_unique<Tuning>();
+    if (body != nullptr) m_tuning->bridge = body->bridge;
     m_tuning->core = layer().coreName.toStdString();
     m_tuning->previous = layer().coreValues;
     m_tuning->thread = std::thread([tuning = m_tuning.get()] {
         try
         {
             core_models::Values values = tuning->previous;
-            measure::TuningReport report =
-                measure::tuneAndNormalize(core_models::cores(), measure::tuners(), tuning->core, values, false, true, &tuning->cancel);
+            if (const core_models::CoreType* kind = core_models::cores().type(tuning->core); kind != nullptr && kind->setBody)
+                kind->setBody(values, tuning->bridge.get());
+            measure::TuningReport report = measure::tuneAndNormalize(core_models::cores(), measure::tuners(), tuning->core, values, false, true,
+                                                                     &tuning->cancel, tuning->bridge.get());
             tuning->after = std::move(values);
             tuning->cancelled = report.cancelled;
             tuning->errorText = std::move(report.errorText);
@@ -2275,7 +2325,12 @@ Pattern InstrumentCreator::previewNotes(int totalHeight) const
     const StringSet& strings = m_instrument.strings;
     applyDefaults(notes, strings);  // Strum and String choice, like a new pattern of this instrument
     Note note{0, 1, totalHeight, loudness};
-    const PlayAs as = strings.isStringInstrument() ? m_playAs : PlayAs::Normal;
+    const PlayAs as = strings.isStringInstrument() || m_playAsBowed ? m_playAs : PlayAs::Normal;
+    // a bound pair starts a whole tone below — above, where a bowed instrument has nothing below
+    int from = totalHeight - 2;
+    if (const std::optional<BowInfo> bow = m_playAsBowed ? bowOf(m_instrument) : std::nullopt;
+        bow && std::none_of(bow->strings.begin(), bow->strings.end(), [&](const auto& s) { return s.openNote <= from; }))
+        from = totalHeight + 2;
     switch (as)
     {
     case PlayAs::Chord:
@@ -2295,13 +2350,26 @@ Pattern InstrumentCreator::previewNotes(int totalHeight) const
     case PlayAs::Harmonic:
         note.articulations = kHarmonic;
         break;
+    case PlayAs::Spiccato:
+        note.articulations = kSpiccato;
+        break;
+    case PlayAs::Tremolo:
+        note.articulations = kTremolo;
+        break;
+    case PlayAs::ColLegno:
+        note.articulations = kColLegno;
+        break;
+    case PlayAs::Pizzicato:
+        note.articulations = kPizzicato;
+        break;
     case PlayAs::HammerOn:
+    case PlayAs::Legato:
     case PlayAs::Slide:
         // struck a whole tone below, after an eighth the tone — on the same string (25b)
-        if (totalHeight - 2 < kPitchMin) break;
-        notes.notes.push_back(Note{0, 2, totalHeight - 2, loudness});
+        if (from < kPitchMin) break;
+        notes.notes.push_back(Note{0, 2, from, loudness});
         note = Note{2, 4, totalHeight, loudness};
-        note.articulations = as == PlayAs::HammerOn ? kLegato : kSlide;
+        note.articulations = as == PlayAs::Slide ? kSlide : kLegato;
         break;
     case PlayAs::Bend:
         // struck a whole tone below and bent up: the curve *Bend*, full
@@ -2589,7 +2657,15 @@ void InstrumentCreator::showAll()
         m_noises->setChecked(m_instrument.keyboard && m_instrument.keyboard->noises != KeyNoises::None);
         m_noises->setVisible(m_instrument.keyboard && m_instrument.keyboard->right == PedalKind::Sustain);
     }
-    m_playAsRow->setVisible(m_instrument.strings.isStringInstrument());
+    const bool bowed = isBowed(m_instrument);
+    if (bowed != m_playAsBowed)
+    {
+        m_playAsBowed = bowed;
+        fillPlayAs();
+        setPlayAs(m_playAs);
+    }
+    m_playAsRow->setVisible(bowed || m_instrument.strings.isStringInstrument());
+    m_stringRow->setVisible(!bowed);  // the core brings its strings, without frets
     m_selected = std::clamp(m_selected, 0, static_cast<int>(m_instrument.layers.size()) - 1);
     const Layer& selected = layer();
     // another layer starts at Source; so does an effect block that no longer exists

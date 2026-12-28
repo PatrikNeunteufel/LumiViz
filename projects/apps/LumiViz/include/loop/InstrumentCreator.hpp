@@ -366,7 +366,14 @@ public:
         HammerOn = 6,  ///< *Hammer-on*: a whole tone lower, then the tone by legato
         Slide = 7,     ///< *Slide*: a whole tone lower, then gliding up
         Bend = 8,      ///< *Bend*: struck a whole tone lower and bent up to the tone (full)
+        // Stage 36-8g (BO26 a): a bowed instrument has *Arco* (= `Normal`), these, and *Slide*
+        Spiccato = 9,
+        Tremolo = 10,
+        ColLegno = 11,
+        Pizzicato = 12,
+        Legato = 13,   ///< a whole tone lower, then the tone under the same stroke
     };
+    /// A way the instrument does not offer becomes `Normal`.
     void setPlayAs(PlayAs as);
     [[nodiscard]] PlayAs playAs() const { return m_playAs; }
     /// The notes a click on `height` plays: each at step 0, with string and articulations; plus
@@ -800,6 +807,9 @@ private:
     QComboBox* m_playAsSelection = nullptr;     ///< P: Play as
     QWidget* m_playAsRow = nullptr;
     PlayAs m_playAs = PlayAs::Normal;
+    bool m_playAsBowed = false;  ///< the ways in the choice are those of a bow (36-8g)
+    /// The entries of *Play as* for the kind of instrument.
+    void fillPlayAs();
     // --- the string according to physics (stage 23e): Model, the groups String and Body
     QComboBox* m_stringModel = nullptr;     ///< Model: Classic, Extended KS, Waveguide
     std::vector<QWidget*> m_modelRow;     ///< Name and selection of Model: only for Plucked string

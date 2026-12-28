@@ -18,6 +18,8 @@
  * - Since 36-8f the turns of the bow within a note (as planned by the core, against those it plays) and the editor: every
  *   choice of the menu, the keys, the *Bow* lane, the names of the steps, the reasons. `LUMIVIZ_EDITOR_BOW_IMAGE=<png>`
  *   writes a picture of the sketch.
+ * - Since 36-8g the Creator: the group *Playing*, *Body*, *Play as*, *Retune* with the body. `LUMIVIZ_CREATOR_BOW_IMAGE=<png>`
+ *   writes a picture of it (and `…_body`).
  *
  * Without a window, without sound; computes tones with the body of the violin (some seconds).
  ****************************************************************************************
@@ -32,20 +34,27 @@
 #include "loop/BowPlan.hpp"
 #include "loop/BridgeTone.hpp"
 #include "loop/ComputeCore.hpp"
+#include "loop/CoreView.hpp"
+#include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Keyboard.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/Soundboard.hpp"
 
+#include "loop/StringRow.hpp"
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QContextMenuEvent>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPixmap>
+#include <QPushButton>
+#include <QSlider>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -777,4 +786,199 @@ TEST_CASE("Loop bow 36-8f: the bow in the instrument editor after the sketch BO2
     CHECK_FALSE(other.grid()->setBowStyle(kPizzicato));
     CHECK_FALSE(other.grid()->setBowSlur(kLegato));
     CHECK_FALSE(other.grid()->setBowStroke(kUpBow));
+}
+
+TEST_CASE("Loop bow 36-8g: the Creator — Playing alone can be edited; Defaults per instrument; Body; Play as (LUMIVIZ_CREATOR_BOW_IMAGE)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    const char* playing[] = {"bowLength", "slideTime", "contactTasto", "contactPonticello", "muteMass", "spiccatoContact", "tremoloRate", "vibratoRate"};
+    for (const char* name : {"violin", "viola", "cello"})
+    {
+        CAPTURE(std::string(name));
+        const Instrument inst = bowtest::bowedInstrument(name);
+        InstrumentCreator creator;
+        creator.openInstrument(inst);
+        CoreView* view = creator.coreView();
+        REQUIRE(view != nullptr);
+        CHECK(view->groups().front() == QStringLiteral("Playing"));
+        CHECK_FALSE(view->groupClosed(QStringLiteral("Playing")));
+        CHECK(view->groupClosed(QStringLiteral("Bowing")));
+        CHECK(view->tuningHint().isEmpty());
+        for (const char* n : playing)
+        {
+            CAPTURE(std::string(n));
+            REQUIRE(view->sliderOf(QLatin1String(n)) != nullptr);
+            CHECK(view->sliderOf(QLatin1String(n))->isEnabledTo(view));
+        }
+        // the other groups are shown and cannot be edited (BO26 a)
+        for (const char* g : {"Strings", "Bowing", "Rosin"}) view->setGroupClosed(QLatin1String(g), false);
+        CHECK(view->sliderOf(QStringLiteral("forceLimit")) == nullptr);
+        CHECK(view->findChild<QPushButton*>(QStringLiteral("creatorCoreList_strings")) == nullptr);
+        for (const char* g : {"Strings", "Bowing", "Rosin"}) view->setGroupClosed(QLatin1String(g), true);
+        // the values of the viola and the cello are their own defaults, not a change of those of the violin
+        for (const QString& row : view->rows())
+            if (row.startsWith(QStringLiteral("Playing"))) CHECK_FALSE(row.contains(QStringLiteral("Set by you")));
+        const auto number = [&](const char* n) { return creator.instrument().layers.front().coreValues.number(n); };
+
+        // nothing is tuned with the rate of the vibrato
+        view->sliderOf(QStringLiteral("vibratoRate"))->setValue(700);
+        CHECK(number("vibratoRate") > 8.0);
+        CHECK(view->tuningHint().isEmpty());
+        CHECK(std::any_of(view->rows().begin(), view->rows().end(), [](const QString& r) { return r.startsWith(QStringLiteral("Playing / Vibrato rate")) && r.contains(QStringLiteral("Set by you")); }));
+        // the ways of tasto are tuned at its distance, the spiccato at its contact
+        view->sliderOf(QStringLiteral("contactTasto"))->setValue(700);
+        CHECK(view->tuningHint().contains(QStringLiteral("tasto")));
+        CHECK_FALSE(view->tuningHint().contains(QStringLiteral("Spiccato")));
+        view->sliderOf(QStringLiteral("spiccatoContact"))->setValue(400);
+        CHECK(view->tuningHint().contains(QStringLiteral("Spiccato")));
+        auto* defaults = view->findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults"));
+        REQUIRE(defaults != nullptr);
+        defaults->click();
+        CHECK(creator.instrument().layers.front().coreValues == inst.layers.front().coreValues);
+        CHECK(view->tuningHint().isEmpty());
+
+        // another body: what was tuned no longer fits; back: it fits again
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_BOW_IMAGE"); !target.isEmpty() && std::string(name) == "violin")
+        {
+            creator.setAttribute(Qt::WA_DontShowOnScreen);
+            creator.resize(1500, 860);
+            creator.show();
+            QCoreApplication::processEvents();
+            CHECK(creator.grab().save(target));
+        }
+        creator.selectPosition(InstrumentCreator::kPositionBody);
+        auto* body = view->findChild<QComboBox*>(QStringLiteral("creatorCoreBody"));
+        REQUIRE(body != nullptr);
+        CHECK(body->currentData().toString() == inst.layers.front().bodyRef);
+        CHECK(view->tuningHint().isEmpty());
+        const QString other = QStringLiteral("lib:violin_levaggi");
+        REQUIRE(body->findData(other) >= 0);
+        body->setCurrentIndex(body->findData(other));
+        CHECK(creator.instrument().layers.front().bodyRef == other);
+        const std::shared_ptr<const SoundboardInSound> board = soundboardOf(other);
+        REQUIRE(board != nullptr);
+        CHECK(creator.instrument().layers.front().coreValues.integer(lk::bow::kBodyChecksum) ==
+              lk::bow::bodyChecksum(lk::bow::performanceFrom(inst.layers.front().coreValues), board->bridge.get()));
+        // a violin body has no bridge point for every string of a cello, but never the modes of the cello
+        CHECK(view->tuningHint().contains(QStringLiteral("no longer fit")));
+        CHECK_FALSE(view->findChild<QPushButton*>(QStringLiteral("creatorCoreRetune"))->isHidden());
+        if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_BOW_IMAGE"); !target.isEmpty() && std::string(name) == "violin")
+        {
+            QCoreApplication::processEvents();
+            const QFileInfo info(target);
+            CHECK(creator.grab().save(info.path() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral("_body.") + info.suffix()));
+        }
+        body->setCurrentIndex(body->findData(inst.layers.front().bodyRef));
+        CHECK(view->tuningHint().isEmpty());
+        CHECK_FALSE(creator.changed());
+
+        // Play as: the ways of the menu Bowing
+        using PlayAs = InstrumentCreator::PlayAs;
+        auto* playAs = creator.findChild<QComboBox*>(QStringLiteral("creatorPlayAs"));
+        REQUIRE(playAs != nullptr);
+        CHECK_FALSE(playAs->parentWidget()->isHidden());
+        QStringList names;
+        for (int i = 0; i < playAs->count(); ++i) names << playAs->itemText(i);
+        CHECK(names == QStringList{QStringLiteral("Arco"), QStringLiteral("Spiccato"), QStringLiteral("Tremolo"), QStringLiteral("Col legno"), QStringLiteral("Pizzicato"),
+                                   QStringLiteral("Legato"), QStringLiteral("Slide")});
+        CHECK(creator.findChild<StringRow*>()->isHidden());  // no tuning with frets to choose
+        const int lowest = bowOf(inst)->strings.front().openNote;
+        const auto choose = [&](PlayAs as) {
+            playAs->setCurrentIndex(playAs->findData(static_cast<int>(as)));
+            Q_EMIT playAs->activated(playAs->currentIndex());
+            CHECK(creator.playAs() == as);
+        };
+        for (const auto& [as, bit] : {std::pair{PlayAs::Normal, 0}, {PlayAs::Spiccato, kSpiccato}, {PlayAs::Tremolo, kTremolo}, {PlayAs::ColLegno, kColLegno}, {PlayAs::Pizzicato, kPizzicato}})
+        {
+            choose(as);
+            const Pattern p = creator.previewNotes(lowest + 5);
+            REQUIRE(p.notes.size() == 1);
+            CHECK(p.notes.front().articulations == bit);
+        }
+        for (const auto& [as, bit] : {std::pair{PlayAs::Legato, kLegato}, {PlayAs::Slide, kSlide}})
+        {
+            choose(as);
+            Pattern p = creator.previewNotes(lowest + 5);
+            REQUIRE(p.notes.size() == 2);
+            CHECK(p.notes[0].height == lowest + 3);
+            CHECK(p.notes[1].articulations == bit);
+            // on the lowest tone nothing lies below: from above; the plan binds it on one string
+            p = creator.previewNotes(lowest);
+            CHECK(p.notes[0].height == lowest + 2);
+            const BowPlan plan = planBow(Loop{}, p, infoOf(inst));
+            REQUIRE(plan.notes.size() == 2);
+            CHECK(plan.notes[1].obstacle == BowObstacle::Nothing);
+            CHECK(plan.previous[1] == 0);
+        }
+        // a way another instrument does not have
+        creator.setPlayAs(PlayAs::PalmMute);
+        CHECK(creator.playAs() == PlayAs::Normal);
+        choose(PlayAs::Tremolo);
+        Instrument guitar;
+        REQUIRE(fetchInstrument(QStringLiteral("classical_guitar"), guitar));
+        creator.openInstrument(guitar);
+        CHECK(creator.playAs() == PlayAs::Normal);
+        CHECK(playAs->findData(static_cast<int>(PlayAs::PalmMute)) >= 0);
+        CHECK(playAs->findData(static_cast<int>(PlayAs::Tremolo)) < 0);
+    }
+}
+
+TEST_CASE("Loop bow 36-8g: Retune in the Creator tunes with the body; a missing body; Cancel")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    // one string with two keys: the tuning of a whole violin takes minutes
+    Instrument small = violin();
+    lk::Values& values = small.layers.front().coreValues;
+    for (const std::string_view n : {std::string_view("strings"), lk::bow::kBowPath, lk::bow::kBowPathTasto, lk::bow::kBowPathMuted, lk::bow::kBowPathTastoMuted, lk::bow::kBowSpiccato})
+    {
+        lk::List list = values.list(n);
+        list.entries.resize(1);
+        if (n == "strings") list.entries.front().set("highest", std::int64_t{1});
+        values.set(std::string(n), std::move(list));
+    }
+    values.set("noteMax", std::int64_t{56});
+    // LUMIVIZ_BOW_TUNE_FILE=<lvinst>: the same instrument for a run of InstrumentTuneTool by hand
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_BOW_TUNE_FILE"); !target.isEmpty()) CHECK(saveInstrument(small, target));
+    InstrumentCreator creator;
+    creator.openInstrument(small);
+    CoreView* view = creator.coreView();
+    CHECK(view->tuningHint().contains(QStringLiteral("no longer fit")));
+    REQUIRE(creator.retune());
+    creator.waitForTuning();
+    CAPTURE(view->tuningHint().toStdString());
+    CHECK(view->tuningHint() == QStringLiteral("Tuned values fit"));
+    const Layer& after = creator.instrument().layers.front();
+    CHECK(lk::staleTunedValues(lk::bow::coreType().table, after.coreValues).empty());
+    const std::shared_ptr<const SoundboardInSound> board = soundboardOf(after.bodyRef);
+    REQUIRE(board != nullptr);
+    const lk::bow::BowPerformance tuned = lk::bow::performanceFrom(after.coreValues);
+    CHECK(tuned.bodyChecksum == lk::bow::bodyChecksum(tuned, board->bridge.get()));
+    CHECK(tuned.bodyChecksum != 0);
+    REQUIRE(tuned.path.size() == 1);
+    CHECK(tuned.path.front().loudest.points.size() == 2);
+
+    // Cancel within the design
+    Instrument whole = violin();
+    whole.layers.front().coreValues.set("contactTasto", 0.2);
+    creator.reset();
+    creator.openInstrument(whole);
+    REQUIRE(creator.retune());
+    const lk::Values before = creator.instrument().layers.front().coreValues;
+    creator.cancelTuning();
+    creator.waitForTuning();
+    CHECK(creator.instrument().layers.front().coreValues == before);
+    CHECK(view->tuningHint().startsWith(QStringLiteral("Retune cancelled")));
+
+    // a body that is not there: no tuning at a rigid bridge in its place
+    whole.layers.front().bodyRef = QStringLiteral("lib:no_such_body");
+    creator.openInstrument(whole);
+    CHECK_FALSE(creator.retune());
+    CHECK_FALSE(creator.isTuning());
+    CHECK(view->tuningHint().startsWith(QStringLiteral("Retune failed")));
 }

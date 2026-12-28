@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.223.0  
-> **Datum:** 2026-12-26  
+> **Version:** 1.224.0  
+> **Datum:** 2026-12-28  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3592,6 +3592,25 @@ Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
   steigt), **Growl** (Gr, mit der Stimme gebrummt), dazu die gebundenen Noten; die Spuren **mute**
   (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Atem** und die
   Spuren **Atem** und **Lunge**.
+- **Streichinstrumente** (NEU in 1.224.0; Kern `bowedString`). Ein fertiges Streichinstrument ist noch nicht dabei —
+  was hier steht, gilt für ein Instrument mit diesem Kern.
+  - Die Spur **Bogen** liegt über den Noten, dort, wo Saiteninstrumente die Spur Strum haben: je Strich ein Zeichen,
+    **⊓** Abstrich oder **V** Aufstrich, und eine Linie über seine Dauer. Die Striche wechseln von selbst; ein Klick auf
+    einen Strich setzt ihn der Reihe nach auf *Im Wechsel*, *Abwärts*, *Aufwärts*. Ab- und Aufstrich klingen noch nicht
+    verschieden.
+  - Im Rechtsklick auf eine Note: **Strichart** (*Arco*, *Spiccato*, *Tremolo*, *Col legno*, *Pizzicato* mit der Taste **P**),
+    **An die vorige binden** (*Neuer Strich*, *Legato* **L**, *Slide* **S**), **Strich** und **Saite**. An der Note stehen
+    die Kürzel **Sp**, **Tr**, **CL**, **Pz** und die Nummer der Saite; ein senkrechter Strich zeigt, wo der Bogen in einer langen
+    Note wechselt.
+  - Zwei Töne auf benachbarten Saiten klingen zusammen. Drei und vier werden gebrochen: erst die tiefen, dann die zwei
+    hohen. Was ein Bogen nicht kann, trägt ein rotes **„!“** und klingt trotzdem; der Tooltip sagt den Grund.
+  - Die Spuren **contact** (*Tasto*, *Ord.*, *Pont.*: wo der Bogen streicht) und **mute** (der Dämpfer) sind Stufen;
+    dazu Expression, Vibrato und Pitch.
+  - Im Instrument-Creator lässt sich am Kasten *Kern* nur die Gruppe **Spielweise** ändern: Bogenlänge, Zeit des *Slide*,
+    Abstand von *Tasto* und *Ponticello*, Masse des Dämpfers, Anteil des *Spiccato* an der Saite, Tempo von Tremolo und
+    Vibrato. **Vorgaben** setzt sie auf die Werte des Instruments zurück. *Tasto*, Dämpfer und *Spiccato* sind auf ihre Werte
+    abgeglichen, ebenso alles auf den **Korpus**: Nach einer Änderung steht dort **Neu abgleichen**, das je nach Umfang Minuten dauert.
+    **Spielen als** bietet *Arco*, *Spiccato*, *Tremolo*, *Col legno*, *Pizzicato*, *Legato* und *Slide*.
 - **Trommeln** spielen im **Drum-Editor** und in **Kits**: die Spielweise (Schlag, Wirbel, Teppich,
   Tonhöhe) gehört zur Drum-Spur bzw. Kit-Rolle und steht in der Datei unter `coreTracks`
   (`{"stroke": 3}` ist der Randschlag); im Drum-Editor ist sie noch nicht einstellbar. Das Kit
@@ -4188,6 +4207,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.224.0 | 2026-12-28 | Session 321 (36-8f, 36-8g). §16 Gerechnete Instrumente: Streichinstrumente im Instrument-Editor (Spur **Bogen**, **Strichart**, gebundene Noten) und im Instrument-Creator (Gruppe **Spielweise**, **Neu abgleichen** mit dem Korpus, **Spielen als**). |
 | 1.223.0 | 2026-12-26 | Session 310 (31i-6). §16 Gerechnete Instrumente: der Klang des Flügels ab D♯3. |
 | 1.222.0 | 2026-12-25 | Umstellung S308, Teil C. Die Oberfläche ist deutsch oder englisch: §8 NEU „Sprache der Oberfläche“; alle genannten Menüs, Knöpfe und Felder mit ihrem deutschen Namen. |
 | 1.221.0 | 2026-12-23 | Session 306 (31f, HP7-2 a, HP7-3 a). §16 „Spuren über der Zeit“: **Sustain** an den gerechneten Klavieren stufenlos (halbes Pedal); Beispiel `half_pedal_demo`. |

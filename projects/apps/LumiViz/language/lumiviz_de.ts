@@ -8272,6 +8272,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>BO22 a: am Kern für die Klangfarbe über der Stärke gewählt, nicht an Spielern gemessen; Askenfelt 1988 findet an der Violine von piano bis forte denselben Faktor (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
     </message>
     <message>
+        <source>Body</source>
+        <translation>Korpus</translation>
+    </message>
+    <message>
+        <source>Bow length</source>
+        <translation>Bogenlänge</translation>
+    </message>
+    <message>
         <source>BPM estimator keeps the beat going through fade-outs (AVS smart beat)</source>
         <translation>BPM-Schätzer hält den Beat über Ausblendungen hinweg am Laufen (Smart Beat von AVS)</translation>
     </message>
@@ -10232,10 +10240,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Größtes Tempo</translation>
     </message>
     <message>
-        <source>Hair per stroke</source>
-        <translation>Haare je Strich</translation>
-    </message>
-    <message>
         <source>Hair, damping per width</source>
         <translation>Haare, Dämpfung je Breite</translation>
     </message>
@@ -10330,6 +10334,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Pizzicato, time to let go</source>
         <translation>Pizzicato, Dauer des Loslassens</translation>
+    </message>
+    <message>
+        <source>Playing</source>
+        <translation>Spielweise</translation>
     </message>
     <message>
         <source>Ponticello, distance from the bridge</source>
@@ -10444,12 +10452,12 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Torsion, Verhältnis der Wellen</translation>
     </message>
     <message>
-        <source>Tremolo, force over the ordinary one</source>
-        <translation>Tremolo, Kraft über der gewöhnlichen</translation>
+        <source>Tremolo rate</source>
+        <translation>Tremolo-Rate</translation>
     </message>
     <message>
-        <source>Tremolo, strokes per second</source>
-        <translation>Tremolo, Striche je Sekunde</translation>
+        <source>Tremolo, force over the ordinary one</source>
+        <translation>Tremolo, Kraft über der gewöhnlichen</translation>
     </message>
     <message>
         <source>tuned like the way of the ordinary place, from its greatest strength downwards (36-8c)</source>
@@ -10458,10 +10466,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>tuned through the model with the body at the bridge (BO29 a): per string and key the force, speed and lead of the speed with the most periods of one slip, equally loud against arco</source>
         <translation>durch das Modell gestimmt, mit dem Körper am Steg (BO29 a): je Saite und Taste Kraft, Geschwindigkeit und Vorlauf der Geschwindigkeit mit den meisten Perioden mit einer Gleitphase, gegen arco gleich laut</translation>
-    </message>
-    <message>
-        <source>Tuned with the body</source>
-        <translation>Gestimmt mit dem Körper</translation>
     </message>
     <message>
         <source>violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)</source>
@@ -23172,10 +23176,10 @@ Die Wahl bleibt für die nächsten Klicks</translation>
     </message>
     <message>
         <source>Calculate the tuned values and the output reference again from the values as they are now.
-Runs in the background: seconds for a bar, minutes for a reed or a brass instrument,
+Runs in the background: seconds for a bar, minutes for a reed, a brass or a bowed instrument,
 up to more than an hour for a plucked instrument</source>
         <translation>Die abgeglichenen Werte und den Bezugspegel des Ausgangs aus den jetzigen Werten neu rechnen.
-Läuft im Hintergrund: Sekunden bei einem Stab, Minuten bei einem Zungen- oder Blechblasinstrument,
+Läuft im Hintergrund: Sekunden bei einem Stab, Minuten bei einem Zungen-, Blechblas- oder Streichinstrument,
 bis über eine Stunde bei einem Zupfinstrument</translation>
     </message>
     <message>
@@ -23237,6 +23241,10 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
     <message>
         <source>One sound for the whole instrument</source>
         <translation>Ein Klang für das ganze Instrument</translation>
+    </message>
+    <message>
+        <source>Only the group at the top can be edited. A value you change is marked &quot;Set by you&quot;</source>
+        <translation>Nur die oberste Gruppe lässt sich ändern. Ein geänderter Wert heißt „Selbst gesetzt“</translation>
     </message>
     <message>
         <source>Open</source>
@@ -24495,6 +24503,12 @@ oder Akkord-Strum: die leeren Saiten, angeschlagen, wie die Zeile Strum es sagt.
 Hammer-on, Slide, Bend kommen von einem Ganzton darunter auf der angeklickten Note an</translation>
     </message>
     <message>
+        <source>How a click on a key plays: with the bow, bounced, trembling, with the wood, plucked.
+Legato and Slide arrive on the clicked note from a whole tone below, under one stroke</source>
+        <translation>Wie ein Klick auf eine Taste spielt: gestrichen, springend, zitternd, mit dem Holz, gezupft.
+Legato und Slide kommen einen Ganzton von unten auf dem angeklickten Ton an, unter einem Strich</translation>
+    </message>
+    <message>
         <source>How far apart the repeated notes are, in beats of the loop. Each note may ring until the next one — choose more beats to hear a long release to its end</source>
         <translation>Wie weit die wiederholten Noten auseinanderliegen, in Schlägen des Loops. Jede Note darf bis zur nächsten klingen — mehr Schläge wählen, um ein langes Release bis zum Ende zu hören</translation>
     </message>
@@ -24587,6 +24601,10 @@ Waveguide: dasselbe, dazu Tonabnehmer entlang der Saite.</translation>
     <message>
         <source>Left plays the sideways movement of the pen, right its up-and-down movement — an XY scope then draws the shape</source>
         <translation>Links spielt die Bewegung des Stifts seitwärts, rechts die auf und ab — ein XY-Scope zeichnet dann die Form</translation>
+    </message>
+    <message>
+        <source>Legato</source>
+        <translation>Legato</translation>
     </message>
     <message>
         <source>Legato level</source>

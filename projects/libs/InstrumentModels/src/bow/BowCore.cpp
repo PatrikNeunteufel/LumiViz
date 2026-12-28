@@ -24,6 +24,11 @@ constexpr int kKeyRangeMax = 108;  // C8
 constexpr std::string_view kNameNoteMin = "noteMin";
 constexpr std::string_view kNameNoteMax = "noteMax";
 constexpr std::string_view kStrings = "strings";
+// The values that can be edited (BO26 a) are shown in a group of their own but keep their place among those of "Bowing":
+// the order of the table enters the fingerprints of what is tuned.
+constexpr std::string_view kPlaying = "Playing";
+constexpr std::string_view kPlayingValues[] = {"bowLength", "slideTime", "contactTasto", "contactPonticello", "muteMass", "spiccatoContact", "tremoloRate", "vibratoRate"};
+std::string_view placeOf(std::string_view group) { return group == kPlaying ? std::string_view("Bowing") : group; }
 constexpr std::string_view kGroups[] = {"Keys", "Strings", "Finger", "Rosin", "Bowing", "Fluctuation", "Tunable", "Output"};
 constexpr std::string_view kStrengthNames[kStrengths] = {"Pp", "P", "Mf", "F", "Ff"};
 // written out: the texts of the interface are looked up as they stand here
@@ -182,7 +187,7 @@ const std::vector<Field<BowPerformance>>& fields()
             number<S>("speedLimit", "Greatest speed", "Bowing", "m/s", 0.05, 5.0, [](S& s) -> double& { return s.speedLimit; }, kSpeedLimit),
             number<S>("longestRamp", "Longest start of the bow", "Bowing", "s", 0.05, 3.0, [](S& s) -> double& { return s.longestRamp; },
                       {EvidenceLevel::Calculation, "BO19 a (report 2026-12-28_S319_ansatz_bogenwechsel.md)"}),
-            number<S>("bowLength", "Hair per stroke", "Bowing", "m", 0.05, 1.0, [](S& s) -> double& { return s.bowLength; },
+            number<S>("bowLength", "Bow length", "Bowing", "m", 0.05, 1.0, [](S& s) -> double& { return s.bowLength; },
                       {EvidenceLevel::Source, "0.65 m, Guettler (bs01); the same for all four instruments (assumption)"}),
             number<S>("liftTime", "Lifting the bow", "Bowing", "s", 0.001, 1.0, [](S& s) -> double& { return s.liftTime; }, {EvidenceLevel::Open, "set"}),
             number<S>("slurTime", "Move of the bow between slurred notes", "Bowing", "s", 0.001, 0.5, [](S& s) -> double& { return s.slurTime; },
@@ -204,7 +209,7 @@ const std::vector<Field<BowPerformance>>& fields()
             number<S>("spiccatoPlace", "Spiccato, distance from the bridge", "Bowing", "", 0.02, 0.4, [](S& s) -> double& { return s.spiccatoPlace; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
             number<S>("spiccatoSofter", "Spiccato, softer than arco at ff", "Bowing", "dB", 0.0, 40.0, [](S& s) -> double& { return s.spiccatoSofter; }, {EvidenceLevel::Open, "violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)"}),
             number<S>("spiccatoForceFall", "Spiccato, force over the speed when softer, exponent", "Bowing", "", 0.0, 2.0, [](S& s) -> double& { return s.spiccatoForceFall; }, {EvidenceLevel::Open, "set, chosen at the core so that one slip per period is reached on every string (36-8d)"}),
-            number<S>("tremoloRate", "Tremolo, strokes per second", "Bowing", "Hz", 1.0, 30.0, [](S& s) -> double& { return s.tremoloRate; }, {EvidenceLevel::Measured, "one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)"}),
+            number<S>("tremoloRate", "Tremolo rate", "Bowing", "Hz", 1.0, 30.0, [](S& s) -> double& { return s.tremoloRate; }, {EvidenceLevel::Measured, "one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)"}),
             number<S>("tremoloForce", "Tremolo, force over the ordinary one", "Bowing", "", 1.0, 10.0, [](S& s) -> double& { return s.tremoloForce; }, {EvidenceLevel::Open, "set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)"}),
             number<S>("pluckPlace", "Pizzicato, place on the open string", "Bowing", "", 0.02, 0.5, [](S& s) -> double& { return s.pluckPlace; }, {EvidenceLevel::Open, "set (report 2026-12-28_S321_spielweisen_werte.md)"}),
             number<S>("pluckForce", "Pizzicato, force at ff", "Bowing", "N", 0.1, 100.0, [](S& s) -> double& { return s.pluckForce; }, {EvidenceLevel::Calculation, "set so that ff is as loud against arco as in the notes of Iowa, key by key (report 2026-12-28_S321_vier_spielweisen.md)"}),
@@ -220,7 +225,12 @@ const std::vector<Field<BowPerformance>>& fields()
         };
         v.insert(v.end(), rest.begin(), rest.end());
         for (Field<S>& x : v)
+        {
             if (x.spec.group == "Fluctuation") x.spec.inFingerprint = false;
+            if (std::find(std::begin(kPlayingValues), std::end(kPlayingValues), x.spec.name) == std::end(kPlayingValues)) continue;
+            x.spec.group = std::string(kPlaying);
+            x.spec.adjustable = true;
+        }
         return v;
     }();
     return f;
@@ -336,6 +346,7 @@ ParameterTable buildTable(const Preset& preset)
     ParameterTable t;
     t.core = std::string(kCoreName);
     t.title = "Bowed string";
+    t.onlyAdjustable = true;
     t.algorithmVersion = 1;
     t.noteMin = kKeyRangeMin;
     t.noteMax = kKeyRangeMax;
@@ -344,8 +355,9 @@ ParameterTable buildTable(const Preset& preset)
     for (const std::string_view group : kGroups)
     {
         t.groups.emplace_back(group);
+        if (group == "Bowing") t.groups.emplace_back(kPlaying);
         for (const Field<BowPerformance>& f : fields())
-            if (f.spec.group == group)
+            if (placeOf(f.spec.group) == group)
             {
                 ParameterSpec a = f.spec;
                 a.defaultValue = f.read(s);
@@ -374,7 +386,7 @@ ParameterTable buildTable(const Preset& preset)
         }
         if (group == "Tunable")
         {
-            ParameterSpec c = spec(std::string(kBodyChecksum), "Tuned with the body", group, ValueKind::Integer, "", 0.0, 2147483647.0);
+            ParameterSpec c = spec(std::string(kBodyChecksum), "Body", group, ValueKind::Integer, "", 0.0, 2147483647.0);
             c.defaultValue = std::int64_t{0};
             c.evidenceLevel = EvidenceLevel::Calculation;
             c.origin = "a number for the modes of the body at the bridge, 0 = a rigid bridge";
@@ -540,6 +552,22 @@ const CoreType& coreType()
                 return stroke.string < 0 ? std::vector<Frames>{} : BowRun(*performance, steady, stroke, {}).plannedTurns();
             };
         };
+        t.defaultFrom = [](const Values& w, std::string_view name) {
+            // the preset with the same open strings
+            const auto keys = [](const BowPerformance& s) {
+                std::vector<int> k;
+                for (const InstrumentString& x : s.strings) k.push_back(x.openKey);
+                return k;
+            };
+            const std::vector<int> own = keys(performanceFrom(w));
+            const Preset* preset = &templates().front();
+            for (const Preset& p : templates())
+                if (keys(p.performance) == own) preset = &p;
+            const Values values = valuesFrom(preset->performance);
+            const Value* v = values.find(name);
+            return v != nullptr ? *v : Value{};
+        };
+        t.setBody = [](Values& w, const Bridge* bridge) { setBody(w, bridge); };
         t.randomPerOccurrenceFrom = [](const Values& w) { return w.number("fluctuationPitch") > 0.0 || w.number("fluctuationLevel") > 0.0; };
         return t;
     }();
@@ -552,7 +580,7 @@ Values valuesFrom(const BowPerformance& performance)
     for (const std::string_view group : kGroups)
     {
         for (const Field<BowPerformance>& f : fields())
-            if (f.spec.group == group) w.fields.emplace_back(f.spec.name, f.read(performance));
+            if (placeOf(f.spec.group) == group) w.fields.emplace_back(f.spec.name, f.read(performance));
         if (group == "Strings") w.fields.emplace_back(std::string(kStrings), stringList(performance.strings));
         if (group == "Tunable")
         {

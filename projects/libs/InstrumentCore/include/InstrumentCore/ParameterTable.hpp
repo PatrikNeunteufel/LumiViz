@@ -157,7 +157,8 @@ struct ParameterSpec
     /// makes nothing tuned stale
     bool inFingerprint = true;
     /// Since 0.24.0 (34m-10h-4, XB2 a): the Creator lets this number be adjusted (slider from `from` to `to` on
-    /// `scale`); otherwise it only shows it. Only for values that make nothing tuned stale (`inFingerprint` false)
+    /// `scale`) in a group at the top with *Defaults*. If a tuned value depends on it, the Creator offers *Retune*
+    /// (36-8g; up to 0.30.0 only values without `inFingerprint`)
     bool adjustable = false;
 };
 
@@ -189,6 +190,8 @@ struct ParameterTable
     /// that of the table (KL4-1 a): a smaller range changes no sound within it.
     std::string keyRangeFrom;
     std::string keyRangeTo;
+    /// Since 0.31.0 (36-8g, BO26 a): only the `adjustable` values can be edited in the Creator; the others are shown
+    bool onlyAdjustable = false;
 };
 
 /// The key range of an instrument (KS1 a): from the values `keyRangeFrom`/`keyRangeTo`, clamped to the range of the

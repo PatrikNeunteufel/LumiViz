@@ -21,6 +21,7 @@
 #include <QJsonObject>
 #include <QString>
 
+#include <algorithm>
 #include <string>
 #include <variant>
 
@@ -43,6 +44,10 @@ inline lumi::loop::Instrument bowedInstrument(const std::string& name)
     std::erase_if(table.values, [](const lumi::core_models::ParameterSpec& a) { return !a.tuned && a.name != kb::kBodyChecksum; });
     lumi::core_models::Values values = kb::valuesOf(*preset);
     for (const auto& [field, value] : lumi::loop::valuesFromJson(table, tuned).fields) values.set(field, value);
+    // the file carries no fingerprints: they are those of a tuning just made
+    for (const lumi::core_models::ParameterSpec& a : table.values)
+        if (a.tuned) values.rememberFingerprint(a.name, lumi::core_models::inputsFingerprint(kb::coreType().table, values, a.name));
+    std::sort(values.tunedFrom.begin(), values.tunedFrom.end());  // as a file gives them back
     kb::BowPerformance performance = kb::performanceFrom(values);
     REQUIRE_FALSE(performance.path.empty());
     values.set(std::string(kb::kReference), lumi::core_models::normalizeByTable(lumi::core_models::cores(), std::string(kb::kCoreName), values));
