@@ -3716,7 +3716,7 @@ c (ein Körper auch an der Violine). Kippt auf b, wenn Viola, Cello oder Kontrab
 | Nr. | Inhalt | Fertig, wenn |
 |---|---|---|
 | 36-9a | **erledigt 2026-12-29 (S322, `InstrumentCore` 0.32.0, `InstrumentModels` 0.77.0).** Kern: Vibratorate und Startphase je Stimme setzbar | ohne Angabe Bit für Bit wie vorher |
-| 36-9b | Ensemble rechnen: N Stimmen streuen, Kräfte je Körper summieren (BO36 a, BO37 a). Vibrato je Stimme: Rate mit 0,55 Hz, Breite mit 3 Cent Standardabweichung, gekoppelt (Li u. a. 2017, vier Violinisten); Startphase zufällig (Annahme) | Streuung am Ton nachgemessen, eine Stimme gleich dem Soloinstrument |
+| 36-9b | **erledigt 2026-12-29 (S322, `InstrumentModels` 0.78.0, `bow/Section.hpp`; noch nicht in der Fabrik).** Am Ton der Violine, 12 Stimmen: Breite des Teiltons ohne Vibrato 32 / 38 Cent, mit 74 / 88 (bei −10 / −15 dB), Pegel der Gruppe wie ein Spieler (Summe / √N). Ensemble rechnen: N Stimmen streuen, Kräfte je Körper summieren (BO36 a, BO37 a). Vibrato je Stimme: Rate mit 0,55 Hz, Breite mit 3 Cent Standardabweichung, gekoppelt (Li u. a. 2017, vier Violinisten); Startphase zufällig (Annahme) | Streuung am Ton nachgemessen, eine Stimme gleich dem Soloinstrument |
 | 36-9c | Einsatz nach BO38 a, Körper nach BO39 a | Einsätze am Ton gemessen, Weg des Bogens je Körper gestimmt |
 | 36-9d | Datei und Creator: Zahl der Stimmen, Streuung | zuerst die Skizze gebilligt, dann gebaut |
 | 36-9e | Hörproben (vier gegen acht Stimmen), Ladezeit, Doku | Kipppunkte von BO36 a geprüft |
@@ -3819,7 +3819,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
-| 0.220.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: 36-9 begonnen, Rechenzeit für acht Stimmen gemessen, BO36 a bis BO39 a, Teilplan 36-9a bis 36-9e, 36-9a gebaut. |
+| 0.220.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: 36-9 begonnen, Rechenzeit für acht Stimmen gemessen, BO36 a bis BO39 a, Teilplan 36-9a bis 36-9e, 36-9a und 36-9b gebaut. |
 | 0.219.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8g gebaut (Creator: *Playing*, *Body*, *Play as*; Stimmer mit Körper), damit 36-8 erledigt. |
 | 0.218.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8f gebaut (Editor: Spur *Bow*, Zeichen an den Noten, Menü, Tasten; Bogenwechsel in der Note). |
 | 0.217.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8e gebaut (App: Körper am Steg, Saiten ohne Bünde, Striche, Doppelgriff, Brechung, `.lvloop` Fassung 26). |

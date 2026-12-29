@@ -14,6 +14,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Bow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BowCore.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/BowedString.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Section.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Defaults.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Strings.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ThermalFriction.cpp"
@@ -22,6 +23,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/Bow.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/BowCore.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/BowedString.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/Section.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/Strings.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/ThermalFriction.hpp"
 )

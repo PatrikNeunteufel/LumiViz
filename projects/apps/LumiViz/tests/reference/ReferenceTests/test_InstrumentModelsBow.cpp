@@ -33,6 +33,7 @@
 #include "InstrumentMeasure/BuildingBlocks.hpp"
 #include "InstrumentModels/Cores.hpp"
 #include "InstrumentModels/bow/BowCore.hpp"
+#include "InstrumentModels/bow/Section.hpp"
 #include "loop/BridgeTone.hpp"
 #include "loop/CoreFile.hpp"
 #include "loop/Soundboard.hpp"
@@ -46,6 +47,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -345,6 +347,32 @@ std::vector<std::pair<int, int>> places(const Player& p)
     return v;
 }
 
+constexpr double kPitchStep = 0.005;  // s
+
+/// The pitch of the fundamental over time from 0.5 to 2.4 s, Hz every `kPitchStep`: phase of the tone against `hz`, 30 ms Hann.
+std::vector<double> pitchOver(const std::vector<float>& x, double rate, double hz)
+{
+    constexpr double kPi = 3.14159265358979323846;
+    const auto half = static_cast<std::ptrdiff_t>(0.015 * rate);
+    std::vector<double> phase;
+    for (double t = 0.5; t < 2.4; t += kPitchStep)
+    {
+        const auto middle = static_cast<std::ptrdiff_t>(std::llround(t * rate));
+        double re = 0.0, im = 0.0;
+        for (std::ptrdiff_t i = -half; i <= half; ++i)
+        {
+            const double w = 0.5 + 0.5 * std::cos(kPi * static_cast<double>(i) / static_cast<double>(half));
+            const double a = 2.0 * kPi * hz * static_cast<double>(middle + i) / rate;
+            re += w * x[static_cast<std::size_t>(middle + i)] * std::cos(a);
+            im -= w * x[static_cast<std::size_t>(middle + i)] * std::sin(a);
+        }
+        phase.push_back(std::atan2(im, re));
+    }
+    std::vector<double> f0;
+    for (std::size_t i = 1; i < phase.size(); ++i) f0.push_back(hz + std::remainder(phase[i] - phase[i - 1], 2.0 * kPi) / (2.0 * kPi * kPitchStep));
+    return f0;
+}
+
 /// The core without the bow change: a bow that is long enough.
 std::shared_ptr<const ToneCore> withLongBow(const Player& p)
 {
@@ -502,27 +530,8 @@ TEST_CASE("InstrumentModels 36-9a bowedString: rate and phase of the vibrato per
 
     // the pitch of the fundamental over time: phase of the tone against its nominal pitch, 30 ms Hann, every 5 ms
     const double rate = job.rate, hz = job.notes.front().hz;
-    constexpr double kStep = 0.005;
-    const auto pitchOf = [&](const std::vector<float>& x) {
-        const auto half = static_cast<std::ptrdiff_t>(0.015 * rate);
-        std::vector<double> phase;
-        for (double t = 0.5; t < 2.4; t += kStep)
-        {
-            const auto middle = static_cast<std::ptrdiff_t>(std::llround(t * rate));
-            double re = 0.0, im = 0.0;
-            for (std::ptrdiff_t i = -half; i <= half; ++i)
-            {
-                const double w = 0.5 + 0.5 * std::cos(kPi * static_cast<double>(i) / static_cast<double>(half));
-                const double a = 2.0 * kPi * hz * static_cast<double>(middle + i) / rate;
-                re += w * x[static_cast<std::size_t>(middle + i)] * std::cos(a);
-                im -= w * x[static_cast<std::size_t>(middle + i)] * std::sin(a);
-            }
-            phase.push_back(std::atan2(im, re));
-        }
-        std::vector<double> f0;
-        for (std::size_t i = 1; i < phase.size(); ++i) f0.push_back(hz + std::remainder(phase[i] - phase[i - 1], 2.0 * kPi) / (2.0 * kPi * kStep));
-        return f0;
-    };
+    constexpr double kStep = kPitchStep;
+    const auto pitchOf = [&](const std::vector<float>& x) { return pitchOver(x, rate, hz); };
     // the phase the vibrato had at the start of the note, from the projection on its rate
     const auto startPhase = [&](const std::vector<double>& f0, double vibratoHz) {
         double re = 0.0, im = 0.0;
@@ -1389,40 +1398,238 @@ TEST_CASE("InstrumentModels 36-7 bowedString: computing time")
         }
 }
 
-/// 36-9: several voices as one tone; their forces go to the body as one sum. For the measurement below only.
-class SectionProbe final : public ToneCore
+/// Width of the fundamental in the spectrum averaged over 1.5 s, cents between the outermost points `db` below its peak — the
+/// measure of Mattheij 2010, who does not name his threshold.
+double partialWidth(const std::vector<float>& x, double rate, double hz, double db)
 {
-public:
-    SectionProbe(std::shared_ptr<const ToneCore> core, std::vector<ToneJob> voices) : m_core(std::move(core)), m_voices(std::move(voices)) {}
-
-    [[nodiscard]] Frames tail(const ToneJob& job, Frames maximum) const override { return m_core->tail(job, maximum); }
-    void compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* inner) const override { m_core->compute(job, tone, inner); }
-    [[nodiscard]] std::unique_ptr<BridgeCalculation> beginAtBridge(const ToneJob&) const override
+    constexpr double kPi = 3.14159265358979323846;
+    const auto from = static_cast<std::size_t>(0.5 * rate), count = static_cast<std::size_t>(1.5 * rate);
+    std::vector<std::pair<double, double>> line;
+    double peak = 0.0;
+    for (double cent = -200.0; cent <= 200.0; cent += 2.0)
     {
-        class Sum final : public BridgeCalculation
+        const double step = 2.0 * kPi * hz * std::exp2(cent / 1200.0) / rate;
+        // a rotating pointer instead of sin and cos per frame
+        double re = 0.0, im = 0.0, c = 1.0, s = 0.0;
+        const double cs = std::cos(step), sn = std::sin(step);
+        for (std::size_t i = 0; i < count; ++i)
         {
-        public:
-            void advance(Frames frames, std::vector<BridgeForce>& forces) override
-            {
-                runs.front()->advance(frames, forces);
-                std::vector<BridgeForce> next;
-                for (std::size_t i = 1; i < runs.size(); ++i)
-                {
-                    runs[i]->advance(frames, next);
-                    for (std::size_t j = 0; j < next.front().force.size(); ++j) forces.front().force[j] += next.front().force[j];
-                }
-            }
-            std::vector<std::unique_ptr<BridgeCalculation>> runs;
-        };
-        auto sum = std::make_unique<Sum>();
-        for (const ToneJob& v : m_voices) sum->runs.push_back(m_core->beginAtBridge(v));
-        return sum;
+            const double w = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(count - 1));
+            re += w * x[from + i] * c;
+            im += w * x[from + i] * s;
+            const double n = c * cs - s * sn;
+            s = s * cs + c * sn;
+            c = n;
+        }
+        line.emplace_back(cent, std::hypot(re, im));
+        peak = std::max(peak, line.back().second);
     }
+    double first = 0.0, last = 0.0;
+    bool found = false;
+    for (const auto& [cent, a] : line)
+        if (a >= peak * std::pow(10.0, db / 20.0))
+        {
+            if (!found) first = cent;
+            last = cent;
+            found = true;
+        }
+    return last - first;
+}
 
-private:
-    std::shared_ptr<const ToneCore> m_core;
-    std::vector<ToneJob> m_voices;
-};
+TEST_CASE("InstrumentModels 36-9b section: one voice is the player, more are their sum")
+{
+    for (const Player& p : players())
+    {
+        CAPTURE(p.name);
+        ToneJob job = noteOn(p, -1, p.performance.strings[1].openKey + 4, -6, 0.6);
+        job.frames = 40000;
+        job.seed = 11;
+        job.lanes.push_back({std::string(lane::kVibrato), {{0, 20.0}}});
+        kb::SectionValues one;
+        one.voices = 1;
+        const kb::SectionCore solo(p.core, p.performance.vibratoRate, one);
+        std::vector<BridgeForce> player, section;
+        p.core->computeAtBridge(job, player);
+        solo.computeAtBridge(job, section);
+        REQUIRE(section.size() == 1);
+        CHECK(section[0].key == player[0].key);
+        CHECK(section[0].force == player[0].force);
+        CHECK(solo.tail(job, 480000) == p.core->tail(job, 480000));
+
+        const kb::SectionCore eight(p.core, p.performance.vibratoRate, {});
+        const std::vector<ToneJob> voices = eight.voicesOf(job);
+        REQUIRE(voices.size() == 8);
+        std::vector<float> sum(static_cast<std::size_t>(job.frames), 0.0f);
+        for (const ToneJob& v : voices)
+        {
+            CHECK(checkJob(v).empty());
+            std::vector<BridgeForce> f;
+            p.core->computeAtBridge(v, f);
+            CHECK(f[0].key == player[0].key);  // all on the same string
+            for (std::size_t i = 0; i < sum.size(); ++i) sum[i] += f[0].force[i];
+        }
+        for (float& x : sum) x *= static_cast<float>(1.0 / std::sqrt(8.0));
+        eight.computeAtBridge(job, section);
+        REQUIRE(section.size() == 1);
+        CHECK(section[0].force == sum);
+        // the same in pieces and as a tone
+        const auto run = eight.beginAtBridge(job);
+        std::vector<float> pieces;
+        for (const Frames n : {7, 5000, 12345, 22648})
+        {
+            std::vector<BridgeForce> piece;
+            run->advance(n, piece);
+            pieces.insert(pieces.end(), piece[0].force.begin(), piece[0].force.end());
+        }
+        CHECK(pieces == sum);
+        std::vector<float> tone;
+        eight.compute(job, tone);
+        CHECK(tone == sum);
+    }
+}
+
+TEST_CASE("InstrumentModels 36-9b section: how the players differ")
+{
+    const auto moments = [](const std::vector<double>& x) {
+        double mean = 0.0, square = 0.0;
+        for (const double v : x) mean += v / static_cast<double>(x.size());
+        for (const double v : x) square += (v - mean) * (v - mean);
+        return std::pair{mean, std::sqrt(square / static_cast<double>(x.size() - 1))};
+    };
+    for (const int count : {2, 3, 8, 16})
+    {
+        CAPTURE(count);
+        kb::SectionValues values;
+        values.voices = count;
+        const std::vector<kb::Seat> seats = kb::seatsOf(values, 5.5);
+        REQUIRE(seats.size() == static_cast<std::size_t>(count));
+        std::vector<double> rate, width;
+        for (const kb::Seat& s : seats) rate.push_back(s.vibratoRate), width.push_back(s.vibratoWidth);
+        const auto [rateMean, rateSd] = moments(rate);
+        const auto [widthMean, widthSd] = moments(width);
+        CHECK(rateMean == doctest::Approx(5.5));
+        CHECK(rateSd == doctest::Approx(0.55));
+        CHECK(widthMean == doctest::Approx(1.0));
+        CHECK(widthSd == doctest::Approx(0.12));
+        double common = 0.0;
+        for (std::size_t i = 0; i < rate.size(); ++i) common += (rate[i] - rateMean) * (width[i] - widthMean) / (rateSd * widthSd * (count - 1));
+        CHECK(common == doctest::Approx(count > 2 ? 0.9 : 1.0));
+    }
+    const Player p = players().front();
+    const kb::SectionCore section(p.core, p.performance.vibratoRate, {});
+    ToneJob job = noteOn(p, -1, 71, -6, 0.5);
+    job.lanes.push_back({std::string(lane::kVibrato), {{0, 0.0}}});
+    ChainNote slurred = job.notes.front();
+    job.notes.front().end = slurred.start = 12000;
+    slurred.note = 73, slurred.hz = hzOf(73), slurred.slur = Slur::Legato;
+    job.notes.push_back(slurred);
+    std::vector<double> first, second, phase;
+    const std::vector<ToneJob> before = section.voicesOf(job);
+    for (std::uint32_t seed = 1; seed <= 1000; ++seed)
+    {
+        job.seed = seed;
+        const std::vector<ToneJob> voices = section.voicesOf(job);
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            const ToneJob& v = voices[i];
+            first.push_back(1200.0 * std::log2(v.notes[0].hz / hzOf(71)));
+            second.push_back(1200.0 * std::log2(v.notes[1].hz / hzOf(73)));
+            phase.push_back(v.vibratoPhase);
+            if (v.seed == 0 || v.vibratoRate != before[i].vibratoRate || v.lanes.back().points[0].value != 0.0) FAIL_CHECK("seed " << seed << ", voice " << i);
+        }
+    }
+    // BO37 a: normal with 10 cents, every note on its own
+    for (const std::vector<double>* x : {&first, &second})
+    {
+        const auto [mean, sd] = moments(*x);
+        CHECK(std::abs(mean) < 0.4);
+        CHECK(sd == doctest::Approx(10.0).epsilon(0.03));
+        const auto within = static_cast<double>(std::count_if(x->begin(), x->end(), [](double c) { return std::abs(c) < 10.0; }));
+        CHECK(within / static_cast<double>(x->size()) == doctest::Approx(0.683).epsilon(0.03));
+    }
+    double common = 0.0;
+    for (std::size_t i = 0; i < first.size(); ++i) common += first[i] * second[i] / (100.0 * static_cast<double>(first.size()));
+    CHECK(std::abs(common) < 0.05);
+    CHECK(moments(phase).first == doctest::Approx(3.1416).epsilon(0.03));
+    // without a seed always the same voices, and none fluctuates
+    job.seed = 0;
+    CHECK(section.voicesOf(job) == before);
+    CHECK(before[0].notes[0].hz != before[1].notes[0].hz);
+    CHECK(std::all_of(before.begin(), before.end(), [](const ToneJob& v) { return v.seed == 0; }));
+}
+
+TEST_CASE("InstrumentModels 36-9b section: the spread in the tone against measured first violins")
+{
+    // Mattheij 2010: G5 of first violins, width of the partial 36 … 54 cents without and 82 … 149 cents with vibrato
+    const Player p = players().front();
+    constexpr double kHold = 2.5;
+    constexpr int kNotes = 72;
+    kb::SectionValues twelve;
+    twelve.voices = 12;
+    const kb::SectionCore section(p.core, p.performance.vibratoRate, twelve);
+    const auto jobAt = [&](int i, double cent) {
+        ToneJob job = noteOn(p, -1, 79, -6, kHold);
+        job.seed = static_cast<std::uint32_t>(i + 1);
+        if (cent > 0.0) job.lanes.push_back({std::string(lane::kVibrato), {{0, cent}}});
+        return job;
+    };
+    const auto forceOf = [](const ToneCore& core, const ToneJob& job) {
+        std::vector<BridgeForce> f;
+        core.computeAtBridge(job, f);
+        return f.at(0).force;
+    };
+    // every voice sounds the pitch of its job
+    const std::vector<ToneJob> voices = section.voicesOf(jobAt(0, 0.0));
+    std::vector<double> off(voices.size());
+    parallelPer(voices.size(), [&](std::size_t i) {
+        ToneJob v = voices[i];
+        v.seed = 0;
+        const std::vector<double> f0 = pitchOver(forceOf(*withLongBow(p), v), v.rate, v.notes.front().hz);
+        double mean = 0.0;
+        for (const double f : f0) mean += 1200.0 * std::log2(f / v.notes.front().hz) / static_cast<double>(f0.size());
+        off[i] = mean;
+    });
+    for (std::size_t i = 0; i < off.size(); ++i) CHECK_MESSAGE(std::abs(off[i] - off[0]) < 1.0, "voice " << i << ": " << off[i] << " cents beside its job");
+
+    // behind the body: the force carries the steady push of the bow, equal in all voices, which nothing radiates
+    const auto energy = [&](const ToneCore& core, const ToneJob& job) {
+        const std::vector<float> x = lumi::loop::computeBridgeTone(core, job, *p.body, job.frames, true).stereo;
+        double e = 0.0;
+        for (std::size_t i = 48000; i < x.size(); ++i) e += static_cast<double>(x[i]) * x[i];
+        return e;
+    };
+    (void)energy(*p.core, jobAt(0, 0.0));  // the response of the body is cached
+    std::array<double, 2> width10{}, width15{};
+    for (const int k : {0, 1})
+    {
+        const double cent = k == 0 ? 0.0 : 26.0;
+        std::vector<double> at10(kNotes), at15(kNotes), one(kNotes), all(kNotes);
+        parallelPer(kNotes, [&](std::size_t i) {
+            const ToneJob job = jobAt(static_cast<int>(i), cent);
+            const std::vector<float> x = forceOf(section, job);
+            at10[i] = partialWidth(x, job.rate, hzOf(79), -10.0);
+            at15[i] = partialWidth(x, job.rate, hzOf(79), -15.0);
+            all[i] = energy(section, job);
+            one[i] = energy(*p.core, job);
+        });
+        const auto median = [](std::vector<double> x) {
+            std::sort(x.begin(), x.end());
+            return 0.5 * (x[x.size() / 2 - 1] + x[x.size() / 2]);
+        };
+        double a = 0.0, b = 0.0;
+        for (int i = 0; i < kNotes; ++i) a += all[static_cast<std::size_t>(i)], b += one[static_cast<std::size_t>(i)];
+        const double level = 10.0 * std::log10(a / b);
+        width10[static_cast<std::size_t>(k)] = median(at10);
+        width15[static_cast<std::size_t>(k)] = median(at15);
+        MESSAGE("vibrato " << cent << " cents: width " << median(at10) << " cents at -10 dB, " << median(at15) << " at -15 dB; section against one player " << level << " dB");
+        CHECK(std::abs(level) < 1.0);
+    }
+    // what BO37 a was decided on: twelve sines spread the same way (2026-12-29_S322_teiltonbreite_optionen.py)
+    CHECK(width10[0] == doctest::Approx(34.0).epsilon(0.15));
+    CHECK(width15[0] == doctest::Approx(38.0).epsilon(0.15));
+    CHECK(width10[1] == doctest::Approx(74.0).epsilon(0.15));
+    CHECK(width15[1] == doctest::Approx(89.0).epsilon(0.15));
+}
 
 TEST_CASE("InstrumentModels 36-9 ensemble: computing time of eight voices")
 {
@@ -1458,7 +1665,7 @@ TEST_CASE("InstrumentModels 36-9 ensemble: computing time of eight voices")
         for (const auto& [string, note] : keys)
         {
             const std::vector<ToneJob> voices = voicesAt(p, string, note);
-            const SectionProbe section(p.core, voices);
+            const kb::SectionCore section(p.core, p.performance.vibratoRate, {});
             (void)lumi::loop::computeBridgeTone(*p.core, voices.front(), *p.body, 4800, true);  // the response of the body is cached
             const auto core = [&](std::size_t i) {
                 std::vector<BridgeForce> f;
@@ -1485,7 +1692,7 @@ TEST_CASE("InstrumentModels 36-9 ensemble: computing time of eight voices")
         }
         // as the app computes: 15 threads (one per core, one stays free), each with a tone of eight voices
         const std::vector<ToneJob> voices = voicesAt(p, 0, p.performance.strings.front().openKey + 1);
-        const SectionProbe section(p.core, voices);
+        const kb::SectionCore section(p.core, p.performance.vibratoRate, {});
         double best = 1e9;
         for (int round = 0; round < 3; ++round)
         {
