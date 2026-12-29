@@ -12,7 +12,7 @@ Der Kern `bowedString` liest `ChainNote::bowStyle`. *Arco* rechnet Bit für Bit 
 | Spielweise | Rechnung | Stärke |
 |---|---|---|
 | Spiccato | ein Strich, Geschwindigkeit als Sinus, Kraft als Kosinus über einer Schwelle, die Geschwindigkeit eilt vor (Form nach Guettler & Askenfelt 1997) | je Taste im ff gestimmt; leiser sinkt die Kraft mit der Potenz 0,75 der Geschwindigkeit |
-| Tremolo | der Bogen schwingt im Sinus mit 12,5 (Violine) oder 10 Strichen je Sekunde | Weg der Stärke wie *Arco*, Kraft doppelt, höchstens die größte Bogenkraft |
+| Tremolo | der Bogen schwingt im Sinus mit 12,5 (Violine) oder 10 Strichen je Sekunde | Weg der Stärke wie *Arco*, Kraft doppelt, höchstens die größte Bogenkraft; **seit BO48 a (S323)** einfache Kraft und mittlere Geschwindigkeit wie *Arco* ([Bericht](2026-12-29_S323_tremolo_tonhoehe.md)) |
 | Pizzicato | die Saite wird losgelassen; gerechnet ist die Gegenkraft aus der Ruhe | linear in dB |
 | Col legno | die Stange als Masse mit Kontaktfeder, bis sie abprallt | linear in dB |
 

@@ -11385,7 +11385,7 @@
                     }
                 ],
                 "tastoSofter": 3.7,
-                "tremoloForce": 2,
+                "tremoloForce": 1,
                 "tremoloRate": 10,
                 "tuned": {
                     "bowPath": "02779fa3f901c436999f3b62caa939149f36dee2b2d162d8d1ce27f3180d6639",

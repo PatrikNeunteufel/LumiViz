@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.230.0  
+> **Version:** 1.231.0  
 > **Datum:** 2026-12-29  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3621,7 +3621,7 @@ Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
     Vibrato. **Vorgaben** setzt sie auf die Werte des Instruments zurück. *Tasto*, Dämpfer und *Spiccato* sind auf ihre Werte
     abgeglichen, ebenso alles auf den **Korpus**: Nach einer Änderung steht dort **Neu abgleichen**, das je nach Umfang Minuten dauert.
     **Spielen als** bietet *Arco*, *Spiccato*, *Tremolo*, *Col legno*, *Pizzicato*, *Legato* und *Slide*.
-  - Noch nicht wie am Vorbild (Stand 1.230.0): Das *Tremolo* klingt etwas zu tief (gemessen 13 bis 37 Cent). *Col legno* ist viel
+  - Noch nicht wie am Vorbild (Stand 1.231.0): Das *Tremolo* klingt am Cello um F3 etwas zu tief (gemessen 17 Cent). *Col legno* ist viel
     leiser als *Arco*, an der Violine rund 30 dB. *Tasto* und *Ponticello* sind je nach Ton deutlich oder kaum zu hören.
 - **Trommeln** spielen im **Drum-Editor** und in **Kits**: die Spielweise (Schlag, Wirbel, Teppich,
   Tonhöhe) gehört zur Drum-Spur bzw. Kit-Rolle und steht in der Datei unter `coreTracks`
@@ -4220,6 +4220,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.231.0 | 2026-12-29 | Session 323. §16: das *Tremolo* der Streicher stimmt, Ausnahme Cello um F3. |
 | 1.230.0 | 2026-12-29 | Session 323 (36-10g). §16 Gerechnete Instrumente: Quellen der Körper in `CREDITS.md`, Grenzen der Streichinstrumente, `bowed_strings_demo` in der Tabelle der Beispiele. |
 | 1.229.0 | 2026-12-29 | Session 323 (36-10e). §16: Loops der Streichinstrumente: je Instrument einer mit den Spielweisen, dazu `bowed_strings_demo`. |
 | 1.228.0 | 2026-12-29 | Session 323 (36-10c). §16: **Violinen-**, **Violen-** und **Cello-Ensemble** als mitgelieferte Instrumente; der MIDI-Import nimmt sie für *String Ensemble 1* und *2*. |

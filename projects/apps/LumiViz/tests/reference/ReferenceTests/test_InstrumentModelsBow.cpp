@@ -1259,7 +1259,9 @@ TEST_CASE("InstrumentModels 36-8d bowedString guard: tremolo keeps pitch, level 
             std::fprintf(stderr, "%s tremolo %d dB: %.1f strokes per s; LU against arco ff 10 %% %.1f, median %.1f, 90 %% %.1f; pitch off median %.0f, 90 %% %.0f cents\n", p.name.c_str(), level,
                          quantile(s.rate, 0.5), quantile(against, 0.1), quantile(against, 0.5), quantile(against, 0.9), quantile(cents, 0.5), quantile(cents, 0.9));
             for (const double r : s.rate) CHECK(r == doctest::Approx(p.performance.tremoloRate).epsilon(0.02));
-            CHECK_MESSAGE(quantile(cents, 0.5) < 25.0, p.name, " ", level);
+            // BO48 a: measured 1 to 4 and 4 to 11 cents; with twice the force 12 to 14 in the median
+            CHECK_MESSAGE(quantile(cents, 0.5) < 8.0, p.name, " ", level);
+            CHECK_MESSAGE(quantile(cents, 0.9) < 15.0, p.name, " ", level);
             CHECK_MESSAGE(quantile(against, 0.5) > level * 1.5 - 8.0, p.name, " ", level);
             CHECK_MESSAGE(quantile(against, 0.5) < 3.0, p.name, " ", level);
         }

@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.80.0  
+> **Version:** 0.81.0  
 > **Datum:** 2026-12-29  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
@@ -229,6 +229,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.81.0 | 2026-12-29 | Session 323 (BO48 a): das **Tremolo** des Kerns `bowedString` mit der mittleren Geschwindigkeit und der Kraft des gewöhnlichen Strichs (Spitze π/2, `tremoloForce` 1 statt 2); vorher 12 bis 14 Cent zu tief. Alles andere Bit für Bit wie vorher. |
 | 0.80.0 | 2026-12-29 | Session 322 (36-9d, BO40 a): `bowedString` mit der Gruppe *Section* (`sectionPlayers`, `sectionTuning`, `sectionOnset`, `sectionVibratoRate`, `sectionVibratoWidth`) und Werten je Körper; `bow/SectionValues.hpp`. Mit einem Spieler Bit für Bit wie vorher. Behoben: die Normierung der Streuung hing an einer nicht festgelegten Reihenfolge der Auswertung. |
 | 0.79.0 | 2026-12-29 | Session 322 (36-9c, BO38 a, BO39 a): `SectionCore` mit Einsätzen je Stimme, Vorlauf und einem Kern je Körper. Die Kerne unverändert. |
 | 0.78.0 | 2026-12-29 | Session 322 (36-9b, BO36 a, BO37 a): `bow/Section.hpp`, die Gruppe der Streicher als Summe ganz gerechneter Stimmen. Die Kerne unverändert. |

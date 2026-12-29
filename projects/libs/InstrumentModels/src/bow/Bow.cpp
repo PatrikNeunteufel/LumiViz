@@ -504,7 +504,8 @@ double BowRun::next()
     {
         if (on)
         {
-            m_speed = m_direction * m_target * std::sin(std::numbers::pi * m_tremoloRate * t);
+            // the mean over a stroke is the ordinary speed, so the peak is pi / 2 times it (BO48 a)
+            m_speed = m_direction * 0.5 * std::numbers::pi * m_target * std::sin(std::numbers::pi * m_tremoloRate * t);
             m_force = std::max(0.0, m_force + m_forceStep);
             if (m_force < 1e-9) m_force = 0.0;
             if (const auto strokes = static_cast<Frames>(m_tremoloRate * t); strokes > m_strokesDone)

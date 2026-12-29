@@ -19134,8 +19134,8 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>am Kern so gesetzt, dass ein gehaltener Ton schwankt wie der Median der Aufnahmen ohne Vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md Abschnitt 7)</translation>
     </message>
     <message>
-        <source>set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>am Kern gesetzt: mehr Perioden mit einer Gleitphase als mit der gewöhnlichen Kraft (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+        <source>set to the ordinary force: twice as much pulls the tone 12 to 14 cents flat (BO48 a, report 2026-12-29_S323_tremolo_tonhoehe.md)</source>
+        <translation>auf die gewöhnliche Kraft gesetzt: doppelt so viel macht den Ton 12 bis 14 Cent zu tief (BO48 a, Bericht 2026-12-29_S323_tremolo_tonhoehe.md)</translation>
     </message>
     <message>
         <source>set by hand in the Instrument Creator</source>

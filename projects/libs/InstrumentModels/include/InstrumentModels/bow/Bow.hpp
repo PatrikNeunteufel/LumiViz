@@ -32,8 +32,9 @@
  * - **Spiccato** (36-8d, BO29 a): one stroke off the string, speed V sin(π t / T), force the part of
  *   cos(2π t / T) above a threshold, the speed `lag` ahead of it. V, force and lag are tuned per key at ff; softer the force
  *   sinks with the power `spiccatoForceFall` of the speed.
- * - **Tremolo** (BO31 a): the bow swings in a sine at `tremoloRate` strokes per second, distance from the way,
- *   `tremoloForce` times its force.
+ * - **Tremolo** (BO31 a, BO48 a): the bow swings in a sine at `tremoloRate` strokes per second. Distance and force are those
+ *   of the way (`tremoloForce` 1), and so is the mean speed over a stroke; the peak is π/2 times it. More force for the
+ *   speed delays the slip and makes the tone flat.
  * - **Pizzicato**: the string let go from a pulled place. Computed is the opposite force from rest, which is the same motion
  *   without the pull before it; that force then fades far below the pitch.
  * - **Col legno**: the stick as a mass with a contact spring thrown at the string, until it leaves it. No friction.
@@ -140,7 +141,7 @@ struct BowPerformance
     double spiccatoSofter = 8.0;   ///< ff under an arco ff, dB
     double spiccatoForceFall = 0.75;  ///< softer: force with this power of the speed
     double tremoloRate = 12.5;     ///< strokes per s
-    double tremoloForce = 2.0;     ///< over the force of the way, at most `forceLimit`
+    double tremoloForce = 1.0;     ///< over the force of the way, at most `forceLimit`
     double pluckPlace = 0.25;      ///< share of the open string
     double pluckForce = 6.0;       ///< at ff, N
     double pluckRelease = 0.0005;  ///< s

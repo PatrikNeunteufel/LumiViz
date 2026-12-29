@@ -1,7 +1,7 @@
 # Warum das Tremolo zu tief klingt
 
 > **Datum:** 2026-12-29 (Session 323, Opus 5.6)  
-> **Stand:** Ursache belegt, am Kern nichts geändert; die Abhilfe ist als BO48 vorgelegt  
+> **Stand:** Ursache belegt, Abhilfe nach BO48 a gebaut (§7)  
 > **Programme:** `proben/2026-12-29_S323_tremolo.cpp`, `…_tremolo_bau.bat`, `…_tremolo.py` (Teile `ursache`, `abhilfe`, `pruefung`, `aufnahmen`, `klang`)  
 > **Ausgaben:** `proben/2026-12-29_S323_tremolo_<teil>.txt`
 
@@ -71,8 +71,29 @@ Die Schwankung des Pegels im Strich bleibt bei allen Fassungen auf 1 dB gleich (
 
 **Preis jeder Abhilfe:** Noch weniger Perioden haben genau eine Gleitphase, der Ton kann rauer sein. Nach BO31 a ist das beim Tremolo kein Ziel.
 
-## 6 Grenzen
+## 6 Grenzen (vor dem Bau)
 
 - Nichts gehört.
 - Gerechnet ohne die langsame Schwankung und ohne den Weg der App; nach einem Umbau ist am Kern und an der Hörliste nachzumessen.
 - An Cello F3 bleiben mit der empfohlenen Fassung −7 (mf) und −10 Cent (f).
+
+## 7 Gebaut (BO48 a)
+
+Der Bogen schwingt im Sinus mit der **mittleren** Geschwindigkeit des gewöhnlichen Strichs (Spitze π/2), die Kraft ist die des gewöhnlichen Strichs (`tremoloForce` 1). Gestimmt werden musste nichts neu: kein gestimmter Wert hängt am Tremolo.
+
+**Am Kern**, alle Töne des Wächters in drei Stärken, Violine (drei Körper), Viola, Cello: Betrag der Abweichung im Median 1 bis 4 Cent, 90 % der Töne unter 4 bis 11. Der Wächter verlangt jetzt höchstens 8 und 15 Cent statt 25 im Median; die alte Fassung mit 12 bis 14 Cent wäre damit rot. Pegel gegen *Arco* in ff −1,1 bis −4,9 LU.
+
+**Über den Weg der App**, Klänge der Hörliste in mf (Autokorrelation, Median in Cent):
+
+| Klang | vorher | jetzt | Aufnahme |
+|---|---|---|---|
+| Violine C5 | −28 | +0,8 | +0,5 |
+| Viola F4 | −13 | +1,2 | – |
+| Cello F3 | −37 | **−17,5** | – |
+| Violinen C5 | – | +3,8 | −0,6 |
+| Violen C5 | – | +6,1 | −0,9 |
+| Celli C4 | −24 | +1,7 | −0,7 |
+| Kontrabass C2 | – | −2,7 | −12,6 |
+| Kontrabässe C2 | – | +10,4 | – |
+
+**Offen: Cello F3.** Der Ton liegt einen Halbton unter dem Wolfton (F♯3 bis G3). Auch das Pizzicato, ganz ohne Bogen, liegt dort bei −9 Cent, das Spiccato bei −10. Das spricht für den Körper als zweite Ursache; geprüft ist es nicht.

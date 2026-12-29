@@ -1577,7 +1577,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -29.55
+                    "wert": -27.8
                 }
             ]
         },
@@ -1993,7 +1993,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -31.6
+                    "wert": -29.87
                 }
             ]
         },
@@ -2393,7 +2393,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -26.01
+                    "wert": -29.75
                 }
             ]
         },
@@ -2633,7 +2633,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -35.47
+                    "wert": -32.75
                 }
             ]
         },
@@ -2825,7 +2825,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -34.13
+                    "wert": -32.5
                 }
             ]
         },
@@ -3017,7 +3017,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -34.52
+                    "wert": -35.28
                 }
             ]
         },
@@ -3112,7 +3112,7 @@
                 {
                     "einheit": "LUFS",
                     "name": "lufs_vorher",
-                    "wert": -17.23
+                    "wert": -17.26
                 }
             ]
         }

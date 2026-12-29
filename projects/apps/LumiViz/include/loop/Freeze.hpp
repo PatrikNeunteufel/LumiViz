@@ -58,7 +58,8 @@ namespace lumi::loop
 /// 9 (S302, 31e-2, MS1 a): the grand piano with a body resonates sympathetically — one sympathetic resonance sound per
 /// pedal window. 10 (S304, MS1-4 a): a window of the sympathetic resonance is at most 4 s long, the segments crossfade
 /// over 1 s. 11 (S307, 31i-8, LT2 a): the soundboard of the grand piano carries the load of the strings and brakes them.
-inline constexpr int kSoundRevision = 11;
+/// 12 (S323, BO48 a): the tremolo of the bow with the mean speed and the force of the ordinary stroke.
+inline constexpr int kSoundRevision = 12;
 
 /// The fingerprint of the clip at `place` for `rate`, as hex (40 characters); empty = the
 /// clip does not exist. `strings` as in planning (`instrumentInfo`).
