@@ -12,7 +12,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 454 Dateien, 1.3 GB.
+**Gesamt:** 458 Dateien, 1.3 GB.
 
 ### .
 
@@ -129,15 +129,19 @@
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Partitur_IMSLP486161.pdf` (934.1 KB)
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Posaune_IMSLP944994.pdf` (275.0 KB)
 - `Hansen_1903_Cornet_Sonata_op18_WHansen_IMSLP21269.pdf` (1.1 MB)
-- `HERKUNFT.md` (14.0 KB)
+- `HERKUNFT.md` (15.2 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
+- `Mozart_1787_KV525_Andre4964_Stimmen_archive-b25700340.pdf` (9.7 MB)
+- `Mozart_1787_KV525_Eulenburg218_Partitur_archive-31761034226761.pdf` (10.3 MB)
+- `Mozart_1787_KV525_mutopia-2230_lys.zip` (114.3 KB)
+- `Mozart_1787_KV525_mutopia-2230_mids.zip` (13.2 KB)
 - `SaintSaens_1915_Cavatine_op144_Durand_IMSLP30344.pdf` (446.4 KB)
-- `SHA256SUMS` (4.2 KB)
+- `SHA256SUMS` (4.7 KB)
 - `Tarenne_1813_Ranz_des_vaches_Louis_IMSLP892897.pdf` (3.2 MB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)
@@ -521,7 +525,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 454 Dateien, 1.3 GB.
+**Gesamt:** 458 Dateien, 1.3 GB.
 
 ### .
 
@@ -638,15 +642,19 @@
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Partitur_IMSLP486161.pdf` (934.1 KB)
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Posaune_IMSLP944994.pdf` (275.0 KB)
 - `Hansen_1903_Cornet_Sonata_op18_WHansen_IMSLP21269.pdf` (1.1 MB)
-- `HERKUNFT.md` (14.0 KB)
+- `HERKUNFT.md` (15.2 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
+- `Mozart_1787_KV525_Andre4964_Stimmen_archive-b25700340.pdf` (9.7 MB)
+- `Mozart_1787_KV525_Eulenburg218_Partitur_archive-31761034226761.pdf` (10.3 MB)
+- `Mozart_1787_KV525_mutopia-2230_lys.zip` (114.3 KB)
+- `Mozart_1787_KV525_mutopia-2230_mids.zip` (13.2 KB)
 - `SaintSaens_1915_Cavatine_op144_Durand_IMSLP30344.pdf` (446.4 KB)
-- `SHA256SUMS` (4.2 KB)
+- `SHA256SUMS` (4.7 KB)
 - `Tarenne_1813_Ranz_des_vaches_Louis_IMSLP892897.pdf` (3.2 MB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)

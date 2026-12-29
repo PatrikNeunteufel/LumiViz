@@ -514,6 +514,7 @@ loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.8860
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
 loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.885996342	2534627.92
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
+loop:modelled_instruments/full/mozart_kv525_1_demo.lvloop	21969818	0.870840609	2400070.92
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73
 loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	10766465	0.885977209	248761.444
 loop:modelled_instruments/full/nocturne_demo.lvloop	9045927	1.31647158	408973.147

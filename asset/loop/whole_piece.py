@@ -23,6 +23,10 @@ Since 34m-10h-5 (S297) for the brass: `bow` = list (start, end[, so many bars la
 after the first up to the last under the arc are slurred without the tongue (*Legato*), a repeat of the same tone is
 tongued softly (*Soft tongue*): without tonguing it would not exist. "t" (arc with dashes or dots) tongues each one softly. The
 arcs apply to the voice `PieceSet.slur_at`.
+
+Since 36-11 (S323) for the bowed strings (`lily_bars.py`): the sign "L" at a note slurs it to the one before it (*Legato*),
+"." is a staccato and shortens the note to `PieceSet.staccato` of its value; with `PieceSet.long_hairpins` a *cresc.* reaches to
+the next sign also beyond its bar.
 """
 
 import math
@@ -129,6 +133,10 @@ class PieceSet:
     steps_per_key: dict = field(default_factory=dict)
     # 34m-10h-5 (S297, brass): the field of the voice the arcs (`bow`) apply to; empty = no arcs
     slur_at: str = ""
+    # 36-11 (S323, bowed strings): how much of its value a note with a dot sounds
+    staccato: float = 1.0
+    # 36-11 (S323): a hairpin reaches to the next sign, however many bars later
+    long_hairpins: bool = False
 
 
 class Piece:
@@ -212,6 +220,8 @@ class Piece:
                 continue
             next_ = self.markers[i + 1] if i + 1 < len(self.markers) else None
             end = min(next_[0], self.bar_end(place)) if next_ else self.bar_end(place)
+            if next_ and self.set_.long_hairpins:
+                end = next_[0]
             if not place <= position < end:
                 continue
             start = self.base_step(place, rise)
@@ -241,6 +251,9 @@ class Piece:
                     flageolet = "o" in character
                     high = 12 * (octaves + (1 if "8" in character else 0) + (1 if flageolet else 0))
                     kind = (LET_RING if self.set_.let_ring else 0) | (HARMONIC if flageolet else 0)
+                    kind |= LEGATO if "L" in character else 0
+                    if "." in character:
+                        duration *= self.set_.staccato
                     for tone in tones:
                         rise = pitch(tone) + high
                         # the level per note at its key (DT2 a); without a table per key the same for all tones

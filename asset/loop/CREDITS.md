@@ -97,6 +97,17 @@ steht unter CC BY-SA 4.0, und der Loop als ihre Bearbeitung unter derselben Lize
   Dynamik, Akzente und *Repeat 8va* aus der Erstausgabe, LumiViz (2026). Wie das umgesetzt ist, steht in der
   Beschreibung des Loops (`README.md` im Quellbaum).
 
+## modelled_instruments/full/mozart_kv525_1_demo.lvloop
+
+- **Werk:** Wolfgang Amadeus Mozart, *Eine kleine Nachtmusik* KV 525 (1787), 1. Satz. Gemeinfrei.
+- **Vorlage:** Mutopia Project, Satz von Mike Blackstock (2018, piece-info 2230, nach Breitkopf & Härtel 1883).
+  Lizenz: Public Domain.
+- **Gegenprobe:** Taschenpartitur Eulenburg Nr. 218 (Internet Archive `31761034226761`) und die Stimmen von André,
+  Offenbach, Platte 4964 (Internet Archive `b25700340`, Public Domain Mark).
+- **Übertragung:** aus dem LilyPond-Satz gelesen und Takt für Takt am Bild geprüft, abweichende Takte berichtigt,
+  LumiViz (2026). Welche das sind, steht in `mozart_kv525_1.py`, wie Dynamik, Bögen und Tempo umgesetzt sind, in der
+  Beschreibung des Loops (`README.md`, beides im Quellbaum).
+
 ## modelled_instruments/full/capricho_arabe_demo.lvloop
 
 - **Werk:** Francisco Tárrega, *Capricho árabe*, Serenata para guitarra. Gemeinfrei.

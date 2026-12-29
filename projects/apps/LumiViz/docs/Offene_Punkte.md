@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.608.0  
+> **Version:** 1.609.0  
 > **Datum:** 2026-12-29 (Sessions 164 bis 323)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2363,6 +2363,11 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 
 ## 6. Konzept-Phasen, noch nicht begonnen
 
+- 🟡 **KV 525 (36-11), Sätze 2 bis 4 und Reste des 1. Satzes (S323):** der 1. Satz liegt als `full/mozart_kv525_1_demo` vor, nicht gehört.
+  Offen: die Tempi aller Sätze (♩ = 132 im 1. Satz ist ohne Quelle), Länge des Staccato und Zahl der Spieler (gesetzt, ohne Quelle), die Gegenprobe des
+  Cellos an den Stimmen von André. Die Scans von 1883 und des Autographs (IMSLP #914586, #562645) wären eine weitere Gegenprobe, nötig sind sie nicht.
+- ⬜ **Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323):** als ganzes Stück nach Stufe 40; es braucht Holzbläser, Hörner,
+  Becken und Triangel. Ausgabe noch nicht gesucht.
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
   11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), 36-8 erledigt (S321, BO26 a bis BO35 a; offen: die 120 ms der Brechung sind gesetzt, die Spanne der Hand bei Doppelgriffen ist ohne Quelle), 36-9 erledigt (S323, BO36 a bis BO40 a: Ensemble; offen: die Hörliste `ensemble_36` hören, sie entscheidet über vier oder acht Stimmen, die Streuung und die Körper; der allererste Schlag hat keinen Platz für den Vorlauf, die Bilder des Creators rechnen im Fenster-Thread, `LoopPlayer::onsetsOf` nimmt je Klang nur den ersten Schlag), 36-10 erledigt (S323; bekannte Abweichungen gesammelt in `modellierung/bogen-saite/README.md`; offen: die Zeichnung, nach der der Körper der Laute geformt ist, trägt keinen Rechtsvermerk (Santa Maria Bouquet 2020, KQ11 a); leere Saiten klingen sehr lange nach, BO17 a; BO45, Grenze der Lautheitsspanne am Kontrabass; Col legno ohne Quelle für die Lautstärke, an der Violine 32 dB schwächer als Arco; das Tremolo stimmt seit BO48 a, nur Cello F3 klingt noch 17,5 Cent zu tief (neben dem Wolfton, Ursache nicht geprüft); *Tasto* und *Ponticello* an F4 der Viola und F3 des Cellos kaum anders als der gewöhnliche Strich; die Hörlisten `bogen_36` und `bogen_36_kontrabass` hören), nächster Schritt 36-11 (zuerst Sätze und Ausgaben vorlegen)
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
@@ -6687,6 +6692,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.609.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: KV 525 1. Satz gebaut, Reste und Sätze 2 bis 4; *Carmen* vorgemerkt. |
 | 1.608.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: Tremolo nach BO48 a gebaut, offen Cello F3. |
 | 1.607.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: Ursache des zu tiefen Tremolos belegt, BO48 offen. |
 | 1.606.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: 36-10g und damit 36-10 erledigt; Rechtsvermerk der Lautenzeichnung offen; nächster Schritt das Tremolo. |

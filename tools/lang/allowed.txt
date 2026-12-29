@@ -45,6 +45,8 @@ asset/loop/ballade_op23.py comment text:\(Balladen\) # title of the volume
 asset/loop/check_image_bars.py comment text:"(?:oben|unten)" # values in the data of the whole pieces
 asset/loop/chopin_preludes.py comment text:\(Präludien\) # title of the volume
 asset/loop/faure_impromptu_op86.py comment text:"(?:oben|unten)"|`acht(?:_ab)?`|"cresc\."|"perdendosi" # values and parameters of the data, and musical terms as printed
+asset/loop/*.py comment text:\*Eine kleine Nachtmusik\*|Breitkopf & Haertel|\*cresc\.\*|"cresc\."|\w*_zielgroessen\.md # title of the work, publisher, musical term as printed, name of a report
+asset/loop/mozart_kv525_1.py comment text:"Ausgabe nach dem\s+Original-Manuscripte" # title page of the parts by Andre
 asset/loop/instrument_bodies/* comment text:--(?:bild|ziel|saiten|geometrie|dicke|tiefe|offen|umriss)\b|<saitenorte\.json>|/koerper/|_dulcken_dicke|/werte/ # options of the scripts, folders and files of the measurement data
 asset/loop/kuehreihen_appenzeller.py comment text:\*Kühreihen der Appenzeller\*|"Wänder i hä|\*Sammlung von Schweizer-Kühreihen und Volksliedern\*|`fermate` # titles of the works, and a key of the data
 asset/loop/make_grand_piano_loops.py comment text:`spreizung_messen\.py` # script of an old study, named in Spielweisen_Konzept.md

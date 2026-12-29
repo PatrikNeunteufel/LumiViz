@@ -827,6 +827,28 @@ Pegel nach LV1 a: Lautstärke 0,1924 (bei 0,5 Spitze +7,244 dBFS), Fader 0 dB, B
 **Nicht umgesetzt:** Bögen, Staccato, Fermaten, die nicht ausgeschriebenen Verzierungen, die Tempowechsel (bis zur
 Tempo-Spur).
 
+### modelled_instruments/full/mozart_kv525_1_demo.lvloop
+
+Wolfgang Amadeus Mozart, *Eine kleine Nachtmusik* KV 525, 1. Satz, gemeinfrei; Nennung in `CREDITS.md`. Auf
+`violin_section` (Violinen 1 und 2), `viola_section` und `cello_section` (BO49 a bis BO51 a, S323). Töne, Bögen und
+Dynamik aus dem LilyPond-Satz von Mutopia (`lily_bars.py`), Takt für Takt an der Partitur Eulenburg Nr. 218 und, wo
+beide abweichen, an den Stimmen von André geprüft; die berichtigten Takte stehen im Kopf von `mozart_kv525_1.py`.
+137 Takte, 3868 Töne, beide gedruckten Wiederholungen als Clips (274 Takte, 8:18). Geschrieben von
+`make_whole_pieces.py --only mozart`; ein Loop-Takt = ein 4/4-Takt.
+
+**Tempo vorläufig.** ♩ = 132 **ohne Quelle**: der Wert des Setzers bei Mutopia; gedruckt ist nur „Allegro“.
+
+**Stärke.** Je Instrument der gemessene Umfang von pp bis ff (18,0 / 17,3 / 16,7 dB, S311), gleichmäßig in dB geteilt;
+*cresc.* führt bis zum nächsten Zeichen. **Bögen** als *Legato*. **Staccato** klingt den halben Wert, Vorschläge ein
+Sechzehntel auf dem Schlag, Triller in Zweiunddreißigsteln ab der oberen Note. Der halbe Wert ist gesetzt, ohne Quelle.
+
+**Balance.** Fader +6 / +3 / 0 / +1 dB. Gerechnet für 8, 6, 4 und 4 Spieler; diese Zahlen sind gesetzt, ohne Quelle.
+
+Pegel nach LV1 a: Lautstärke 0,9513 (bei 0,5 Spitze −6,788 dBFS), Begrenzer an.
+
+**Kontrabass:** `--local` schreibt dieselbe Musik mit Kontrabässen nach `asset/loop/local/loops/` (nicht im Repo, BO16 a):
+eine Oktave unter dem Cello, wo das unter E1 fiele in der Lage des Cellos.
+
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
 ### instruments/ — neun Instrumente der Klasse 4
