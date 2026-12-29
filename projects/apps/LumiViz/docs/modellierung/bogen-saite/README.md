@@ -11,7 +11,7 @@ Gemessen, nicht gehört.
 
 | Was | Zahl | Entscheid | Beleg |
 |---|---|---|---|
-| *Tremolo* klingt zu tief | Violine −28, Viola −13, Cello −37, Cello-Ensemble −24 Cent, je ein Ton in mf; Aufnahme −0,3 | offen, Ursache nicht untersucht | [Hörliste](2026-12-29_S323_hoerliste_bogen.md) §2 |
+| *Tremolo* klingt zu tief | Violine −28, Viola −13, Cello −37, Cello-Ensemble −24 Cent, je ein Ton in mf; Aufnahme −0,3 | **offen (BO48)**, Ursache belegt: zu viel Bogenkraft für die Geschwindigkeit | [Tonhöhe des Tremolos](2026-12-29_S323_tremolo_tonhoehe.md) |
 | *Tasto* und *Ponticello* an Viola F4 und Cello F3 kaum anders als *Arco* | *Ponticello* bei 2 bis 4 kHz −1,5 und +0,2 dB gegen den gewöhnlichen Strich; im Median aller Töne des Cellos +6,5 dB, an Cellisten +10 dB | offen | [Hörliste](2026-12-29_S323_hoerliste_bogen.md) §2, [S321](2026-12-28_S321_tasto_ponticello.md) §3 |
 | *Col legno* viel leiser als *Arco* | Violine 32, Viola 26, Cello 19 dB | offen, keine Quelle für den Pegel | Konzept §6b, 36-10e |
 | Leere Saiten klingen lange nach | C-Saite des Cellos über 30 s, −21 dB nach 10 s | bekannt (BO17 a) | [S317](2026-12-28_S317_abklingen_finger.md) |
@@ -26,6 +26,7 @@ Gemessen, nicht gehört.
 - [2026-12-28_S319_abstrahlung_je_band.md](2026-12-28_S319_abstrahlung_je_band.md) — warum die Körper am Kern falsch klingen (36-7): Abstrahlung aus
   Aufnahme minus gerechneter Stegkraft, drei Ursachen, Fassungen gegen Klangfarbe und Lautheit; Entscheid BO25 a, gebaut in S320 (§7).
 - [recherche/2026-12-29_S322_streuung_streichergruppe.md](recherche/2026-12-29_S322_streuung_streichergruppe.md) — Streuung von Einsatz, Tonhöhe und Vibrato in einer Gruppe (36-9)
+- [2026-12-29_S323_tremolo_tonhoehe.md](2026-12-29_S323_tremolo_tonhoehe.md) — warum das Tremolo zu tief klingt: Ursache mit Gegenproben, 113 Aufnahmen, fünf Fassungen (BO48 offen)
 - [2026-12-29_S323_hoerliste_bogen.md](2026-12-29_S323_hoerliste_bogen.md) — Hörliste `bogen_36` (36-10f): Inhalt, Aufnahmen und Lizenzen, zwei Befunde (Tremolo zu tief, *Tasto* / *Ponticello*)
 - [2026-12-29_S323_ensemble_hoerproben_ladezeit.md](2026-12-29_S323_ensemble_hoerproben_ladezeit.md) — Ladezeit eines Stücks mit Ensemble, vier gegen acht Stimmen am Signal, Hörliste `ensemble_36` (36-9e)
 - [2026-12-29_S322_rechenzeit_acht_stimmen.md](2026-12-29_S322_rechenzeit_acht_stimmen.md) — Rechenzeit einer Stimme gegen acht (36-9, Haltepunkt)

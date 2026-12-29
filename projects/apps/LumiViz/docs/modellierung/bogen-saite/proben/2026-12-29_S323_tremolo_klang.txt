@@ -1,0 +1,10 @@
+Cello Section    v1   12 Tremolo, 12 Paare: LU -13.8  Schwerpunkt x1.31  Schwankung Tremolo  8.0 dB, gehalten  5.4 dB
+Cello Section    v2   13 Tremolo,  1 Paare: LU  +nan  Schwerpunkt x nan  Schwankung Tremolo 11.0 dB, gehalten  5.4 dB
+Solo Contrabass  v1    8 Tremolo,  8 Paare: LU  +1.3  Schwerpunkt x1.06  Schwankung Tremolo  6.5 dB, gehalten  3.2 dB
+Solo Contrabass  v2    8 Tremolo,  1 Paare: LU  +nan  Schwerpunkt x nan  Schwankung Tremolo  7.4 dB, gehalten  3.2 dB
+Solo Violin      v1   13 Tremolo,  1 Paare: LU  +nan  Schwerpunkt x nan  Schwankung Tremolo 12.1 dB, gehalten  4.9 dB
+Solo Violin      v2   14 Tremolo,  1 Paare: LU  +nan  Schwerpunkt x nan  Schwankung Tremolo  8.2 dB, gehalten  4.9 dB
+Viola Section    v1   12 Tremolo, 12 Paare: LU -10.3  Schwerpunkt x0.99  Schwankung Tremolo 10.3 dB, gehalten  5.2 dB
+Viola Section    v2   12 Tremolo, 12 Paare: LU  +3.3  Schwerpunkt x0.92  Schwankung Tremolo  9.2 dB, gehalten  5.2 dB
+Violin Section   v1   11 Tremolo, 11 Paare: LU  +1.0  Schwerpunkt x1.34  Schwankung Tremolo  6.4 dB, gehalten  6.7 dB
+Violin Section   v2   10 Tremolo, 10 Paare: LU +10.3  Schwerpunkt x1.03  Schwankung Tremolo  8.8 dB, gehalten  6.7 dB

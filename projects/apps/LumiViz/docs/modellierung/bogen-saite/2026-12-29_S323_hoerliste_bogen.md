@@ -38,7 +38,7 @@ Gemessen an den geschriebenen Dateien, nichts am Kern geändert.
 | Celli C4, Modell | −24 Cent | −35 bis −15 |
 | Violine C5, gewöhnlicher Strich, Modell | −0,3 Cent | −10 bis +9 |
 
-Die Ursache ist nicht untersucht. Gemessen ist je ein Ton in mf.
+Gemessen ist je ein Ton in mf. Ursache und Abhilfen: [Bericht zur Tonhöhe des Tremolos](2026-12-29_S323_tremolo_tonhoehe.md).
 
 ***Tasto* und *Ponticello* ändern an zwei der drei Töne wenig.** Anteile der Energie in dB, 0,35 bis 0,85 s nach Beginn der Datei:
 

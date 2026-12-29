@@ -1,0 +1,24 @@
+Cello Section   spic          52 Dateien  Median   +0.6 Cent [10 %   -4.0  90 %   +6.4]  Breite 10-90 % im Ton   8.3
+Cello Section   susvib        27 Dateien  Median   -0.6 Cent [10 %   -2.8  90 %   +1.4]  Breite 10-90 % im Ton   9.2
+Cello Section   trem          25 Dateien  Median   -1.7 Cent [10 %   -5.6  90 %   +2.6]  Breite 10-90 % im Ton  16.2
+Solo Contrabass Spic          42 Dateien  Median   +4.2 Cent [10 %   -7.4  90 %  +17.2]  Breite 10-90 % im Ton  16.9
+Solo Contrabass SusNV         28 Dateien  Median   -0.4 Cent [10 %   -1.4  90 %   +0.2]  Breite 10-90 % im Ton   4.9
+Solo Contrabass SusVib        26 Dateien  Median   +0.1 Cent [10 %   -1.2  90 %   +0.8]  Breite 10-90 % im Ton   6.5
+Solo Contrabass Trem          16 Dateien  Median  -15.2 Cent [10 %  -30.4  90 %   +5.2]  Breite 10-90 % im Ton  38.3
+Solo Violin     Arco Vib      30 Dateien  Median   +2.5 Cent [10 %   -2.6  90 %  +11.6]  Breite 10-90 % im Ton  17.1
+Solo Violin     Trem          27 Dateien  Median   +0.0 Cent [10 %   -4.1  90 %   +1.6]  Breite 10-90 % im Ton   9.4
+Solo Violin     spic          60 Dateien  Median   -0.3 Cent [10 %   -3.4  90 %   +2.3]  Breite 10-90 % im Ton   2.7
+Viola Section   spic          48 Dateien  Median   +1.2 Cent [10 %   -4.7  90 %   +5.5]  Breite 10-90 % im Ton   5.3
+Viola Section   susvib        26 Dateien  Median   +0.1 Cent [10 %   -1.7  90 %   +1.4]  Breite 10-90 % im Ton  10.4
+Viola Section   trem          24 Dateien  Median   -1.6 Cent [10 %   -6.7  90 %   +0.6]  Breite 10-90 % im Ton  15.2
+Violin Section  Spic          44 Dateien  Median   -0.4 Cent [10 %   -3.1  90 %   +4.4]  Breite 10-90 % im Ton   7.0
+Violin Section  Trem          21 Dateien  Median   -0.5 Cent [10 %   -7.8  90 %   +0.5]  Breite 10-90 % im Ton   9.8
+Violin Section  susVib        22 Dateien  Median   -0.1 Cent [10 %   -0.6  90 %   +0.7]  Breite 10-90 % im Ton   8.8
+
+Tremolo gegen andere Artikulation derselben Taste derselben Gruppe:
+  Cello Section    13 Tasten: Median   -2.6  [-5.5 .. +13.2]
+  Solo Contrabass   8 Tasten: Median  -13.0  [-29.9 .. +11.8]
+  Solo Violin      14 Tasten: Median   -0.2  [-4.3 .. +3.2]
+  Viola Section    12 Tasten: Median   -1.5  [-9.2 .. +2.7]
+  Violin Section   11 Tasten: Median   -0.8  [-11.5 .. +3.4]
+

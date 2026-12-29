@@ -1,0 +1,35 @@
+violin: alle Staerken und Tasten zusammen
+  arco             Cent Median   +0.5  Betrag Median   1.5  90 %   4.6  ueber 10 Cent 0.01  ueber 20 0.00 | LU gegen arco  +0.0 [ +0.0 ..  +0.0] | eine 1.00 | Schwerpunkt x1.00 | Schwankung  0.1 dB
+  heute: F x2      Cent Median  -13.8  Betrag Median  13.8  90 %  29.0  ueber 10 Cent 0.61  ueber 20 0.23 | LU gegen arco  -2.6 [ -4.0 ..  -1.0] | eine 0.37 | Schwerpunkt x1.09 | Schwankung  7.6 dB
+  F x1             Cent Median   -3.0  Betrag Median   3.8  90 %  12.7  ueber 10 Cent 0.17  ueber 20 0.00 | LU gegen arco  -4.4 [ -6.1 ..  -3.0] | eine 0.25 | Schwerpunkt x1.08 | Schwankung  7.9 dB
+  F x0.7           Cent Median   -1.6  Betrag Median   2.6  90 %   7.0  ueber 10 Cent 0.03  ueber 20 0.00 | LU gegen arco  -6.4 [-10.5 ..  -4.1] | eine 0.14 | Schwerpunkt x1.09 | Schwankung  8.2 dB
+  v x pi/2 F x1    Cent Median   -0.9  Betrag Median   2.7  90 %   7.0  ueber 10 Cent 0.04  ueber 20 0.00 | LU gegen arco  -1.5 [ -4.3 ..  +0.4] | eine 0.16 | Schwerpunkt x1.10 | Schwankung  7.8 dB
+  v x pi/2 F x0.8  Cent Median   -0.3  Betrag Median   1.2  90 %   5.9  ueber 10 Cent 0.01  ueber 20 0.00 | LU gegen arco  -2.7 [ -6.0 ..  -0.7] | eine 0.10 | Schwerpunkt x1.15 | Schwankung  7.7 dB
+  v x2 F x1        Cent Median   +0.0  Betrag Median   1.5  90 %   5.7  ueber 10 Cent 0.01  ueber 20 0.00 | LU gegen arco  -0.2 [ -3.1 ..  +2.1] | eine 0.11 | Schwerpunkt x1.14 | Schwankung  7.5 dB
+  Ton der Hoerliste (Taste 72 ), mf / f: arco +0.6 / -3.0; heute: F x2 -27.1 / -24.0; F x1 -3.5 / -1.1; F x0.7 +0.4 / +2.3; v x pi/2 F x1 -0.4 / +0.3; v x pi/2 F x0.8 +1.5 / +1.3; v x2 F x1 +1.0 / +2.4
+viola: alle Staerken und Tasten zusammen
+  arco             Cent Median   +1.3  Betrag Median   2.0  90 %   7.0  ueber 10 Cent 0.04  ueber 20 0.00 | LU gegen arco  +0.0 [ +0.0 ..  +0.0] | eine 1.00 | Schwerpunkt x1.00 | Schwankung  0.2 dB
+  heute: F x2      Cent Median  -13.8  Betrag Median  13.8  90 %  36.4  ueber 10 Cent 0.54  ueber 20 0.25 | LU gegen arco  -2.5 [ -3.6 ..  -0.8] | eine 0.30 | Schwerpunkt x1.19 | Schwankung  9.6 dB
+  F x1             Cent Median   -0.7  Betrag Median   3.8  90 %  10.2  ueber 10 Cent 0.10  ueber 20 0.00 | LU gegen arco  -4.5 [ -5.9 ..  -3.0] | eine 0.26 | Schwerpunkt x1.16 | Schwankung 10.3 dB
+  F x0.7           Cent Median   +0.8  Betrag Median   2.4  90 %   7.1  ueber 10 Cent 0.01  ueber 20 0.01 | LU gegen arco  -5.9 [-10.5 ..  -4.4] | eine 0.15 | Schwerpunkt x1.19 | Schwankung  9.6 dB
+  v x pi/2 F x1    Cent Median   +1.1  Betrag Median   2.6  90 %   7.6  ueber 10 Cent 0.01  ueber 20 0.01 | LU gegen arco  -1.8 [ -3.8 ..  -0.5] | eine 0.15 | Schwerpunkt x1.20 | Schwankung  9.3 dB
+  v x pi/2 F x0.8  Cent Median   +1.7  Betrag Median   2.6  90 %   7.0  ueber 10 Cent 0.04  ueber 20 0.00 | LU gegen arco  -2.9 [ -5.7 ..  -1.6] | eine 0.11 | Schwerpunkt x1.26 | Schwankung  9.0 dB
+  v x2 F x1        Cent Median   +1.9  Betrag Median   2.6  90 %   7.2  ueber 10 Cent 0.04  ueber 20 0.00 | LU gegen arco  -0.4 [ -2.2 ..  +0.9] | eine 0.11 | Schwerpunkt x1.23 | Schwankung  8.6 dB
+  Ton der Hoerliste (Taste 65 ), mf / f: arco -0.3 / -0.4; heute: F x2 -14.1 / +nan; F x1 -4.2 / -13.9; F x0.7 -0.0 / -5.7; v x pi/2 F x1 -1.8 / -4.9; v x pi/2 F x0.8 +0.1 / -2.6; v x2 F x1 +0.1 / -2.9
+cello: alle Staerken und Tasten zusammen
+  arco             Cent Median   -1.0  Betrag Median   1.7  90 %   4.5  ueber 10 Cent 0.01  ueber 20 0.00 | LU gegen arco  +0.0 [ +0.0 ..  +0.0] | eine 0.99 | Schwerpunkt x1.00 | Schwankung  0.3 dB
+  heute: F x2      Cent Median  -12.3  Betrag Median  12.3  90 %  31.7  ueber 10 Cent 0.53  ueber 20 0.19 | LU gegen arco  -3.0 [ -7.7 ..  -1.0] | eine 0.22 | Schwerpunkt x1.23 | Schwankung  6.3 dB
+  F x1             Cent Median   -6.6  Betrag Median   6.6  90 %  18.8  ueber 10 Cent 0.33  ueber 20 0.06 | LU gegen arco  -4.9 [ -7.4 ..  -2.7] | eine 0.13 | Schwerpunkt x1.21 | Schwankung  6.9 dB
+  F x0.7           Cent Median   -3.0  Betrag Median   3.0  90 %   9.9  ueber 10 Cent 0.10  ueber 20 0.00 | LU gegen arco  -6.9 [-10.8 ..  -4.5] | eine 0.07 | Schwerpunkt x1.24 | Schwankung  6.9 dB
+  v x pi/2 F x1    Cent Median   -2.5  Betrag Median   2.5  90 %   8.8  ueber 10 Cent 0.07  ueber 20 0.00 | LU gegen arco  -3.0 [ -5.9 ..  -1.2] | eine 0.07 | Schwerpunkt x1.30 | Schwankung  6.3 dB
+  v x pi/2 F x0.8  Cent Median   -1.3  Betrag Median   1.9  90 %   6.5  ueber 10 Cent 0.01  ueber 20 0.00 | LU gegen arco  -4.6 [ -7.3 ..  -2.5] | eine 0.04 | Schwerpunkt x1.39 | Schwankung  6.6 dB
+  v x2 F x1        Cent Median   -0.9  Betrag Median   1.6  90 %   6.4  ueber 10 Cent 0.00  ueber 20 0.00 | LU gegen arco  -2.5 [ -5.2 ..  -0.3] | eine 0.04 | Schwerpunkt x1.41 | Schwankung  6.8 dB
+  Ton der Hoerliste (Taste 53 ), mf / f: arco -1.5 / -5.4; heute: F x2 -23.2 / -15.9; F x1 -11.3 / -16.5; F x0.7 -6.0 / -16.5; v x pi/2 F x1 -7.2 / -10.1; v x pi/2 F x0.8 -3.9 / -10.3; v x2 F x1 -4.1 / -7.5
+double_bass: alle Staerken und Tasten zusammen
+  arco             Cent Median   +3.0  Betrag Median   3.4  90 %   7.2  ueber 10 Cent 0.04  ueber 20 0.00 | LU gegen arco  +0.0 [ +0.0 ..  +0.0] | eine 0.91 | Schwerpunkt x1.00 | Schwankung  2.7 dB
+  heute: F x2      Cent Median  -13.8  Betrag Median  13.8  90 %  29.0  ueber 10 Cent 0.49  ueber 20 0.28 | LU gegen arco  -3.1 [ -9.2 ..  +0.6] | eine 0.12 | Schwerpunkt x1.30 | Schwankung  6.4 dB
+  F x1             Cent Median   -5.5  Betrag Median   6.3  90 %  16.9  ueber 10 Cent 0.28  ueber 20 0.04 | LU gegen arco  -5.9 [ -9.6 ..  -2.5] | eine 0.07 | Schwerpunkt x1.33 | Schwankung  6.0 dB
+  F x0.7           Cent Median   -1.1  Betrag Median   3.3  90 %   9.6  ueber 10 Cent 0.10  ueber 20 0.03 | LU gegen arco  -8.0 [-11.3 ..  -4.9] | eine 0.05 | Schwerpunkt x1.40 | Schwankung  5.8 dB
+  v x pi/2 F x1    Cent Median   +0.0  Betrag Median   4.0  90 %  11.0  ueber 10 Cent 0.11  ueber 20 0.03 | LU gegen arco  -4.4 [ -8.5 ..  -1.7] | eine 0.04 | Schwerpunkt x1.51 | Schwankung  5.8 dB
+  v x pi/2 F x0.8  Cent Median   +1.7  Betrag Median   3.8  90 %  13.7  ueber 10 Cent 0.14  ueber 20 0.03 | LU gegen arco  -6.0 [ -9.4 ..  -3.1] | eine 0.04 | Schwerpunkt x1.52 | Schwankung  5.7 dB
+  v x2 F x1        Cent Median   +2.3  Betrag Median   3.6  90 %  10.1  ueber 10 Cent 0.10  ueber 20 0.00 | LU gegen arco  -3.7 [ -8.0 ..  -1.0] | eine 0.04 | Schwerpunkt x1.51 | Schwankung  5.4 dB
