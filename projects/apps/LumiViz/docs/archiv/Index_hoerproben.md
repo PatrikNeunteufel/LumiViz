@@ -12,7 +12,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 581 Dateien, 1.6 GB.
+**Gesamt:** 736 Dateien, 1.7 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -22,6 +22,8 @@
 | `LumiViz/blech_34m_s278` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
+| `LumiViz/bogen_36` | 115 | 63.6 MB | offen |
+| `LumiViz/bogen_36_kontrabass` | 36 | 19.9 MB | offen |
 | `LumiViz/ensemble_36` | 34 | 38.7 MB | offen |
 | `LumiViz/fluegel_31i` | 60 | 90.1 MB | offen |
 | `LumiViz/fluegel_31i_bespannt` | 60 | 90.2 MB | offen |
@@ -45,7 +47,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 2911 Dateien, 3.8 GB.
+**Gesamt:** 3066 Dateien, 3.9 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -73,6 +75,8 @@
 | `LumiViz/blech_34m_s275` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
+| `LumiViz/bogen_36` | 115 | 63.6 MB | offen |
+| `LumiViz/bogen_36_kontrabass` | 36 | 19.9 MB | offen |
 | `LumiViz/ensemble_36` | 34 | 38.7 MB | offen |
 | `LumiViz/fluegel_31i` | 60 | 90.1 MB | offen |
 | `LumiViz/fluegel_31i_bespannt` | 60 | 90.1 MB | offen |

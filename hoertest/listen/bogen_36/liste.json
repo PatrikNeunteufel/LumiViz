@@ -1,0 +1,3982 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "modell": "LumiViz, Kern bowedString, mitgeliefertes Instrument",
+        "tinysol": "Aufnahme, TinySOL 6.0 (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz; CC BY 4.0, DOI 10.5281/zenodo.3685367), gekuerzt, ausgeblendet, Rate und Pegel angeglichen",
+        "vsco": "Aufnahme, VSCO 2 CE (CC0), gekuerzt, ausgeblendet, Rate und Pegel angeglichen"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "A3"
+            },
+            "datei": "klaenge/violin_57_pp.wav",
+            "fassung": "modell",
+            "id": "violin_57_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "datei": "klaenge/violin_57_mf.wav",
+            "fassung": "modell",
+            "id": "violin_57_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "datei": "klaenge/violin_57_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "violin_57_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "A3"
+            },
+            "datei": "klaenge/violin_57_ff.wav",
+            "fassung": "modell",
+            "id": "violin_57_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_pp.wav",
+            "fassung": "modell",
+            "id": "violin_72_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "violin_72_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_mf.wav",
+            "fassung": "modell",
+            "id": "violin_72_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "violin_72_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_ff.wav",
+            "fassung": "modell",
+            "id": "violin_72_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_72_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "violin_72_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "datei": "klaenge/violin_81_pp.wav",
+            "fassung": "modell",
+            "id": "violin_81_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "datei": "klaenge/violin_81_mf.wav",
+            "fassung": "modell",
+            "id": "violin_81_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "datei": "klaenge/violin_81_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "violin_81_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "datei": "klaenge/violin_81_ff.wav",
+            "fassung": "modell",
+            "id": "violin_81_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_pizzicato.wav",
+            "fassung": "modell",
+            "id": "violin_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_pizzicato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_pizzicato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_spiccato.wav",
+            "fassung": "modell",
+            "id": "violin_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_spiccato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_spiccato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_tremolo.wav",
+            "fassung": "modell",
+            "id": "violin_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_tremolo_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_tremolo_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_legato.wav",
+            "fassung": "modell",
+            "id": "violin_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_ponticello.wav",
+            "fassung": "modell",
+            "id": "violin_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_daempfer.wav",
+            "fassung": "modell",
+            "id": "violin_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_doppelgriff.wav",
+            "fassung": "modell",
+            "id": "violin_doppelgriff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_slide.wav",
+            "fassung": "modell",
+            "id": "violin_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_tasto.wav",
+            "fassung": "modell",
+            "id": "violin_tasto"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_col_legno.wav",
+            "fassung": "modell",
+            "id": "violin_col_legno"
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_vibrato.wav",
+            "fassung": "modell",
+            "id": "violin_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_pp.wav",
+            "fassung": "modell",
+            "id": "viola_50_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_mf.wav",
+            "fassung": "modell",
+            "id": "viola_50_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "viola_50_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_ff.wav",
+            "fassung": "modell",
+            "id": "viola_50_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_pp.wav",
+            "fassung": "modell",
+            "id": "viola_67_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "viola_67_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_mf.wav",
+            "fassung": "modell",
+            "id": "viola_67_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "viola_67_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_ff.wav",
+            "fassung": "modell",
+            "id": "viola_67_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "datei": "klaenge/viola_67_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "viola_67_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_pp.wav",
+            "fassung": "modell",
+            "id": "viola_74_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_mf.wav",
+            "fassung": "modell",
+            "id": "viola_74_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "viola_74_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_ff.wav",
+            "fassung": "modell",
+            "id": "viola_74_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_pizzicato.wav",
+            "fassung": "modell",
+            "id": "viola_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_spiccato.wav",
+            "fassung": "modell",
+            "id": "viola_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_tremolo.wav",
+            "fassung": "modell",
+            "id": "viola_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_legato.wav",
+            "fassung": "modell",
+            "id": "viola_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_ponticello.wav",
+            "fassung": "modell",
+            "id": "viola_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_daempfer.wav",
+            "fassung": "modell",
+            "id": "viola_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_doppelgriff.wav",
+            "fassung": "modell",
+            "id": "viola_doppelgriff"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_slide.wav",
+            "fassung": "modell",
+            "id": "viola_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_tasto.wav",
+            "fassung": "modell",
+            "id": "viola_tasto"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_col_legno.wav",
+            "fassung": "modell",
+            "id": "viola_col_legno"
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "datei": "klaenge/viola_vibrato.wav",
+            "fassung": "modell",
+            "id": "viola_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_pp.wav",
+            "fassung": "modell",
+            "id": "cello_38_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_mf.wav",
+            "fassung": "modell",
+            "id": "cello_38_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "cello_38_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_ff.wav",
+            "fassung": "modell",
+            "id": "cello_38_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_pp.wav",
+            "fassung": "modell",
+            "id": "cello_55_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "cello_55_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_mf.wav",
+            "fassung": "modell",
+            "id": "cello_55_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "cello_55_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_ff.wav",
+            "fassung": "modell",
+            "id": "cello_55_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G3"
+            },
+            "datei": "klaenge/cello_55_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "cello_55_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_pp.wav",
+            "fassung": "modell",
+            "id": "cello_62_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_mf.wav",
+            "fassung": "modell",
+            "id": "cello_62_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "cello_62_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_ff.wav",
+            "fassung": "modell",
+            "id": "cello_62_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_pizzicato.wav",
+            "fassung": "modell",
+            "id": "cello_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_spiccato.wav",
+            "fassung": "modell",
+            "id": "cello_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_tremolo.wav",
+            "fassung": "modell",
+            "id": "cello_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_legato.wav",
+            "fassung": "modell",
+            "id": "cello_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_ponticello.wav",
+            "fassung": "modell",
+            "id": "cello_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_daempfer.wav",
+            "fassung": "modell",
+            "id": "cello_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_doppelgriff.wav",
+            "fassung": "modell",
+            "id": "cello_doppelgriff"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_slide.wav",
+            "fassung": "modell",
+            "id": "cello_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_tasto.wav",
+            "fassung": "modell",
+            "id": "cello_tasto"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_col_legno.wav",
+            "fassung": "modell",
+            "id": "cello_col_legno"
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/cello_vibrato.wav",
+            "fassung": "modell",
+            "id": "cello_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_72_pp.wav",
+            "fassung": "modell",
+            "id": "violin_section_72_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_72_ff.wav",
+            "fassung": "modell",
+            "id": "violin_section_72_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_pizzicato.wav",
+            "fassung": "modell",
+            "id": "violin_section_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_pizzicato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_section_pizzicato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_spiccato.wav",
+            "fassung": "modell",
+            "id": "violin_section_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_spiccato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_section_spiccato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_tremolo.wav",
+            "fassung": "modell",
+            "id": "violin_section_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_tremolo_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "violin_section_tremolo_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_legato.wav",
+            "fassung": "modell",
+            "id": "violin_section_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_ponticello.wav",
+            "fassung": "modell",
+            "id": "violin_section_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_daempfer.wav",
+            "fassung": "modell",
+            "id": "violin_section_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/violin_section_geteilt.wav",
+            "fassung": "modell",
+            "id": "violin_section_geteilt"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_72_pp.wav",
+            "fassung": "modell",
+            "id": "viola_section_72_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_72_ff.wav",
+            "fassung": "modell",
+            "id": "viola_section_72_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_pizzicato.wav",
+            "fassung": "modell",
+            "id": "viola_section_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_pizzicato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "viola_section_pizzicato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_spiccato.wav",
+            "fassung": "modell",
+            "id": "viola_section_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_spiccato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "viola_section_spiccato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_tremolo.wav",
+            "fassung": "modell",
+            "id": "viola_section_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_tremolo_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "viola_section_tremolo_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_legato.wav",
+            "fassung": "modell",
+            "id": "viola_section_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_ponticello.wav",
+            "fassung": "modell",
+            "id": "viola_section_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_daempfer.wav",
+            "fassung": "modell",
+            "id": "viola_section_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/viola_section_geteilt.wav",
+            "fassung": "modell",
+            "id": "viola_section_geteilt"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_60_pp.wav",
+            "fassung": "modell",
+            "id": "cello_section_60_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_60_ff.wav",
+            "fassung": "modell",
+            "id": "cello_section_60_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_pizzicato.wav",
+            "fassung": "modell",
+            "id": "cello_section_pizzicato"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_pizzicato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "cello_section_pizzicato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_spiccato.wav",
+            "fassung": "modell",
+            "id": "cello_section_spiccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_spiccato_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "cello_section_spiccato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_tremolo.wav",
+            "fassung": "modell",
+            "id": "cello_section_tremolo"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_tremolo_aufnahme.wav",
+            "fassung": "vsco",
+            "id": "cello_section_tremolo_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_legato.wav",
+            "fassung": "modell",
+            "id": "cello_section_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_ponticello.wav",
+            "fassung": "modell",
+            "id": "cello_section_ponticello"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_daempfer.wav",
+            "fassung": "modell",
+            "id": "cello_section_daempfer"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/cello_section_geteilt.wav",
+            "fassung": "modell",
+            "id": "cello_section_geteilt"
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel bowed_strings_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "datei": "klaenge/bowed_strings_demo.wav",
+            "fassung": "modell",
+            "id": "bowed_strings_demo"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.2
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -16.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.9
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.36
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.33
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.81
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -62.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violine",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -51.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.36
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.08
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.6
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.86
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -60.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Viola",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "F4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.02
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "G3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.73
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "G3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "G3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.86
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "doppelgriff",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.2
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "tasto",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "col_legno",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -49.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Cello",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.29
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.59
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.59
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.26
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.12
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.51
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.06
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.59
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.86
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "arco",
+                "staerke": "pp",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "arco",
+                "staerke": "ff",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "pizzicato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -45.81
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "spiccato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "tremolo",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "vsco",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -15.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.51
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "ponticello",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.91
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "daempfer",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.04
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "spielweise": "geteilt",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel bowed_strings_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.23
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Violine im pp?",
+            "id": "p001",
+            "klang": "violin_57_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "violin_57_mf",
+                "violin_57_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Violine im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Violine im ff?",
+            "id": "p003",
+            "klang": "violin_57_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "violin_72_pp",
+                "violin_72_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Violine im pp (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "violin_72_mf",
+                "violin_72_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Violine im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "violin_72_ff",
+                "violin_72_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Violine im ff (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Violine im pp?",
+            "id": "p007",
+            "klang": "violin_81_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "violin_81_mf",
+                "violin_81_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Violine im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Violine im ff?",
+            "id": "p009",
+            "klang": "violin_81_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "violin_pizzicato",
+                "violin_pizzicato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere pizzicato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "violin_spiccato",
+                "violin_spiccato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere spiccato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "violin_tremolo",
+                "violin_tremolo_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere tremolo (vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p013",
+            "klang": "violin_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p014",
+            "klang": "violin_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p015",
+            "klang": "violin_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doppelgriff auf einem Instrument?",
+            "id": "p016",
+            "klang": "violin_doppelgriff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Rutscher der linken Hand glaubhaft?",
+            "id": "p017",
+            "klang": "violin_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul tasto (ueber dem Griffbrett, weich, hauchig)?",
+            "id": "p018",
+            "klang": "violin_tasto",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach col legno (die Bogenstange schlaegt auf die Saite)?",
+            "id": "p019",
+            "klang": "violin_col_legno",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das starke Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p020",
+            "klang": "violin_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Viola im pp?",
+            "id": "p021",
+            "klang": "viola_50_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p022",
+            "klaenge": [
+                "viola_50_mf",
+                "viola_50_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Viola im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Viola im ff?",
+            "id": "p023",
+            "klang": "viola_50_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p024",
+            "klaenge": [
+                "viola_67_pp",
+                "viola_67_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Viola im pp (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p025",
+            "klaenge": [
+                "viola_67_mf",
+                "viola_67_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Viola im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p026",
+            "klaenge": [
+                "viola_67_ff",
+                "viola_67_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Viola im ff (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Viola im pp?",
+            "id": "p027",
+            "klang": "viola_74_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p028",
+            "klaenge": [
+                "viola_74_mf",
+                "viola_74_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Viola im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Viola im ff?",
+            "id": "p029",
+            "klang": "viola_74_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Pizzicato (gezupft, rund, kurz)?",
+            "id": "p030",
+            "klang": "viola_pizzicato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Spiccato (springender Bogen)?",
+            "id": "p031",
+            "klang": "viola_spiccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tremolo (schnelle kurze Striche)?",
+            "id": "p032",
+            "klang": "viola_tremolo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p033",
+            "klang": "viola_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p034",
+            "klang": "viola_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p035",
+            "klang": "viola_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doppelgriff auf einem Instrument?",
+            "id": "p036",
+            "klang": "viola_doppelgriff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Rutscher der linken Hand glaubhaft?",
+            "id": "p037",
+            "klang": "viola_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul tasto (ueber dem Griffbrett, weich, hauchig)?",
+            "id": "p038",
+            "klang": "viola_tasto",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach col legno (die Bogenstange schlaegt auf die Saite)?",
+            "id": "p039",
+            "klang": "viola_col_legno",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das starke Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p040",
+            "klang": "viola_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Cello im pp?",
+            "id": "p041",
+            "klang": "cello_38_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p042",
+            "klaenge": [
+                "cello_38_mf",
+                "cello_38_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Cello im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Cello im ff?",
+            "id": "p043",
+            "klang": "cello_38_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p044",
+            "klaenge": [
+                "cello_55_pp",
+                "cello_55_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Cello im pp (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p045",
+            "klaenge": [
+                "cello_55_mf",
+                "cello_55_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Cello im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p046",
+            "klaenge": [
+                "cello_55_ff",
+                "cello_55_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Cello im ff (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Cello im pp?",
+            "id": "p047",
+            "klang": "cello_62_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p048",
+            "klaenge": [
+                "cello_62_mf",
+                "cello_62_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist die bessere Cello im mf (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Cello im ff?",
+            "id": "p049",
+            "klang": "cello_62_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Pizzicato (gezupft, rund, kurz)?",
+            "id": "p050",
+            "klang": "cello_pizzicato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Spiccato (springender Bogen)?",
+            "id": "p051",
+            "klang": "cello_spiccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tremolo (schnelle kurze Striche)?",
+            "id": "p052",
+            "klang": "cello_tremolo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p053",
+            "klang": "cello_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p054",
+            "klang": "cello_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p055",
+            "klang": "cello_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doppelgriff auf einem Instrument?",
+            "id": "p056",
+            "klang": "cello_doppelgriff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Rutscher der linken Hand glaubhaft?",
+            "id": "p057",
+            "klang": "cello_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul tasto (ueber dem Griffbrett, weich, hauchig)?",
+            "id": "p058",
+            "klang": "cello_tasto",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach col legno (die Bogenstange schlaegt auf die Saite)?",
+            "id": "p059",
+            "klang": "cello_col_legno",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das starke Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p060",
+            "klang": "cello_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im pp?",
+            "id": "p061",
+            "klang": "violin_section_72_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im ff?",
+            "id": "p062",
+            "klang": "violin_section_72_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p063",
+            "klaenge": [
+                "violin_section_pizzicato",
+                "violin_section_pizzicato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere pizzicato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p064",
+            "klaenge": [
+                "violin_section_spiccato",
+                "violin_section_spiccato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere spiccato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p065",
+            "klaenge": [
+                "violin_section_tremolo",
+                "violin_section_tremolo_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere tremolo (vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p066",
+            "klang": "violin_section_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p067",
+            "klang": "violin_section_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p068",
+            "klang": "violin_section_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe, die sich den Akkord teilt?",
+            "id": "p069",
+            "klang": "violin_section_geteilt",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im pp?",
+            "id": "p070",
+            "klang": "viola_section_72_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im ff?",
+            "id": "p071",
+            "klang": "viola_section_72_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p072",
+            "klaenge": [
+                "viola_section_pizzicato",
+                "viola_section_pizzicato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere pizzicato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p073",
+            "klaenge": [
+                "viola_section_spiccato",
+                "viola_section_spiccato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere spiccato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p074",
+            "klaenge": [
+                "viola_section_tremolo",
+                "viola_section_tremolo_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere tremolo (vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p075",
+            "klang": "viola_section_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p076",
+            "klang": "viola_section_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p077",
+            "klang": "viola_section_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe, die sich den Akkord teilt?",
+            "id": "p078",
+            "klang": "viola_section_geteilt",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im pp?",
+            "id": "p079",
+            "klang": "cello_section_60_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe von Streichern im ff?",
+            "id": "p080",
+            "klang": "cello_section_60_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p081",
+            "klaenge": [
+                "cello_section_pizzicato",
+                "cello_section_pizzicato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere pizzicato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p082",
+            "klaenge": [
+                "cello_section_spiccato",
+                "cello_section_spiccato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere spiccato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p083",
+            "klaenge": [
+                "cello_section_tremolo",
+                "cello_section_tremolo_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere tremolo (vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Toene auf einem Bogen gebunden?",
+            "id": "p084",
+            "klang": "cello_section_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach sul ponticello (am Steg, glasig, viele Obertoene)?",
+            "id": "p085",
+            "klang": "cello_section_ponticello",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Daempfer auf dem Steg (verschleiert, ohne Schaerfe)?",
+            "id": "p086",
+            "klang": "cello_section_daempfer",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe, die sich den Akkord teilt?",
+            "id": "p087",
+            "klang": "cello_section_geteilt",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen erst die Solisten und dann die Gruppen nach Streichern?",
+            "id": "p088",
+            "klang": "bowed_strings_demo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz Stufe 36: Streichinstrumente, Lagen, Staerken und Spielweisen",
+    "ziel": "Klingen Lagen, Staerken und Spielweisen nach dem Instrument, auch gegen Aufnahmen; Col legno (ohne Quelle fuer die Lautstaerke)"
+}
