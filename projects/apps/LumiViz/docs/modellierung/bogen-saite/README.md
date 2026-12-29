@@ -1,7 +1,25 @@
 # Bogen-Saite (Klasse 3)
 
-> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 36
-> (FK5-1 a, S311), in Arbeit, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b — der Kern `bowedString` ist gebaut (36-7), in der App folgt er in 36-8.
+> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a).  
+> **Stand (S323):** Stufe 36, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b. Gebaut sind der Kern `bowedString`, die Spielweisen in
+> der App, das Ensemble und die Instrumente `violin`, `viola`, `cello`, `violin_section`, `viola_section`, `cello_section` mit Loops und Hörlisten
+> (36-1 bis 36-10). `double_bass` und `double_bass_section` liegen nur lokal (BO16 a). Offen: ganze Stücke (36-11), Bericht der Klasse und Abschluss (36-12).
+
+## Bekannte Abweichungen (Stand 36-10)
+
+Gemessen, nicht gehört.
+
+| Was | Zahl | Entscheid | Beleg |
+|---|---|---|---|
+| *Tremolo* klingt zu tief | Violine −28, Viola −13, Cello −37, Cello-Ensemble −24 Cent, je ein Ton in mf; Aufnahme −0,3 | offen, Ursache nicht untersucht | [Hörliste](2026-12-29_S323_hoerliste_bogen.md) §2 |
+| *Tasto* und *Ponticello* an Viola F4 und Cello F3 kaum anders als *Arco* | *Ponticello* bei 2 bis 4 kHz −1,5 und +0,2 dB gegen den gewöhnlichen Strich; im Median aller Töne des Cellos +6,5 dB, an Cellisten +10 dB | offen | [Hörliste](2026-12-29_S323_hoerliste_bogen.md) §2, [S321](2026-12-28_S321_tasto_ponticello.md) §3 |
+| *Col legno* viel leiser als *Arco* | Violine 32, Viola 26, Cello 19 dB | offen, keine Quelle für den Pegel | Konzept §6b, 36-10e |
+| Leere Saiten klingen lange nach | C-Saite des Cellos über 30 s, −21 dB nach 10 s | bekannt (BO17 a) | [S317](2026-12-28_S317_abklingen_finger.md) |
+| *Spiccato* an Cello und Kontrabass leiser als das Ziel | die größte Bogenkraft begrenzt | bekannt (BO35 a) | [S321](2026-12-28_S321_vier_spielweisen.md) |
+| Kontrabass: Dynamik zu klein | 13,2 LU im Median | bekannt (BO24 a) | [S319](2026-12-28_S319_kern_bowedstring.md) §5 |
+| Kontrabass: Lautheit über den Umfang | 18,5 LU (solo), 18,8 LU (Ensemble) gegen 15 LU nach LP3 a | **offen (BO45)** | Konzept §6b, 36-10d |
+| Einzelne Töne gleiten nicht einmal je Periode | 32 Einträge | bekannt | `werte/bow_known.txt` |
+| Zwei gebundene Übergänge halten nicht | Cello 50 → 48, Kontrabass 37 → 45, bei −2 dB | bekannt | [S321](2026-12-28_S321_gebundene_noten.md) §3 |
 
 ## Aus LumiViz
 
@@ -30,6 +48,8 @@
   TU Berlin, Iowa und TinySOL, die runde Ecke der Saite abgetrennt; Entscheid BO14 a und der gebaute Körper; Violine über 4 kHz (Programme unter `proben/2026-12-28_S317_*`).
 - [2026-12-27_S316_koerper_cello.md](2026-12-27_S316_koerper_cello.md) — Körper des Cellos (36-5): vier Angaben zur Wolfmode, der
   Wolfton am Baustein, Abklingen und Leistung je Option; Entscheid BO13 a (Programme unter `proben/2026-12-27_S316_*`).
+- [2026-12-27_S315_koerper_violine.md](2026-12-27_S315_koerper_violine.md) — Körper der drei Violinen (36-5): Modalfit an CNSM und Abstrahlung;
+  Entscheide BO11 a und BO12 a (Programme unter `proben/2026-12-27_S315_*`).
 - [2026-12-27_S314_bauart_schleife.md](2026-12-27_S314_bauart_schleife.md) — Bauart der gestrichenen Saite (36-4): Umlauf-Filter
   gegen Moden, Platz für den Bogen, Kopplung an den Körper, Rechenzeit; Entscheid BO10 a, der gebaute Baustein.
 - [2026-12-27_S313_saiten.md](2026-12-27_S313_saiten.md) — Werte der 16 Saiten (36-4): Zug, Masse, Steife, Verlust, Torsion mit

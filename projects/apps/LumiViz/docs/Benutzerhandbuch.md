@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.229.0  
+> **Version:** 1.230.0  
 > **Datum:** 2026-12-29  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3506,9 +3506,10 @@ Loop — siehe „Effekte am Clip" weiter oben.
 NEU in 1.214.0. Zweiundvierzig der mitgelieferten Instrumente klingen nicht aus Schichten,
 Formen oder Samples, sondern aus einem **Kern**: einem physikalischen Modell, das den Ton
 Taste für Taste rechnet — was schwingt (Saite, Stab, Fell, Zunge, Lippe), was es anregt (Hammer,
-Schlägel, Finger, Wind, Atem) und durch welchen Körper es klingt. Solche Instrumente
+Schlägel, Finger, Bogen, Wind, Atem) und durch welchen Körper es klingt. Solche Instrumente
 klingen bei jeder Stärke anders, nicht nur lauter, und jede Taste ist eine eigene. Die Werte
-des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
+des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator. Die Nennungen aller Quellen,
+auch die der Körper (NEU in 1.230.0), stehen in `asset\loop\instruments\CREDITS.md`.
 
 | Klasse | Kern | Instrumente | Was der Kern liest (Spielweisen) |
 |---|---|---|---|
@@ -3538,7 +3539,7 @@ kommt: **Gemessen** (an einer Aufnahme gemessen), **Quelle** (aus einer Quelle, 
 je Taste verschieden ist, nennt die Zahl seiner Einträge. Fehlt einem Wert, der den Klang formt,
 noch die Messung, steht oben **Nicht gemessen** (der Tooltip sagt, welcher). Der Kasten **Korpus** nennt
 den Resonanzkörper, durch den der Kern klingt (Boden des Flügels, Decke und Luft der Gitarre,
-Laute, Oud, Harfe, Boden des Cembalos), gehört an zwei Stellen darüber.
+Laute, Oud, Harfe, Boden des Cembalos, Violine, Viola, Cello), gehört an zwei Stellen darüber.
 
 **Die Werte ändern** (NEU in 1.216.0). Zahlen haben einen Regler, Schalter einen Haken, eine Auswahl eine Liste,
 Listen von Einträgen **Bearbeiten...**. Ein Klick auf eine Kurve öffnet sie rechts im **Kurveneditor**:
@@ -3620,6 +3621,8 @@ Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
     Vibrato. **Vorgaben** setzt sie auf die Werte des Instruments zurück. *Tasto*, Dämpfer und *Spiccato* sind auf ihre Werte
     abgeglichen, ebenso alles auf den **Korpus**: Nach einer Änderung steht dort **Neu abgleichen**, das je nach Umfang Minuten dauert.
     **Spielen als** bietet *Arco*, *Spiccato*, *Tremolo*, *Col legno*, *Pizzicato*, *Legato* und *Slide*.
+  - Noch nicht wie am Vorbild (Stand 1.230.0): Das *Tremolo* klingt etwas zu tief (gemessen 13 bis 37 Cent). *Col legno* ist viel
+    leiser als *Arco*, an der Violine rund 30 dB. *Tasto* und *Ponticello* sind je nach Ton deutlich oder kaum zu hören.
 - **Trommeln** spielen im **Drum-Editor** und in **Kits**: die Spielweise (Schlag, Wirbel, Teppich,
   Tonhöhe) gehört zur Drum-Spur bzw. Kit-Rolle und steht in der Datei unter `coreTracks`
   (`{"stroke": 3}` ist der Randschlag); im Drum-Editor ist sie noch nicht einstellbar. Das Kit
@@ -3811,6 +3814,7 @@ Unter `asset\loop` liegen Loops zum Laden über **Laden** oder den Audio-Browser
 | `ukulele_demo.lvloop` | NEU. Ukulele in Achteln, Piezo-Gitarre, Fingerbass |
 | `drop_d_demo.lvloop` | NEU. Drop-D-Gitarre mit Powerchords auf der leeren D-Saite, Fingerbass |
 | `pizzicato_demo.lvloop` | NEU. Zwei Pizzicato-Violinen und Fingerbass |
+| `modelled_instruments\bowed_strings_demo.lvloop` | NEU in 1.229.0. Die gerechneten Streicher: vier Takte Violine, Viola und Cello solo, vier Takte die drei Ensembles |
 | `strum_demo.lvloop` | NEU in 1.190.0. Gitarre in Achteln, ab-ab-auf-auf-ab-auf (die Ups treffen nur die oberen Saiten); im vierten Takt ein Akkord **Zusammen** und ein langsam gebrochener Schluss (Streuung 40 ms) |
 | `palm_mute_demo.lvloop` | NEU in 1.190.0. Drop-D-Gitarre und Fingerbass in gedämpften Achteln, nur Downstrokes, die Eins offen; der Schlussakkord mit **Let ring** |
 | `harmonics_demo.lvloop` | NEU in 1.190.0. Clean-Gitarre mit natürlichen Flageoletts am 12., 7. und 5. Bund, darunter die Nylongitarre mit einem Arpeggio und **Let ring** |
@@ -4216,6 +4220,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.230.0 | 2026-12-29 | Session 323 (36-10g). §16 Gerechnete Instrumente: Quellen der Körper in `CREDITS.md`, Grenzen der Streichinstrumente, `bowed_strings_demo` in der Tabelle der Beispiele. |
 | 1.229.0 | 2026-12-29 | Session 323 (36-10e). §16: Loops der Streichinstrumente: je Instrument einer mit den Spielweisen, dazu `bowed_strings_demo`. |
 | 1.228.0 | 2026-12-29 | Session 323 (36-10c). §16: **Violinen-**, **Violen-** und **Cello-Ensemble** als mitgelieferte Instrumente; der MIDI-Import nimmt sie für *String Ensemble 1* und *2*. |
 | 1.227.0 | 2026-12-29 | Session 323 (36-10b). §16: **Violine**, **Viola** und **Cello** als mitgelieferte Instrumente; der MIDI-Import nimmt sie. |

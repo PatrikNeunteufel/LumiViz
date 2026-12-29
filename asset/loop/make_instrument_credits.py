@@ -4,7 +4,8 @@ stage 34f-2, S177).
 Reads the register `instrument_quellen.json` and every bundled `instruments/*.lvinst`: which keys the
 curves of a core layer name in `sources` and the values without a curve in `coreSources` (since version 23, QM1 a,
 S180). From the marker on it writes the credit of every used source that
-requires attribution, plus the used ones that do not; what stands before the marker stays (written by hand). Aborts when a
+requires attribution, plus the used ones that do not, and a second table for the sources of the resonating bodies
+(`bodies` in the register, one entry per bundled `instrument_bodies/*.lvinstbody`; 36-10g, S323); what stands before the marker stays (written by hand). Aborts when a
 key is not in the register or comes from a source whose values must not be shipped — like
 the guard `*Instrument sources*` in the unit tests.
 
@@ -57,7 +58,26 @@ def used_sources(register):
     return known, usage, error_text
 
 
-def text(known, usage):
+def body_sources(register, known):
+    """Per key the bodies that name it; plus the errors."""
+    usage, error_text = {}, []
+    bodies = register.get("bodies", {})
+    files = {f.stem for f in (HERE / "instrument_bodies").glob("*.lvinstbody")}
+    for name in sorted(files | set(bodies)):
+        if name not in files:
+            error_text.append(f"body {name}: in the register, but there is no such file")
+        elif not bodies.get(name):
+            error_text.append(f"body {name}: names no source")
+        for key in bodies.get(name, []):
+            if key not in known:
+                error_text.append(f"body {name}: names {key!r}, which is not in the register")
+            elif not known[key]["shippable"]:
+                error_text.append(f"body {name}: comes from {key!r} - nothing of it may be shipped")
+            usage.setdefault(key, []).append(name)
+    return usage, error_text
+
+
+def text(known, usage, body_usage):
     required = [k for k in sorted(usage) if known.get(k, {}).get("creditRequired")]
     free = [k for k in sorted(usage) if k in known and not known[k].get("creditRequired")]
     rows = [MARKER, "", "## Credits", "", "| Source | License | Used in |", "|---|---|---|"]
@@ -67,17 +87,26 @@ def text(known, usage):
         rows.append(f"| {q['credit']} | {q['license']} | {where} |")
     if free:
         rows += ["", "Also used, no credit required: " + ", ".join(f"{known[k]['credit']} ({known[k]['license']})" for k in free) + "."]
+    rows += ["", "## Resonating bodies", "",
+             "The bodies under `instrument_bodies/` are lists of modes computed or fitted by LumiViz from the values of these sources;",
+             "no measured data, figure or drawing is shipped.", "",
+             "| Source | License | Body |", "|---|---|---|"]
+    for k in sorted(body_usage):
+        rows.append(f"| {known[k]['credit']} | {known[k]['license']} | {', '.join(f'`{b}`' for b in sorted(body_usage[k]))} |")
+    rows += ["", "Licenses: CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>, CC BY 3.0 <https://creativecommons.org/licenses/by/3.0/>."]
     return "\n".join(rows) + "\n"
 
 
 def main():
     register = json.loads(REGISTER.read_text(encoding="utf-8"))
     known, usage, error_text = used_sources(register)
+    body_usage, body_errors = body_sources(register, known)
+    error_text += body_errors
     if error_text:
         raise SystemExit("Sources do not match:\n  " + "\n  ".join(error_text))
     old = TARGET.read_text(encoding="utf-8") if TARGET.exists() else HEADER
     front = old.split(MARKER, 1)[0] if MARKER in old else old
-    fresh = front + text(known, usage)
+    fresh = front + text(known, usage, body_usage)
     if "--pruefe" in sys.argv:
         if fresh != old:
             print(f"{TARGET.name} is out of date — run make_instrument_credits.py again")
@@ -85,7 +114,7 @@ def main():
         print(f"{TARGET.name} is up to date")
         return 0
     TARGET.write_text(fresh, encoding="utf-8", newline="\n")
-    print(f"{TARGET.name}: {len(usage)} sources used")
+    print(f"{TARGET.name}: {len(set(usage) | set(body_usage))} sources used")
     return 0
 
 

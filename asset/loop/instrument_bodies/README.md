@@ -16,6 +16,9 @@ Einheiten SI (m, kg/m³, Pa). Was ein Bauplan ist, beschreibt
 `projects/libs/InstrumentBody/include/InstrumentBody/InstrumentBody.md`; das Steuerdokument ist
 `projects/apps/LumiViz/docs/audio/Spielweisen_Konzept.md` §4.1.
 
+**Neuer Körper:** seine Quellen im Register `../instrument_quellen.json` unter `bodies` eintragen (Schlüssel aus `sources`), danach
+`python asset/loop/make_instrument_credits.py`. Der Fall `Instrument sources 36-10g` ist sonst rot (S323).
+
 ## Inhalt
 
 | Name | Instrument | Quelle | Erzeugt von |

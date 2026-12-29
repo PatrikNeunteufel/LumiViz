@@ -442,6 +442,10 @@ Werte, keine Aufnahmen; die Geräusche der Mechanik des Flügels sind Aufnahmen 
 IK2-12 a, S177 WZ1 a, WZ2 a); ein Unit-Test prüft, dass kein Wert aus einer Quelle stammt, deren Werte nicht
 ausgeliefert werden dürfen (etwa CC BY-ND, CC BY-NC).
 
+Dieselbe Datei nennt unter *Resonating bodies* die Quellen der Resonanzkörper (`asset/loop/instrument_bodies/`), darunter
+der CNSM-Datensatz (Violinen, CC BY 4.0), Mores (Gitarre, CC BY 4.0), Maestre u. a. 2013 (Viola, CC BY 3.0), Abdallah u. a.
+2026 (Oud, CC BY 4.0) und Bader u. a. 2025 (Cembalo, CC BY 4.0). Ausgeliefert werden daraus gerechnete Moden, keine Messdaten.
+
 ## Nicht enthaltene Inhalte
 
 Bewusst **nicht** in diesem Repository, weil die Rechte bei Dritten liegen oder

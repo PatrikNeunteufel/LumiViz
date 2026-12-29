@@ -14,7 +14,8 @@
  * keys of the curves of a core layer (`coreParams.<name>.sources`, version 22) and those of the values without a curve
  * (`coreSources.<name>`, version 23, QM1 a) — every value of the parameter table must be there. Red: an unknown key,
  * a source with `shippable: false`, a value without a key, a mandatory source that is missing in `CREDITS.md` — then
- * `python asset/loop/make_instrument_credits.py` (rewrites the file from the marker on).
+ * `python asset/loop/make_instrument_credits.py` (rewrites the file from the marker on). The same for the resonating
+ * bodies: `bodies` in the register names the sources of every bundled `instrument_bodies/*.lvinstbody` (36-10g).
  *
  * **Writing** (QM1 a): `LUMIVIZ_CORE_SOURCES_WRITE=1` reads every bundled core file, sets the sources of the
  * values without a curve from the preset of the same name (`membrane`, `bar`; otherwise those of the table) and writes
@@ -212,6 +213,41 @@ TEST_CASE("Instrument sources 34f: every bundled .lvinst names only known source
         if (const auto it = r.find(key); it != r.end() && it->second.creditRequired && credits.find(it->second.credit) == std::string::npos)
             missing.push_back(key + " (" + *where.begin() + ")");
     CHECK_MESSAGE(missing.empty(), "missing in instruments/CREDITS.md — python asset/loop/make_instrument_credits.py:" << joined(missing));
+}
+
+TEST_CASE("Instrument sources 36-10g: every bundled body names known sources that may be shipped and are credited")
+{
+    const Register r = readRegister();
+    REQUIRE(!r.empty());
+    const QJsonObject bodies = readJson(kRegister).value(QStringLiteral("bodies")).toObject();
+    const QStringList files =
+        QDir(QStringLiteral("asset/loop/instrument_bodies")).entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
+    REQUIRE_MESSAGE(!files.isEmpty(), "asset/loop/instrument_bodies not found — start from the project root");
+    QFile c(kCredits);
+    REQUIRE(c.open(QIODevice::ReadOnly));
+    const QStringList rows = QString::fromUtf8(c.readAll()).section(QStringLiteral("## Resonating bodies"), 1).split(QLatin1Char('\n'));
+    Check p;
+    for (const QString& file : files)
+    {
+        const QString name = QFileInfo(file).completeBaseName();
+        CAPTURE(name.toStdString());
+        std::vector<std::string> sources;
+        for (const QJsonValue& q : bodies.value(name).toArray()) sources.push_back(q.toString().toStdString());
+        CHECK_MESSAGE(!sources.empty(), "no entry under `bodies` in asset/loop/instrument_quellen.json");
+        checkKeys(r, name.toStdString(), sources, p);
+        for (const std::string& key : sources)
+        {
+            const auto it = r.find(key);
+            if (it == r.end()) continue;
+            const QString credit = QString::fromStdString(it->second.credit);
+            bool named = false;
+            for (const QString& row : rows) named = named || (row.contains(credit) && row.contains(QLatin1Char('`') + name + QLatin1Char('`')));
+            CHECK_MESSAGE(named, key << " missing in instruments/CREDITS.md — python asset/loop/make_instrument_credits.py");
+        }
+    }
+    CHECK_MESSAGE(p.errorText.empty(), joined(p.errorText));
+    for (const QString& name : bodies.keys())
+        CHECK_MESSAGE(files.contains(name + QStringLiteral(".lvinstbody")), name.toStdString() << ": no such body");
 }
 
 TEST_CASE("Instrument sources 34f: the guard turns red on an ND source; on an unknown key and without a source")

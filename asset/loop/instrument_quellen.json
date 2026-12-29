@@ -1,6 +1,6 @@
 {
-  "//": "Quellenregister der Instrumente (Instrumente_IC_Konzept.md IK2-12 a, WZ1 a, WZ2 a; Stufe 34f-1, S177). Je Quelle: key (der Schluessel, den ein Wert in `sources` nennt), credit (die Nennung), license, creditRequired (muss in CREDITS.md stehen, sobald Werte daraus mitgeliefert werden), shippable (duerfen Werte daraus mitgeliefert werden), note. Die Eintraege bis `pocketfft` und `brauchler2023`/`abdallah2026` aus InstrumentsCalculation UEBERNAHME_LUMIVIZ.md §3 (bb7e6d6, IC Session 5) mit deren Lizenzangaben; der Waechter `*Instrument Quellen*` prueft jede mitgelieferte .lvinst gegen dieses Register, `make_credits.py` schreibt daraus asset/loop/instruments/CREDITS.md. Wird nicht ausgeliefert (nicht in asset/Asset.cmake).",
-  "version": 1,
+  "//": "Quellenregister der Instrumente (Instrumente_IC_Konzept.md IK2-12 a, WZ1 a, WZ2 a; Stufe 34f-1, S177). Je Quelle: key (der Schluessel, den ein Wert in `sources` nennt), credit (die Nennung), license, creditRequired (muss in CREDITS.md stehen, sobald Werte daraus mitgeliefert werden), shippable (duerfen Werte daraus mitgeliefert werden), note. Die Eintraege bis `pocketfft` und `brauchler2023`/`abdallah2026` aus InstrumentsCalculation UEBERNAHME_LUMIVIZ.md §3 (bb7e6d6, IC Session 5) mit deren Lizenzangaben; der Waechter `*Instrument Quellen*` prueft jede mitgelieferte .lvinst gegen dieses Register, `make_credits.py` schreibt daraus asset/loop/instruments/CREDITS.md. `bodies` (36-10g, S323) nennt je mitgeliefertem Koerper aus asset/loop/instrument_bodies die Schluessel seiner Quellen; die Einzelheiten stehen im Bauplan oder in der Beschreibung des Fits. Wird nicht ausgeliefert (nicht in asset/Asset.cmake).",
+  "version": 2,
   "sources": [
     {
       "key": "lumiviz",
@@ -84,11 +84,11 @@
     },
     {
       "key": "bader2025",
-      "credit": "R. Bader, N. Plath, F. Kontopidis (2025), Dulcken harpsichord soundboard, arXiv:2511.09037",
+      "credit": "R. Bader, N. Plath, P. Kontopidis, Sound impact of simple viscoelastic damping changes due to aging and the role of the double bentside on soundboard tension in a 1755 Dulcken harpsichord (2025), arXiv:2511.09037",
       "license": "CC BY 4.0",
       "creditRequired": true,
       "shippable": true,
-      "note": "IC: nennen im CREDITS.md des Korpus-Ordners, falls ein Cembaloboden nach diesen Werten ausgeliefert wird"
+      "note": "Boden des Cembalos (KQ13 a); Autoren und Titel an der Titelseite berichtigt (S323)"
     },
     {
       "key": "russo2022",
@@ -100,11 +100,11 @@
     },
     {
       "key": "maestre2013",
-      "credit": "E. Maestre, G. Scavone, J. O. Smith, bridge admittance of the violin family, SMAC 2013",
+      "credit": "E. Maestre, G. P. Scavone, J. O. Smith, Digital modeling of bridge driving-point admittances from measurements on violin-family instruments, SMAC 2013, Fig. 4",
       "license": "CC BY 3.0",
       "creditRequired": true,
       "shippable": true,
-      "note": "IC: Stegadmittanz (Verfahren)"
+      "note": "Stegadmittanz der Viola (BO15 a); Lizenz auf der Titelseite gelesen (S323)"
     },
     {
       "key": "rau2023",
@@ -188,11 +188,11 @@
     },
     {
       "key": "cnsm2026",
-      "credit": "Pauget Ballesteros, CNSM Dataset, Zenodo 18696786",
+      "credit": "H. Pauget Ballesteros, CNSM Dataset, Zenodo 10.5281/zenodo.18696786 (2026); modal parameters fitted by LumiViz",
       "license": "CC BY 4.0",
       "creditRequired": true,
       "shippable": true,
-      "note": "IC: Pflicht, sobald ein Violinkorpus nach diesen Werten ausgeliefert wird"
+      "note": "Stegadmittanz der drei Violinen (BO11 a); genannt ueber `bodies`"
     },
     {
       "key": "lampis2024",
@@ -268,11 +268,11 @@
     },
     {
       "key": "abdallah2026",
-      "credit": "Abdallah et al., Meccanica (2026)",
+      "credit": "M. Abdallah, E. Dreik, A. Sassi, M. Paurobally, S. Sassi, Vibroacoustic sensitivity of an oud soundboard to bracing geometry, Meccanica 61:89 (2026)",
       "license": "CC BY 4.0",
       "creditRequired": true,
       "shippable": true,
-      "note": "IC: nicht geladen (Stand 2026-10-26, der Verlag lieferte eine Bot-Seite)"
+      "note": "Decke der Oud (KQ10 a), Holz der Laute; Lizenz im Aufsatz gelesen (S323)"
     },
     {
       "key": "rucz2021",
@@ -612,11 +612,11 @@
     },
     {
       "key": "bell1988",
-      "credit": "A. J. Bell, An acoustical investigation of the concert harp, PhD thesis, University of St Andrews 1988, Tab. 2.1, 2.2",
+      "credit": "A. J. Bell, An acoustical investigation of the concert harp, PhD thesis, University of St Andrews 1988",
       "license": "not checked (thesis) - numbers used, no text",
       "creditRequired": true,
       "shippable": true,
-      "note": "34k-9 (S243): die 46 Saiten der Harfe (KQ22 a); Bericht recherche/2026-11-12_S195_harfe_quellen.md"
+      "note": "34k-9 (S243): die 46 Saiten der Harfe (KQ22 a, Tab. 2.1, 2.2), Boden und Kasten (KQ17 a); Bericht recherche/2026-11-12_S195_harfe_quellen.md"
     },
     {
       "key": "chadefaux2012",
@@ -924,11 +924,11 @@
     },
     {
       "key": "mansour2016",
-      "credit": "H. Mansour, The Bowed String and its Playability: Theory, Simulation and Analysis, PhD thesis, McGill University (2016), Tab. 2.1, p. 38, p. 70",
+      "credit": "H. Mansour, The Bowed String and its Playability: Theory, Simulation and Analysis, PhD thesis, McGill University (2016), Tab. 2.1, Fig. 2.13a, p. 38, p. 70",
       "license": "not checked - numbers used, no text",
       "creditRequired": true,
       "shippable": true,
-      "note": "36-7 (S319), BO7 a, BO8 a: Saiten des Cellos, Form der Verluste, Torsion; am Seitenbild gelesen (S313)"
+      "note": "36-7 (S319), BO7 a, BO8 a: Saiten des Cellos, Form der Verluste, Torsion; am Seitenbild gelesen (S313); Stegadmittanz des Cellos (BO13 a)"
     },
     {
       "key": "wollman2010",
@@ -977,6 +977,109 @@
       "creditRequired": true,
       "shippable": true,
       "note": "36-9 (S322), BO36 a: Rate und Breite des Vibratos von vier Violinisten, Mediane aus der Abbildung abgelesen"
+    },
+    {
+      "key": "bissinger2008",
+      "credit": "G. Bissinger, Structural acoustics of good and bad violins, J. Acoust. Soc. Am. 124(3), 1764-1773 (2008), Fig. 2",
+      "license": "(c) Acoustical Society of America - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-5 (S315), eingetragen 36-10g (S323): Betrag der Abstrahlung der drei Violinen je Band"
+    },
+    {
+      "key": "chabassier2013",
+      "credit": "J. Chabassier, P. Joly, A. Chaigne, Modeling and simulation of a grand piano, J. Acoust. Soc. Am. 134, 648 (2013), hal-00873089, Tab. I",
+      "license": "HAL (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Werkstoffe Fichte und Buche in den Boeden von Fluegel, Cembalo und Harfe"
+    },
+    {
+      "key": "elie2022",
+      "credit": "B. Elie, B. Cotte, X. Boutillon, Physically-based sound synthesis software for Computer-Aided-Design of piano soundboards, Acta Acustica 6, 30 (2022), Tab. 1",
+      "license": "CC BY 4.0",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Breiten der Rippen und Stege des Fluegelbodens; Lizenz auf der Titelseite gelesen"
+    },
+    {
+      "key": "ege2013",
+      "credit": "K. Ege, X. Boutillon, M. Rebillat, Vibroacoustics of the piano soundboard: (Non)linearity and modal properties in the low- and mid-frequency ranges, J. Sound Vib. 332 (2013), arXiv:1212.2323",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Verlustfaktoren der tiefen Moden des Fluegelbodens (HU4-1 a)"
+    },
+    {
+      "key": "nga-fm05-12",
+      "credit": "National Glass Association, Glass Technical Paper FM05-12 (2023)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Gegenwert zu E und Querzahl des Glasbodens (GL1 a)"
+    },
+    {
+      "key": "irvine2010",
+      "credit": "T. Irvine, Damping Properties of Materials (2010), Table 7 (after Cremer and Heckl)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Verlustfaktor des Glasbodens (GL1 a)"
+    },
+    {
+      "key": "santamaria2020",
+      "credit": "J. Santa Maria Bouquet, measured drawing of the lute by Sixtus Rauwolf 1598 (CL.93), National Museum of Denmark (2020)",
+      "license": "no notice in the drawing - dimensions used, the drawing is not shipped",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Form der Laute (KQ11 a). Die Zeichnung traegt keinen Rechtsvermerk; ausgeliefert werden nur die daraus gerechneten Moden"
+    },
+    {
+      "key": "woodhouse2021",
+      "credit": "J. Woodhouse, A necessary condition for double-decay envelopes in stringed instruments, J. Acoust. Soc. Am. 150, 4375-4384 (2021), Fig. 1",
+      "license": "CC BY 4.0",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Stegadmittanz als Ziel der Suche am Koerper der Laute; Lizenz auf der ersten Seite gelesen"
+    },
+    {
+      "key": "elie2011",
+      "credit": "B. Elie, F. Gautier, B. David, M. Curtit, Analysis of bridge admittance of plucked string instruments in the high frequency range, Forum Acusticum 2011, Fig. 4b",
+      "license": "(c) European Acoustics Association - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Modendichte der Gitarre (KQ35-1 a)"
+    },
+    {
+      "key": "elie2012",
+      "credit": "B. Elie, Caracterisation vibratoire et acoustique des instruments a cordes, PhD thesis, Universite du Maine (2012), Fig. 3.17",
+      "license": "not checked (thesis) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Richtung der Bewegung am Steg der Gitarre (KQ35-2 a)"
+    },
+    {
+      "key": "mkg-dulcken",
+      "credit": "Museum fuer Kunst und Gewerbe Hamburg, online collection, harpsichord 2000.526 (Dulcken 1755)",
+      "license": "not checked - overall size used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 36-10g (S323): Gesamtmasse des Dulcken"
     }
-  ]
+  ],
+  "bodies": {
+    "cello": ["mansour2016", "iowa-mis-streicher"],
+    "classical_guitar": ["mores2021", "elie2011", "elie2012"],
+    "concert_harp": ["bell1988", "chabassier2013"],
+    "harpsichord": ["bader2025", "chabassier2013", "mkg-dulcken"],
+    "lute": ["santamaria2020", "woodhouse2021", "woodhouse-lynchaird2019", "abdallah2026"],
+    "oud": ["abdallah2026", "daddario-ej95a"],
+    "steinway_d": ["rt0425", "chabassier2013", "elie2022", "ege2013"],
+    "steinway_d_glass": ["rt0425", "chabassier2013", "elie2022", "ege2013", "nga-fm05-12", "irvine2010"],
+    "steinway_d_glass_same_mass": ["rt0425", "chabassier2013", "elie2022", "ege2013", "nga-fm05-12", "irvine2010"],
+    "viola": ["maestre2013", "iowa-mis-streicher", "tinysol"],
+    "violin_klimke": ["cnsm2026", "bissinger2008", "iowa-mis-streicher", "tinysol", "tu-note-violine"],
+    "violin_levaggi": ["cnsm2026", "bissinger2008", "iowa-mis-streicher", "tinysol", "tu-note-violine"],
+    "violin_stoppani": ["cnsm2026", "bissinger2008", "iowa-mis-streicher", "tinysol", "tu-note-violine"]
+  }
 }
