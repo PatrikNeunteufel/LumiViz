@@ -166,6 +166,11 @@ struct ToneJob
     /// 0 = without randomness — the core then computes bit for bit as without its random values (tuner, reference,
     /// measurement).
     std::uint32_t seed = 0;
+    /// Since 0.32.0 (36-9a, BO36 a): the vibrato of this player — its rate in Hz and the phase it starts with in radians
+    /// (0 = at the pitch, rising). Without a rate that of the instrument. The width is the lane `kVibrato`. Of the cores
+    /// only `bowedString` reads them; the voices of an ensemble differ in them.
+    std::optional<double> vibratoRate = std::nullopt;
+    double vibratoPhase = 0.0;
 
     [[nodiscard]] bool operator==(const ToneJob&) const = default;
 };

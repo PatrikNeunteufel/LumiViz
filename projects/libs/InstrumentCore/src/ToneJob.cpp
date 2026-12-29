@@ -49,6 +49,8 @@ std::vector<std::string> checkJob(const ToneJob& job)
     if (!(job.rate > 0.0) || !std::isfinite(job.rate)) errorText.push_back("rate must be positive");
     if (job.velocityLevel < kVelocityLevelMin || job.velocityLevel > 0) errorText.push_back("velocityLevel outside -40 ... 0");
     if (job.frames < 0) errorText.push_back("frames negative");
+    if (job.vibratoRate && (!(*job.vibratoRate > 0.0) || !std::isfinite(*job.vibratoRate))) errorText.push_back("vibratoRate must be positive");
+    if (!std::isfinite(job.vibratoPhase)) errorText.push_back("vibratoPhase must be finite");
     for (std::size_t i = 0; i < job.notes.size(); ++i)
     {
         const ChainNote& n = job.notes[i];

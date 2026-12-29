@@ -254,6 +254,8 @@ struct BowStroke
     dynamics::AtLevel start;            ///< strength and rest at the start
     Lane strength, rest, pitch, vibrato;  ///< frames from the start of the note; empty = nothing runs
     double pitchCent = 0.0, vibratoCent = 0.0;
+    std::optional<double> vibratoRate;  ///< Hz; without it that of the instrument
+    double vibratoPhase = 0.0;          ///< at the start, radians
     std::uint32_t seed = 0;
     std::vector<BowLink> links;  ///< the slurred notes after the first
     double muteMass = 0.0;       ///< kg, 0 = open

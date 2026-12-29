@@ -43,6 +43,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <limits>
 #include <mutex>
 #include <numbers>
 #include <set>
@@ -460,6 +461,26 @@ TEST_CASE("InstrumentCore 34c Tone job")
     a.notes.push_back(ChainNote{-10, -20, 200, 0.0, Slur::New});
     const std::vector<std::string> f = checkJob(a);
     CHECK(f.size() == 6);  // velocity level; note 1: end, note, hz, order; lane duplicate
+}
+
+TEST_CASE("InstrumentCore 36-9a Tone job: the vibrato of the player")
+{
+    ToneJob a = singleNote(69, 440.0, 0, 4800, 9600, 48000.0);
+    const ToneJob plain = a;
+    CHECK_FALSE(a.vibratoRate.has_value());
+    CHECK(a.vibratoPhase == 0.0);
+    a.vibratoRate = 5.9;
+    a.vibratoPhase = -2.0;
+    CHECK(checkJob(a).empty());
+    CHECK(a != plain);
+    for (const double rate : {0.0, -5.0, std::nan(""), std::numeric_limits<double>::infinity()})
+    {
+        a.vibratoRate = rate;
+        CHECK(checkJob(a).size() == 1);
+    }
+    a.vibratoRate.reset();
+    a.vibratoPhase = std::nan("");
+    CHECK(checkJob(a).size() == 1);
 }
 
 TEST_CASE("InstrumentCore 34c Parameter table: check and defaults")

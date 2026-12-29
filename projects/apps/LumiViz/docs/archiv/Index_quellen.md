@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-28.*
+*Stand 2026-12-29.*
 
-**Gesamt:** 451 Dateien, 1.3 GB.
+**Gesamt:** 454 Dateien, 1.3 GB.
 
 ### .
 
@@ -63,17 +63,19 @@
 - `Guettler_oJ_StringStiffness.pdf` (231.5 KB)
 - `Guettler_oJ_TypicalStringProperties.pdf` (60.1 KB)
 - `Guettler_Thelin_2010_BowedStringMultiphonics_ISMA.pdf` (731.1 KB)
-- `HERKUNFT.md` (13.4 KB)
+- `HERKUNFT.md` (13.9 KB)
 - `Houssay_Fouilhe_2015_ModalAnalysisCelloTailpieces_ViennaTalk.pdf` (5.8 MB)
 - `Hu_etal_2025_CelloVibratoRegister_arXiv2512.18162.pdf` (1.0 MB)
 - `Inacio_Antunes_Wright_2004_ViolinFamilyStringBodyCoupling_IOA.pdf` (441.3 KB)
 - `Lampis_Mayer_Chatziioannou_2024_CelloStringAttack_JASAEL.pdf` (2.4 MB)
 - `Lampis_Mayer_Chatziioannou_2024_PlayabilityLimitsTransients_ActaAcustica.pdf` (5.2 MB)
 - `Larsen_2018_StringTensionCharts.pdf` (384.1 KB)
+- `Li_etal_2017_VideoBasedVibratoPolyphonicStrings_ISMIR.pdf` (764.3 KB)
 - `Maestre_Scavone_Smith_2013_DigitalModelingBridgeDrivingPointAdmittances_SMAC2013.pdf` (3.9 MB)
 - `Maestre_Spa_Smith_2014_FiniteWidthThermalFriction_ICMC-SMC.pdf` (1.4 MB)
 - `Mansour_2016_BowedStringPlayability_Diss_McGill.pdf` (4.3 MB)
 - `Mansour_Woodhouse_Scavone_2016_EnhancedWaveBased_Part2_Bowed_AAM.pdf` (1.3 MB)
+- `Mattheij_2010_StringEnsembleVibrato_AES128_8016.pdf` (189.3 KB)
 - `Matusiak_Chatziioannou_2024_ElastoPlasticFrictionTransients_JASA.pdf` (5.3 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_ElastoPlasticPassivity_FrontSignalProcess.pdf` (3.5 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_RefinedBowStringHysteresis_POMA.pdf` (3.6 MB)
@@ -81,6 +83,7 @@
 - `Mores_2015_PreciseCelloBowingPendulum_ViennaTalk.pdf` (1.6 MB)
 - `ONeill_etal_2026_BringYourOwnBow_NIME.pdf` (1.3 MB)
 - `ONeill_vanWalstijn_Ortiz_2025_BowingSensing_FA2025.pdf` (5.7 MB)
+- `Paetynen_2011_VirtualSymphonyOrchestra_Diss_Aalto.pdf` (4.7 MB)
 - `PamiesVila_etal_2023_CelloBowingPlaybackDevice_FA2023.pdf` (3.2 MB)
 - `PamiesVila_etal_2024_CelloBowKinematicsRoboticArm_ActaAcustica.pdf` (1.3 MB)
 - `Pantelic_2017_KorrelacijaKontrabas_Diss_Beograd.pdf` (7.4 MB)
@@ -92,7 +95,7 @@
 - `Russo_Ducceschi_Bilbao_2022_EfficientSimulationBowedStringModalForm_DAFx20in22.pdf` (2.3 MB)
 - `Schoonderwaldt_2010_ViennaTalk_Pap_01_11.pdf` (1.6 MB)
 - `Schoonderwaldt_Guettler_Askenfelt_2008_EmpiricalSchelleng.pdf` (784.4 KB)
-- `SHA256SUMS` (7.6 KB)
+- `SHA256SUMS` (8.0 KB)
 - `Smith_Woodhouse_1999_ModellingFrictionRosin_IOA.pdf` (605.6 KB)
 - `Su_etal_2022_CelloPizzicatoT60_arXiv2210.08920.pdf` (2.1 MB)
 - `Thomastik_Dominant_Viola_gear4music.pdf` (4.0 MB)
@@ -516,9 +519,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-28.*
+*Stand 2026-12-29.*
 
-**Gesamt:** 451 Dateien, 1.3 GB.
+**Gesamt:** 454 Dateien, 1.3 GB.
 
 ### .
 
@@ -569,17 +572,19 @@
 - `Guettler_oJ_StringStiffness.pdf` (231.5 KB)
 - `Guettler_oJ_TypicalStringProperties.pdf` (60.1 KB)
 - `Guettler_Thelin_2010_BowedStringMultiphonics_ISMA.pdf` (731.1 KB)
-- `HERKUNFT.md` (13.4 KB)
+- `HERKUNFT.md` (13.9 KB)
 - `Houssay_Fouilhe_2015_ModalAnalysisCelloTailpieces_ViennaTalk.pdf` (5.8 MB)
 - `Hu_etal_2025_CelloVibratoRegister_arXiv2512.18162.pdf` (1.0 MB)
 - `Inacio_Antunes_Wright_2004_ViolinFamilyStringBodyCoupling_IOA.pdf` (441.3 KB)
 - `Lampis_Mayer_Chatziioannou_2024_CelloStringAttack_JASAEL.pdf` (2.4 MB)
 - `Lampis_Mayer_Chatziioannou_2024_PlayabilityLimitsTransients_ActaAcustica.pdf` (5.2 MB)
 - `Larsen_2018_StringTensionCharts.pdf` (384.1 KB)
+- `Li_etal_2017_VideoBasedVibratoPolyphonicStrings_ISMIR.pdf` (764.3 KB)
 - `Maestre_Scavone_Smith_2013_DigitalModelingBridgeDrivingPointAdmittances_SMAC2013.pdf` (3.9 MB)
 - `Maestre_Spa_Smith_2014_FiniteWidthThermalFriction_ICMC-SMC.pdf` (1.4 MB)
 - `Mansour_2016_BowedStringPlayability_Diss_McGill.pdf` (4.3 MB)
 - `Mansour_Woodhouse_Scavone_2016_EnhancedWaveBased_Part2_Bowed_AAM.pdf` (1.3 MB)
+- `Mattheij_2010_StringEnsembleVibrato_AES128_8016.pdf` (189.3 KB)
 - `Matusiak_Chatziioannou_2024_ElastoPlasticFrictionTransients_JASA.pdf` (5.3 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_ElastoPlasticPassivity_FrontSignalProcess.pdf` (3.5 MB)
 - `Matusiak_Chatziioannou_vanWalstijn_2025_RefinedBowStringHysteresis_POMA.pdf` (3.6 MB)
@@ -587,6 +592,7 @@
 - `Mores_2015_PreciseCelloBowingPendulum_ViennaTalk.pdf` (1.6 MB)
 - `ONeill_etal_2026_BringYourOwnBow_NIME.pdf` (1.3 MB)
 - `ONeill_vanWalstijn_Ortiz_2025_BowingSensing_FA2025.pdf` (5.7 MB)
+- `Paetynen_2011_VirtualSymphonyOrchestra_Diss_Aalto.pdf` (4.7 MB)
 - `PamiesVila_etal_2023_CelloBowingPlaybackDevice_FA2023.pdf` (3.2 MB)
 - `PamiesVila_etal_2024_CelloBowKinematicsRoboticArm_ActaAcustica.pdf` (1.3 MB)
 - `Pantelic_2017_KorrelacijaKontrabas_Diss_Beograd.pdf` (7.4 MB)
@@ -598,7 +604,7 @@
 - `Russo_Ducceschi_Bilbao_2022_EfficientSimulationBowedStringModalForm_DAFx20in22.pdf` (2.3 MB)
 - `Schoonderwaldt_2010_ViennaTalk_Pap_01_11.pdf` (1.6 MB)
 - `Schoonderwaldt_Guettler_Askenfelt_2008_EmpiricalSchelleng.pdf` (784.4 KB)
-- `SHA256SUMS` (7.6 KB)
+- `SHA256SUMS` (8.0 KB)
 - `Smith_Woodhouse_1999_ModellingFrictionRosin_IOA.pdf` (605.6 KB)
 - `Su_etal_2022_CelloPizzicatoT60_arXiv2210.08920.pdf` (2.1 MB)
 - `Thomastik_Dominant_Viola_gear4music.pdf` (4.0 MB)

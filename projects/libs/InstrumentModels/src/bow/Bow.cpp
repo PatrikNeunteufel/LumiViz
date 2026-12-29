@@ -211,6 +211,8 @@ BowStroke strokeFrom(const BowPerformance& performance, const ToneJob& job)
     s.hold = job.notes.back().end - n.start;
     s.up = n.direction == StrokeDirection::Up;
     s.seed = job.seed;
+    s.vibratoRate = job.vibratoRate;
+    s.vibratoPhase = job.vibratoPhase;
     if (pitch != nullptr) s.pitchCent = laneValue(*pitch, n.start, 0.0);
     if (vibrato != nullptr) s.vibratoCent = laneValue(*vibrato, n.start, 0.0);
     if (runs(pitch)) s.pitch = moved(pitch);
@@ -286,7 +288,7 @@ BowRun::BowRun(const BowPerformance& performance, std::shared_ptr<const SteadyFr
       m_bowing(m_values, performance.finger, performance.friction, std::move(steady), m_length, placeOf(performance, stroke, m_values.length, m_length), stroke.rate, body, stroke.muteMass),
       m_dt(1.0 / stroke.rate),
       m_liftFrames(std::max(1.0, performance.liftTime * stroke.rate)),
-      m_vibratoRate(performance.vibratoRate),
+      m_vibratoRate(stroke.vibratoRate.value_or(performance.vibratoRate)),
       m_cent(performance.fluctuationCent),
       m_db(performance.fluctuationDb),
       m_corner(performance.fluctuationCorner),
@@ -336,6 +338,7 @@ BowRun::BowRun(const BowPerformance& performance, std::shared_ptr<const SteadyFr
     m_target = m_point.speed;
     m_force = pressed(m_point.force);
     m_rest = stroke.start.level;
+    m_phase = stroke.vibratoPhase;
 }
 
 Frames BowRun::wayStep() const
