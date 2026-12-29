@@ -1,15 +1,18 @@
 """Reader for LilyPond parts of Mutopia (stage 36-11, S323): one part per file -> bars for `whole_piece.py`.
 
 It reads the subset those files use: `\\relative` or absolute pitches (Dutch names), chords, ties, slurs, dots, `:16`,
-`\\trill`, `\\grace`, `\\times`, dynamics, `R1`, `|`. Everything that is not known aborts instead of being skipped.
+`\\trill`, `\\turn`, `\\grace`, `\\times`, `\\key`, dynamics, `R1`, `|`. Everything that is not known aborts instead of
+being skipped. Repeats and endings are read in the order of the file (`\\alternative`: both endings one after the other).
 
 `read(text, ...)` returns {bar: {"v1": [...], "v2": [...], "dyn": [...]}}: `v1` is the highest tone of every chord, `v2`
 the others; an entry is (start, duration, [tone names], signs) in sixteenths. Written out on the way:
 
 - ties become one long note, also across the bar line;
 - `:16` becomes measured sixteenths;
-- a grace note takes a sixteenth from the note after it and is slurred to it;
+- a grace note takes its written value from the note after it (at most half of that) and the note is slurred to it;
 - a trill becomes thirty-seconds that start on the upper neighbour of the key (or on the one named in `trills`);
+- a turn becomes three thirty-seconds on the beat - upper neighbour, main note, lower neighbour - and the main note for the rest;
+  the neighbours follow the key and the accidentals of the bar, an augmented second is narrowed to a tone (or `turns` names them);
 - signs: "L" = slurred to the note before it in the same voice, "." = staccato.
 """
 
@@ -20,13 +23,18 @@ from fractions import Fraction
 _STEPS = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 _LETTERS = "cdefgab"
 _TOKEN = re.compile(
-    r"\\once\s+\\override\s+\S+\s+#'\S+\s*=\s*\S+|\\repeat\s+volta\s+\d+\s*\{|\\relative\s+[a-g](?:is|es|s)?[',]*\s*\{|"
+    r"[_^]?\\markup\s*\{[^}]*\}|\\key\s+[a-g](?:is|es|s)?\s+\\major|\\partial\s+\d+|\*\d+(?:/\d+)?|\\once\s+\\override\s+\S+\s+#'\S+\s*=\s*\S+|\\repeat\s+volta\s+\d+\s*\{|\\relative\s+[a-g](?:is|es|s)?[',]*\s*\{|"
     r"\\times\s+\d+/\d+\s*\{|\\grace\s*\{|\\mark\s+\\default|\\barNumberCheck\s+#\d+|\\bar\s+\"[^\"]*\"|[_^]\"[^\"]*\"|"
     r"[_^]?\\[a-zA-Z]+|<|>|\{|\}|\||[_^]?~|[_^]?\(|\)|-\s*\.|"
     r"[a-g](?:isis|eses|is|es|s)?[!?]?[',]*[!?]?|[rR]|\d+\.*|:\d+|\S")
 _NOTE = re.compile(r"^([a-g])(isis|eses|is|es|s)?[!?]?([',]*)[!?]?$")
-_IGNORED = {"\\mbreak", "\\mpageBreak", "\\noBreak"}
-_DYNAMICS = {"\\p": "p", "\\pp": "pp", "\\f": "f", "\\ff": "ff", "\\mf": "mf", "\\sf": "sfz", "\\roundF": "f", "\\roundP": "p"}
+_IGNORED = {"\\mbreak", "\\mpageBreak", "\\noBreak", "\\noBeam", "\\alternative", "\\fine", "\\mdc", "\\trio", "[", "]",
+            "\\tinyN", "\\tinyF"}
+_TURNS = {"\\turn", "\\reverseturn", "\\altTurn"}
+_KEYS = {"c": ("", ""), "g": ("f", ""), "d": ("fc", ""), "es": ("", "bea"), "ees": ("", "bea")}  # major key -> letters raised, lowered
+_DYNAMICS = {"\\p": "p", "\\pp": "pp", "\\f": "f", "\\ff": "ff", "\\mf": "mf", "\\sf": "sfz", "\\roundF": "f", "\\roundP": "p",
+             "\\fp": "sfp"}
+_WORDS = {"cresc.": "cresc.", "dim.": "dim.", "sotto voce": "p"}
 _ALTER = {None: 0, "is": 1, "es": -1, "s": -1, "isis": 2, "eses": -2}
 
 
@@ -44,7 +52,7 @@ def _midi(tone):
 class _Event:
     def __init__(self, start, duration, tones, slurred=False):
         self.start, self.duration, self.tones, self.slurred = start, duration, tones, slurred
-        self.staccato = self.trill = False
+        self.staccato = self.trill = self.turn = False
         self.tied = set()
 
 
@@ -56,7 +64,8 @@ class _Reader:
         self.now, self.scale, self.unit = Fraction(0), Fraction(1), Fraction(4)
         self.relative, self.reference = False, 0
         self.graces, self.grace_now, self.slur_open = [], False, False
-        self.last = Fraction(0)  # where the note (or chord, or tremolo) read last begins
+        self.last = Fraction(0)  # where the note (or chord, tremolo, rest) read last begins
+        self.keys = []  # (place, letters raised, letters lowered)
 
     def take(self, pattern):
         """The next token if it matches."""
@@ -82,14 +91,17 @@ class _Reader:
         duration = self.length()
         tremolo = self.take(r":\d+")
         if self.grace_now:
-            self.graces.append(tones)
+            self.graces.append((tones, duration))
+            if self.grace_now == "one":
+                self.grace_now, self.unit = False, self.unit_before
             return
         start, slurred = self.now, self.slur_open
         self.now += duration
         self.last = start
-        for g in self.graces:  # each takes a sixteenth from the main note
-            self.events.append(_Event(start, Fraction(1), g, slurred))
-            start, duration, slurred = start + 1, duration - 1, True
+        for g, value in self.graces:  # each takes its value from the main note
+            value = min(value, duration / 2)
+            self.events.append(_Event(start, value, g, slurred))
+            start, duration, slurred = start + value, duration - value, True
         self.graces = []
         self.events.append(_Event(start, duration, tones, slurred))
         if tremolo:
@@ -115,21 +127,29 @@ class _Reader:
             elif t.startswith("\\times"):
                 braces.append(self.scale)
                 self.scale *= Fraction(re.search(r"\d+/\d+", t).group(0))
-            elif t.startswith("\\grace"):
+            elif t.startswith("\\grace") and t.endswith("{"):
                 braces.append(("grace", self.unit))
                 self.grace_now = True
+            elif bare == "\\grace":  # one note without braces
+                self.grace_now, self.unit_before = "one", self.unit
+            elif t.startswith("\\key"):
+                self.keys.append((self.now, *_KEYS[t.split()[1]]))
+            elif t.startswith("\\partial"):
+                pass
             elif t == "}":
                 before = braces.pop()
                 if isinstance(before, tuple):
                     self.grace_now, self.unit = False, before[1]
                 elif before is not None:
                     self.scale = before
-            elif t.startswith(("\\once", "\\mark", "\\barNumberCheck", "\\bar")) or t in _IGNORED:
+            elif t.startswith(("\\once", "\\mark", "\\barNumberCheck", "\\bar")) or bare in _IGNORED:
                 pass
             elif t == "|":
                 self.checks.append(self.now)
             elif t in ("r", "R"):
-                self.now += self.length()
+                self.last, duration = self.now, self.length()
+                times = self.take(r"\*\d+(?:/\d+)?")
+                self.now += duration * Fraction(times[1:]) if times else duration
             elif t == "<":
                 tones, against, ties = [], self.reference, set()
                 while (x := self.tokens[self.at]) != ">":
@@ -157,6 +177,10 @@ class _Reader:
                 self.events[-1].staccato = True
             elif bare == "\\trill":
                 self.events[-1].trill = True
+            elif bare in _TURNS:
+                self.events[-1].turn = True
+            elif bare.startswith("\\markup"):
+                self.dynamics.append((self.last, _WORDS[re.search(r'"([^"]*)"', bare).group(1)]))
             elif bare in _DYNAMICS:
                 self.dynamics.append((self.last, _DYNAMICS[bare]))
             elif bare == '"cresc."':
@@ -173,8 +197,21 @@ def _number(x):
     return int(x) if x == int(x) else round(float(x), 6)
 
 
-def read(text, bar=16, sharps="f", flats="", trills=None, first=1, pickup=0):
-    """`sharps` / `flats`: the letters the key alters; `trills` = {bar: tone name of the upper neighbour} where the print puts
+def _neighbours(tone, known):
+    """Upper and lower neighbour of a turn; `known` = letter -> alteration (key and accidentals of the bar)."""
+    out = []
+    for step in (1, -1):
+        place = tone[0] + step
+        alter = known.get(_LETTERS[place % 7], 0)
+        if abs(_midi((place, alter)) - _midi(tone)) > 2:
+            alter -= step
+        out.append(_name((place, alter)))
+    return out
+
+
+def read(text, bar=16, sharps="f", flats="", trills=None, first=1, pickup=0, turns=None):
+    """`sharps` / `flats`: the letters the key alters (until a `\\key` in the text); `turns` = {(bar, start): (upper, lower)};
+    `trills` = {bar: tone name of the upper neighbour} where the print puts
     an accidental above the sign; `first` the number of the first full bar, `pickup` the length of an incomplete one before
     it (it gets the number `first` − 1 and lies at the end of that bar)."""
     r = _Reader(text).run()
@@ -204,10 +241,13 @@ def read(text, bar=16, sharps="f", flats="", trills=None, first=1, pickup=0):
                 duration += r.events[j].duration
             lengths[(k, m)] = duration
 
-    altered = {**dict.fromkeys(sharps, 1), **dict.fromkeys(flats, -1)}
+    def key_at(place):
+        up, down = next(((u, d) for at, u, d in reversed(r.keys) if at <= place), (sharps, flats))
+        return {**dict.fromkeys(up, 1), **dict.fromkeys(down, -1)}
+
     voices = {"v1": [], "v2": []}
     for k, e in enumerate(r.events):
-        highest = max(e.tones, key=_midi)
+        highest, altered = max(e.tones, key=_midi), key_at(e.start)
         for tone in sorted(e.tones, key=_midi, reverse=True):
             if (k, _midi(tone)) in silent:
                 continue
@@ -217,6 +257,13 @@ def read(text, bar=16, sharps="f", flats="", trills=None, first=1, pickup=0):
                 upper = (trills or {}).get(bar_of(e.start)[0], _name(above))
                 voices[voice] += [[e.start + Fraction(j, 2), Fraction(1, 2), _name(tone) if j % 2 else upper, "", j > 0 or e.slurred]
                                   for j in range(int(duration * 2))]
+            elif e.turn and voice == "v1":
+                n, place = bar_of(e.start)
+                known = {**altered, **{_LETTERS[p % 7]: a for x in r.events[:k + 1] if bar_of(x.start)[0] == n for p, a in x.tones}}
+                upper, lower = (turns or {}).get((n, place), _neighbours(tone, known))
+                for j, name in enumerate((upper, _name(tone), lower, _name(tone))):
+                    voices[voice].append([e.start + Fraction(j, 2), Fraction(1, 2) if j < 3 else duration - Fraction(3, 2), name, "",
+                                          j > 0 or e.slurred])
             else:
                 voices[voice].append([e.start, duration, _name(tone), "." if e.staccato else "", e.slurred])
 

@@ -228,6 +228,8 @@ class Piece:
             target_path = start + HAIRPINS[character] * self.set_.gabel_db
             if next_ and next_[0] == end and next_[1] in levels:
                 target_path = levels[next_[1]]
+            elif next_ and next_[0] == end and next_[1] == "sfp" and self.set_.long_hairpins:
+                target_path = levels["f"]
             db = start + (target_path - start) * (position - place) / (end - place)
         if any(z == "sfz" and abs(position - place) < 0.5 for place, z in self.markers):
             db = max(levels["f"], db + self.set_.accent_db)

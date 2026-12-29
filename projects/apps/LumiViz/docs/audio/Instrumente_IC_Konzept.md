@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.233.0  
+> **Version:** 0.234.0  
 > **Datum:** 2026-12-29 (Session 323)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3546,7 +3546,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-8 | **erledigt 2026-12-28 (S321)**, 36-8a bis 36-8g (BO26 a bis BO35 a). App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
 | 36-9 | **erledigt 2026-12-29 (S323)**, das Hören der Liste `ensemble_36` steht aus. Ensemble (F-8 a): Zahl der Stimmen, gestreute Stimmung, Einsätze, Vibrato, Körper | Rechenzeit für acht Stimmen gemessen und vorgelegt |
 | 36-10 | **erledigt 2026-12-29 (S323)** (Teilplan unten; offen BO45). `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble (der Kontrabass bis zur Antwort von Rau nur lokal auf Patriks Rechner, von `.gitignore` und einem Test aus Repo und Paket gehalten; Wunsch Patrik S322); Namen nach BO41 a bis BO44 a (Patrik S323); Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
-| 36-11 | **in Arbeit seit 2026-12-29 (S323): 1. Satz gebaut, nicht gehört; Sätze 2 bis 4 offen.** Ganze Stücke mit Begleitung: Mozart, *Eine kleine Nachtmusik* KV 525 (Wunsch Patrik S322), nach BO49 a bis BO51 a ([Bericht](../modellierung/bogen-saite/recherche/2026-12-29_S323_kv525_ausgaben.md)) | alle vier Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
+| 36-11 | **in Arbeit seit 2026-12-29 (S323): alle vier Sätze gebaut, nicht gehört; die Tempi sind offen.** Ganze Stücke mit Begleitung: Mozart, *Eine kleine Nachtmusik* KV 525 (Wunsch Patrik S322), nach BO49 a bis BO51 a ([Bericht](../modellierung/bogen-saite/recherche/2026-12-29_S323_kv525_ausgaben.md)) | alle vier Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
 | 36-12 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `03_bogen_saite` archivieren | Lauf nach GS19-2 a |
 
 **Funde der vier Berichte aus 36-1** (was gegengelesen ist und was nicht, steht im Kopf je Bericht):
@@ -3868,6 +3868,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.234.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: 36-11, Sätze 2 bis 4 von KV 525 gebaut. |
 | 0.233.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: BO49 a bis BO51 a, 36-11 mit dem 1. Satz KV 525 begonnen; *Carmen* bei Stufe 40 vorgemerkt. |
 | 0.232.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: BO48 a gebaut (Tremolo). |
 | 0.231.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: Ursache des zu tiefen Tremolos belegt, BO48 offen. |

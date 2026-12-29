@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.609.0  
+> **Version:** 1.610.0  
 > **Datum:** 2026-12-29 (Sessions 164 bis 323)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -2363,9 +2363,10 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 
 ## 6. Konzept-Phasen, noch nicht begonnen
 
-- 🟡 **KV 525 (36-11), Sätze 2 bis 4 und Reste des 1. Satzes (S323):** der 1. Satz liegt als `full/mozart_kv525_1_demo` vor, nicht gehört.
-  Offen: die Tempi aller Sätze (♩ = 132 im 1. Satz ist ohne Quelle), Länge des Staccato und Zahl der Spieler (gesetzt, ohne Quelle), die Gegenprobe des
-  Cellos an den Stimmen von André. Die Scans von 1883 und des Autographs (IMSLP #914586, #562645) wären eine weitere Gegenprobe, nötig sind sie nicht.
+- 🟡 **KV 525 (36-11), Reste (S323):** alle vier Sätze liegen als `full/mozart_kv525_1_demo` bis `_4_demo` vor, nicht gehört.
+  Offen: die Tempi (♩ = 132 / 72 / 112 / 132 sind ohne Quelle), Länge des Staccato, Ausführung der Doppelschläge und Zahl der Spieler (gesetzt, ohne Quelle),
+  die Gegenprobe des Cellos im 1. Satz an den Stimmen von André. Beim Hören auf das Cello achten: F♯2, G2 und E3 klingen im *f* lauter als ihre Nachbarn (in der
+  Romanze bis 7 dB über den Violinen, Takte 16–20 und am Schluss); sie liegen an Moden des Körpers (97, 161, 166 Hz), die Fader sind nicht geändert.
 - ⬜ **Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323):** als ganzes Stück nach Stufe 40; es braucht Holzbläser, Hörner,
   Becken und Triangel. Ausgabe noch nicht gesucht.
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
@@ -6692,6 +6693,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.610.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: KV 525 mit allen vier Sätzen, Reste; einzelne laute Töne des Cellos. |
 | 1.609.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: KV 525 1. Satz gebaut, Reste und Sätze 2 bis 4; *Carmen* vorgemerkt. |
 | 1.608.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: Tremolo nach BO48 a gebaut, offen Cello F3. |
 | 1.607.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: Ursache des zu tiefen Tremolos belegt, BO48 offen. |

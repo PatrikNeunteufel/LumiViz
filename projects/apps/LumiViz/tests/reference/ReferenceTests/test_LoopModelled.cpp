@@ -186,8 +186,9 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
                   "full/arban_fantaisie_brillante_demo");  // S276 (34m-10b, GSB2 a)
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_demo.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
-    CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/mozart_kv525_1_demo.lvloop")).absoluteFilePath()),
-                  "full/mozart_kv525_1_demo");  // S323 (36-11, BO49 a)
+    for (const char* name : {"full/mozart_kv525_1_demo", "full/mozart_kv525_2_demo", "full/mozart_kv525_3_demo",
+                             "full/mozart_kv525_4_demo"})  // S323 (36-11, BO49 a)
+        CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
     // S283 added `full/kuehreihen_appenzeller_breath_demo`; since 6E-1 a (S284) the piece breathes by itself, the file
     // is dropped S281 (TE2 a): the loops by Patrik — the Kühreihen with several voices and an attempt with breath and lip
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_demo2.lvloop")).absoluteFilePath()),
@@ -202,7 +203,7 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
     // S288: plus Patrik's second version on the alphorn (since 18 Dec)
     for (const char* name : {"piano_PN_edit", "Alphorn_PN_edit", "Alphorn_PN_edit_lip_F4", "Alphorn_PN_edit2"})
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
-    CHECK(here.size() == expected.size() + 23);
+    CHECK(here.size() == expected.size() + 26);
 
     std::map<QString, std::pair<int, int>> keyRange;
     for (const QString& name : kWithCore) keyRange[name] = keyRangeFrom(name);

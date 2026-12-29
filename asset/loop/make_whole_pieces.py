@@ -24,8 +24,8 @@ on `grand_piano` — data `chopin_preludes.py` (B&H 1878–80, checked against t
 **`etude_op10_4_demo`** (CH3 a, ET1 a, S264): Chopin, Etude Op. 10 No. 4, on `grand_piano` — data
 `etude_op10_4.py` (Breitkopf & Haertel 1880, public domain).
 
-**`mozart_kv525_1_demo`** (36-11, BO49 a to BO51 a, S323): Mozart, *Eine kleine Nachtmusik* K. 525, 1st movement, on the
-sections of violins, violas and cellos — data `mozart_kv525_1.py`. With `--local` the same with double basses, only on
+**`mozart_kv525_1_demo` to `mozart_kv525_4_demo`** (36-11, BO49 a to BO51 a, S323): Mozart, *Eine kleine Nachtmusik* K. 525, all four movements, on the
+sections of violins, violas and cellos — data `mozart_kv525_1.py` to `_4.py`. With `--local` the same with double basses, only on
 this computer (BO16 a).
 
 **`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin on `honky_tonk_piano` — data `maple_leaf_rag.py`,
@@ -42,6 +42,7 @@ which knows the flow law of the core — from the project root
 
 import argparse
 import math
+from functools import partial
 from pathlib import Path
 
 import capricho_arabe
@@ -55,6 +56,9 @@ import guilmant_morceau_op88
 import kuehreihen_appenzeller
 import maple_leaf_rag
 import mozart_kv525_1
+import mozart_kv525_2
+import mozart_kv525_3
+import mozart_kv525_4
 import nihavend_pesrev
 import the_entertainer
 import touchiat_remel_maia
@@ -812,16 +816,14 @@ def kuehreihen_demo():
     }
 
 
-# 36-11 (S323, BO49 a to BO51 a): Mozart, *Eine kleine Nachtmusik* KV 525, 1st movement, four string sections — data
-# `mozart_kv525_1.py` (Mutopia 2230, checked against Eulenburg 218 and the parts of Andre). Both halves with their printed
-# repeat: one pattern per half (the second in two, a pattern carries at most 64 bars), the repeat is the same pattern again.
+# 36-11 (S323, BO49 a to BO51 a): Mozart, *Eine kleine Nachtmusik* KV 525, four string sections — data
+# `mozart_kv525_1.py` to `_4.py` (Mutopia 2230, checked against Eulenburg 218 and the parts of Andre). All printed repeats:
+# one pattern per section (a pattern carries at most 64 bars), the repeat is the same pattern again.
 # Dynamics: the measured range pp to ff of each instrument (median of the collections, report 2026-12-26_S311_zielgroessen.md
-# §4), in even steps as the bow plays them (BO20 a). Tempo: only "Allegro" is printed; 132 is the value of the Mutopia setting,
+# §4), in even steps as the bow plays them (BO20 a). Tempo: only words are printed; the numbers are those of the Mutopia setting,
 # not sourced yet. Staccato half of the value (set, no source), *cresc.* up to the next sign.
 KV525_RANGE = {"violin": 18.0, "viola": 17.3, "cello": 16.7, "bass": 16.7}
 KV525_STACCATO = 0.5
-KV525_VOLUME = 0.9513  # LV1 a (S323): at 0.5 the peak over two passes was -6.788 dBFS
-KV525_LOCAL_VOLUME = 0.88  # at 0.5 the peak over one pass was -6.108 dBFS
 # name, field of the data, instrument, range, pan, gain in dB. The files of the sections are as loud as one player; the
 # gains give the balance of 8 - 6 - 4 - 4 players and 2 double basses (10 lg N: +3.0, +1.8, 0, 0, -3.0 dB against the
 # violas; the numbers of players set, no source), measured at the unison of the first four bars (violins 1 -34.3,
@@ -836,52 +838,84 @@ KV525_BASS = ("Double basses", "CELLO", "double_bass_section", "bass", 0.45, -3.
 BASS_LOWEST = 28
 
 
-def mozart_kv525(data, title, bpm, sections, volume, parts, default="f"):
-    """A movement: `sections` = (name, first bar, last bar) per pattern; the clips follow `data.FORM`."""
+def kv525_section(bars, numbers, pickup):
+    """The bars of a section, counted from 0. With a pickup it runs from the pickup in its first bar to the one in its last (None:
+    an empty bar), so that every section fills whole bars of the loop (N7 a: the pickup lies at 0)."""
+    out = {}
+    for k, t in enumerate(numbers):
+        bar = bars[t] if t is not None else {"v1": [], "v2": [], "dyn": []}
+        if pickup and k in (0, len(numbers) - 1):
+            bar = {f: [e for e in bar.get(f, []) if (e[0] >= pickup) == (k == 0)] for f in ("v1", "v2", "dyn")}
+            if k and any(e[0] + e[1] > pickup for f in ("v1", "v2") for e in bar[f]):
+                raise ValueError(f"bar {t}: a note reaches beyond the end of the section")
+        out[k] = bar
+    return out
+
+
+def kv525_level(bars, first, pickup, before):
+    """The letter that applies at the beginning of a section: the last one printed before it."""
+    level, t = None, before.get(first, first - 1)
+    earlier = [z for s, z in bars[first]["dyn"] if s < pickup]
+    while level is None:
+        level = next((z for z in reversed(earlier) if z in ("pp", "p", "mf", "f", "ff", "sfp")), None)
+        if t not in bars:
+            break
+        earlier, t = [z for _, z in bars[t]["dyn"]], before.get(t, t - 1)
+    return "p" if level == "sfp" else level or "f"
+
+
+def mozart_kv525(data, title, bpm, volume, parts):
+    """A movement: one pattern per section and part, the clips in the order of `data.FORM`."""
     patterns, channels = [], []
+    pickup, bar = data.PICKUP, data.BAR
+    lengths = {name: len(numbers) - (1 if pickup else 0) for name, numbers in data.SECTIONS}
     for name, field_, instrument, range_, pan, gain in parts:
         levels = {z: -KV525_RANGE[range_] * (4 - i) / 4 for i, z in enumerate(("pp", "p", "mf", "f", "ff"))}
-        lengths = {}
-        for section, first, last in sections:
-            bars = {t: v for t, v in getattr(data, field_).items() if first <= t <= last}
-            start = default if bars[first]["v1"] and any(s == 0 for s, _ in bars[first]["dyn"]) else "p"
-            piece = Piece(bars, PieceSet(bar=16, pickup_bar=0, levels=levels, default_value=start, voices={"v1": 1, "v2": 2},
-                                         staccato=KV525_STACCATO, long_hairpins=True))
+        bars = getattr(data, field_)
+        for section, numbers in data.SECTIONS:
+            start = kv525_level(bars, numbers[0], pickup, getattr(data, "BEFORE", {}))
+            piece = Piece(kv525_section(bars, numbers, pickup),
+                          PieceSet(bar=bar, pickup_bar=pickup, levels=levels, default_value=start, voices={"v1": 1, "v2": 2},
+                                   staccato=KV525_STACCATO, long_hairpins=True))
             notes = piece.notes()
             if range_ == "bass":
                 notes = [[*n[:2], n[2] - 12 if n[2] - 12 >= BASS_LOWEST else n[2], *n[3:]] for n in notes]
-            lengths[section] = last - first + 1
             patterns.append({"name": f"{name} {section}", "kind": "instrument", "bars": lengths[section], "instrument": instrument,
                              "volume": 0.8, "pan": pan, "mute": False, "notes": notes, "voices": [name, name + " (lower)"],
                              "lanes": lane_list()})
         clips, at = [], 0
-        for first, last in data.FORM:
-            for section, a, b in sections:
-                if first <= a and b <= last:
-                    clips.append({"pattern": f"{name} {section}", "start": at, "repeat": 1})
-                    at += lengths[section]
+        for section in data.FORM:
+            clips.append({"pattern": f"{name} {section}", "start": at, "repeat": 1})
+            at += lengths[section]
         channels.append({"name": name, "enabled": True, "clips": clips, "gain": gain})
     return {
-        "format": "lumiviz-loop", "version": 14, "bpm": bpm, "beatsPerBar": 4, "stepsPerBeat": 4, "swing": 0.0, "volume": volume,
+        "format": "lumiviz-loop", "version": 14, "bpm": bpm, "beatsPerBar": bar // 4, "stepsPerBeat": 4, "swing": 0.0, "volume": volume,
         "limiter": True, "tags": {"title": title, "artist": "Wolfgang Amadeus Mozart", "genre": "Classical"},
         "patterns": patterns, "channels": channels,
     }
 
 
-KV525_1 = (mozart_kv525_1, "Eine kleine Nachtmusik K. 525, 1. Allegro", 132, [("A", 1, 55), ("B", 56, 100), ("C", 101, 137)])
+# data, title, tempo in quarters (values of the Mutopia setting, not sourced yet), volume in the repo (LV1 a, S323: at 0.5 the peaks
+# over two passes were -6.788, -2.172, -6.345, -3.744 dBFS), volume with basses
+KV525 = {1: (mozart_kv525_1, "Eine kleine Nachtmusik K. 525, 1. Allegro", 132, 0.9513, 0.88),
+         2: (mozart_kv525_2, "Eine kleine Nachtmusik K. 525, 2. Romanze", 72, 0.5592, 0.53),
+         3: (mozart_kv525_3, "Eine kleine Nachtmusik K. 525, 3. Menuetto", 112, 0.9041, 0.81),
+         4: (mozart_kv525_4, "Eine kleine Nachtmusik K. 525, 4. Rondo", 132, 0.6701, 0.66)}
 
 
-def kv525_1_demo():
-    return mozart_kv525(*KV525_1, KV525_VOLUME, KV525_PARTS)
+def kv525_demo(nr):
+    data, title, bpm, volume, _ = KV525[nr]
+    return mozart_kv525(data, title, bpm, volume, KV525_PARTS)
 
 
-def kv525_1_bass():
-    return mozart_kv525(*KV525_1, KV525_LOCAL_VOLUME, [*KV525_PARTS, KV525_BASS])
+def kv525_bass(nr):
+    data, title, bpm, _, volume = KV525[nr]
+    return mozart_kv525(data, title, bpm, volume, [*KV525_PARTS, KV525_BASS])
 
 
-LOCAL_LOOPS = {"local/loops/mozart_kv525_1_bass": kv525_1_bass}  # only with --local, not in the repo
+LOCAL_LOOPS = {f"local/loops/mozart_kv525_{nr}_bass": partial(kv525_bass, nr) for nr in KV525}  # only with --local, not in the repo
 
-LOOPS = {"modelled_instruments/full/mozart_kv525_1_demo": kv525_1_demo,
+LOOPS = {**{f"modelled_instruments/full/mozart_kv525_{nr}_demo": partial(kv525_demo, nr) for nr in KV525},
          "modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,

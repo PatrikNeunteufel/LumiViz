@@ -45,7 +45,11 @@ thirty-seconds from the upper note (accidentals above the sign as in G), measure
 the first f in brackets there. Both halves are repeated (`FORM`). The tempo is not printed ("Allegro").
 """
 
-FORM = [(1, 55), (1, 55), (56, 137), (56, 137)]  # from bar, to bar
+PICKUP = 0
+BAR = 16
+# the second half in two sections: a pattern carries at most 64 bars
+SECTIONS = [("A", [*range(1, 56)]), ("B", [*range(56, 101)]), ("C", [*range(101, 138)])]
+FORM = "A A B C B C".split()
 
 
 VIOLIN1 = {

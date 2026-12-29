@@ -827,24 +827,35 @@ Pegel nach LV1 a: Lautstärke 0,1924 (bei 0,5 Spitze +7,244 dBFS), Fader 0 dB, B
 **Nicht umgesetzt:** Bögen, Staccato, Fermaten, die nicht ausgeschriebenen Verzierungen, die Tempowechsel (bis zur
 Tempo-Spur).
 
-### modelled_instruments/full/mozart_kv525_1_demo.lvloop
+### modelled_instruments/full/mozart_kv525_1_demo.lvloop bis mozart_kv525_4_demo.lvloop
 
-Wolfgang Amadeus Mozart, *Eine kleine Nachtmusik* KV 525, 1. Satz, gemeinfrei; Nennung in `CREDITS.md`. Auf
+Wolfgang Amadeus Mozart, *Eine kleine Nachtmusik* KV 525, alle vier Sätze, gemeinfrei; Nennung in `CREDITS.md`. Auf
 `violin_section` (Violinen 1 und 2), `viola_section` und `cello_section` (BO49 a bis BO51 a, S323). Töne, Bögen und
 Dynamik aus dem LilyPond-Satz von Mutopia (`lily_bars.py`), Takt für Takt an der Partitur Eulenburg Nr. 218 und, wo
-beide abweichen, an den Stimmen von André geprüft; die berichtigten Takte stehen im Kopf von `mozart_kv525_1.py`.
-137 Takte, 3868 Töne, beide gedruckten Wiederholungen als Clips (274 Takte, 8:18). Geschrieben von
-`make_whole_pieces.py --only mozart`; ein Loop-Takt = ein 4/4-Takt.
+beide abweichen, an den Stimmen von André geprüft; die berichtigten Takte stehen im Kopf von `mozart_kv525_1.py`
+bis `mozart_kv525_4.py`. Geschrieben von `make_whole_pieces.py --only mozart`; ein Loop-Takt = ein Takt der Partitur,
+ein Auftakt liegt auf dem Anfang des Loops.
 
-**Tempo vorläufig.** ♩ = 132 **ohne Quelle**: der Wert des Setzers bei Mutopia; gedruckt ist nur „Allegro“.
+| Satz | Takte | Töne | im Loop mit Wiederholungen | Dauer | Lautstärke (LV1 a) |
+|---|---|---|---|---|---|
+| 1 Allegro | 137 | 3868 | 274 | 8:18 | 0,9513 |
+| 2 Romanze | 73 | 1781 | 98 | 5:27 | 0,5592 |
+| 3 Menuetto | 36 | 608 | 88 | 2:21 | 0,9041 |
+| 4 Rondo | 164 | 3528 | 300 | 9:05 | 0,6701 |
+
+**Wiederholungen.** Romanze: Takte 20–38 nur einmal (Eulenburg wiederholt sie, André und Mutopia nicht). Menuett: nach dem
+Trio ohne Wiederholungen. Rondo: auch Takte 1–56 zweimal (Eulenburg und André; bei Mutopia fehlt das Zeichen).
+
+**Tempo vorläufig.** ♩ = 132 / 72 / 112 / 132 **ohne Quelle**: die Werte des Setzers bei Mutopia; gedruckt sind nur Wörter.
 
 **Stärke.** Je Instrument der gemessene Umfang von pp bis ff (18,0 / 17,3 / 16,7 dB, S311), gleichmäßig in dB geteilt;
 *cresc.* führt bis zum nächsten Zeichen. **Bögen** als *Legato*. **Staccato** klingt den halben Wert, Vorschläge ein
-Sechzehntel auf dem Schlag, Triller in Zweiunddreißigsteln ab der oberen Note. Der halbe Wert ist gesetzt, ohne Quelle.
+Sechzehntel auf dem Schlag, Triller in Zweiunddreißigsteln ab der oberen Note. Doppelschläge: drei Zweiunddreißigstel auf dem Schlag
+(oben, Haupt-, untere Note), dann die Hauptnote. Der halbe Wert und die Doppelschläge sind gesetzt, ohne Quelle.
 
 **Balance.** Fader +6 / +3 / 0 / +1 dB. Gerechnet für 8, 6, 4 und 4 Spieler; diese Zahlen sind gesetzt, ohne Quelle.
 
-Pegel nach LV1 a: Lautstärke 0,9513 (bei 0,5 Spitze −6,788 dBFS), Begrenzer an.
+Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −6,788 / −2,172 / −6,345 / −3,744 dBFS, Begrenzer an.
 
 **Kontrabass:** `--local` schreibt dieselbe Musik mit Kontrabässen nach `asset/loop/local/loops/` (nicht im Repo, BO16 a):
 eine Oktave unter dem Cello, wo das unter E1 fiele in der Lage des Cellos.
