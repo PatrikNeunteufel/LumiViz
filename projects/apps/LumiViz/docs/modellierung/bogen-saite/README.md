@@ -26,6 +26,7 @@ Gemessen, nicht gehört.
 - [2026-12-28_S319_abstrahlung_je_band.md](2026-12-28_S319_abstrahlung_je_band.md) — warum die Körper am Kern falsch klingen (36-7): Abstrahlung aus
   Aufnahme minus gerechneter Stegkraft, drei Ursachen, Fassungen gegen Klangfarbe und Lautheit; Entscheid BO25 a, gebaut in S320 (§7).
 - [recherche/2026-12-29_S322_streuung_streichergruppe.md](recherche/2026-12-29_S322_streuung_streichergruppe.md) — Streuung von Einsatz, Tonhöhe und Vibrato in einer Gruppe (36-9)
+- [recherche/2026-12-29_S323_kv525_ausgaben.md](recherche/2026-12-29_S323_kv525_ausgaben.md) — KV 525: Ausgaben mit Rechten, Umfang je Satz (36-11, BO49 bis BO51 offen)
 - [2026-12-29_S323_tremolo_tonhoehe.md](2026-12-29_S323_tremolo_tonhoehe.md) — warum das Tremolo zu tief klingt: Ursache mit Gegenproben, 113 Aufnahmen, fünf Fassungen, gebaut nach BO48 a
 - [2026-12-29_S323_hoerliste_bogen.md](2026-12-29_S323_hoerliste_bogen.md) — Hörliste `bogen_36` (36-10f): Inhalt, Aufnahmen und Lizenzen, zwei Befunde (Tremolo zu tief, *Tasto* / *Ponticello*)
 - [2026-12-29_S323_ensemble_hoerproben_ladezeit.md](2026-12-29_S323_ensemble_hoerproben_ladezeit.md) — Ladezeit eines Stücks mit Ensemble, vier gegen acht Stimmen am Signal, Hörliste `ensemble_36` (36-9e)
