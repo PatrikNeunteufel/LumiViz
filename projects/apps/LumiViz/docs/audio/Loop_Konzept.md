@@ -1,6 +1,6 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.151.0  
+> **Version:** 0.152.0  
 > **Datum:** 2026-12-29 (Session 323)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
@@ -4796,7 +4796,9 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
   Tempo-Rampe gegen den Rechenkern — **Schritte auf 0,0003 ms, Noten auf 0,28 ms** (ein halber Tick); Meldungen, ein Kanal
   allein, 17 Kanäle; durch das Panel (Knopf, Menü, *Save* nach ME5 a). Bilder mit `LUMIVIZ_MIDI_EXPORT_IMAGE=<datei.png>`.
 
-**Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentForProgram`):
+**Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentForProgram`). Seit 36-10c nimmt der Import für
+String Ensemble 1 und 2 (49, 50) je Stimme die höchste Gruppe, die alle ihre Noten spielt: `violin_section` ab G3, `viola_section`
+ab C3, `cello_section` ab C2; sonst gilt die Tabelle.
 
 | Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
 |---|---|---|---|---|---|
@@ -5002,6 +5004,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.152.0** (S323, 2026-12-29): §4r — String Ensemble 1 und 2 gehen im MIDI-Import an die Streichergruppen (36-10c).
 - **0.151.0** (S323, 2026-12-29): §4r — der MIDI-Import nimmt für Violin, Viola, Cello und Fiddle die gerechneten Instrumente (36-10b).
 - **0.150.0** (S323, 2026-12-29): `violin` heißt `synth_violin`, `strings` heißt `synth_strings` (36-10a, BO41 a, BO43 b); die Klänge sind gleich.
 - **0.149.0** (S322, 2026-12-29): `.lvloop` Fassung 27 (36-9d, BO38 a): am Wave-Muster `lead` in Sekunden — so weit liegt der

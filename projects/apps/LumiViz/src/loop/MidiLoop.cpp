@@ -586,6 +586,23 @@ void setTempo(Loop& loop, const MidiFile& file, const Grid& grid, MidiMessages& 
 
 // --- Names according to General MIDI ----------------------------------------------
 
+/// 36-10c: String Ensemble 1 and 2 go to the highest section that plays every note of the voice; a voice that leaves them all
+/// (a whole orchestra on one track, the double basses) keeps the instrument of the table. Empty = no string ensemble.
+static QString sectionForVoice(int program, const MidiVoice& voice)
+{
+    if ((program != 48 && program != 49) || voice.notes.empty()) return {};
+    const auto [lowest, highest] = std::minmax_element(voice.notes.begin(), voice.notes.end(),
+                                                       [](const MidiNote& a, const MidiNote& b) { return a.height < b.height; });
+    for (const char* name : {"violin_section", "viola_section", "cello_section"})
+    {
+        const Instrument* section = findInstrument(QString::fromLatin1(name));
+        if (section == nullptr || section->layers.empty()) continue;
+        const core_models::Values& values = section->layers.front().coreValues;
+        if (lowest->height >= values.integer("noteMin") && highest->height <= values.integer("noteMax")) return section->name;
+    }
+    return {};
+}
+
 QString instrumentForProgram(int program)
 {
     static constexpr std::array<const char*, 128> kInstruments{
@@ -768,8 +785,14 @@ MidiOptions suggestion(const MidiFile& file)
             // ME4 a: the instrument named by the text, if it exists — otherwise by the program
             const QString named = textAfter(voice, kTextInstrument);
             Instrument found;
-            choice.instrument = !named.isEmpty() && fetchInstrument(named, found) ? named
-                                                                                     : instrumentForProgram(programOf(file, voice));
+            if (!named.isEmpty() && fetchInstrument(named, found))
+                choice.instrument = named;
+            else
+            {
+                const int program = programOf(file, voice);
+                const QString section = sectionForVoice(program, voice);
+                choice.instrument = section.isEmpty() ? instrumentForProgram(program) : section;
+            }
         }
         else if (const QString named = textAfter(voice, kTextKit); !named.isEmpty() && [&named] {
                      DrumKit kit;

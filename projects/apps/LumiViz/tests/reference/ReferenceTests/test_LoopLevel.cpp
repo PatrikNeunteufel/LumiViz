@@ -19,6 +19,8 @@
  *   with one strike (momentary maximum), plus per bundled kit every role with
  *   Volume and its distance to the kick. `LUMIVIZ_LEVEL_FILE=<datei.tsv>` stores the values
  *   for the scripts of 27c and 27d.
+ * - `LUMIVIZ_LEVEL_ONLY=<name,…>` limits 27c, LP3 a and the measurement to these instruments (while building one; the
+ *   full run stays the guard).
  ****************************************************************************************
  */
 
@@ -157,6 +159,14 @@ TEST_SUITE("LoopLevel")
 
     // Stage 27c (LL2 a): the bundled instruments are at the reference. Whoever changes the sound
     // of one measures anew and runs asset/loop/instrument_levels.py --measurement.
+    /// `LUMIVIZ_LEVEL_ONLY`: empty = all instruments.
+    QStringList onlyThese() { return qEnvironmentVariable("LUMIVIZ_LEVEL_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts); }
+    bool leftOut(const Instrument& instrument)
+    {
+        const QStringList only = onlyThese();
+        return !only.isEmpty() && !only.contains(instrument.name);
+    }
+
     TEST_CASE("Loop level 27c: every bundled instrument except the drums lies on the reference (±1 LU)")
     {
         const LevelApp app;
@@ -172,7 +182,7 @@ TEST_SUITE("LoopLevel")
         int aboveOne = 0;
         for (const Instrument& instrument : instruments())
         {
-            if (instrument.kind == QLatin1String("drums")) continue;
+            if (instrument.kind == QLatin1String("drums") || leftOut(instrument)) continue;
             CAPTURE(instrument.name.toStdString());
             looptest::rememberSamplesWithoutEngine(instrument);
             const double value = measureInstrument(instrument, kRate).shortTermMaxLufs;
@@ -181,7 +191,7 @@ TEST_SUITE("LoopLevel")
             if (instrument.loudness > 1.0) ++aboveOne;
         }
         MESSAGE(checked << " instruments on the reference, of these " << aboveOne << " with Volume above 1");
-        CHECK(checked > 80);
+        if (onlyThese().isEmpty()) CHECK(checked > 80);
     }
 
     // S182 (LP3 a): the standard probe measures in one register — a slope over the keyboard is not seen by 27c
@@ -235,7 +245,7 @@ TEST_SUITE("LoopLevel")
         std::set<QString> seen;
         for (const Instrument& instrument : instruments())
         {
-            if (!isCoreLayer(instrument.layers[0])) continue;
+            if (!isCoreLayer(instrument.layers[0]) || leftOut(instrument)) continue;
             QFile file(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instruments/") + instrument.name + QStringLiteral(".lvinst")));
             REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), instrument.name.toStdString());
             const QJsonObject values = QJsonDocument::fromJson(file.readAll())
@@ -301,9 +311,9 @@ TEST_SUITE("LoopLevel")
                 CHECK(span <= limit);
             ++checked;
         }
-        CHECK(seen.size() == exceptions.size());
+        if (onlyThese().isEmpty()) CHECK(seen.size() == exceptions.size());
         MESSAGE(checked << " instruments with a core measured over the key range");
-        CHECK(checked >= 14);
+        if (onlyThese().isEmpty()) CHECK(checked >= 14);
     }
 
     TEST_CASE("Loop level: measurement of all bundled instruments and kits (reports numbers only)")
@@ -319,6 +329,7 @@ TEST_SUITE("LoopLevel")
         std::vector<Row> rows;
         for (const Instrument& instrument : instruments())
         {
+            if (leftOut(instrument)) continue;
             looptest::rememberSamplesWithoutEngine(instrument);
             const bool drum = instrument.kind == QLatin1String("drums");
             const lumi::audio::Loudness l = drum ? measureDrumInstrument(instrument, kRate) : measureInstrument(instrument, kRate);
@@ -337,7 +348,7 @@ TEST_SUITE("LoopLevel")
         std::sort(sorted.begin(), sorted.end());
         MESSAGE("without drums: " << withoutDrums.size() << " instruments, " << sorted.front() << " to " << sorted.back()
                                << " LUFS, Median " << median(withoutDrums));
-        CHECK(rows.size() > 100);
+        if (onlyThese().isEmpty()) CHECK(rows.size() > 100);
 
         // the kits: per role the strike with Volume and the distance to the kick
         struct KitRow
@@ -351,6 +362,7 @@ TEST_SUITE("LoopLevel")
         std::map<QString, std::vector<double>> distancePerKind;
         for (const DrumKit& kit : bundledKits())
         {
+            if (!onlyThese().isEmpty()) break;
             double kick = lumi::audio::kLufsSilence;
             for (const KitSound& k : kit.sounds)
                 if (k.role.startsWith(QLatin1String("kick")))
@@ -372,7 +384,7 @@ TEST_SUITE("LoopLevel")
         for (const auto& [kind, distances] : distancePerKind)
             MESSAGE("Distance to the kick, " << kind.toStdString() << ": Median " << median(distances) << " LU above "
                                          << distances.size() << " Kits");
-        CHECK_FALSE(kitLines.empty());
+        if (onlyThese().isEmpty()) CHECK_FALSE(kitLines.empty());
 
         if (const QString file = qEnvironmentVariable("LUMIVIZ_LEVEL_FILE"); !file.isEmpty())
         {

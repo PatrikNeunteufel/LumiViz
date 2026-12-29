@@ -44,6 +44,8 @@
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Keyboard.hpp"
+#include "loop/MidiExport.hpp"
+#include "loop/MidiLoop.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/Soundboard.hpp"
 #include "loop/WavePattern.hpp"
@@ -1338,21 +1340,25 @@ namespace
 QString bundledFile(const std::string& name) { return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst"); }
 
 /// The instrument as the program writes it: the preset with its sources, the tuned ways from `werte/bow_path.json`, the reference.
+/// `<preset>_section` (36-10c, BO42 a): eight players, the violins at their three bodies (BO39 a), viola and cello at one.
 Instrument bundledBow(const std::string& name)
 {
-    Instrument i = bowtest::bowedInstrument(name);
+    const std::string player = name.substr(0, name.find('_'));
+    const bool section = player != name;
+    Instrument i = section && player == "violin" ? bowtest::violinSection(lk::bow::kSectionVoices) : bowtest::bowedInstrument(player);
+    if (section) i.layers.front().coreValues.set("sectionPlayers", std::int64_t{lk::bow::kSectionVoices});
     for (const lk::bow::Preset& p : lk::bow::templates())
-        if (p.name == name) i.title = QString::fromStdString(p.title);
+        if (p.name == player) i.title = QString::fromStdString(p.title) + (section ? QStringLiteral(" section") : QString());
     i.layers.front().name = i.title;
     return i;
 }
 
 }  // namespace
 
-TEST_CASE("Loop bow 36-10b: violin, viola and cello carry their preset and their tuning (LUMIVIZ_BOW_INSTRUMENTS_WRITE)")
+TEST_CASE("Loop bow 36-10b: violin, viola, cello and their sections carry their preset and their tuning (LUMIVIZ_BOW_INSTRUMENTS_WRITE)")
 {
     const lk::ParameterTable& table = lk::bow::coreType().table;
-    for (const std::string name : {"violin", "viola", "cello"})
+    for (const std::string name : {"violin", "viola", "cello", "violin_section", "viola_section", "cello_section"})
     {
         CAPTURE(name);
         const Instrument target = bundledBow(name);
@@ -1372,7 +1378,11 @@ TEST_CASE("Loop bow 36-10b: violin, viola and cello carry their preset and their
         CHECK(actual.title == target.title);
         CHECK(s.name == target.title);
         CHECK(s.bodyRef == target.layers.front().bodyRef);
-        CHECK(s.otherBodies.empty());  // one player; the sections are files of their own (BO42 a)
+        CHECK(s.otherBodies == target.layers.front().otherBodies);
+        CHECK(s.otherBodies.size() == (name == "violin_section" ? 2 : 0));  // BO39 a
+        CHECK(playersOf(s) == (name.ends_with("_section") ? 8 : 1));        // BO42 a
+        for (std::size_t b = 1; b <= s.otherBodies.size(); ++b)
+            CHECK_MESSAGE(lk::staleTunedValues(table, valuesAtBody(s, b)).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
         CHECK(actual.strings == target.strings);
         lk::Values sanitized = s.coreValues;
         CHECK(lk::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
@@ -1386,5 +1396,66 @@ TEST_CASE("Loop bow 36-10b: violin, viola and cello carry their preset and their
             REQUIRE(wanted != nullptr);
             CHECK_MESSAGE(*is == *wanted, "stale - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1, then instrument_catalog.py");
         }
+    }
+}
+
+TEST_CASE("Loop bow 36-10c: the MIDI import gives a string ensemble to the section that plays all its notes; the loop core plays them")
+{
+    int argc = 1;
+    char arg0[] = "IntegrationTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app(argc, argv);
+    // four voices of String Ensemble 1, a quarter each, on channels 1 to 4
+    const auto fileOf = [](const std::vector<std::vector<int>>& voices, int program) {
+        midi::MidiFile d;
+        d.format = 1;
+        d.lanes = static_cast<int>(voices.size());
+        for (std::size_t v = 0; v < voices.size(); ++v)
+        {
+            midi::MidiVoice voice{static_cast<int>(v), 0, static_cast<int>(v), "", {}};
+            for (std::size_t n = 0; n < voices[v].size(); ++n)
+                voice.notes.push_back({static_cast<std::int64_t>(480 * n), static_cast<std::int64_t>(480 * n + 470), voices[v][n], 80});
+            d.end = std::max(d.end, voice.notes.back().end);
+            d.voices.push_back(voice);
+            midi::MidiChannel channel;
+            channel.channel = static_cast<int>(v);
+            channel.programme.push_back({0, 0, program});
+            d.channels.push_back(channel);
+        }
+        return d;
+    };
+    const std::vector<std::vector<int>> parts{{67, 72, 76, 79}, {55, 60, 53, 62}, {36, 43, 48, 52}, {30, 60, 72, 84}};
+    const midi::MidiFile file = fileOf(parts, 48);
+    const midi::MidiOptions options = midi::suggestion(file);
+    REQUIRE(options.voices.size() == 4);
+    CHECK(options.voices[0].instrument == QStringLiteral("violin_section"));
+    CHECK(options.voices[1].instrument == QStringLiteral("viola_section"));  // F3 is below the violin
+    CHECK(options.voices[2].instrument == QStringLiteral("cello_section"));
+    CHECK(options.voices[3].instrument == QStringLiteral("synth_strings"));  // F#1 is below the cello: no section plays it all
+    CHECK(midi::suggestion(fileOf(parts, 49)).voices[0].instrument == QStringLiteral("violin_section"));
+    CHECK(midi::suggestion(fileOf(parts, 50)).voices[0].instrument == QStringLiteral("synth_strings"));  // Synth Strings 1 stay
+    CHECK(midi::suggestion(fileOf(parts, 40)).voices[0].instrument == QStringLiteral("violin"));
+    CHECK(midi::programFor(QStringLiteral("violin_section")) == 48);  // and back
+
+    const Loop loop = midi::asLoop(file, options).loop;
+    constexpr int kRate = 48000;
+    const Procedure procedure = plane(loop, kRate, instrumentInfo());
+    const Sounds sounds = looptest::soundsWithoutEngine(procedure);
+    for (const char* name : {"violin_section", "viola_section", "cello_section"})
+    {
+        CAPTURE(name);
+        int notes = 0;
+        for (const Voice& v : procedure.voices)
+        {
+            const std::size_t at = static_cast<std::size_t>(v.sound);
+            if (!procedure.soundNames[at].startsWith(QStringLiteral("inst:") + QLatin1String(name) + QLatin1Char(':'))) continue;
+            ++notes;
+            CHECK(v.lead == kRate / 10);  // the onsets around the beat (BO38 a)
+            REQUIRE(sounds[at] != nullptr);
+            float peak = 0.0f;
+            for (const float x : sounds[at]->data) peak = std::max(peak, std::abs(x));
+            CHECK(peak > 0.01f);
+        }
+        CHECK(notes == 4);
     }
 }

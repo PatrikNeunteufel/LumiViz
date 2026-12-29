@@ -160,7 +160,7 @@ TEST_SUITE("LoopInstrumentTones")
         // and three brushes (S124, stage 21d)
         // S178 (34g, KS4 a): nine from the core `bar`; the replicas marimba, vibraphone, kalimba are called synth_<name>
         // S179 (34h, TM4 a): seven from the core `membrane`; the replica conga is called synth_conga
-        REQUIRE(all.size() == 146);  // S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
+        REQUIRE(all.size() == 149);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
                                      // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9):
                                      // harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion,
                                      // harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano,
@@ -329,12 +329,13 @@ TEST_SUITE("LoopInstrumentTones")
                 !(isToneBar && (instrument.name == QStringLiteral("glockenspiel") || instrument.name == QStringLiteral("celesta") ||
                                 instrument.name == QStringLiteral("tubular_bells"))))
             {
-                const int p = period(tone, 6000, 4000, 80, 125);
+                // 36-10c: counted from the beat — a section begins `lead` before it, its onsets are spread around it (BO38 a)
+                const int p = period(tone, 6000 + static_cast<int>(tone.lead), 4000, 80, 125);
                 CHECK(p >= std::floor(100.2 / fluctuation) - 1);
                 CHECK(p <= std::ceil(100.2 * fluctuation) + 1);
                 // an octave lower, twice the period
                 const Sound low = renderTone(instrument, 57, 500.0, kRate);
-                const int pLow = period(low, 6000, 4000, 160, 250);
+                const int pLow = period(low, 6000 + static_cast<int>(low.lead), 4000, 160, 250);
                 CHECK(pLow >= std::floor(200.5 / fluctuation) - 1);
                 CHECK(pLow <= std::ceil(200.5 * fluctuation) + 1);
             }

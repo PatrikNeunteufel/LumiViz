@@ -10528,6 +10528,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Fontäne</translation>
     </message>
     <message>
+        <source>Eight cellists, each computed in full with tuning, onset and vibrato of their own, at one measured cello body (Mansour et al. 2016); unmeasured.</source>
+        <translation>Acht Celli, jedes ganz gerechnet, mit eigener Stimmung, eigenem Einsatz und eigenem Vibrato, an einem gemessenen Cellokorpus (Mansour u. a. 2016); nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Eight violinists, each computed in full with tuning, onset and vibrato of their own, at three measured violin bodies in turn (CNSM: Stoppani, Levaggi, Klimke); a chord is shared among them; unmeasured.</source>
+        <translation>Acht Violinen, jede ganz gerechnet, mit eigener Stimmung, eigenem Einsatz und eigenem Vibrato, reihum an drei gemessenen Violinkorpussen (CNSM: Stoppani, Levaggi, Klimke); einen Akkord teilen sie unter sich auf; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Eight violists, each computed in full with tuning, onset and vibrato of their own, at one measured viola body; unmeasured.</source>
+        <translation>Acht Bratschen, jede ganz gerechnet, mit eigener Stimmung, eigenem Einsatz und eigenem Vibrato, an einem gemessenen Bratschenkorpus; nicht gemessen.</translation>
+    </message>
+    <message>
         <source>Four strings (Pickering 1985) bowed with a rosin that softens as it heats up (van Walstijn et al. 2026), through a measured violin body (CNSM, Stoppani); bowing styles, double stops, pizzicato and mute as techniques; unmeasured.</source>
         <translation>Vier Saiten (Pickering 1985), gestrichen mit einem Kolophonium, das beim Erwärmen weich wird (van Walstijn u. a. 2026), durch einen gemessenen Violinkorpus (CNSM, Stoppani); Stricharten, Doppelgriffe, Pizzicato und Dämpfer als Spielweisen; nicht gemessen.</translation>
     </message>
@@ -15760,6 +15772,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>View tilt in degrees.</source>
         <translation>Neigung der Ansicht in Grad.</translation>
+    </message>
+    <message>
+        <source>Cello section</source>
+        <translation>Cello-Ensemble</translation>
+    </message>
+    <message>
+        <source>Viola section</source>
+        <translation>Violen-Ensemble</translation>
+    </message>
+    <message>
+        <source>Violin section</source>
+        <translation>Violinen-Ensemble</translation>
     </message>
     <message>
         <source>Violin</source>

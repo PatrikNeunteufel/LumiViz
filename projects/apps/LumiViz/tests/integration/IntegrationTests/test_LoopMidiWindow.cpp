@@ -291,7 +291,7 @@ TEST_CASE("Loop MIDI 35e: the bundled example band_demo.mid")
     CHECK(o.voices[0].instrument == QStringLiteral("tine_electric_piano"));
     CHECK(o.voices[1].instrument == QStringLiteral("finger_bass"));
     CHECK(o.voices[2].instrument == QStringLiteral("sax"));
-    CHECK(o.voices[3].instrument == QStringLiteral("synth_strings"));
+    CHECK(o.voices[3].instrument == QStringLiteral("violin_section"));  // 36-10c: every note from G3 on
 
     // what the import does not take over as it is: the last bar in 2/4 and two beats of the triplet, nothing else
     const auto [loop, m] = midi::asLoop(*file, o);

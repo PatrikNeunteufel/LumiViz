@@ -259,6 +259,10 @@ CATALOG = {
     "violin": ("pads", "Four strings (Pickering 1985) bowed with a rosin that softens as it heats up (van Walstijn et al. 2026), through a measured violin body (CNSM, Stoppani); bowing styles, double stops, pizzicato and mute as techniques; unmeasured."),
     "viola": ("pads", "Four strings bowed like those of the violin, a fifth lower, through a measured viola body; unmeasured."),
     "cello": ("pads", "Four strings bowed like those of the violin, an octave and a fifth lower, through a measured cello body (Mansour et al. 2016), with its wolf at F-sharp 3 to G3; unmeasured."),
+    # S323 (36-10c, BO42 a): the sections of eight players, written by the same case
+    "violin_section": ("pads", "Eight violinists, each computed in full with tuning, onset and vibrato of their own, at three measured violin bodies in turn (CNSM: Stoppani, Levaggi, Klimke); a chord is shared among them; unmeasured."),
+    "viola_section": ("pads", "Eight violists, each computed in full with tuning, onset and vibrato of their own, at one measured viola body; unmeasured."),
+    "cello_section": ("pads", "Eight cellists, each computed in full with tuning, onset and vibrato of their own, at one measured cello body (Mansour et al. 2016); unmeasured."),
 }
 
 _HEADER = ("format", "version", "title", "category", "genres", "description", "level", "layers")
