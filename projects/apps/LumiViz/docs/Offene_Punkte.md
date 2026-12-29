@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.598.0  
-> **Datum:** 2026-12-29 (Sessions 164 bis 322)  
+> **Version:** 1.599.0  
+> **Datum:** 2026-12-29 (Sessions 164 bis 323)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2364,7 +2364,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), 36-8 erledigt (S321, BO26 a bis BO35 a; offen: die 120 ms der Brechung sind gesetzt, die Spanne der Hand bei Doppelgriffen ist ohne Quelle), 36-9a bis 36-9d gebaut (S322, BO36 a bis BO40 a: Ensemble; offen: der allererste Schlag hat keinen Platz für den Vorlauf, die Bilder des Creators rechnen im Fenster-Thread, `LoopPlayer::onsetsOf` nimmt je Klang nur den ersten Schlag), nächster Schritt 36-9e
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), 36-8 erledigt (S321, BO26 a bis BO35 a; offen: die 120 ms der Brechung sind gesetzt, die Spanne der Hand bei Doppelgriffen ist ohne Quelle), 36-9 erledigt (S323, BO36 a bis BO40 a: Ensemble; offen: die Hörliste `ensemble_36` hören, sie entscheidet über vier oder acht Stimmen, die Streuung und die Körper; der allererste Schlag hat keinen Platz für den Vorlauf, die Bilder des Creators rechnen im Fenster-Thread, `LoopPlayer::onsetsOf` nimmt je Klang nur den ersten Schlag), nächster Schritt 36-10
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
@@ -6687,6 +6687,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.599.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: 36-9e und damit 36-9 erledigt, Hörliste `ensemble_36` offen; nächster Schritt 36-10. |
 | 1.598.0 | 2026-12-29 | Session 322 (Opus 5.6). §6: 36-9a bis 36-9d gebaut (Ensemble, BO36 a bis BO40 a); nächster Schritt 36-9e. |
 | 1.597.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: 36-8g gebaut, damit 36-8 erledigt. |
 | 1.596.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: 36-8f gebaut (Bogen im Instrument-Editor). |

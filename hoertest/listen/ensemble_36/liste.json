@@ -1,0 +1,1158 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "acht": "acht Stimmen je Gruppe, Vorgaben (BO36 a bis BO39 a)",
+        "aufnahme": "Aufnahme einer Gruppe, VSCO 2 CE (CC0)",
+        "ein_koerper": "acht Stimmen durch einen Violinkoerper",
+        "eng": "acht Stimmen, Stimmung streut mit 6 Cent",
+        "genau": "acht Stimmen, alle Einsaetze auf dem Schlag",
+        "solo": "eine Stimme je Gruppe",
+        "vier": "vier Stimmen je Gruppe",
+        "weit": "acht Stimmen, Stimmung streut mit 14 Cent"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_acht.wav",
+            "fassung": "acht",
+            "id": "phrase_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_vier.wav",
+            "fassung": "vier",
+            "id": "phrase_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_solo.wav",
+            "fassung": "solo",
+            "id": "phrase_solo"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/violin_62_vier.wav",
+            "fassung": "vier",
+            "id": "violin_62_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/violin_62_acht.wav",
+            "fassung": "acht",
+            "id": "violin_62_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/violin_74_vier.wav",
+            "fassung": "vier",
+            "id": "violin_74_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/violin_74_acht.wav",
+            "fassung": "acht",
+            "id": "violin_74_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "datei": "klaenge/violin_86_vier.wav",
+            "fassung": "vier",
+            "id": "violin_86_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "datei": "klaenge/violin_86_acht.wav",
+            "fassung": "acht",
+            "id": "violin_86_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_vier.wav",
+            "fassung": "vier",
+            "id": "viola_50_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_acht.wav",
+            "fassung": "acht",
+            "id": "viola_50_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/viola_62_vier.wav",
+            "fassung": "vier",
+            "id": "viola_62_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/viola_62_acht.wav",
+            "fassung": "acht",
+            "id": "viola_62_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_vier.wav",
+            "fassung": "vier",
+            "id": "viola_74_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/viola_74_acht.wav",
+            "fassung": "acht",
+            "id": "viola_74_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_vier.wav",
+            "fassung": "vier",
+            "id": "cello_38_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/cello_38_acht.wav",
+            "fassung": "acht",
+            "id": "cello_38_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/cello_50_vier.wav",
+            "fassung": "vier",
+            "id": "cello_50_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/cello_50_acht.wav",
+            "fassung": "acht",
+            "id": "cello_50_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_vier.wav",
+            "fassung": "vier",
+            "id": "cello_62_vier"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/cello_62_acht.wav",
+            "fassung": "acht",
+            "id": "cello_62_acht"
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_eng.wav",
+            "fassung": "eng",
+            "id": "phrase_eng"
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_weit.wav",
+            "fassung": "weit",
+            "id": "phrase_weit"
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "datei": "klaenge/phrase_genau.wav",
+            "fassung": "genau",
+            "id": "phrase_genau"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/violin_62_ein_koerper.wav",
+            "fassung": "ein_koerper",
+            "id": "violin_62_ein_koerper"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/violin_74_ein_koerper.wav",
+            "fassung": "ein_koerper",
+            "id": "violin_74_ein_koerper"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "datei": "klaenge/violin_86_ein_koerper.wav",
+            "fassung": "ein_koerper",
+            "id": "violin_86_ein_koerper"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/violin_62_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "violin_62_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "datei": "klaenge/violin_86_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "violin_86_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/viola_50_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "viola_50_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/viola_62_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "viola_62_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/cello_50_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "cello_50_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/cello_74_aufnahme.wav",
+            "fassung": "aufnahme",
+            "id": "cello_74_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "datei": "klaenge/cello_74_acht.wav",
+            "fassung": "acht",
+            "id": "cello_74_acht"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.29
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "solo",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.87
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.96
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.65
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.65
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.49
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "vier",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.97
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.08
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "eng",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "weit",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.2
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Streichorchester ohne Kontrabass",
+                "staerke": "mf",
+                "ton": "Phrase"
+            },
+            "fassung": "genau",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "ein_koerper",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "ein_koerper",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "fassung": "ein_koerper",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violinen",
+                "staerke": "mf",
+                "ton": "D6"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Violen",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.18
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "aufnahme",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Celli",
+                "staerke": "mf",
+                "ton": "D5"
+            },
+            "fassung": "acht",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "paar",
+            "id": "p001",
+            "klaenge": [
+                "phrase_acht",
+                "phrase_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "phrase_vier",
+                "phrase_solo"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p003",
+            "klaenge": [
+                "violin_62_acht",
+                "violin_62_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "violin_74_acht",
+                "violin_74_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "violin_86_acht",
+                "violin_86_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "viola_50_acht",
+                "viola_50_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p007",
+            "klaenge": [
+                "viola_62_acht",
+                "viola_62_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "viola_74_acht",
+                "viola_74_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p009",
+            "klaenge": [
+                "cello_38_acht",
+                "cello_38_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p010",
+            "klaenge": [
+                "cello_50_acht",
+                "cello_50_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p011",
+            "klaenge": [
+                "cello_62_acht",
+                "cello_62_vier"
+            ],
+            "vorzug": "Welcher Klang ist die groessere Gruppe?"
+        },
+        {
+            "art": "paar",
+            "id": "p012",
+            "klaenge": [
+                "phrase_acht",
+                "phrase_eng"
+            ],
+            "vorzug": "Welcher Klang ist der bessere Streicherklang (nicht verstimmt, nicht duenn)?"
+        },
+        {
+            "art": "paar",
+            "id": "p013",
+            "klaenge": [
+                "phrase_acht",
+                "phrase_weit"
+            ],
+            "vorzug": "Welcher Klang ist der bessere Streicherklang (nicht verstimmt, nicht duenn)?"
+        },
+        {
+            "art": "paar",
+            "id": "p014",
+            "klaenge": [
+                "phrase_acht",
+                "phrase_genau"
+            ],
+            "vorzug": "Welcher Klang setzt ein wie eine Gruppe von Streichern?"
+        },
+        {
+            "art": "paar",
+            "id": "p015",
+            "klaenge": [
+                "violin_62_acht",
+                "violin_62_ein_koerper"
+            ],
+            "vorzug": "Welcher Klang klingt mehr nach verschiedenen Instrumenten?"
+        },
+        {
+            "art": "paar",
+            "id": "p016",
+            "klaenge": [
+                "violin_74_acht",
+                "violin_74_ein_koerper"
+            ],
+            "vorzug": "Welcher Klang klingt mehr nach verschiedenen Instrumenten?"
+        },
+        {
+            "art": "paar",
+            "id": "p017",
+            "klaenge": [
+                "violin_86_acht",
+                "violin_86_ein_koerper"
+            ],
+            "vorzug": "Welcher Klang klingt mehr nach verschiedenen Instrumenten?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p018",
+            "klang": "viola_50_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p019",
+            "klang": "viola_62_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p020",
+            "klang": "viola_74_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p021",
+            "klang": "cello_38_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p022",
+            "klang": "cello_50_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einer Gruppe (und nicht nach einem vervielfachten Instrument)?",
+            "id": "p023",
+            "klang": "cello_62_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Streichorchester?",
+            "id": "p024",
+            "klang": "phrase_acht",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p025",
+            "klaenge": [
+                "violin_62_acht",
+                "violin_62_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        },
+        {
+            "art": "paar",
+            "id": "p026",
+            "klaenge": [
+                "violin_86_acht",
+                "violin_86_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        },
+        {
+            "art": "paar",
+            "id": "p027",
+            "klaenge": [
+                "viola_50_acht",
+                "viola_50_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        },
+        {
+            "art": "paar",
+            "id": "p028",
+            "klaenge": [
+                "viola_62_acht",
+                "viola_62_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        },
+        {
+            "art": "paar",
+            "id": "p029",
+            "klaenge": [
+                "cello_50_acht",
+                "cello_50_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        },
+        {
+            "art": "paar",
+            "id": "p030",
+            "klaenge": [
+                "cello_74_acht",
+                "cello_74_aufnahme"
+            ],
+            "vorzug": "Welche Gruppe klingt schoener, vom weicheren Einsatz abgesehen?"
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz Stufe 36: Streicher-Ensemble, vier gegen acht Stimmen",
+    "ziel": "Kipppunkte von BO36 a bis BO39 a: sind vier Stimmen von acht zu unterscheiden, passt die Streuung von Stimmung und Einsatz, klingen Viola und Cello mit einem Koerper nach einer Gruppe"
+}

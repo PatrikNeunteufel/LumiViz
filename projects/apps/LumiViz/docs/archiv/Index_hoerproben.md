@@ -12,7 +12,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 545 Dateien, 1.6 GB.
+**Gesamt:** 581 Dateien, 1.6 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -22,6 +22,7 @@
 | `LumiViz/blech_34m_s278` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
+| `LumiViz/ensemble_36` | 34 | 38.7 MB | offen |
 | `LumiViz/fluegel_31i` | 60 | 90.1 MB | offen |
 | `LumiViz/fluegel_31i_bespannt` | 60 | 90.2 MB | offen |
 | `LumiViz/ganze_stuecke_etude` | 1 | 19.3 MB | offen |
@@ -44,7 +45,7 @@
 
 *Stand 2026-12-29.*
 
-**Gesamt:** 2875 Dateien, 3.8 GB.
+**Gesamt:** 2911 Dateien, 3.8 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -72,6 +73,7 @@
 | `LumiViz/blech_34m_s275` | 50 | 21.6 MB | offen |
 | `LumiViz/blech_34m_s279` | 63 | 29.0 MB | offen |
 | `LumiViz/boegen_34m10h5` | 30 | 158.3 MB | offen |
+| `LumiViz/ensemble_36` | 34 | 38.7 MB | offen |
 | `LumiViz/fluegel_31i` | 60 | 90.1 MB | offen |
 | `LumiViz/fluegel_31i_bespannt` | 60 | 90.1 MB | offen |
 | `LumiViz/geraeusche_gr2` | 3 | 22.0 MB | offen |

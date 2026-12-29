@@ -8,6 +8,7 @@
 - [2026-12-28_S319_abstrahlung_je_band.md](2026-12-28_S319_abstrahlung_je_band.md) — warum die Körper am Kern falsch klingen (36-7): Abstrahlung aus
   Aufnahme minus gerechneter Stegkraft, drei Ursachen, Fassungen gegen Klangfarbe und Lautheit; Entscheid BO25 a, gebaut in S320 (§7).
 - [recherche/2026-12-29_S322_streuung_streichergruppe.md](recherche/2026-12-29_S322_streuung_streichergruppe.md) — Streuung von Einsatz, Tonhöhe und Vibrato in einer Gruppe (36-9)
+- [2026-12-29_S323_ensemble_hoerproben_ladezeit.md](2026-12-29_S323_ensemble_hoerproben_ladezeit.md) — Ladezeit eines Stücks mit Ensemble, vier gegen acht Stimmen am Signal, Hörliste `ensemble_36` (36-9e)
 - [2026-12-29_S322_rechenzeit_acht_stimmen.md](2026-12-29_S322_rechenzeit_acht_stimmen.md) — Rechenzeit einer Stimme gegen acht (36-9, Haltepunkt)
 - [2026-12-28_S321_vier_spielweisen.md](2026-12-28_S321_vier_spielweisen.md) — Pizzicato, Spiccato, Tremolo und Col legno im Kern (36-8d), Pegel zueinander
 - [2026-12-28_S321_tasto_ponticello.md](2026-12-28_S321_tasto_ponticello.md) — Abstand und Klang von *Tasto* und *Ponticello* an sechs Cellisten und am Kern (36-8c, BO33 a, BO34 a)
