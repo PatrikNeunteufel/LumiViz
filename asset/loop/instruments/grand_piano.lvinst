@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 25,
+    "version": 26,
     "title": "Grand Piano",
     "category": "keys",
     "genres": ["Classical", "Folk", "Fusion"],

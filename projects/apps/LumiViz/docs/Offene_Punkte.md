@@ -1,7 +1,7 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.597.0  
-> **Datum:** 2026-12-28 (Sessions 164 bis 321)  
+> **Version:** 1.598.0  
+> **Datum:** 2026-12-29 (Sessions 164 bis 322)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
 > **Sprache:** Deutsch  
@@ -2364,7 +2364,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
 ## 6. Konzept-Phasen, noch nicht begonnen
 
 - 🟡 **Die fünf Klassen ohne Stufe — FK5-1 a, FK5-2 a (Patrik S311, 2026-12-26):** 3 Bogen → 8 Rohrblatt → 9 Luftstrahl →
-  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), 36-8 erledigt (S321, BO26 a bis BO35 a; offen: die 120 ms der Brechung sind gesetzt, die Spanne der Hand bei Doppelgriffen ist ohne Quelle), nächster Schritt 36-9
+  11 Tonrad → 6 Becken als Stufen 36 bis 40, jede mit allen Instrumenten ihrer Klasse. Stufe 36 in Arbeit, 36-7 gebaut (S319; Abstrahlung nach BO25 a und BO25-1 a, S320 / S321), 36-8 erledigt (S321, BO26 a bis BO35 a; offen: die 120 ms der Brechung sind gesetzt, die Spanne der Hand bei Doppelgriffen ist ohne Quelle), 36-9a bis 36-9d gebaut (S322, BO36 a bis BO40 a: Ensemble; offen: der allererste Schlag hat keinen Platz für den Vorlauf, die Bilder des Creators rechnen im Fenster-Thread, `LoopPlayer::onsetsOf` nimmt je Klang nur den ersten Schlag), nächster Schritt 36-9e
   ([Instrumente_IC_Konzept §6b](audio/Instrumente_IC_Konzept.md); BO1 a: kein Umzug der Vorlage). Alle fünf Vorlagen sind am Ton gemessen
   ([Befund](modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md)). Die Messdaten zu 36-3 sind geladen
   (Zenodo 17782538, Saitentyp B). Offen aus 36-1: gesperrte Arbeiten von Hand laden (Listen in bs21, bs22, bs23, bg21), die im Kopf der
@@ -2376,7 +2376,7 @@ NEU `LUMIVIZ_MILKDROP_TRACE_VARS` (Variablen-Trace nach per_frame).
   ([Violine](modellierung/bogen-saite/2026-12-27_S315_koerper_violine.md)): Klang über 4 kHz mit Bogen und Saite gegen TU-Note und Iowa (BO12-2 a, S317)
   ([Bericht](modellierung/bogen-saite/2026-12-28_S317_abstrahlung_cello.md) §7); Körper des Cellos gebaut (S317, BO14 a), größter Sprung in der Schätzung 12,9 statt 12 LU,
   über 8 kHz vielleicht zu hell: beides mit Bogen und Saite prüfen (36-7); Verlust am Finger
-  gebaut (S317, BO17 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md)), offen daraus: leere Saiten klingen bei Iowa 2,6-mal so schnell ab wie gerechnet, bei Percival 2013 nicht; die Viola gegriffen 0,54; Körper der Viola gebaut (S317, BO15 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md)), Körper des Kontrabasses gebaut (BO16 a), **nicht im Repo, bis Mark Rau die Lizenz der Messdaten klärt** (Anfrage von Patrik am 2026-12-29 gesendet, Antwort offen; danach [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md) §5); 36-6 erledigt (S318, BO18 a, [Bericht](modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md); S319, BO19 a bis BO21 a, [Bericht](modellierung/bogen-saite/2026-12-28_S319_ansatz_bogenwechsel.md)); 36-7 gebaut (S319, [Bericht](modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)), Kraft je Stärke nach BO22 a, offen daraus: Klangfarbe nach BO25 a (gebaut S320: 28 von 48 Gruppen halten BO3 a, [Bericht](modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md) §7), Berichtigung von `violin_levaggi` und `violin_klimke` (BO25-1 a entschieden, Bau steht aus), zu spitze Moden der Körper in der Tiefe, Kraftgrenzen von Cello und Kontrabass (BO24 a: 4 und 8 N bleiben, am Kontrabass bekannte Annahme, [bs24](modellierung/bogen-saite/recherche/2026-12-28_S319_bogenkraft_werkbank_bs24.md); neu nur mit einer Messung), Dynamik des Kontrabasses (55 % der Tasten unter 14 LU), Lautheitssprünge über BO2 a in 7 von 12 Reihen, Klang und Bogenwechsel anhören, Creator und `InstrumentTuneTool` geben dem Stimmer noch keinen Körper mit (36-8, 36-10); CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
+  gebaut (S317, BO17 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_abklingen_finger.md)), offen daraus: leere Saiten klingen bei Iowa 2,6-mal so schnell ab wie gerechnet, bei Percival 2013 nicht; die Viola gegriffen 0,54; Körper der Viola gebaut (S317, BO15 a, [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_viola.md)), Körper des Kontrabasses gebaut (BO16 a), **nicht im Repo, bis Mark Rau die Lizenz der Messdaten klärt** (Anfrage von Patrik am 2026-12-29 gesendet, Antwort offen; danach [Bericht](modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md) §5); 36-6 erledigt (S318, BO18 a, [Bericht](modellierung/bogen-saite/2026-12-28_S318_weg_der_staerke.md); S319, BO19 a bis BO21 a, [Bericht](modellierung/bogen-saite/2026-12-28_S319_ansatz_bogenwechsel.md)); 36-7 gebaut (S319, [Bericht](modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)), Kraft je Stärke nach BO22 a, offen daraus: Klangfarbe nach BO25 a (gebaut S320: 28 von 48 Gruppen halten BO3 a, [Bericht](modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md) §7), zu spitze Moden der Körper in der Tiefe, Kraftgrenzen von Cello und Kontrabass (BO24 a: 4 und 8 N bleiben, am Kontrabass bekannte Annahme, [bs24](modellierung/bogen-saite/recherche/2026-12-28_S319_bogenkraft_werkbank_bs24.md); neu nur mit einer Messung), Dynamik des Kontrabasses (55 % der Tasten unter 14 LU), Lautheitssprünge über BO2 a in 7 von 12 Reihen, Klang und Bogenwechsel anhören; CNSM (CC BY 4.0) in `instrument_quellen.json` nennen, sobald ein Instrument den Körper trägt, spätestens vor einer
   Auslieferung.
 - 🟡 **Umlauf-Filter dämpft hohe Teiltöne steifer Saiten zu stark (Befund S314):** die Vorgabe `k · (1 − i η / 2)` in `common/RoundTrip` weicht
   von der Güte je Teilton (Q = 1 / η) um k · v_g / ω ab, an den Streichersaiten 1,03 bis 1,49. Dieselbe Vorgabe tragen die
@@ -6687,6 +6687,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.598.0 | 2026-12-29 | Session 322 (Opus 5.6). §6: 36-9a bis 36-9d gebaut (Ensemble, BO36 a bis BO40 a); nächster Schritt 36-9e. |
 | 1.597.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: 36-8g gebaut, damit 36-8 erledigt. |
 | 1.596.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: 36-8f gebaut (Bogen im Instrument-Editor). |
 | 1.595.0 | 2026-12-28 | Session 321 (Opus 5.6). §6: BO25-1 a gebaut; Skizze zu 36-8 gebilligt (BO26 a bis BO28 a); 36-8a bis 36-8e gebaut. |

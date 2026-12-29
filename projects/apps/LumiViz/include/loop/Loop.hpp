@@ -43,11 +43,11 @@ namespace lumi::loop
 {
 
 /// The version of the file `.lvloop` the program writes (history in `Loop.cpp`); tests check against it, never
-/// against a number. 26 since S321 (36-8e: way of bowing and stroke at the note, BO26 a, BO27 a); 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
+/// against a number. 27 since S322 (36-9d: the lead of a wave pattern, BO38 a); 26 since S321 (36-8e: way of bowing and stroke at the note, BO26 a, BO27 a); 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
 /// with an amount, EA1 a); 22 since S281 (34m-10f-2: the breath marks `breaths` at the pattern, AZ1 a); 21 since S280
 /// (34m-10e: the lines of the core `lines` at the pattern, AT3-1 a); 20 since S266 (SPT-3: the tempo lane `tempo`, TP1
 /// a, TP1-1 a).
-inline constexpr int kLoopFormatVersion = 26;
+inline constexpr int kLoopFormatVersion = 27;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kGridMax = 16;  ///< the maximum number of beats per bar and steps per beat

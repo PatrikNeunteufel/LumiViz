@@ -63,7 +63,7 @@ private:
 
 }  // namespace
 
-WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth, bool dither)
+WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth, bool dither, std::int64_t lead)
 {
     WavResult result;
     const std::size_t frames = stereo.size() / 2;
@@ -71,7 +71,7 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
     const int bits = bitsOf(depth);
     const quint16 blockBytes = static_cast<quint16>(kChannels * bits / 8);
     const bool asFloat = depth == WavDepth::Float32;
-    const quint32 header = asFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8;
+    const quint32 header = (asFloat ? 4 + (8 + 18) + (8 + 4) + 8 : 4 + (8 + 16) + 8) + (lead > 0 ? 8 + 4 : 0);
     const std::uint64_t dataBytes = static_cast<std::uint64_t>(frames) * blockBytes;
     if (dataBytes + header > std::numeric_limits<quint32>::max()) return result;
 
@@ -94,6 +94,12 @@ WavResult writeWav(const QString& filePath, std::span<const float> stereo, int r
         data.append("fact", 4);
         append<quint32>(data, 4);
         append<quint32>(data, static_cast<quint32>(frames));
+    }
+    if (lead > 0)
+    {
+        data.append("lvld", 4);
+        append<quint32>(data, 4);
+        append<quint32>(data, static_cast<quint32>(lead));
     }
     data.append("data", 4);
     append<quint32>(data, static_cast<quint32>(dataBytes));

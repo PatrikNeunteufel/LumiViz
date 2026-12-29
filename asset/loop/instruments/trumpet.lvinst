@@ -1,6 +1,6 @@
 {
     "format": "lumiviz-instrument",
-    "version": 25,
+    "version": 26,
     "title": "Trumpet",
     "category": "wind",
     "genres": ["Classical", "Jazz"],

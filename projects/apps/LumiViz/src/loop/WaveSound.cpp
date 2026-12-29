@@ -43,6 +43,7 @@ QString waveSoundName(const WaveSound& k)
     const QStringList values{number(k.startS),  number(k.endS),  number(k.offsetMs), number(k.lengthMs),
                             number(k.gainDb),  number(k.fadeInMs), number(k.fadeOutMs)};
     QString name = kWavePrefix + values.join(QLatin1Char(','));
+    if (k.leadMs > 0.0) name += QStringLiteral(";lead:") + number(k.leadMs);  // 36-9d
     for (const LanePoint& p : k.pitch) name += QLatin1Char(';') + number(p.position) + QLatin1Char(':') + number(p.value);
     // Stage 15i: per Autotune section `;at:<start>:<end>:<tone>:<cent>:<strength>:<speed>`
     for (const AutotuneSection& a : k.autotune)
@@ -75,9 +76,17 @@ bool parseWaveSound(const QString& name, WaveSound& k)
     std::vector<AutotuneSection> autotune;
     double tempo = 1.0;
     bool voice = false;
+    double leadMs = 0.0;
     WaveSound withLane;  // SPT3-1 a: only `laneBpm`, `laneGrid`, `referenceBpm`, `lane`
     for (qsizetype i = 1; i < parts.size(); ++i)
     {
+        if (i == 1 && parts[i].startsWith(QLatin1String("lead:")))
+        {
+            bool ok = false;
+            leadMs = parts[i].mid(5).toDouble(&ok);
+            if (!ok || !std::isfinite(leadMs) || leadMs <= 0.0) return false;
+            continue;
+        }
         // Stage 15h: `;voice` last, only with a lane or Follow tempo
         if (parts[i] == kVoice && i + 1 == parts.size() &&
             (!pitch.empty() || !autotune.empty() || tempo != 1.0 || withLane.laneBpm > 0.0))
@@ -156,6 +165,7 @@ bool parseWaveSound(const QString& name, WaveSound& k)
     fresh.endS = z[1];
     fresh.offsetMs = z[2];
     fresh.lengthMs = z[3];
+    fresh.leadMs = leadMs;
     fresh.gainDb = z[4];
     fresh.fadeInMs = z[5];
     fresh.fadeOutMs = z[6];
@@ -204,6 +214,9 @@ WaveSound waveSoundOf(const Loop& loop, const Pattern& pattern, int startBar, in
             k.referenceBpm = w.referenceBpm;
             k.lane = out.points;
         }
+        // 36-9d: before the repeat the file runs on at the tempo of its start
+        k.leadMs = 1000.0 * w.leadS * (k.laneBpm > 0.0 ? w.referenceBpm / k.laneBpm : 1.0);
+        k.offsetMs -= k.leadMs;
         k.voice = (!k.pitch.empty() || !k.autotune.empty() || k.stretched()) && w.pitchKind == PitchKind::Voice;
         return k;
     }
@@ -227,6 +240,8 @@ WaveSound waveSoundOf(const Loop& loop, const Pattern& pattern, int startBar, in
     for (const AutotuneSection& a : w.autotune.sections)
         if (a.strength > 0.0) k.autotune.push_back(a);
     k.tempo = waveTempoFactor(w, loop.bpm);  // Stage 15j
+    k.leadMs = 1000.0 * w.leadS / k.tempo;  // 36-9d
+    k.offsetMs -= k.leadMs;
     k.voice = (!k.pitch.empty() || !k.autotune.empty() || k.tempo != 1.0) && w.pitchKind == PitchKind::Voice;  // Stage 15h
     return k;
 }
@@ -273,13 +288,15 @@ Sound computeWave(const WaveSound& k, const std::vector<float>& file, int rate, 
     const auto fileAt = [&](double o) {
         return k.startS * rate + (axis.stepAtMs(o * 1000.0 / rate) - sv) * referenceFrames;
     };
+    // 36-9d: the positions count from the start of the pattern, the sound begins `lead` before it
+    const std::int64_t lead = std::llround(k.leadMs * rate / 1000.0);
     std::int64_t a = 0;
     std::int64_t b = 0;
     std::int64_t from = 0;  // the first sample of the file in the audible piece
     std::int64_t to = 0;
     if (!stretched)
     {
-        a = std::max<std::int64_t>(0, std::llround(k.startS * rate) - d);
+        a = std::max<std::int64_t>(-lead, std::llround(k.startS * rate) - d);
         b = std::min(n, end - d);
         from = a + d;
         to = b + d;
@@ -287,7 +304,7 @@ Sound computeWave(const WaveSound& k, const std::vector<float>& file, int rate, 
     else if (withLane)
     {
         const double start = k.startS * rate;
-        a = std::max<std::int64_t>(0, std::llround(v));
+        a = std::max<std::int64_t>(-lead, std::llround(v));
         const double sEnd = sv + (static_cast<double>(end) - start) / referenceFrames;
         b = std::min<std::int64_t>(n, std::llround(axis.msAt(sEnd) * rate / 1000.0));
         from = std::clamp<std::int64_t>(std::llround(fileAt(static_cast<double>(a))), 0, fileFrames);
@@ -296,7 +313,7 @@ Sound computeWave(const WaveSound& k, const std::vector<float>& file, int rate, 
     else
     {
         const double start = k.startS * rate;
-        a = std::max<std::int64_t>(0, std::llround(v));
+        a = std::max<std::int64_t>(-lead, std::llround(v));
         b = std::min<std::int64_t>(n, std::llround(v + (static_cast<double>(end) - start) / k.tempo));
         from = std::clamp<std::int64_t>(std::llround(start + (static_cast<double>(a) - v) * k.tempo), 0, fileFrames);
         to = std::clamp<std::int64_t>(std::llround(start + (static_cast<double>(b) - v) * k.tempo), from, fileFrames);
@@ -331,15 +348,16 @@ Sound computeWave(const WaveSound& k, const std::vector<float>& file, int rate, 
                          return lane + dragged;
                      },
                              map);
-    sound.data.assign(static_cast<std::size_t>(2 * b), 0.0f);
+    sound.lead = lead;
+    sound.data.assign(static_cast<std::size_t>(2 * (b + lead)), 0.0f);
     for (std::int64_t i = a; i < b; ++i)
     {
         double w = gain;
         if (fadeIn > 0.0) w *= std::min(1.0, static_cast<double>(i - a) / fadeIn);
         if (fadeOut > 0.0) w *= std::min(1.0, static_cast<double>(b - i) / fadeOut);
         const auto source = static_cast<std::size_t>(2 * (i - a));
-        sound.data[static_cast<std::size_t>(2 * i)] = static_cast<float>(piece[source] * w);
-        sound.data[static_cast<std::size_t>(2 * i + 1)] = static_cast<float>(piece[source + 1] * w);
+        sound.data[static_cast<std::size_t>(2 * (i + lead))] = static_cast<float>(piece[source] * w);
+        sound.data[static_cast<std::size_t>(2 * (i + lead) + 1)] = static_cast<float>(piece[source + 1] * w);
     }
     return sound;
 }

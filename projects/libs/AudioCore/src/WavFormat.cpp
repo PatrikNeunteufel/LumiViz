@@ -70,6 +70,8 @@ std::optional<WavContent> readWavBytes(std::span<const std::byte> raw)
             bits = read<std::uint16_t>(start + 14);
             if (format == kFormatExtended && available >= 26) format = read<std::uint16_t>(start + 24);  // the subtype
         }
+        else if (isId(header, "lvld") && available >= 4)
+            content.lead = read<std::uint32_t>(start);
         else if (isId(header, "data"))
         {
             if (channels < 1 || channels > 2 || content.rate <= 0) return std::nullopt;

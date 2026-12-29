@@ -67,14 +67,15 @@ void computeBlocks(SoundGenerator& generator, std::int64_t frames, std::vector<f
     }
 }
 
-/// Compute the clip (`clipFrames`) and its tail from `start`: the tail ends when the
+/// Compute the clip (its lead and `clipFrames`) and its tail from `start`: the tail ends when the
 /// sum stays below `kTailSilenceDb` for `kTailSilenceMs`, otherwise after
 /// `kTailMaxMs`. false = cancelled.
 bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t start, Waveform& waveform,
                         const Progress& progress)
 {
     const int rate = waveform.rate;
-    const std::int64_t maximum = waveform.clipFrames + std::int64_t{kTailMaxMs} * rate / 1000;
+    const std::int64_t clipEnd = waveform.sound.lead + waveform.clipFrames;
+    const std::int64_t maximum = clipEnd + std::int64_t{kTailMaxMs} * rate / 1000;
     const std::int64_t silenceFrames = std::int64_t{kTailSilenceMs} * rate / 1000;
     const float limit = static_cast<float>(std::pow(10.0, kTailSilenceDb / 20.0));
 
@@ -89,7 +90,7 @@ bool computeWithTail(const std::shared_ptr<const Program>& program, std::int64_t
         for (int i = 0; i < n; ++i)
         {
             const auto frame = static_cast<std::int64_t>(from) + i;
-            if (frame < waveform.clipFrames) continue;
+            if (frame < clipEnd) continue;
             if (std::abs(values[2 * i]) < limit && std::abs(values[2 * i + 1]) < limit)
             {
                 if (silentSince < 0) silentSince = frame;
@@ -183,7 +184,7 @@ std::optional<Loop> clipVersion(const Loop& loop, ClipPlace place, const Instrum
 }
 
 std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate, std::shared_ptr<const Sounds> sounds,
-                                     const InstrumentLookup& strings, const Progress& progress)
+                                     const InstrumentLookup& strings, const Progress& progress, ClipStart start)
 {
     const std::optional<Loop> version = clipVersion(loop, place, strings);
     if (!version || rate <= 0) return std::nullopt;
@@ -193,13 +194,17 @@ std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate,
     // the same position as live: the clip stays at its bar — SPT-3 via the tempo map, without a
     // tempo lane `bar * perBar * stepFrames`
     const TempoMap axis = version->timeline();
-    const std::int64_t start = std::llround(axis.frameAt(clip.startBar * perBar, rate));
+    std::int64_t from = std::llround(axis.frameAt(clip.startBar * perBar, rate));
     const std::int64_t end = std::llround(axis.frameAt((clip.startBar + version->clipBars(clip)) * perBar, rate));
 
     Waveform waveform;
     waveform.rate = rate;
-    waveform.clipFrames = end - start;
-    if (!computeWithTail(program, start, waveform, progress)) return std::nullopt;
+    waveform.clipFrames = end - from;
+    if (start == ClipStart::WithLead)
+        for (const Voice& voice : program->procedure.voices) waveform.sound.lead = std::max(waveform.sound.lead, voice.lead);
+    // the second pass, whose first beat has its lead whole — before sample 0 nothing plays
+    if (waveform.sound.lead > 0) from += program->procedure.passFrames - waveform.sound.lead;
+    if (!computeWithTail(program, from, waveform, progress)) return std::nullopt;
     if (progress) (void)progress(1.0);
     return waveform;
 }

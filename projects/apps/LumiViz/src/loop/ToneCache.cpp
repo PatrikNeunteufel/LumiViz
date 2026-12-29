@@ -213,7 +213,8 @@ QByteArray instrumentFingerprint(const Instrument& instrument)
         if (isCoreLayer(layer) && !layer.bodyRef.isEmpty())
         {
             hash.addData(QByteArrayView("|body|"));
-            if (const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardOf(layer.bodyRef)) hash.addData(noiseFloor->fingerprint.toLatin1());
+            for (const QString& body : bodiesOf(layer))
+                if (const std::shared_ptr<const SoundboardInSound> noiseFloor = soundboardOf(body)) hash.addData(noiseFloor->fingerprint.toLatin1());
         }
         if (layer.oscillation == Oscillation::Sample)
         {

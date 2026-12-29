@@ -6,12 +6,14 @@
  *
  * The one piece of code that parses the format: RIFF/WAVE with `fmt ` and `data`, PCM 16 and 24 bit,
  * IEEE float 32 bit, mono or stereo, also `WAVE_FORMAT_EXTENSIBLE` with the same kinds.
- * `audio::readWav` (WavFile.hpp) opens the file with Qt and calls `readWavBytes`; the measurement
+ * Since AudioCore 0.2.0 a chunk of our own, `lvld`, says how many frames lie before the beat (36-9d); every other program
+ * skips it. `audio::readWav` (WavFile.hpp) opens the file with Qt and calls `readWavBytes`; the measurement
  * (`PartialMeasurement.hpp`) reads with `readWavFile`. Pure C++.
  */
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -34,6 +36,7 @@ struct WavContent
     std::vector<float> stereo;
     int rate = 0;
     WavDepth depth = WavDepth::Float32;
+    std::int64_t lead = 0;  ///< so many frames lie before the beat the file belongs to (chunk `lvld`); 0 = none
 };
 
 /// Parse the content of a WAV file. Mono goes to both sides. Empty = not readable.

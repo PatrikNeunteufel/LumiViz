@@ -27,6 +27,12 @@ QString freePatternName(const Loop& loop, const QString& prefix)
     }
 }
 
+/// So much of the waveform lies before the first beat, s (36-9d).
+double leadSeconds(const Waveform& waveform)
+{
+    return waveform.rate > 0 ? static_cast<double>(waveform.sound.lead) / waveform.rate : 0.0;
+}
+
 /// The original clip of the origin (from bar 0) and its pattern; nullptr = no origin.
 const LoopClip* originClip(const Pattern& wave)
 {
@@ -58,7 +64,7 @@ int bounceBars(const Loop& loop, ClipPlace place, const Waveform& waveform, bool
     int bars = clipBars;
     // SPT-3: the bars the waveform needs from the clip on; without a tempo lane seconds divided by bar length
     const double neededBars =
-        waveform.rate > 0 ? loop.barsForSeconds(c.startBar, static_cast<double>(waveform.sound.frames()) / waveform.rate) : 0.0;
+        waveform.rate > 0 ? loop.barsForSeconds(c.startBar, static_cast<double>(waveform.sound.frames()) / waveform.rate - leadSeconds(waveform)) : 0.0;
     if (neededBars > 0.0) bars = std::max(clipBars, static_cast<int>(std::ceil(neededBars - 1e-9)));
     // at most up to the start of the next clip in the channel
     for (const LoopClip& other : k.clips)
@@ -85,6 +91,7 @@ QString insertBounce(Loop& loop, ClipPlace place, const QString& soundRef, const
     wave.kind = PatternKind::Wave;
     wave.bars = bars;
     wave.wave.file = soundRef;
+    wave.wave.leadS = leadSeconds(waveform);
     wave.wave.referenceBpm = loop.bpm;  // WV7 a: the tempo of the loop, Follow tempo off
     wave.wave.followsTempo = false;
     if (cutOff) wave.wave.fadeOutMs = kBounceFadeMs;
@@ -111,6 +118,7 @@ bool renewBounce(Loop& loop, const QString& wave, const Loop& source, ClipPlace 
     bool cutOff = false;
     const int bars = bounceBars(source, place, waveform, &cutOff);
     target->wave.file = soundRef;
+    target->wave.leadS = leadSeconds(waveform);
     target->wave.origin = Origin(*origin);
     target->wave.fadeOutMs = cutOff ? kBounceFadeMs : 0.0;
     const bool longer = bars != target->bars;

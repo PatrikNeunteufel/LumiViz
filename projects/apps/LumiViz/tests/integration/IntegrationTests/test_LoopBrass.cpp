@@ -3266,7 +3266,7 @@ TEST_CASE("Loop brass 34m-10h-4: the values of slurred notes in the Creator — 
             CHECK(creator.grab().save(target));
         }
         // Defaults: the values of the core again
-        auto* defaults = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults"));
+        auto* defaults = creator.findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults_") + creator.coreView()->groups().front());
         REQUIRE(defaults != nullptr);
         defaults->click();
         CHECK(creator.instrument().layers.front().coreValues == inst.layers.front().coreValues);

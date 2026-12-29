@@ -65,4 +65,32 @@ inline lumi::loop::Instrument bowedInstrument(const std::string& name)
     return i;
 }
 
+/// Since 36-9d: the first violins as a section — the violin with `players` players, who take the three violin bodies in turn
+/// (BO39 a), each body with its own tuned way of the strength.
+inline lumi::loop::Instrument violinSection(int players)
+{
+    namespace kb = lumi::core_models::bow;
+    const lumi::core_models::CoreType& type = kb::coreType();
+    lumi::loop::Instrument i = bowedInstrument("violin");
+    lumi::loop::Layer& s = i.layers.front();
+    s.coreValues.set("sectionPlayers", static_cast<std::int64_t>(players));
+    QFile file(QString::fromStdString((testpaths::folder() / "werte" / "bow_path.json").string()));
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QJsonObject all = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject();
+    const lumi::core_models::ParameterTable table = lumi::loop::perBodyTable(type);
+    for (const char* name : {"violin_levaggi", "violin_klimke"})
+    {
+        lumi::core_models::Values there = s.coreValues;
+        for (const auto& [field, value] : lumi::loop::valuesFromJson(table, all.value(QLatin1String(name)).toObject()).fields) there.set(field, value);
+        for (const lumi::core_models::ParameterSpec& a : table.values)
+            if (a.tuned) there.rememberFingerprint(a.name, lumi::core_models::inputsFingerprint(type.table, there, a.name));
+        std::sort(there.tunedFrom.begin(), there.tunedFrom.end());
+        s.otherBodies.push_back({QStringLiteral("lib:") + QLatin1String(name), lumi::core_models::perBodyOf(type, there)});
+    }
+    std::vector<std::string> errors;
+    lumi::loop::sanitizeLayer(s, &errors);
+    CHECK_MESSAGE(errors.empty(), (errors.empty() ? std::string() : errors.front()));
+    return i;
+}
+
 }  // namespace bowtest

@@ -38,6 +38,9 @@ struct WaveSound
     double endS = 0.0;      ///< Excerpt: end in seconds of the file; 0 = to the end
     double offsetMs = 0.0;  ///< the placement from the start of the pattern, also negative
     double lengthMs = 0.0;   ///< one repeat of the pattern
+    /// Since 36-9d: it sounds from so long before the start of the pattern (`WaveSpec::leadS` at its tempo); `offsetMs`
+    /// already contains it. The sound then has a `Sound::lead`.
+    double leadMs = 0.0;
     double gainDb = 0.0;
     double fadeInMs = 0.0;
     double fadeOutMs = 0.0;
@@ -75,7 +78,7 @@ struct WaveSound
 /// read back exactly, per Autotune section `;at:<start>:<end>:<tone>:<cent>:<strength>:<speed>`
 /// (stage 15i), with *Follow tempo* `;tempo:<factor>` (stage 15j) or under a tempo lane
 /// `;lane:<bpm>:<grid>:<reference>` with `:<position>/<bpm>/<q>` per point (SPT3-1 a), with *Voice*
-/// `;voice` after that (stage 15h). Without lanes and in the original the same name as since 15c.
+/// `;voice` after that (stage 15h), with a lead `;lead:<ms>` right behind the values (36-9d). Without lanes and in the original the same name as since 15c.
 [[nodiscard]] QString waveSoundName(const WaveSound& sound);
 /// Split the name again. false = not the sound of a wave pattern.
 bool parseWaveSound(const QString& name, WaveSound& sound);

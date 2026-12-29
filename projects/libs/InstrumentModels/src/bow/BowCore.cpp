@@ -5,6 +5,7 @@
 #include "InstrumentModels/bow/BowCore.hpp"
 
 #include "InstrumentCore/HandPath.hpp"
+#include "InstrumentModels/bow/Section.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -29,7 +30,12 @@ constexpr std::string_view kStrings = "strings";
 constexpr std::string_view kPlaying = "Playing";
 constexpr std::string_view kPlayingValues[] = {"bowLength", "slideTime", "contactTasto", "contactPonticello", "muteMass", "spiccatoContact", "tremoloRate", "vibratoRate"};
 std::string_view placeOf(std::string_view group) { return group == kPlaying ? std::string_view("Bowing") : group; }
-constexpr std::string_view kGroups[] = {"Keys", "Strings", "Finger", "Rosin", "Bowing", "Fluctuation", "Tunable", "Output"};
+// Shown above "Playing" (BO40 a); the place of its values in the table is behind the fluctuation, outside every fingerprint.
+constexpr std::string_view kSection = "Section";
+constexpr std::string_view kPlayers = "sectionPlayers";
+constexpr std::string_view kGroups[] = {"Keys", "Strings", "Finger", "Rosin", "Bowing", "Fluctuation", kSection, "Tunable", "Output"};
+/// What an instrument has once per body (BO39 a); the first is the body itself, the others are tuned with it.
+constexpr std::string_view kPerBody[] = {kBodyChecksum, kBowPath, kBowPathTasto, kBowPathMuted, kBowPathTastoMuted, kBowSpiccato};
 constexpr std::string_view kStrengthNames[kStrengths] = {"Pp", "P", "Mf", "F", "Ff"};
 // written out: the texts of the interface are looked up as they stand here
 constexpr std::string_view kWayTitles[] = {"Distance to start from, pp", "Distance to start from, p", "Distance to start from, mf", "Distance to start from, f", "Distance to start from, ff"};
@@ -222,11 +228,24 @@ const std::vector<Field<BowPerformance>>& fields()
             number<S>("fluctuationPitch", "Wavering of the pitch", "Fluctuation", "cent", 0.0, 50.0, [](S& s) -> double& { return s.fluctuationCent; }, kWaver),
             number<S>("fluctuationLevel", "Wavering of speed and force", "Fluctuation", "dB", 0.0, 12.0, [](S& s) -> double& { return s.fluctuationDb; }, kWaver),
             number<S>("fluctuationCorner", "Corner of the wavering", "Fluctuation", "Hz", 0.01, 20.0, [](S& s) -> double& { return s.fluctuationCorner; }, kWaver),
+            integer<S>(std::string(kPlayers), "Players", kSection, "", 1, kSectionVoicesMax, [](S& s) -> int& { return s.section.voices; },
+                       {EvidenceLevel::Open, "BO36 a: eight set, every player computed in full; one = the instrument alone"}),
+            number<S>("sectionTuning", "Tuning, spread", kSection, "cent", 0.0, 30.0, [](S& s) -> double& { return s.section.detuneCent; },
+                      {EvidenceLevel::Source, "BO37 a: standard deviation per player and note; with it a partial becomes as wide as those of first violins in "
+                                              "Mattheij 2010 (report 2026-12-29_S322_streuung_streichergruppe.md)"}),
+            number<S>("sectionOnset", "Onset, spread", kSection, "ms", 0.0, 80.0, [](S& s) -> double& { return s.section.onsetMs; },
+                      {EvidenceLevel::Source, "BO38 a: standard deviation of professional and amateur violins, Pätynen 2011 Tab. 7.1; at most 100 ms before or "
+                                              "after the beat (set)"}),
+            number<S>("sectionVibratoRate", "Vibrato rate, spread", kSection, "Hz", 0.0, 1.5, [](S& s) -> double& { return s.section.vibratoRateSpread; },
+                      {EvidenceLevel::Measured, "standard deviation of four violinists, Li et al. 2017 Fig. 10, medians read off the figure"}),
+            number<S>("sectionVibratoWidth", "Vibrato width, spread", kSection, "", 0.0, 0.4, [](S& s) -> double& { return s.section.vibratoWidthSpread; },
+                      {EvidenceLevel::Measured, "standard deviation of four violinists, 3 of 25 cents, Li et al. 2017 Fig. 10; who swings slower swings narrower"}),
         };
         v.insert(v.end(), rest.begin(), rest.end());
         for (Field<S>& x : v)
         {
-            if (x.spec.group == "Fluctuation") x.spec.inFingerprint = false;
+            if (x.spec.group == "Fluctuation" || x.spec.group == kSection) x.spec.inFingerprint = false;
+            if (x.spec.group == kSection) x.spec.adjustable = true;
             if (std::find(std::begin(kPlayingValues), std::end(kPlayingValues), x.spec.name) == std::end(kPlayingValues)) continue;
             x.spec.group = std::string(kPlaying);
             x.spec.adjustable = true;
@@ -354,8 +373,8 @@ ParameterTable buildTable(const Preset& preset)
     t.keyRangeTo = std::string(kNameNoteMax);
     for (const std::string_view group : kGroups)
     {
-        t.groups.emplace_back(group);
-        if (group == "Bowing") t.groups.emplace_back(kPlaying);
+        if (group != kSection) t.groups.emplace_back(group);
+        if (group == "Bowing") t.groups.emplace_back(kSection), t.groups.emplace_back(kPlaying);
         for (const Field<BowPerformance>& f : fields())
             if (placeOf(f.spec.group) == group)
             {
@@ -459,6 +478,9 @@ Preset presetFrom(std::string name, std::string title, BowPerformance s, std::ve
         q.emplace_back(n, std::vector<std::string>{"askenfelt1988"});
     q.emplace_back("vibratoRate", std::vector<std::string>{"tinysol"});
     for (const char* n : {"fluctuationPitch", "fluctuationLevel", "fluctuationCorner"}) q.emplace_back(n, std::vector<std::string>{"iowa-mis-streicher"});
+    q.emplace_back("sectionTuning", std::vector<std::string>{"mattheij2010"});
+    q.emplace_back("sectionOnset", std::vector<std::string>{"paetynen2011"});
+    for (const char* n : {"sectionVibratoRate", "sectionVibratoWidth"}) q.emplace_back(n, std::vector<std::string>{"li2017"});
     return Preset{std::move(name), std::move(title), std::move(s), std::move(q)};
 }
 
@@ -502,6 +524,23 @@ private:
 
 }  // namespace
 
+/// The core of an instrument: one player, or a section of players at the main body and at `others` in turn.
+static std::shared_ptr<const ToneCore> coreFrom(const Values& values, const std::vector<Values>& others)
+{
+    BowPerformance performance = performanceFrom(values);
+    const SectionValues section = performance.section;
+    if (section.voices < 2) return std::make_shared<const BowCore>(std::move(performance));
+    const double vibratoRate = performance.vibratoRate, reference = performance.outputReference;
+    std::vector<std::shared_ptr<const ToneCore>> players{std::make_shared<const BowCore>(std::move(performance))};
+    for (const Values& w : others)
+    {
+        BowPerformance other = performanceFrom(w);
+        other.outputReference = reference;  // one level for all of them
+        players.push_back(std::make_shared<const BowCore>(std::move(other)));
+    }
+    return std::make_shared<const SectionCore>(std::move(players), vibratoRate, section);
+}
+
 const std::vector<Preset>& templates()
 {
     static const std::vector<Preset> v = {
@@ -533,7 +572,19 @@ const CoreType& coreType()
         t.info.continuousExcitation = true;
         t.info.bridgeInJob = true;
         t.info.fixedRate = kBowRate;
-        t.create = [](const Values& w) -> std::shared_ptr<const ToneCore> { return std::make_shared<const BowCore>(performanceFrom(w)); };
+        t.create = [](const Values& w) { return coreFrom(w, {}); };
+        t.createWithBodies = coreFrom;
+        t.perBody.assign(std::begin(kPerBody), std::end(kPerBody));
+        t.playersFrom = [](const Values& w) { return performanceFrom(w).section.voices; };
+        t.leadFrom = [](const Values& w) {
+            const SectionValues s = performanceFrom(w).section;
+            return s.voices < 2 || s.onsetMs <= 0.0 ? 0.0 : kSectionLeadS;
+        };
+        t.onePlayer = [](Values& w) { w.set(std::string(kPlayers), std::int64_t{1}); };
+        t.withoutEffect = [](const Values& w, std::string_view name) {
+            const ParameterSpec* a = findSpec(coreType().table, name);
+            return a != nullptr && a->group == kSection && name != kPlayers && performanceFrom(w).section.voices < 2 ? std::string("one player") : std::string();
+        };
         t.stepNames = [](const Values&, std::string_view lane) {
             if (lane == kLaneContact) return std::vector<std::string>{"tasto", "ordinary", "ponticello"};
             if (lane == kLaneMute) return std::vector<std::string>{"open", "mute"};
@@ -553,6 +604,8 @@ const CoreType& coreType()
             };
         };
         t.defaultFrom = [](const Values& w, std::string_view name) {
+            // an instrument alone stays one, a section gets the usual number
+            if (name == kPlayers) return Value{std::int64_t{performanceFrom(w).section.voices < 2 ? 1 : kSectionVoices}};
             // the preset with the same open strings
             const auto keys = [](const BowPerformance& s) {
                 std::vector<int> k;

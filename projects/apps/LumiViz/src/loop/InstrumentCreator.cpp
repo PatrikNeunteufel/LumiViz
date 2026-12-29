@@ -569,6 +569,9 @@ struct InstrumentCreator::Tuning
     bool cancelled = false;
     std::string core;
     core_models::Values previous;   ///< what is tuned from
+    std::vector<LayerBody> previousOthers;  ///< the further bodies of a section (36-9d)
+    std::vector<std::shared_ptr<const core_models::Bridge>> otherBridges;
+    std::vector<LayerBody> afterOthers;
     std::shared_ptr<const core_models::Bridge> bridge;  ///< the body, for a core that is tuned with it (36-8g)
     core_models::Values after;
     std::vector<std::string> errorText;
@@ -1602,19 +1605,25 @@ void InstrumentCreator::setupUI()
             changeLayer([&](Layer& s) { CoreView::setByHand(s, name, value, templateValue); });
         });
         connect(m_coreView, &CoreView::bodyChanged, this,
-                [this](const QString& link) {
+                [this](int body, const QString& link) {
                     m_coreView->setTuning(isTuning());
-                    changeLayer([&link](Layer& s) {
-                        s.bodyRef = link;
-                        // 36-8g: what was tuned with the other body no longer fits
-                        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
-                        if (type == nullptr || !type->setBody) return;
-                        const std::shared_ptr<const SoundboardInSound> body = soundboardOf(link);
-                        type->setBody(s.coreValues, body != nullptr ? body->bridge.get() : nullptr);
-                    });
+                    // 36-8g: what was tuned with the other body no longer fits
+                    changeLayer([&](Layer& s) { CoreView::setBodyAt(s, static_cast<std::size_t>(body), link); });
                 });
+        connect(m_coreView, &CoreView::bodyAdded, this, [this] {
+            m_coreView->setTuning(isTuning());
+            changeLayer([](Layer& s) { CoreView::addBody(s); });
+        });
+        connect(m_coreView, &CoreView::bodyRemoved, this, [this](int body) {
+            m_coreView->setTuning(isTuning());
+            changeLayer([body](Layer& s) { CoreView::removeBody(s, static_cast<std::size_t>(body)); });
+        });
         connect(m_coreView, &CoreView::tuningRequested, this, [this] { (void)retune(); });
         connect(m_coreView, &CoreView::tuningCancelRequested, this, &InstrumentCreator::cancelTuning);
+        m_imagesTimer = new QTimer(this);
+        m_imagesTimer->setSingleShot(true);
+        m_imagesTimer->setInterval(250);
+        connect(m_imagesTimer, &QTimer::timeout, this, &InstrumentCreator::showImages);
         m_tuningDoneTimer = new QTimer(this);
         m_tuningDoneTimer->setInterval(200);
         connect(m_tuningDoneTimer, &QTimer::timeout, this, &InstrumentCreator::checkTuning);
@@ -2234,7 +2243,21 @@ bool InstrumentCreator::retune()
         m_coreView->setTuning(false, tr("Retune failed: %1").arg(tr("%1 (not found)").arg(layer().bodyRef)));
         return false;
     }
+    // 36-9d: the further bodies of a section
+    std::vector<std::shared_ptr<const core_models::Bridge>> otherBridges;
+    for (const LayerBody& one : layer().otherBodies)
+    {
+        const std::shared_ptr<const SoundboardInSound> board = soundboardOf(one.bodyRef);
+        if (board == nullptr || board->bridge == nullptr)
+        {
+            m_coreView->setTuning(false, tr("Retune failed: %1").arg(tr("%1 (not found)").arg(one.bodyRef)));
+            return false;
+        }
+        otherBridges.push_back(board->bridge);
+    }
     m_tuning = std::make_unique<Tuning>();
+    m_tuning->previousOthers = layer().otherBodies;
+    m_tuning->otherBridges = std::move(otherBridges);
     if (body != nullptr) m_tuning->bridge = body->bridge;
     m_tuning->core = layer().coreName.toStdString();
     m_tuning->previous = layer().coreValues;
@@ -2246,9 +2269,22 @@ bool InstrumentCreator::retune()
                 kind->setBody(values, tuning->bridge.get());
             measure::TuningReport report = measure::tuneAndNormalize(core_models::cores(), measure::tuners(), tuning->core, values, false, true,
                                                                      &tuning->cancel, tuning->bridge.get());
-            tuning->after = std::move(values);
             tuning->cancelled = report.cancelled;
             tuning->errorText = std::move(report.errorText);
+            // each further body for itself, without the reference: that belongs to the instrument
+            tuning->afterOthers = tuning->previousOthers;
+            const core_models::CoreType* kind = core_models::cores().type(tuning->core);
+            for (std::size_t b = 0; b < tuning->afterOthers.size() && kind != nullptr && !tuning->cancelled && tuning->errorText.empty(); ++b)
+            {
+                core_models::Values there = core_models::withBody(*kind, values, tuning->afterOthers[b].values);
+                if (kind->setBody) kind->setBody(there, tuning->otherBridges[b].get());
+                measure::TuningReport one = measure::tuneAndNormalize(core_models::cores(), measure::tuners(), tuning->core, there, false, false,
+                                                                      &tuning->cancel, tuning->otherBridges[b].get());
+                tuning->cancelled = one.cancelled;
+                tuning->errorText = std::move(one.errorText);
+                tuning->afterOthers[b].values = core_models::perBodyOf(*kind, there);
+            }
+            tuning->after = std::move(values);
         }
         catch (const std::exception& e)
         {
@@ -2282,8 +2318,9 @@ void InstrumentCreator::checkTuning()
     change([&](Instrument& i) {
         for (Layer& s : i.layers)
         {
-            if (!isCoreLayer(s) || s.coreName.toStdString() != done->core || !(s.coreValues == done->previous)) continue;
+            if (!isCoreLayer(s) || s.coreName.toStdString() != done->core || !(s.coreValues == done->previous) || !(s.otherBodies == done->previousOthers)) continue;
             s.coreValues = done->after;
+            s.otherBodies = done->afterOthers;
             found = true;
         }
     });
@@ -2930,7 +2967,13 @@ void InstrumentCreator::showAll()
     m_coreView->curveField()->setVisible(view && m_coreView->curveOpen());
     m_unmeasured->setVisible(std::any_of(m_instrument.layers.begin(), m_instrument.layers.end(),
                                          [](const Layer& s) { return CoreView::isUnmeasured(s); }));
-    showImages();
+    if (std::any_of(m_instrument.layers.begin(), m_instrument.layers.end(), [](const Layer& s) { return playersOf(s) > 1; }))
+        m_imagesTimer->start();
+    else
+    {
+        m_imagesTimer->stop();
+        showImages();
+    }
 }
 
 // --- Repeat note (request Patrik S116) ---------------------------------------------
@@ -3217,7 +3260,10 @@ void InstrumentCreator::showPath()
         // Body only where the body lies outside the core (CK1 a; 34g: families 4 and 5 compute it themselves)
         const bool body = withBody(s);
         if (body)
-            boxes.push_back(PathBox{tr("Body"), s.bodyRef.isEmpty() ? tr("none") : s.bodyRef.section(QLatin1Char(':'), -1),
+            boxes.push_back(PathBox{tr("Body"),
+                                        s.bodyRef.isEmpty()       ? tr("none")
+                                        : !s.otherBodies.empty() ? tr("%1 bodies").arg(s.otherBodies.size() + 1)
+                                                                  : s.bodyRef.section(QLatin1Char(':'), -1),
                                         false, s.bodyRef.isEmpty(), tr("The resonance body the force of the core sounds through")});
         boxes.push_back(PathBox{tr("Level"), levelText(), false, false, tr("The level and the pan of this layer")});
         const int selected = m_position == kPositionLevel ? (body ? 2 : 1) : m_position == kPositionBody && body ? 1 : 0;
@@ -3937,12 +3983,13 @@ void InstrumentCreator::showImages()
         const Sound tone = renderTone(image, 60, durationMs, kImageRate);
         constexpr int kPieces = 160;
         const std::int64_t frames = tone.frames();
-        const auto pieces = [frames](const Sound& sound) {
+        const auto pieces = [frames, lead = tone.lead](const Sound& sound) {
             std::vector<float> values(kPieces, 0.0f);
-            for (std::int64_t f = 0; f < sound.frames() && f < frames; ++f)
+            const std::int64_t later = std::max<std::int64_t>(0, lead - sound.lead);  // on the same beat (36-9d)
+            for (std::int64_t f = later; f < sound.frames() + later && f < frames; ++f)
             {
                 const auto piece = static_cast<std::size_t>(f * kPieces / std::max<std::int64_t>(1, frames));
-                values[piece] = std::max(values[piece], std::abs(sound.data[static_cast<std::size_t>(2 * f)]));
+                values[piece] = std::max(values[piece], std::abs(sound.data[static_cast<std::size_t>(2 * (f - later))]));
             }
             return values;
         };
@@ -3958,11 +4005,11 @@ void InstrumentCreator::showImages()
         }
         // Peak, in contrast, applies to the tone as it sounds — with all voices
         float peak = 0.0f;
-        for (const float value : renderTone(m_instrument, 60, durationMs, kImageRate).data)
+        for (const float value : (image == m_instrument ? tone : renderTone(m_instrument, 60, durationMs, kImageRate)).data)
             peak = std::max(peak, std::abs(value));
         m_peak->setText(QString::number(peak, 'f', 2));
         parts(values, largest);
-        const double end = frames > 0 ? durationMs * kImageRate / 1000.0 / static_cast<double>(frames) : -1.0;
+        const double end = frames > 0 ? (static_cast<double>(tone.lead) + durationMs * kImageRate / 1000.0) / static_cast<double>(frames) : -1.0;
         m_envelopeImage->setValues(std::move(values), true, end, tr("note ends"));
         m_envelopeImage->setSecond(std::move(second));
     }

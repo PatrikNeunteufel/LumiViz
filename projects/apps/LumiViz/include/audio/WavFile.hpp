@@ -43,9 +43,9 @@ struct WavResult
 
 /// Write `stereo` (left and right alternating) to `filePath`. `dither` applies only to
 /// 16 bits. The file comes into being only when everything is written (`QSaveFile`); what would
-/// exceed the limit of RIFF (4 GB) is not written.
+/// exceed the limit of RIFF (4 GB) is not written. `lead` > 0: the chunk `lvld` (`WavContent::lead`, 36-9d).
 [[nodiscard]] WavResult writeWav(const QString& filePath, std::span<const float> stereo, int rate, WavDepth depth,
-                                      bool dither = false);
+                                      bool dither = false, std::int64_t lead = 0);
 
 /// Read what `writeWav` writes (also mono), via `readWavBytes`. Empty = not readable.
 [[nodiscard]] std::optional<WavContent> readWav(const QString& filePath);

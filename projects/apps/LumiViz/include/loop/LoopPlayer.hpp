@@ -147,6 +147,7 @@ private:
     struct Onsets
     {
         std::vector<double> frames;
+        std::vector<double> leads;  ///< per name so many frames earlier it is needed (`Voice::lead`, 36-9d)
         std::int64_t pass = 0;
         double stepFrames = 0.0;
         /// For the start position with a tempo lane (S276): as in the procedure; empty = `stepFrames` applies everywhere.
@@ -158,7 +159,7 @@ private:
     [[nodiscard]] Onsets onsetsOf(const SoundSet& set) const;
     /// A new job for `set`, in the order of the onsets (LS2 a); its onsets go to `onset`.
     [[nodiscard]] std::unique_ptr<ToneJob> newJob(const SoundSet& set, IAudioEngine& engine, Onsets& onset) const;
-    /// The distance from the start to the first onset of the name `i` in samples; empty = never needed.
+    /// The distance from the start to the first onset of the name `i` in samples, its lead taken off; empty = never needed.
     [[nodiscard]] std::optional<double> fromStart(std::size_t i) const;
     /// LS2-1 a: is every tone, by the estimate plus margin, done before its onset?
     [[nodiscard]] bool safelyAhead(const ToneJob::Estimate& s) const;

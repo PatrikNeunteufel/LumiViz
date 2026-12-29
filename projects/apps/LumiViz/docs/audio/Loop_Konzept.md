@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.148.0  
-> **Datum:** 2026-12-28 (Session 321)  
+> **Version:** 0.149.0  
+> **Datum:** 2026-12-29 (Session 322)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -5002,6 +5002,11 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.149.0** (S322, 2026-12-29): `.lvloop` Fassung 27 (36-9d, BO38 a): am Wave-Muster `lead` in Sekunden — so weit liegt der
+  Schlag hinter `start` in der Datei; was davor ist, klingt vor dem Anfang des Musters. *Bounce* setzt es bei einem Clip,
+  dessen Töne vor dem Schlag beginnen (ein Ensemble), eine neue Datei setzt es auf 0. Im Klangnamen `;lead:<ms>`, ohne Vorlauf
+  der Name von vorher. Eine eingefrorene Wellenform trägt den Vorlauf im Block `lvld` ihrer WAV-Datei. Der Export eines Clips
+  beginnt auf dem Schlag.
 - **0.148.0** (S321, 2026-12-28): `.lvloop` Fassung 26 (36-8e, BO26 a, BO27 a): an der Note die Spielweise des Bogens (Spiccato
   2048, Tremolo 4096, Col legno 8192, Pizzicato 16384; höchstens eine, ohne sie *Arco*) und der gesetzte Strich (ab 32768,
   auf 65536; ohne ihn abwechselnd). Gelesen nur von einem Instrument mit Bogen; im Tonnamen `:n1` bis `:n4`. Planung in

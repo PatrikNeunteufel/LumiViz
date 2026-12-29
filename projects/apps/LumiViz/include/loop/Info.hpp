@@ -83,10 +83,12 @@ struct ToneSpec;  // loop/Loop.hpp
 struct BowInfo
 {
     std::vector<core_models::BowedStringRange> strings;  ///< in the order of `Note::stringIndex`, the lowest first
+    /// Since 36-9d (BO40 a): how many players; from two on they share the notes of a chord, nothing is broken.
+    int players = 1;
     /// Since 36-8f: where the bow turns within a tone, ms from its start; empty = the core does not say.
     std::function<std::vector<int>(const ToneSpec& tone)> turns;
 
-    [[nodiscard]] bool operator==(const BowInfo& o) const { return strings == o.strings; }
+    [[nodiscard]] bool operator==(const BowInfo& o) const { return strings == o.strings && players == o.players; }
 };
 
 /// Since 34m-10f-3 (AZ1 a, LV1 a): how an instrument breathes — its flow law (`core::CoreType::flowLawFrom` from the
@@ -196,6 +198,8 @@ struct InstrumentInfo
     /// without a string set as a flageolet with partial 2 on the string an octave lower, and *Let ring* holds until the
     /// next pluck of the same string or the change of its pedal (`toneInClip`).
     std::optional<HarpInfo> harp;
+    /// Since 36-9d (BO38 a): how long before the beat its tones begin at most, s — the lead of a section.
+    double leadS = 0.0;
     /// Since 36-8e: the bow (`bowOf`); empty for any other instrument. `strings` is then empty, `slurs` is set.
     std::optional<BowInfo> bow;
     /// Since 34m-10d-1 (SA1 a): an enabled core layer computes randomness with its values

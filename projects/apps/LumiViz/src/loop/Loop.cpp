@@ -463,6 +463,7 @@ QJsonObject waveAsJson(const Pattern& m, const QString& baseFolder, QJsonObject 
     o[QStringLiteral("start")] = w.start;
     o[QStringLiteral("end")] = w.end;
     o[QStringLiteral("offset")] = w.offset;
+    o[QStringLiteral("lead")] = w.leadS;  // since version 27 (36-9d)
     o[QStringLiteral("gain")] = w.gainDb;
     o[QStringLiteral("fadeIn")] = w.fadeInMs;
     o[QStringLiteral("fadeOut")] = w.fadeOutMs;
@@ -498,6 +499,7 @@ void waveFromJson(const QJsonObject& o, Pattern& m, const QString& baseFolder, Q
     w.start = o.value(QStringLiteral("start")).toDouble(0.0);
     w.end = o.value(QStringLiteral("end")).toDouble(0.0);
     w.offset = o.value(QStringLiteral("offset")).toDouble(0.0);
+    w.leadS = o.value(QStringLiteral("lead")).toDouble(0.0);
     w.gainDb = o.value(QStringLiteral("gain")).toDouble(0.0);
     w.fadeInMs = o.value(QStringLiteral("fadeIn")).toDouble(0.0);
     w.fadeOutMs = o.value(QStringLiteral("fadeOut")).toDouble(0.0);

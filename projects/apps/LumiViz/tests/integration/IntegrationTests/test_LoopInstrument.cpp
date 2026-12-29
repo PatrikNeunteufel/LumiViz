@@ -709,7 +709,7 @@ TEST_SUITE("LoopInstrument")
         two.layers.push_back(top);
         const QJsonObject json = asJson(two);
         CHECK(json.value(QStringLiteral("version")).toInt() == kInstrumentFormatVersion);
-        CHECK(kInstrumentFormatVersion == 25);  // since S303: `noises` in the block `keyboard` (25, GR2 a,
+        CHECK(kInstrumentFormatVersion == 26);  // since S303: `noises` in the block `keyboard` (25, GR2 a,
                                                 // test_LoopNoises.cpp); since S181: the key range in the table of the
                                                 // core, no `range` in the block `keyboard` (24, KL4 a,
                                                 // test_InstrumentModelsFamily1.cpp); since S180: the sources per value

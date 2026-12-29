@@ -129,9 +129,9 @@ bool FreezeJob::freeze(const ClipPlace& place, FreezeResult& result)
         m_share.store(0.5 + 0.5 * share);
         return !m_cancel.load();
     };
-    const std::optional<Waveform> waveform = computeClip(m_loop, place, m_rate, sounds, strings, progress);
+    const std::optional<Waveform> waveform = computeClip(m_loop, place, m_rate, sounds, strings, progress, ClipStart::WithLead);
     if (m_cancel.load()) return false;
-    if (!waveform || waveform->sound.frames() == 0 || !storeFrozen(fingerprint, waveform->sound.data, m_rate))
+    if (!waveform || waveform->sound.frames() == 0 || !storeFrozen(fingerprint, waveform->sound.data, m_rate, waveform->sound.lead))
     {
         result.failed.push_back(place);
         result.report << QCoreApplication::translate("lumi::loop::FreezeJob", "Clip could not be frozen: bar %1").arg(place.startBar + 1);

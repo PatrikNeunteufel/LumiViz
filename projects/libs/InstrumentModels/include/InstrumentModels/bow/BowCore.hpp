@@ -11,6 +11,9 @@
  *   distance, force, acceleration and level. They depend on the body: the least force of the bow is set by what the body
  *   takes from the string. `kBodyChecksum` names the body they were tuned with (`setBody`), so another body makes them
  *   stale like any other input.
+ * - **Section** (36-9d, BO40 a): the players and how they differ. One player is the instrument alone, bit for bit; from two
+ *   on the factory builds a `SectionCore`. `createWithBodies` gives it further bodies, each with its own tuned lists
+ *   (`CoreType::perBody`); the reference of the output is that of one player and the same for all.
  * - **Path of the app**: `bridgeInJob` (the core has the body in its loop and gives the force at the bridge point of the
  *   string), `continuousExcitation` with the lanes expression, pitch and vibrato, a fixed rate of 48 kHz (`kBowRate`).
  * - **Inner quantities**: `kInnerSlips`, the moments at which the string starts to slip, and `kInnerChanges`, those at which

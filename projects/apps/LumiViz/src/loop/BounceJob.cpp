@@ -88,7 +88,7 @@ void BounceJob::work()
             waveform = computeClip(m_loop, m_place, m_rate, sounds, strings, [this](double share) {
                 m_share.store(0.5 + 0.5 * share);
                 return !m_cancel.load();
-            });
+            }, ClipStart::WithLead);
         }
     }
     else

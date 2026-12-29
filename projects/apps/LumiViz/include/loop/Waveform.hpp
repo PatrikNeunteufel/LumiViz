@@ -62,19 +62,26 @@ struct Waveform
 {
     Sound sound;                        ///< Stereo, left and right alternating
     int rate = 0;
-    std::int64_t clipFrames = 0;        ///< up to the end of the clip; after it the tail
+    std::int64_t clipFrames = 0;        ///< from the first beat (behind the lead) to the end of the clip; after it the tail
     bool tailTruncated = false;      ///< not yet silent after `kTailMaxMs`
 };
 
 /// Progress 0 … 1; false = cancel.
 using Progress = std::function<bool(double)>;
 
+/// How a clip begins whose tones start before the beat (36-9d, BO38 a: a section).
+enum class ClipStart
+{
+    AtBeat,    ///< on its first beat as out of silence, what lies before it fades in — for a file by itself
+    WithLead,  ///< `Waveform::sound.lead` frames earlier, as it sounds in the loop — for Freeze and Bounce
+};
+
 /// Compute the clip at `place` (F3 a, see above). `sounds` belong to
 /// `clipVersion(loop, place, strings)->soundNames(strings)`. Empty = the clip does not exist, or
 /// `progress` has cancelled.
 [[nodiscard]] std::optional<Waveform> computeClip(const Loop& loop, ClipPlace place, int rate,
                                                    std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
-                                                   const Progress& progress = {});
+                                                   const Progress& progress = {}, ClipStart start = ClipStart::AtBeat);
 
 /// How the whole loop ends (WX9 a).
 enum class LoopEnd

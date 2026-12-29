@@ -90,6 +90,7 @@ void sanitizeWave(WaveSpec& wave, double steps)
     if (wave.end > 0.0 && wave.end <= wave.start) wave.end = 0.0;  // an empty excerpt: to the end
     const double farEnd = std::max(0.0, steps);
     wave.offset = inLimits(wave.offset, -farEnd, farEnd, 0.0);
+    wave.leadS = inLimits(wave.leadS, 0.0, kWaveLeadMaxS, 0.0);
     wave.gainDb = inLimits(wave.gainDb, kWaveGainMinDb, kWaveGainMaxDb, 0.0);
     wave.fadeInMs = inLimits(wave.fadeInMs, 0.0, kWaveFadeMaxMs, 0.0);
     wave.fadeOutMs = inLimits(wave.fadeOutMs, 0.0, kWaveFadeMaxMs, 0.0);

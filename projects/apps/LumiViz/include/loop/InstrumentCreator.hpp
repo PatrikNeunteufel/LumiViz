@@ -729,6 +729,8 @@ private:
     /// the window (Bootstrap_Integration.md §6).
     void finishTuning();
     QTimer* m_tuningDoneTimer = nullptr;       ///< checks whether it is done
+    /// 36-9d: the pictures of a section take about a second (every player is computed) — they follow once the values rest.
+    QTimer* m_imagesTimer = nullptr;
     void checkTuning();
     int m_playVelocityLevel = 0;                  ///< Play at
     QWidget* m_velocityLevelRow = nullptr;

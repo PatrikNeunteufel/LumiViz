@@ -24,6 +24,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/BowCore.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/BowedString.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/Section.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/SectionValues.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/Strings.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/bow/ThermalFriction.hpp"
 )

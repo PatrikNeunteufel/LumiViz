@@ -47,6 +47,7 @@
 #include "InstrumentCore/Bridge.hpp"
 #include "InstrumentCore/Curve.hpp"
 #include "InstrumentCore/ToneJob.hpp"
+#include "InstrumentModels/bow/SectionValues.hpp"
 #include "InstrumentModels/bow/Strings.hpp"
 #include "InstrumentModels/bow/ThermalFriction.hpp"
 #include "InstrumentModels/common/Dynamics.hpp"
@@ -163,6 +164,10 @@ struct BowPerformance
         return overTheFingerboard ? (muted ? pathTastoMuted : pathTasto) : muted ? pathMuted : path;
     }
     double outputReference = 1.0;
+
+    /// Since 36-9d: the players; one is the instrument alone. `BowRun` and the tuner know only one, the factory builds a
+    /// `SectionCore` from two on.
+    SectionValues section{.voices = 1};
 };
 
 /// Where the bow is and what it does.

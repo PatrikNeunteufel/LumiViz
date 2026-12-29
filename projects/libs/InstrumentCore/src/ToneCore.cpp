@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace lumi::core_models
 {
@@ -25,6 +26,7 @@ std::vector<std::string> Factory::registerType(CoreType type)
 {
     std::vector<std::string> errors = checkTable(type.table);
     if (!type.create) errors.push_back("no create function");
+    if (type.perBody.empty() == static_cast<bool>(type.createWithBodies)) errors.push_back("values per body without createWithBodies or the other way round");
     if (type.info.stringSet && !type.stringSetFrom) errors.push_back("string set announced without stringSetFrom");
     if (!type.info.stringSet && type.stringSetFrom) errors.push_back("stringSetFrom without string set in the information");
     if (!type.table.core.empty() && this->type(type.table.core) != nullptr) errors.push_back("core registered twice: " + type.table.core);
@@ -47,7 +49,34 @@ std::vector<std::string> Factory::names() const
     return n;
 }
 
+Values withBody(const CoreType& type, const Values& values, const Values& body)
+{
+    Values whole = values;
+    for (const std::string& name : type.perBody)
+    {
+        if (const Value* w = body.find(name)) whole.set(name, *w);
+        if (const std::string fingerprint = body.fingerprintOf(name); !fingerprint.empty()) whole.rememberFingerprint(name, fingerprint);
+    }
+    return whole;
+}
+
+Values perBodyOf(const CoreType& type, const Values& values)
+{
+    Values own;
+    for (const std::string& name : type.perBody)
+    {
+        if (const Value* w = values.find(name)) own.set(name, *w);
+        if (const std::string fingerprint = values.fingerprintOf(name); !fingerprint.empty()) own.rememberFingerprint(name, fingerprint);
+    }
+    return own;
+}
+
 std::shared_ptr<const ToneCore> Factory::create(std::string_view name, Values values, std::vector<std::string>* errors) const
+{
+    return create(name, std::move(values), {}, errors);
+}
+
+std::shared_ptr<const ToneCore> Factory::create(std::string_view name, Values values, std::vector<Values> others, std::vector<std::string>* errors) const
 {
     const CoreType* t = type(name);
     if (t == nullptr)
@@ -56,12 +85,18 @@ std::shared_ptr<const ToneCore> Factory::create(std::string_view name, Values va
         return nullptr;
     }
     std::vector<std::string> f = sanitizeValues(t->table, values);
+    if (!t->createWithBodies) others.clear();
+    for (Values& w : others)
+    {
+        const std::vector<std::string> more = sanitizeValues(t->table, w);
+        f.insert(f.end(), more.begin(), more.end());
+    }
     if (!f.empty())
     {
         if (errors != nullptr) errors->insert(errors->end(), f.begin(), f.end());
         return nullptr;
     }
-    return t->create(values);
+    return others.empty() ? t->create(values) : t->createWithBodies(values, others);
 }
 
 double normalize(const Factory& factory, std::string_view core, Values values, std::string_view referenceName, const ToneJob& probe,
@@ -163,7 +198,9 @@ double normalizeByTable(const Factory& factory, std::string_view core, const Val
     // NT1 a: at the middle playable key — the values sanitized so that the core can name its keys
     Values sanitized = values;
     if (!sanitizeValues(t->table, sanitized).empty()) sanitized = values;
-    return normalize(factory, core, values, t->table.referenceValue, referenceProbe(*t, sanitized), t->table.referenceRounds, errors);
+    Values played = values;
+    if (t->onePlayer) t->onePlayer(played);  // 36-9d
+    return normalize(factory, core, std::move(played), t->table.referenceValue, referenceProbe(*t, sanitized), t->table.referenceRounds, errors);
 }
 
 }  // namespace lumi::core_models

@@ -99,6 +99,7 @@ void clear(QLayout* layout)
 /// parameter table.
 QString controlText(double value, const core_models::ParameterSpec& a)
 {
+    if (a.kind == core_models::ValueKind::Integer) return withUnit(QString::number(std::llround(value)), a.unit);
     if (a.unit.empty() && a.from == 0.0 && a.to == 1.0) return QStringLiteral("%1 %").arg(std::lround(100.0 * value));
     if (a.unit.empty() && a.to <= 1.0) return QStringLiteral("%1 %").arg(numberText(std::round(1000.0 * value) / 10.0));  // e.g. of the string
     if (a.unit == "s") return QStringLiteral("%1 ms").arg(std::lround(1000.0 * value));
@@ -106,9 +107,10 @@ QString controlText(double value, const core_models::ParameterSpec& a)
     return withUnit(numberText(value), a.unit);
 }
 
-/// The position of a value on its control and back, on the scale of the parameter table.
+/// The position of a value on its control and back, on the scale of the parameter table; a whole number is its own position.
 int positionOf(double value, const core_models::ParameterSpec& a)
 {
+    if (a.kind == core_models::ValueKind::Integer) return static_cast<int>(std::lround(std::clamp(value, a.from, a.to)));
     const double w = std::clamp(value, a.from, a.to);
     const double u = a.scale == core_models::Scale::Logarithmic && a.from > 0.0 ? std::log(w / a.from) / std::log(a.to / a.from) : (w - a.from) / (a.to - a.from);
     return static_cast<int>(std::lround(u * CoreView::kSliderSteps));
@@ -116,6 +118,7 @@ int positionOf(double value, const core_models::ParameterSpec& a)
 
 double valueAtPosition(int position, const core_models::ParameterSpec& a)
 {
+    if (a.kind == core_models::ValueKind::Integer) return position;
     const double u = static_cast<double>(position) / CoreView::kSliderSteps;
     const double w = a.scale == core_models::Scale::Logarithmic && a.from > 0.0 ? a.from * std::pow(a.to / a.from, u) : a.from + u * (a.to - a.from);
     // to three significant digits, as it is displayed
@@ -124,6 +127,7 @@ double valueAtPosition(int position, const core_models::ParameterSpec& a)
 
 double numberOf(const core_models::Value* w, double fallback)
 {
+    if (const auto* g = w != nullptr ? std::get_if<std::int64_t>(w) : nullptr) return static_cast<double>(*g);
     const auto* d = w != nullptr ? std::get_if<double>(w) : nullptr;
     return d != nullptr ? *d : fallback;
 }
@@ -551,6 +555,69 @@ void CoreView::setByHand(Layer& layer, const QString& name, core_models::Value v
     if (!a->adjustable) layer.coreValues.setSources(key, {kByHand});
 }
 
+void CoreView::setBodyAt(Layer& layer, std::size_t body, const QString& link)
+{
+    if (body > layer.otherBodies.size()) return;
+    const core_models::CoreType* type = typeOf(layer);
+    const bool tuned = type != nullptr && type->setBody;
+    const std::shared_ptr<const SoundboardInSound> board = tuned ? soundboardOf(link) : nullptr;
+    const core_models::Bridge* bridge = board != nullptr ? board->bridge.get() : nullptr;
+    if (body == 0)
+    {
+        // the further ones have their own values, those of the first stay out of them
+        layer.bodyRef = link;
+        if (tuned) type->setBody(layer.coreValues, bridge);
+        return;
+    }
+    LayerBody& one = layer.otherBodies[body - 1];
+    one.bodyRef = link;
+    if (!tuned) return;
+    core_models::Values values = valuesAtBody(layer, body);
+    type->setBody(values, bridge);
+    one.values = core_models::perBodyOf(*type, values);
+}
+
+void CoreView::addBody(Layer& layer)
+{
+    const core_models::CoreType* type = typeOf(layer);
+    if (type == nullptr || !type->createWithBodies || layer.bodyRef.isEmpty() || static_cast<int>(layer.otherBodies.size()) >= kOtherBodiesMax) return;
+    const std::vector<QString> there = bodiesOf(layer);
+    const QString family = layer.bodyRef.section(QLatin1Char('_'), 0, 0) + QLatin1Char('_');
+    QString link = layer.bodyRef;
+    for (const QString& file : QDir(bundledBodyFolder()).entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name))
+    {
+        const QString one = QStringLiteral("lib:") + file.chopped(static_cast<qsizetype>(std::string_view(".lvinstbody").size()));
+        if (!one.startsWith(family) || std::find(there.begin(), there.end(), one) != there.end()) continue;
+        link = one;
+        break;
+    }
+    layer.otherBodies.push_back({link, core_models::perBodyOf(*type, layer.coreValues)});
+    setBodyAt(layer, layer.otherBodies.size(), link);
+}
+
+void CoreView::removeBody(Layer& layer, std::size_t body)
+{
+    if (body >= 1 && body <= layer.otherBodies.size()) layer.otherBodies.erase(layer.otherBodies.begin() + static_cast<std::ptrdiff_t>(body - 1));
+}
+
+int CoreView::playersOnBody(const Layer& layer, std::size_t body)
+{
+    const int bodies = static_cast<int>(layer.otherBodies.size()) + 1;
+    const int players = playersOf(layer);
+    return players / bodies + (static_cast<int>(body) < players % bodies ? 1 : 0);
+}
+
+std::vector<std::string> CoreView::staleOf(const Layer& layer)
+{
+    const core_models::CoreType* type = typeOf(layer);
+    std::vector<std::string> stale;
+    if (type == nullptr) return stale;
+    for (std::size_t b = 0; b <= layer.otherBodies.size(); ++b)
+        for (std::string& n : core_models::staleTunedValues(type->table, valuesAtBody(layer, b)))
+            if (std::find(stale.begin(), stale.end(), n) == stale.end()) stale.push_back(std::move(n));
+    return stale;
+}
+
 void CoreView::setTuning(bool running, const QString& message)
 {
     m_isTuning = running;
@@ -573,7 +640,7 @@ void CoreView::showTuning()
         return;
     }
     QStringList stale;
-    for (const std::string& n : core_models::staleTunedValues(type->table, m_layer.coreValues))
+    for (const std::string& n : staleOf(m_layer))
         if (const core_models::ParameterSpec* a = core_models::findSpec(type->table, n)) stale << trTable(a->title);
     QString text = m_tuningMessage;
     if (m_isTuning)
@@ -590,7 +657,19 @@ void CoreView::showTuning()
             const core_models::Value* v = valueInTemplate(a);
             if (w != nullptr && v != nullptr && *w != *v) changed << trTable(a.title);
         }
-        text = changed.isEmpty() ? tr("The tuned values no longer fit: %1").arg(stale.join(QStringLiteral(", ")))
+        // 36-9d: which of several bodies it is about — if the first fits, what else has changed was tuned already
+        QStringList bodies;
+        const bool firstFits = core_models::staleTunedValues(type->table, m_layer.coreValues).empty();
+        if (!m_layer.otherBodies.empty() && (firstFits || changed.isEmpty()))
+        {
+            const std::vector<QString> links = bodiesOf(m_layer);
+            for (std::size_t b = 0; b < links.size(); ++b)
+                if (const QString name = links[b].section(QLatin1Char(':'), -1);
+                    !core_models::staleTunedValues(type->table, valuesAtBody(m_layer, b)).empty() && !bodies.contains(name))
+                    bodies << name;
+        }
+        text = !bodies.isEmpty() ? tr("%1: the tuned values do not fit").arg(bodies.join(QStringLiteral(", ")))
+               : changed.isEmpty() ? tr("The tuned values no longer fit: %1").arg(stale.join(QStringLiteral(", ")))
                                    : tr("%1 changed — the tuned values no longer fit: %2").arg(changed.join(QStringLiteral(", ")), stale.join(QStringLiteral(", ")));
         if (!m_tuningMessage.isEmpty()) text = m_tuningMessage + QLatin1Char('\n') + text;
     }
@@ -833,7 +912,7 @@ void CoreView::showState(const Layer& layer, Part part)
 {
     // the same core and the same box: build nothing anew, only update — a control may be reporting right now
     if (typeOf(layer) != nullptr && part == m_part && m_layer.coreName == layer.coreName &&
-        (part == Part::Body ? m_bodySelection != nullptr : !m_controlValues.isEmpty()))
+        (part == Part::Body ? m_bodyRows.size() == layer.otherBodies.size() + 1 : !m_controlValues.isEmpty()))
     {
         m_layer = layer;
         showHeader();
@@ -865,20 +944,40 @@ void CoreView::showState(const Layer& layer, Part part)
 
 void CoreView::showBody()
 {
-    const QString& link = m_layer.bodyRef;
-    const std::shared_ptr<const SoundboardInSound> noiseFloor = link.isEmpty() ? nullptr : soundboardOf(link);
-    QString value = tr("none — the force at the bridge, both sides alike");
-    if (!link.isEmpty()) value = noiseFloor ? link : tr("%1 (not found)").arg(link);
-    m_rows = QStringList{QStringLiteral("Body: %1").arg(value)};
-    if (m_bodySelection == nullptr) return;
-    const QSignalBlocker rest(m_bodySelection);
-    int slot = m_bodySelection->findData(link);
-    if (slot < 0)
+    const core_models::CoreType* type = typeOf(m_layer);
+    const std::size_t bodies = m_layer.otherBodies.size() + 1;
+    // who plays on it and whether it is tuned: only where there is something to share out
+    const bool shared = type != nullptr && type->createWithBodies && (bodies > 1 || playersOf(m_layer) > 1);
+    m_rows.clear();
+    for (std::size_t b = 0; b < bodies; ++b)
     {
-        m_bodySelection->addItem(noiseFloor ? link : value, link);
-        slot = m_bodySelection->count() - 1;
+        const QString& link = b == 0 ? m_layer.bodyRef : m_layer.otherBodies[b - 1].bodyRef;
+        const bool found = !link.isEmpty() && soundboardOf(link) != nullptr;
+        QString value = tr("none — the force at the bridge, both sides alike");
+        if (!link.isEmpty()) value = found ? link : tr("%1 (not found)").arg(link);
+        const int players = playersOnBody(m_layer, b);
+        const QString playing = players == 0 ? tr("not used") : players == 1 ? tr("1 player") : tr("%1 players").arg(players);
+        const QString state = core_models::staleTunedValues(type->table, valuesAtBody(m_layer, b)).empty() ? tr("Tuned") : tr("Changed");
+        QString text = b == 0 ? QStringLiteral("Body: %1").arg(value) : QStringLiteral("Body %1: %2").arg(b + 1).arg(value);
+        if (shared) text += QStringLiteral(" · %1 [%2]").arg(playing, state);
+        m_rows << text;
+        if (b >= m_bodyRows.size()) continue;
+        const BodyRow& row = m_bodyRows[b];
+        const QSignalBlocker rest(row.choice);
+        int slot = row.choice->findData(link);
+        if (slot < 0)
+        {
+            row.choice->addItem(found ? link : value, link);
+            slot = row.choice->count() - 1;
+        }
+        row.choice->setCurrentIndex(slot);
+        row.players->setText(playing);
+        row.state->setText(state);
+        row.players->setVisible(shared);
+        row.state->setVisible(shared);
     }
-    m_bodySelection->setCurrentIndex(slot);
+    if (m_bodyRows.empty()) return;
+    const std::shared_ptr<const SoundboardInSound> noiseFloor = m_layer.bodyRef.isEmpty() ? nullptr : soundboardOf(m_layer.bodyRef);
     if (noiseFloor == nullptr)
     {
         m_bodyPlaces->setText(tr("—"));
@@ -900,7 +999,10 @@ void CoreView::showHeader()
     {
         // FU1 a: the body at the layer — the app convolves the force of the core with its response
         m_headPitch->setText(tr("Body"));
-        m_subtitle->setText(tr("The resonance body the force of the core sounds through, heard at two places above it"));
+        m_subtitle->setText(type->createWithBodies
+                                ? tr("The resonance body the force of the core sounds through, heard at two places above it. "
+                                     "The players of a section take the bodies in turn")
+                                : tr("The resonance body the force of the core sounds through, heard at two places above it"));
         return;
     }
     m_headPitch->setText(tr("Core · %1").arg(trTable(table.title)));
@@ -928,10 +1030,11 @@ void CoreView::build()
 {
     // the grid layout from scratch: a parameter table has a few dozen rows (a row with a curve is a layout of its own)
     clear(m_grid);
+    for (int r = 0; r < m_grid->rowCount(); ++r) m_grid->setRowStretch(r, 0);  // a longer view before it left one behind
     m_rows.clear();
     m_groupNames.clear();
     m_controlValues.clear();
-    m_bodySelection = nullptr;
+    m_bodyRows.clear();
     m_bodyPlaces = nullptr;
     const core_models::CoreType* type = typeOf(m_layer);
     const Layer& s = m_layer;
@@ -948,7 +1051,7 @@ void CoreView::build()
     const core_models::ParameterTable& table = type->table;
     showHeader();
     m_hint->setVisible(m_part == Part::Core);
-    m_hint->setText(table.onlyAdjustable ? tr("Only the group at the top can be edited. A value you change is marked \"Set by you\"")
+    m_hint->setText(table.onlyAdjustable ? tr("Only the groups with sliders can be edited. A value you change is marked \"Set by you\"")
                                          : tr("Click a curve to edit it. A value you change is marked \"Set by you\""));
     // 34m-10h-4 (XB2 a): the groups to adjust first
     std::vector<std::string> groups = table.groups;
@@ -957,26 +1060,62 @@ void CoreView::build()
     if (m_part == Part::Body)
     {
         // UF12 a: the body from the list of bundled ones or "none"; the listening point belongs to it and is only named
-        m_bodySelection = new QComboBox(m_content);
-        m_bodySelection->setObjectName(QStringLiteral("creatorCoreBody"));
-        m_bodySelection->setToolTip(tr("The bodies that come with the program. A key without a point on the bridge of the body plays without it"));
-        m_bodySelection->installEventFilter(this);
-        m_bodySelection->addItem(tr("none"), QString());
-        for (const QString& file : QDir(bundledBodyFolder()).entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name))
+        const QStringList files = QDir(bundledBodyFolder()).entryList({QStringLiteral("*.lvinstbody")}, QDir::Files, QDir::Name);
+        const int bodies = static_cast<int>(s.otherBodies.size()) + 1;
+        for (int b = 0; b < bodies; ++b)
         {
-            const QString name = file.chopped(static_cast<qsizetype>(std::string_view(".lvinstbody").size()));
-            m_bodySelection->addItem(name, QStringLiteral("lib:") + name);
+            const QString suffix = b == 0 ? QString() : QStringLiteral("_%1").arg(b + 1);
+            BodyRow one;
+            one.choice = new QComboBox(m_content);
+            one.choice->setObjectName(QStringLiteral("creatorCoreBody") + suffix);
+            one.choice->setToolTip(tr("The bodies that come with the program. A key without a point on the bridge of the body plays without it"));
+            one.choice->installEventFilter(this);
+            if (bodies == 1) one.choice->addItem(tr("none"), QString());  // several bodies: each player has one
+            for (const QString& file : files)
+            {
+                const QString name = file.chopped(static_cast<qsizetype>(std::string_view(".lvinstbody").size()));
+                one.choice->addItem(name, QStringLiteral("lib:") + name);
+            }
+            one.players = new QLabel(m_content);
+            one.players->setObjectName(QStringLiteral("creatorCoreBodyPlayers") + suffix);
+            one.state = new QLabel(m_content);
+            one.state->setObjectName(QStringLiteral("creatorCoreBodyState") + suffix);
+            one.state->setToolTip(tr("Whether the tuned values fit this body — Retune calculates only what no longer fits"));
+            connect(one.choice, &QComboBox::currentIndexChanged, this,
+                    [this, b, choice = one.choice](int slot) { Q_EMIT bodyChanged(b, choice->itemData(slot).toString()); });
+            m_grid->addWidget(new QLabel(bodies == 1 ? tr("Body") : tr("Body %1").arg(b + 1), m_content), b, 0);
+            m_grid->addWidget(one.choice, b, 1);
+            m_grid->addWidget(one.players, b, 2);
+            m_grid->addWidget(one.state, b, 3);
+            if (b > 0)
+            {
+                auto* remove = new QToolButton(m_content);
+                remove->setObjectName(QStringLiteral("creatorCoreBodyRemove") + suffix);
+                remove->setText(QStringLiteral("×"));
+                remove->setAutoRaise(true);
+                remove->setToolTip(tr("Remove this body"));
+                // delayed: the rebuild deletes the button that is reporting
+                connect(remove, &QToolButton::clicked, this, [this, b] { Q_EMIT bodyRemoved(b); }, Qt::QueuedConnection);
+                m_grid->addWidget(remove, b, 4);
+            }
+            m_bodyRows.push_back(one);
+        }
+        int line = bodies;
+        if (type->createWithBodies)
+        {
+            auto* add = new QPushButton(tr("+ Add body"), m_content);
+            add->setObjectName(QStringLiteral("creatorCoreBodyAdd"));
+            add->setToolTip(tr("One body more for the players of a section. It has to be tuned: Retune"));
+            add->setEnabled(!s.bodyRef.isEmpty() && bodies <= kOtherBodiesMax);
+            connect(add, &QPushButton::clicked, this, &CoreView::bodyAdded, Qt::QueuedConnection);
+            m_grid->addWidget(add, line++, 1, Qt::AlignLeft);
         }
         m_bodyPlaces = new QLabel(m_content);
         m_bodyPlaces->setObjectName(QStringLiteral("creatorCoreBodyPlaces"));
         m_bodyPlaces->setToolTip(tr("Where the body is heard, left and right — part of the body, not a setting"));
-        connect(m_bodySelection, &QComboBox::currentIndexChanged, this,
-                [this](int slot) { Q_EMIT bodyChanged(m_bodySelection->itemData(slot).toString()); });
-        m_grid->addWidget(new QLabel(tr("Body"), m_content), 0, 0);
-        m_grid->addWidget(m_bodySelection, 0, 1);
-        m_grid->addWidget(new QLabel(tr("Heard at"), m_content), 1, 0);
-        m_grid->addWidget(m_bodyPlaces, 1, 1, 1, 2);
-        m_grid->setRowStretch(2, 1);
+        m_grid->addWidget(new QLabel(tr("Heard at"), m_content), line, 0);
+        m_grid->addWidget(m_bodyPlaces, line, 1, 1, 4);
+        m_grid->setRowStretch(line + 1, 1);
         showBody();
         showTuning();
         return;
@@ -1013,7 +1152,7 @@ void CoreView::build()
         if (hasAdjustable(table, groupStd) && !closed)
         {
             auto* defaults = new QPushButton(tr("Defaults"), m_content);
-            defaults->setObjectName(QStringLiteral("creatorCoreDefaults"));
+            defaults->setObjectName(QStringLiteral("creatorCoreDefaults_") + group);
             defaults->setToolTip(tr("Set the values of this group back to those of the core"));
             connect(defaults, &QPushButton::clicked, this, [this, groupStd, type] {
                 for (const core_models::ParameterSpec& a : type->table.values)
@@ -1065,12 +1204,13 @@ void CoreView::build()
                 connect(button, &QPushButton::clicked, this, [this, spec = &a] { editList(*spec); });
                 part = button;
             }
-            else if (a.kind == core_models::ValueKind::Number)
+            else if (a.kind == core_models::ValueKind::Number || (a.kind == core_models::ValueKind::Integer && a.adjustable))
             {
+                const bool whole = a.kind == core_models::ValueKind::Integer;  // 36-9d: the players of a section
                 controlValue.slider = new QSlider(Qt::Horizontal, m_content);
                 controlValue.slider->setObjectName(QStringLiteral("creatorCoreSlider_") + qs(name));
-                controlValue.slider->setRange(0, kSliderSteps);
-                controlValue.slider->setPageStep(kSliderSteps / 20);
+                controlValue.slider->setRange(whole ? static_cast<int>(a.from) : 0, whole ? static_cast<int>(a.to) : kSliderSteps);
+                controlValue.slider->setPageStep(whole ? 1 : kSliderSteps / 20);
                 controlValue.slider->setMinimumWidth(120);
                 controlValue.slider->setToolTip(a.origin.empty() ? evidenceLevelTitle(a.evidenceLevel) : evidenceLevelTitle(a.evidenceLevel) + QStringLiteral(": ") + trTable(a.origin));
                 // values that determine the sound recompute images and level: reported on release, the text runs along
@@ -1079,7 +1219,10 @@ void CoreView::build()
                     if (QLabel* text = m_controlValues.value(qs(spec->name)).value) text->setText(controlText(valueAtPosition(position, *spec), *spec));
                 });
                 connect(controlValue.slider, &QSlider::valueChanged, this,
-                        [this, spec = &a](int position) { Q_EMIT valueChanged(qs(spec->name), core_models::Value(valueAtPosition(position, *spec))); });
+                        [this, spec = &a](int position) {
+                            const double value = valueAtPosition(position, *spec);
+                            Q_EMIT valueChanged(qs(spec->name), spec->kind == core_models::ValueKind::Integer ? core_models::Value(static_cast<std::int64_t>(value)) : core_models::Value(value));
+                        });
                 controlValue.value->setMinimumWidth(controlValue.value->fontMetrics().horizontalAdvance(QStringLiteral("0000 m/s²")));
                 part = controlValue.slider;
             }

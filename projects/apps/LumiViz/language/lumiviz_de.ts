@@ -8256,6 +8256,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>BLEND_AVG mit dem Original statt Ersetzen</translation>
     </message>
     <message>
+        <source>BO18 a, BO24 a: set; cello at the peak of one cellist on a short test string (O Neill et al. 2025), no source for viola and double bass (report 2026-12-28_S319_kern_bowedstring.md)</source>
+        <translation>BO18 a, BO24 a: gesetzt; Cello bei der Spitze eines Cellisten an einer kurzen Messsaite (O Neill u. a. 2025), für Viola und Kontrabass ohne Quelle (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
+    </message>
+    <message>
         <source>BO18 a: set, less than twice the least one where the greatest force ends the way (report 2026-12-28_S318_weg_der_staerke.md)</source>
         <translation>BO18 a: gesetzt, weniger als das Doppelte der kleinsten, wo die größte Kraft den Weg beendet (Bericht 2026-12-28_S318_weg_der_staerke.md)</translation>
     </message>
@@ -8272,12 +8276,16 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>BO22 a: am Kern für die Klangfarbe über der Stärke gewählt, nicht an Spielern gemessen; Askenfelt 1988 findet an der Violine von piano bis forte denselben Faktor (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
     </message>
     <message>
-        <source>Body</source>
-        <translation>Korpus</translation>
+        <source>BO36 a: eight set, every player computed in full; one = the instrument alone</source>
+        <translation>BO36 a: acht gesetzt, jeder Spieler ganz gerechnet; einer = das Instrument allein</translation>
     </message>
     <message>
-        <source>Bow length</source>
-        <translation>Bogenlänge</translation>
+        <source>BO37 a: standard deviation per player and note; with it a partial becomes as wide as those of first violins in Mattheij 2010 (report 2026-12-29_S322_streuung_streichergruppe.md)</source>
+        <translation>BO37 a: Standardabweichung je Spieler und Note; damit wird ein Teilton so breit wie bei ersten Violinen in Mattheij 2010 (Bericht 2026-12-29_S322_streuung_streichergruppe.md)</translation>
+    </message>
+    <message>
+        <source>BO38 a: standard deviation of professional and amateur violins, Pätynen 2011 Tab. 7.1; at most 100 ms before or after the beat (set)</source>
+        <translation>BO38 a: Standardabweichung von Berufs- und Laiengeigern, Pätynen 2011 Tab. 7.1; höchstens 100 ms vor oder nach dem Schlag (gesetzt)</translation>
     </message>
     <message>
         <source>BPM estimator keeps the beat going through fade-outs (AVS smart beat)</source>
@@ -8644,6 +8652,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Unschärfe 3x3</translation>
     </message>
     <message>
+        <source>Body</source>
+        <translation>Korpus</translation>
+    </message>
+    <message>
         <source>Bolt</source>
         <translation>Blitz</translation>
     </message>
@@ -8722,6 +8734,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Bow force low pp</source>
         <translation>Bogendruck tief pp</translation>
+    </message>
+    <message>
+        <source>Bow length</source>
+        <translation>Bogenlänge</translation>
     </message>
     <message>
         <source>Bow position</source>
@@ -8934,22 +8950,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>CH4 Enabled</source>
         <translation>CH4 aktiv</translation>
-    </message>
-    <message>
-        <source>Col legno, mass of the stick at the string</source>
-        <translation>Col legno, Masse der Stange an der Saite</translation>
-    </message>
-    <message>
-        <source>Col legno, speed at ff</source>
-        <translation>Col legno, Geschwindigkeit im ff</translation>
-    </message>
-    <message>
-        <source>Col legno, stiffness of the contact</source>
-        <translation>Col legno, Steife des Kontakts</translation>
-    </message>
-    <message>
-        <source>Contact without a lane (0 = tasto, 1 = ordinary, 2 = ponticello)</source>
-        <translation>Kontaktstelle ohne Spur (0 = Tasto, 1 = normal, 2 = Ponticello)</translation>
     </message>
     <message>
         <source>CRT Monitor</source>
@@ -9188,6 +9188,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Code-Steuerung</translation>
     </message>
     <message>
+        <source>Col legno, mass of the stick at the string</source>
+        <translation>Col legno, Masse der Stange an der Saite</translation>
+    </message>
+    <message>
+        <source>Col legno, speed at ff</source>
+        <translation>Col legno, Geschwindigkeit im ff</translation>
+    </message>
+    <message>
+        <source>Col legno, stiffness of the contact</source>
+        <translation>Col legno, Steife des Kontakts</translation>
+    </message>
+    <message>
         <source>Cold Swarm</source>
         <translation>Kalter Schwarm</translation>
     </message>
@@ -9326,6 +9338,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Constrain output to [0,1] range</source>
         <translation>Ausgabe auf den Bereich [0,1] begrenzen</translation>
+    </message>
+    <message>
+        <source>Contact without a lane (0 = tasto, 1 = ordinary, 2 = ponticello)</source>
+        <translation>Kontaktstelle ohne Spur (0 = Tasto, 1 = normal, 2 = Ponticello)</translation>
     </message>
     <message>
         <source>Container for a complete visual with its own runtime; crossfades between groups.</source>
@@ -10168,362 +10184,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>FFT-Spektrum: f 0..1 = tief..hoch (Zeile 0 der 512x2-Textur)</translation>
     </message>
     <message>
-        <source>Fluctuation</source>
-        <translation>Schwankung</translation>
-    </message>
-    <message>
-        <source>Force at ff</source>
-        <translation>Kraft im ff</translation>
-    </message>
-    <message>
-        <source>Force over the least one at the limit</source>
-        <translation>Kraft über der kleinsten an der Grenze</translation>
-    </message>
-    <message>
-        <source>Force over the least one, f</source>
-        <translation>Kraft über der kleinsten, f</translation>
-    </message>
-    <message>
-        <source>Force over the least one, ff</source>
-        <translation>Kraft über der kleinsten, ff</translation>
-    </message>
-    <message>
-        <source>Force over the least one, mf</source>
-        <translation>Kraft über der kleinsten, mf</translation>
-    </message>
-    <message>
-        <source>Force over the least one, p</source>
-        <translation>Kraft über der kleinsten, p</translation>
-    </message>
-    <message>
-        <source>Force over the least one, pp</source>
-        <translation>Kraft über der kleinsten, pp</translation>
-    </message>
-    <message>
-        <source>Force, f</source>
-        <translation>Kraft, f</translation>
-    </message>
-    <message>
-        <source>Force, ff</source>
-        <translation>Kraft, ff</translation>
-    </message>
-    <message>
-        <source>Force, mf</source>
-        <translation>Kraft, mf</translation>
-    </message>
-    <message>
-        <source>Force, p</source>
-        <translation>Kraft, p</translation>
-    </message>
-    <message>
-        <source>Force, pp</source>
-        <translation>Kraft, pp</translation>
-    </message>
-    <message>
-        <source>Friction of cold rosin</source>
-        <translation>Reibung kalt</translation>
-    </message>
-    <message>
-        <source>Friction of hot rosin</source>
-        <translation>Reibung heiß</translation>
-    </message>
-    <message>
-        <source>from the moment of inertia of a bow, 35 cm from its pivot (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>aus dem Trägheitsmoment eines Bogens, 35 cm von seinem Drehpunkt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>Greatest force</source>
-        <translation>Größte Kraft</translation>
-    </message>
-    <message>
-        <source>Greatest speed</source>
-        <translation>Größtes Tempo</translation>
-    </message>
-    <message>
-        <source>Hair, damping per width</source>
-        <translation>Haare, Dämpfung je Breite</translation>
-    </message>
-    <message>
-        <source>Hair, mass per width</source>
-        <translation>Haare, Masse je Breite</translation>
-    </message>
-    <message>
-        <source>Hair, stiffness per width</source>
-        <translation>Haare, Steife je Breite</translation>
-    </message>
-    <message>
-        <source>Heat capacity of the contact</source>
-        <translation>Wärmekapazität des Kontakts</translation>
-    </message>
-    <message>
-        <source>Heat carried off by motion</source>
-        <translation>Wärmeabfuhr durch Bewegung</translation>
-    </message>
-    <message>
-        <source>Heat lost at rest</source>
-        <translation>Wärmeabfuhr in Ruhe</translation>
-    </message>
-    <message>
-        <source>Highest semitone</source>
-        <translation>Höchster Halbton</translation>
-    </message>
-    <message>
-        <source>Level against ff, f</source>
-        <translation>Pegel gegen ff, f</translation>
-    </message>
-    <message>
-        <source>Level against ff, mf</source>
-        <translation>Pegel gegen ff, mf</translation>
-    </message>
-    <message>
-        <source>Level against ff, p</source>
-        <translation>Pegel gegen ff, p</translation>
-    </message>
-    <message>
-        <source>Level against ff, pp</source>
-        <translation>Pegel gegen ff, pp</translation>
-    </message>
-    <message>
-        <source>Lifting the bow</source>
-        <translation>Abheben des Bogens</translation>
-    </message>
-    <message>
-        <source>Longest start of the bow</source>
-        <translation>Längster Anlauf des Bogens</translation>
-    </message>
-    <message>
-        <source>Loss at the finger</source>
-        <translation>Verlust am Finger</translation>
-    </message>
-    <message>
-        <source>Loss at the finger, exponent of the place</source>
-        <translation>Verlust am Finger, Exponent der Lage</translation>
-    </message>
-    <message>
-        <source>Loss, air</source>
-        <translation>Verlust, Luft</translation>
-    </message>
-    <message>
-        <source>Loss, bending</source>
-        <translation>Verlust, Biegung</translation>
-    </message>
-    <message>
-        <source>Loss, friction</source>
-        <translation>Verlust, Reibung</translation>
-    </message>
-    <message>
-        <source>Mass of the mute</source>
-        <translation>Masse des Dämpfers</translation>
-    </message>
-    <message>
-        <source>Mute without a lane (0 = open, 1 = on)</source>
-        <translation>Dämpfer ohne Spur (0 = offen, 1 = aufgesetzt)</translation>
-    </message>
-    <message>
-        <source>one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>eine Sammlung, je Instrument ein Spieler oder eine Gruppe (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>Pizzicato, force at ff</source>
-        <translation>Pizzicato, Kraft im ff</translation>
-    </message>
-    <message>
-        <source>Pizzicato, place on the open string</source>
-        <translation>Pizzicato, Stelle an der leeren Saite</translation>
-    </message>
-    <message>
-        <source>Pizzicato, time to let go</source>
-        <translation>Pizzicato, Dauer des Loslassens</translation>
-    </message>
-    <message>
-        <source>Playing</source>
-        <translation>Spielweise</translation>
-    </message>
-    <message>
-        <source>Ponticello, distance from the bridge</source>
-        <translation>Ponticello, Abstand vom Steg</translation>
-    </message>
-    <message>
-        <source>Ponticello, force over the ordinary one</source>
-        <translation>Ponticello, Kraft gegen die normale</translation>
-    </message>
-    <message>
-        <source>Rosin</source>
-        <translation>Kolophonium</translation>
-    </message>
-    <message>
-        <source>set (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>set against the sound of six cellists, Zenodo 17207713 (BO34 a, report 2026-12-28_S321_tasto_ponticello.md)</source>
-        <translation>gesetzt im Vergleich mit dem Klang von sechs Cellisten, Zenodo 17207713 (BO34 a, Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
-    </message>
-    <message>
-        <source>set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>am Kern gesetzt: mehr Perioden mit einer Gleitphase als mit der gewöhnlichen Kraft (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>set so that ff is as loud against arco as in the notes of Iowa, key by key (report 2026-12-28_S321_vier_spielweisen.md)</source>
-        <translation>gesetzt, sodass ff gegen arco so laut ist wie in den Tönen von Iowa, Taste für Taste (Bericht 2026-12-28_S321_vier_spielweisen.md)</translation>
-    </message>
-    <message>
-        <source>set, chosen at the core so that one slip per period is reached on every string (36-8d)</source>
-        <translation>gesetzt, am Kern so gewählt, dass auf jeder Saite eine Gleitphase je Periode erreicht wird (36-8d)</translation>
-    </message>
-    <message>
-        <source>Shear strength left when hot</source>
-        <translation>Restfestigkeit, wenn heiß</translation>
-    </message>
-    <message>
-        <source>six cellists, Zenodo 17207713; on the violin 60 mm and a few millimeters (Askenfelt 1988, Guettler 2002), the others transferred by the length (report 2026-12-28_S321_tasto_ponticello.md)</source>
-        <translation>sechs Cellisten, Zenodo 17207713; an der Violine 60 mm und wenige Millimeter (Askenfelt 1988, Guettler 2002), die übrigen nach der Saitenlänge übertragen (Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
-    </message>
-    <message>
-        <source>Softening temperature</source>
-        <translation>Erweichungstemperatur</translation>
-    </message>
-    <message>
-        <source>Speed ahead of the force</source>
-        <translation>Geschwindigkeit vor der Kraft</translation>
-    </message>
-    <message>
-        <source>Speed at ff</source>
-        <translation>Geschwindigkeit im ff</translation>
-    </message>
-    <message>
-        <source>Speed over distance at ff</source>
-        <translation>Tempo durch Abstand bei ff</translation>
-    </message>
-    <message>
-        <source>Speed over distance at ff, at most</source>
-        <translation>Tempo durch Abstand bei ff, höchstens</translation>
-    </message>
-    <message>
-        <source>Speed over distance at pp</source>
-        <translation>Tempo durch Abstand bei pp</translation>
-    </message>
-    <message>
-        <source>Spiccato, distance from the bridge</source>
-        <translation>Spiccato, Abstand vom Steg</translation>
-    </message>
-    <message>
-        <source>Spiccato, force over the speed when softer, exponent</source>
-        <translation>Spiccato, Kraft über der Geschwindigkeit, wenn leiser, Exponent</translation>
-    </message>
-    <message>
-        <source>Spiccato, share of the swing on the string</source>
-        <translation>Spiccato, Anteil des Schwungs an der Saite</translation>
-    </message>
-    <message>
-        <source>Spiccato, softer than arco at ff</source>
-        <translation>Spiccato, leiser als arco im ff</translation>
-    </message>
-    <message>
-        <source>Spiccato, time of a swing</source>
-        <translation>Spiccato, Dauer eines Schwungs</translation>
-    </message>
-    <message>
-        <source>Stiffness of the contact</source>
-        <translation>Steife des Kontakts</translation>
-    </message>
-    <message>
-        <source>Tasto, distance from the bridge</source>
-        <translation>Tasto, Abstand vom Steg</translation>
-    </message>
-    <message>
-        <source>Tasto, softer than ordinary</source>
-        <translation>Tasto, leiser als normal</translation>
-    </message>
-    <message>
-        <source>TinySOL: 5.0 to 5.8 Hz in the median of each instrument (36-2)</source>
-        <translation>TinySOL: 5,0 bis 5,8 Hz im Median je Instrument (36-2)</translation>
-    </message>
-    <message>
-        <source>Torsion, impedance ratio</source>
-        <translation>Torsion, Verhältnis der Impedanz</translation>
-    </message>
-    <message>
-        <source>Torsion, quality</source>
-        <translation>Torsion, Güte</translation>
-    </message>
-    <message>
-        <source>Torsion, wave speed ratio</source>
-        <translation>Torsion, Verhältnis der Wellen</translation>
-    </message>
-    <message>
-        <source>Tremolo rate</source>
-        <translation>Tremolo-Rate</translation>
-    </message>
-    <message>
-        <source>Tremolo, force over the ordinary one</source>
-        <translation>Tremolo, Kraft über der gewöhnlichen</translation>
-    </message>
-    <message>
-        <source>tuned like the way of the ordinary place, from its greatest strength downwards (36-8c)</source>
-        <translation>gestimmt wie der Weg am normalen Ort, von dessen größter Stärke abwärts (36-8c)</translation>
-    </message>
-    <message>
-        <source>tuned through the model with the body at the bridge (BO29 a): per string and key the force, speed and lead of the speed with the most periods of one slip, equally loud against arco</source>
-        <translation>durch das Modell gestimmt, mit dem Körper am Steg (BO29 a): je Saite und Taste Kraft, Geschwindigkeit und Vorlauf der Geschwindigkeit mit den meisten Perioden mit einer Gleitphase, gegen arco gleich laut</translation>
-    </message>
-    <message>
-        <source>violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>Violine 7 bis 9 LU in einer Sammlung, die übrigen gleich gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>violin and viola Evangelista and Freire 2022, cello a dealer's figure, double bass set (report 2026-12-28_S321_spielweisen_werte.md)</source>
-        <translation>Violine und Viola Evangelista und Freire 2022, Cello Händlerangabe, Kontrabass gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
-    </message>
-    <message>
-        <source>Wavering of speed and force</source>
-        <translation>Schwankung von Tempo und Kraft</translation>
-    </message>
-    <message>
-        <source>Wavering of the pitch</source>
-        <translation>Schwankung der Tonhöhe</translation>
-    </message>
-    <message>
-        <source>Way of the strength</source>
-        <translation>Weg der Stärke</translation>
-    </message>
-    <message>
-        <source>Way of the strength, tasto</source>
-        <translation>Weg der Stärke, Tasto</translation>
-    </message>
-    <message>
-        <source>Way of the strength, tasto with mute</source>
-        <translation>Weg der Stärke, Tasto mit Dämpfer</translation>
-    </message>
-    <message>
-        <source>Way of the strength, with mute</source>
-        <translation>Weg der Stärke, mit Dämpfer</translation>
-    </message>
-    <message>
-        <source>Width of the hair</source>
-        <translation>Breite der Haare</translation>
-    </message>
-    <message>
-        <source>a number for the modes of the body at the bridge, 0 = a rigid bridge</source>
-        <translation>eine Zahl für die Moden des Körpers am Steg, 0 = ein starrer Steg</translation>
-    </message>
-    <message>
-        <source>fitted to the plucked notes of Iowa up to partial 24, the same for all four instruments (BO17 a)</source>
-        <translation>angepasst an die gezupften Töne von Iowa bis zum Teilton 24, gleich für alle vier Instrumente (BO17 a)</translation>
-    </message>
-    <message>
-        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, even strike (US4 a)</source>
-        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, gleichmäßiger Anschlag (US4 a)</translation>
-    </message>
-    <message>
-        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, no second plane (31d-7 A)</source>
-        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, keine zweite Ebene (31d-7 A)</translation>
-    </message>
-    <message>
-        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, three times Decay (HT3 a)</source>
-        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, dreimal Decay (HT3 a)</translation>
-    </message>
-    <message>
         <source>FX 1 (rain)</source>
         <translation>FX 1 (Regen)</translation>
     </message>
@@ -10776,6 +10436,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Blumenflöte</translation>
     </message>
     <message>
+        <source>Fluctuation</source>
+        <translation>Schwankung</translation>
+    </message>
+    <message>
         <source>Fluegel (RT-0425) gekappt auf 1,189 m (Yamaha U1 46,8″, nur Bericht) — keine Mensur eines Upright frei (F-7 a: aus Basslaenge und gemessenem B an K18 zurueckrechnen, lokal)</source>
         <translation>Flügel (RT-0425) gekappt auf 1,189 m (Yamaha U1 46,8″, nur Bericht) — keine Mensur eines Upright frei (F-7 a: aus Basslänge und gemessenem B an K18 zurückrechnen, lokal)</translation>
     </message>
@@ -10808,8 +10472,56 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Für den One Drop: Kick und Rimshot zusammen auf der Drei.</translation>
     </message>
     <message>
+        <source>Force at ff</source>
+        <translation>Kraft im ff</translation>
+    </message>
+    <message>
         <source>Force at release per key (level 0)</source>
         <translation>Kraft beim Loslassen je Taste (Pegel 0)</translation>
+    </message>
+    <message>
+        <source>Force over the least one at the limit</source>
+        <translation>Kraft über der kleinsten an der Grenze</translation>
+    </message>
+    <message>
+        <source>Force over the least one, f</source>
+        <translation>Kraft über der kleinsten, f</translation>
+    </message>
+    <message>
+        <source>Force over the least one, ff</source>
+        <translation>Kraft über der kleinsten, ff</translation>
+    </message>
+    <message>
+        <source>Force over the least one, mf</source>
+        <translation>Kraft über der kleinsten, mf</translation>
+    </message>
+    <message>
+        <source>Force over the least one, p</source>
+        <translation>Kraft über der kleinsten, p</translation>
+    </message>
+    <message>
+        <source>Force over the least one, pp</source>
+        <translation>Kraft über der kleinsten, pp</translation>
+    </message>
+    <message>
+        <source>Force, f</source>
+        <translation>Kraft, f</translation>
+    </message>
+    <message>
+        <source>Force, ff</source>
+        <translation>Kraft, ff</translation>
+    </message>
+    <message>
+        <source>Force, mf</source>
+        <translation>Kraft, mf</translation>
+    </message>
+    <message>
+        <source>Force, p</source>
+        <translation>Kraft, p</translation>
+    </message>
+    <message>
+        <source>Force, pp</source>
+        <translation>Kraft, pp</translation>
     </message>
     <message>
         <source>Fountain</source>
@@ -10894,6 +10606,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Frets</source>
         <translation>Bünde</translation>
+    </message>
+    <message>
+        <source>Friction of cold rosin</source>
+        <translation>Reibung kalt</translation>
+    </message>
+    <message>
+        <source>Friction of hot rosin</source>
+        <translation>Reibung heiß</translation>
     </message>
     <message>
         <source>Frozen Grain</source>
@@ -11088,6 +10808,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Reaktions-Diffusions-Simulation nach Gray-Scott.</translation>
     </message>
     <message>
+        <source>Greatest force</source>
+        <translation>Größte Kraft</translation>
+    </message>
+    <message>
+        <source>Greatest speed</source>
+        <translation>Größtes Tempo</translation>
+    </message>
+    <message>
         <source>Green</source>
         <translation>Grün</translation>
     </message>
@@ -11170,6 +10898,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Gunshot</source>
         <translation>Schuss</translation>
+    </message>
+    <message>
+        <source>Hair, damping per width</source>
+        <translation>Haare, Dämpfung je Breite</translation>
+    </message>
+    <message>
+        <source>Hair, mass per width</source>
+        <translation>Haare, Masse je Breite</translation>
+    </message>
+    <message>
+        <source>Hair, stiffness per width</source>
+        <translation>Haare, Steife je Breite</translation>
     </message>
     <message>
         <source>Half Second</source>
@@ -11288,6 +11028,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Herz und Stern</translation>
     </message>
     <message>
+        <source>Heat capacity of the contact</source>
+        <translation>Wärmekapazität des Kontakts</translation>
+    </message>
+    <message>
+        <source>Heat carried off by motion</source>
+        <translation>Wärmeabfuhr durch Bewegung</translation>
+    </message>
+    <message>
+        <source>Heat lost at rest</source>
+        <translation>Wärmeabfuhr in Ruhe</translation>
+    </message>
+    <message>
         <source>Heavy</source>
         <translation>Stark</translation>
     </message>
@@ -11362,6 +11114,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Highest key</source>
         <translation>Höchste Taste</translation>
+    </message>
+    <message>
+        <source>Highest semitone</source>
+        <translation>Höchster Halbton</translation>
     </message>
     <message>
         <source>Hold</source>
@@ -11920,6 +11676,22 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Pegel</translation>
     </message>
     <message>
+        <source>Level against ff, f</source>
+        <translation>Pegel gegen ff, f</translation>
+    </message>
+    <message>
+        <source>Level against ff, mf</source>
+        <translation>Pegel gegen ff, mf</translation>
+    </message>
+    <message>
+        <source>Level against ff, p</source>
+        <translation>Pegel gegen ff, p</translation>
+    </message>
+    <message>
+        <source>Level against ff, pp</source>
+        <translation>Pegel gegen ff, pp</translation>
+    </message>
+    <message>
         <source>Level of ff</source>
         <translation>Pegel von ff</translation>
     </message>
@@ -11938,6 +11710,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Lifetime jitter 0..1 (0.35 = ±35 % per particle, hash-stable)</source>
         <translation>Streuung der Lebensdauer 0..1 (0,35 = ±35 % je Partikel, fest per Hash)</translation>
+    </message>
+    <message>
+        <source>Lifting the bow</source>
+        <translation>Abheben des Bogens</translation>
     </message>
     <message>
         <source>Light</source>
@@ -12144,6 +11920,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Lange Pfeife</translation>
     </message>
     <message>
+        <source>Longest start of the bow</source>
+        <translation>Längster Anlauf des Bogens</translation>
+    </message>
+    <message>
         <source>Longitudinal ratio</source>
         <translation>Longitudinales Verhältnis</translation>
     </message>
@@ -12160,12 +11940,32 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Lorenz-Schmetterling</translation>
     </message>
     <message>
+        <source>Loss at the finger</source>
+        <translation>Verlust am Finger</translation>
+    </message>
+    <message>
+        <source>Loss at the finger, exponent of the place</source>
+        <translation>Verlust am Finger, Exponent der Lage</translation>
+    </message>
+    <message>
         <source>Loss factor of bending η_B</source>
         <translation>Verlustfaktor der Biegung η_B</translation>
     </message>
     <message>
         <source>Loss factor of bending η_B per key</source>
         <translation>Verlustfaktor der Biegung η_B je Taste</translation>
+    </message>
+    <message>
+        <source>Loss, air</source>
+        <translation>Verlust, Luft</translation>
+    </message>
+    <message>
+        <source>Loss, bending</source>
+        <translation>Verlust, Biegung</translation>
+    </message>
+    <message>
+        <source>Loss, friction</source>
+        <translation>Verlust, Reibung</translation>
     </message>
     <message>
         <source>Low Tom</source>
@@ -12332,6 +12132,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Masse des Stabs</translation>
     </message>
     <message>
+        <source>Mass of the mute</source>
+        <translation>Masse des Dämpfers</translation>
+    </message>
+    <message>
         <source>Mass per length</source>
         <translation>Masse je Länge</translation>
     </message>
@@ -12366,10 +12170,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Maximum size at peak audio</source>
         <translation>Größte Größe bei Audio-Spitzen</translation>
-    </message>
-    <message>
-        <source>measured at Salamander (Yamaha C5) through the model: below MIDI 51 31d-4, from there on the search 31i-1 (FW1-1 a)</source>
-        <translation>an Salamander (Yamaha C5) durch das Modell gemessen: unter MIDI 51 31d-4, ab dort die Suche 31i-1 (FW1-1 a)</translation>
     </message>
     <message>
         <source>Measured body: modal fit to guitar g34 of the Mores archive (Manuel Contreras, Madrid 1971, cedar / Rio palisander, scale 662 mm). Six bridge points, one per open string; two listening points 10 cm above the top plate (near field); above 5 kHz a statistical part fitted to the measurement. Above 2.2 kHz modes are drawn up to the modal density after Elie 2011; the direction at the bridge and the in-plane modes follow Elie 2012. See classical_guitar.lvinstbodyfit.</source>
@@ -12600,6 +12400,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Triangel gedämpft</translation>
     </message>
     <message>
+        <source>Mute without a lane (0 = open, 1 = on)</source>
+        <translation>Dämpfer ohne Spur (0 = offen, 1 = aufgesetzt)</translation>
+    </message>
+    <message>
         <source>Muted Guitar</source>
         <translation>Gedämpfte Gitarre</translation>
     </message>
@@ -12810,6 +12614,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>One per Song</source>
         <translation>Eine je Song</translation>
+    </message>
+    <message>
+        <source>Onset, spread</source>
+        <translation>Einsatz, Streuung</translation>
     </message>
     <message>
         <source>Onto the existing image: 0 replace, 1 additive (clamped), 2 50/50.</source>
@@ -13456,6 +13264,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Pizzicato-Violine</translation>
     </message>
     <message>
+        <source>Pizzicato, force at ff</source>
+        <translation>Pizzicato, Kraft im ff</translation>
+    </message>
+    <message>
+        <source>Pizzicato, place on the open string</source>
+        <translation>Pizzicato, Stelle an der leeren Saite</translation>
+    </message>
+    <message>
+        <source>Pizzicato, time to let go</source>
+        <translation>Pizzicato, Dauer des Loslassens</translation>
+    </message>
+    <message>
         <source>Play / Pause</source>
         <translation>Wiedergabe / Pause</translation>
     </message>
@@ -13478,6 +13298,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Played pitch per cent of lip offset, mf</source>
         <translation>Gespielte Tonhöhe je Cent Lippenversatz, mf</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Spieler</translation>
+    </message>
+    <message>
+        <source>Playing</source>
+        <translation>Spielweise</translation>
     </message>
     <message>
         <source>Plays an AVI video file onto the frame.</source>
@@ -13558,6 +13386,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Poles: q</source>
         <translation>Pole: q</translation>
+    </message>
+    <message>
+        <source>Ponticello, distance from the bridge</source>
+        <translation>Ponticello, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Ponticello, force over the ordinary one</source>
+        <translation>Ponticello, Kraft gegen die normale</translation>
     </message>
     <message>
         <source>Posterize Pop Art</source>
@@ -14048,6 +13884,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Rolling-Bass</translation>
     </message>
     <message>
+        <source>Rosin</source>
+        <translation>Kolophonium</translation>
+    </message>
+    <message>
         <source>Rotating Pull</source>
         <translation>Drehender Sog</translation>
     </message>
@@ -14260,6 +14100,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Zweite Lippenmode: größte Stärke</translation>
     </message>
     <message>
+        <source>Section</source>
+        <translation>Ensemble</translation>
+    </message>
+    <message>
         <source>Sections of the loss filter</source>
         <translation>Abschnitte des Verlustfilters</translation>
     </message>
@@ -14338,6 +14182,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Sharpen</source>
         <translation>Schärfen</translation>
+    </message>
+    <message>
+        <source>Shear strength left when hot</source>
+        <translation>Restfestigkeit, wenn heiß</translation>
     </message>
     <message>
         <source>Shell</source>
@@ -14622,6 +14470,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Breite des weichen Zungenstoßes</translation>
     </message>
     <message>
+        <source>Softening temperature</source>
+        <translation>Erweichungstemperatur</translation>
+    </message>
+    <message>
         <source>Solid</source>
         <translation>Einfarbig</translation>
     </message>
@@ -14738,6 +14590,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Spektrum über die Zeit, eine Spalte je Frame.</translation>
     </message>
     <message>
+        <source>Speed ahead of the force</source>
+        <translation>Geschwindigkeit vor der Kraft</translation>
+    </message>
+    <message>
+        <source>Speed at ff</source>
+        <translation>Geschwindigkeit im ff</translation>
+    </message>
+    <message>
         <source>Speed at full strength</source>
         <translation>Geschwindigkeit bei voller Stärke</translation>
     </message>
@@ -14746,12 +14606,44 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Geschwindigkeit beim Loslassen (Pegel 0)</translation>
     </message>
     <message>
+        <source>Speed over distance at ff</source>
+        <translation>Tempo durch Abstand bei ff</translation>
+    </message>
+    <message>
+        <source>Speed over distance at ff, at most</source>
+        <translation>Tempo durch Abstand bei ff, höchstens</translation>
+    </message>
+    <message>
+        <source>Speed over distance at pp</source>
+        <translation>Tempo durch Abstand bei pp</translation>
+    </message>
+    <message>
         <source>Sphere Cloud</source>
         <translation>Kugelwolke</translation>
     </message>
     <message>
         <source>Spherical</source>
         <translation>Sphärisch</translation>
+    </message>
+    <message>
+        <source>Spiccato, distance from the bridge</source>
+        <translation>Spiccato, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Spiccato, force over the speed when softer, exponent</source>
+        <translation>Spiccato, Kraft über der Geschwindigkeit, wenn leiser, Exponent</translation>
+    </message>
+    <message>
+        <source>Spiccato, share of the swing on the string</source>
+        <translation>Spiccato, Anteil des Schwungs an der Saite</translation>
+    </message>
+    <message>
+        <source>Spiccato, softer than arco at ff</source>
+        <translation>Spiccato, leiser als arco im ff</translation>
+    </message>
+    <message>
+        <source>Spiccato, time of a swing</source>
+        <translation>Spiccato, Dauer eines Schwungs</translation>
     </message>
     <message>
         <source>Spin-up time</source>
@@ -14860,6 +14752,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Steinway D with a thin glass soundboard</source>
         <translation>Steinway D mit dünnem Glas-Resonanzboden</translation>
+    </message>
+    <message>
+        <source>Stiffness of the contact</source>
+        <translation>Steife des Kontakts</translation>
     </message>
     <message>
         <source>Strange</source>
@@ -15156,6 +15052,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Target value of the fpos ease (0..256; 32 = neutral)</source>
         <translation>Zielwert des fpos-Übergangs (0..256; 32 = neutral)</translation>
+    </message>
+    <message>
+        <source>Tasto, distance from the bridge</source>
+        <translation>Tasto, Abstand vom Steg</translation>
+    </message>
+    <message>
+        <source>Tasto, softer than ordinary</source>
+        <translation>Tasto, leiser als normal</translation>
     </message>
     <message>
         <source>Telephone Ring</source>
@@ -15498,32 +15402,8 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Tönt das Bild in einem einzigen Farbton.</translation>
     </message>
     <message>
-        <source>normalize: peak 0.5 of the bridge force at the middle key, level 0, held 1 s, with a rigid bridge (IK2-10 a)</source>
-        <translation>normalize: Spitze 0,5 der Stegkraft an der mittleren Taste, Stufe 0, 1 s gehalten, mit starrem Steg (IK2-10 a)</translation>
-    </message>
-    <message>
-        <source>set</source>
-        <translation>gesetzt</translation>
-    </message>
-    <message>
-        <source>set at the core so that a held note wavers like the median of the recordings without vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md section 7)</source>
-        <translation>am Kern so gesetzt, dass ein gehaltener Ton schwankt wie der Median der Aufnahmen ohne Vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md Abschnitt 7)</translation>
-    </message>
-    <message>
-        <source>BO18 a, BO24 a: set; cello at the peak of one cellist on a short test string (O Neill et al. 2025), no source for viola and double bass (report 2026-12-28_S319_kern_bowedstring.md)</source>
-        <translation>BO18 a, BO24 a: gesetzt; Cello bei der Spitze eines Cellisten an einer kurzen Messsaite (O Neill u. a. 2025), für Viola und Kontrabass ohne Quelle (Bericht 2026-12-28_S319_kern_bowedstring.md)</translation>
-    </message>
-    <message>
-        <source>set, no source for viola and double bass (BO18 a)</source>
-        <translation>gesetzt, für Viola und Kontrabass ohne Quelle (BO18 a)</translation>
-    </message>
-    <message>
-        <source>the lowest open string</source>
-        <translation>die tiefste leere Saite</translation>
-    </message>
-    <message>
-        <source>to A2 measured at Salamander at the phantom partials (31i-6); above the value of 31d-4 held (open)</source>
-        <translation>bis A2 an Salamander an den Phantom-Teiltönen gemessen (31i-6); darüber der Wert aus 31d-4 gehalten (offen)</translation>
+        <source>TinySOL: 5.0 to 5.8 Hz in the median of each instrument (36-2)</source>
+        <translation>TinySOL: 5,0 bis 5,8 Hz im Median je Instrument (36-2)</translation>
     </message>
     <message>
         <source>Tolerance</source>
@@ -15544,6 +15424,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Top-Down Spin</source>
         <translation>Drehung von oben</translation>
+    </message>
+    <message>
+        <source>Torsion, impedance ratio</source>
+        <translation>Torsion, Verhältnis der Impedanz</translation>
+    </message>
+    <message>
+        <source>Torsion, quality</source>
+        <translation>Torsion, Güte</translation>
+    </message>
+    <message>
+        <source>Torsion, wave speed ratio</source>
+        <translation>Torsion, Verhältnis der Wellen</translation>
     </message>
     <message>
         <source>Tracks and clips</source>
@@ -15568,6 +15460,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Tremolo Strings</source>
         <translation>Tremolo-Streicher</translation>
+    </message>
+    <message>
+        <source>Tremolo rate</source>
+        <translation>Tremolo-Rate</translation>
+    </message>
+    <message>
+        <source>Tremolo, force over the ordinary one</source>
+        <translation>Tremolo, Kraft über der gewöhnlichen</translation>
     </message>
     <message>
         <source>Triangle</source>
@@ -15612,6 +15512,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Tuned by the key</source>
         <translation>Von der Taste gestimmt</translation>
+    </message>
+    <message>
+        <source>Tuning, spread</source>
+        <translation>Stimmung, Streuung</translation>
     </message>
     <message>
         <source>Tuning: blowing pressure at most (0 = no limit)</source>
@@ -15818,6 +15722,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Vibrato-Rate</translation>
     </message>
     <message>
+        <source>Vibrato rate, spread</source>
+        <translation>Vibrato-Tempo, Streuung</translation>
+    </message>
+    <message>
+        <source>Vibrato width, spread</source>
+        <translation>Vibrato-Breite, Streuung</translation>
+    </message>
+    <message>
         <source>Video/Camera (Source)</source>
         <translation>Video/Kamera (Quelle)</translation>
     </message>
@@ -15970,8 +15882,32 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Wellenform oder Spektrum, als geschlossener Ring gezeichnet.</translation>
     </message>
     <message>
+        <source>Wavering of speed and force</source>
+        <translation>Schwankung von Tempo und Kraft</translation>
+    </message>
+    <message>
+        <source>Wavering of the pitch</source>
+        <translation>Schwankung der Tonhöhe</translation>
+    </message>
+    <message>
         <source>Waves along the length (was fixed 3.1)</source>
         <translation>Wellen über die Länge (war fest 3,1)</translation>
+    </message>
+    <message>
+        <source>Way of the strength</source>
+        <translation>Weg der Stärke</translation>
+    </message>
+    <message>
+        <source>Way of the strength, tasto</source>
+        <translation>Weg der Stärke, Tasto</translation>
+    </message>
+    <message>
+        <source>Way of the strength, tasto with mute</source>
+        <translation>Weg der Stärke, Tasto mit Dämpfer</translation>
+    </message>
+    <message>
+        <source>Way of the strength, with mute</source>
+        <translation>Weg der Stärke, mit Dämpfer</translation>
     </message>
     <message>
         <source>What drives the gradient color</source>
@@ -16020,6 +15956,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Width of finger or plectrum</source>
         <translation>Breite von Finger oder Plektrum</translation>
+    </message>
+    <message>
+        <source>Width of the hair</source>
+        <translation>Breite der Haare</translation>
     </message>
     <message>
         <source>Width of the outline stroke in pixels</source>
@@ -16140,6 +16080,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>a damper at the nut brings the string down by 60 dB in this time (ZN1 a): harpsichord 60 ms, harp 150 ms, the others 80 ms (the values of the former IC model, open)</source>
         <translation>ein Dämpfer am Sattel bringt die Saite in dieser Zeit um 60 dB herunter (ZN1 a): Cembalo 60 ms, Harfe 150 ms, die anderen 80 ms (die Werte des früheren IC-Modells, offen)</translation>
+    </message>
+    <message>
+        <source>a number for the modes of the body at the bridge, 0 = a rigid bridge</source>
+        <translation>eine Zahl für die Moden des Körpers am Steg, 0 = ein starrer Steg</translation>
     </message>
     <message>
         <source>a or b</source>
@@ -17202,6 +17146,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>angepasst (NG1 a, S292; ändert LQ1 a): Stärke = 1,1 · (1 + (155 Hz / f_L)^6)^(-1/3), eingestellt auf die Lautheit über den Umfang (Posaune 19,6 LU), die Schwelle von Bb2 (0,99 von Gilbert et al. 2018) und die Stimmung; die Richtung, eine schwächere zweite Mode bei tiefen Lippen, nach Newton 2009 (zwei Spieler, S. 111–115); bekannte Abweichung: Trompete Bb3 beim 1,32-Fachen der Schwelle von Doc et al. 2023</translation>
     </message>
     <message>
+        <source>fitted to the plucked notes of Iowa up to partial 24, the same for all four instruments (BO17 a)</source>
+        <translation>angepasst an die gezupften Töne von Iowa bis zum Teilton 24, gleich für alle vier Instrumente (BO17 a)</translation>
+    </message>
+    <message>
         <source>fitted, for the tuning only (NG2 a, S292): from the lowest threshold the slide of the trombone goes longer while the threshold rises at most 2 %, at most 30 cent above the resonance (players measured 14–27 cent above it on B-flat2, Boutin et al. 2013, 2020); 0 = off (no slide)</source>
         <translation>angepasst, nur für das Stimmen (NG2 a, S292): von der niedrigsten Schwelle aus wird der Zug der Posaune länger, solange die Schwelle höchstens um 2 % steigt, höchstens 30 Cent über der Resonanz (Spieler gemessen 14–27 Cent darüber an Bb2, Boutin et al. 2013, 2020); 0 = aus (kein Zug)</translation>
     </message>
@@ -17380,6 +17328,22 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>frequency multiplier per octave</source>
         <translation>Frequenzfaktor je Oktave</translation>
+    </message>
+    <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, even strike (US4 a)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, gleichmäßiger Anschlag (US4 a)</translation>
+    </message>
+    <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, no second plane (31d-7 A)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, keine zweite Ebene (31d-7 A)</translation>
+    </message>
+    <message>
+        <source>from MIDI 51 on the search 31i-1 at Salamander (FW1-1 a); below provisional, three times Decay (HT3 a)</source>
+        <translation>ab MIDI 51 die Suche 31i-1 an Salamander (FW1-1 a); darunter vorläufig, dreimal Decay (HT3 a)</translation>
+    </message>
+    <message>
+        <source>from the moment of inertia of a bow, 35 cm from its pivot (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>aus dem Trägheitsmoment eines Bogens, 35 cm von seinem Drehpunkt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
     </message>
     <message>
         <source>frozen noise vs. per-frame shimmer</source>
@@ -18006,6 +17970,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>an Salamander (Yamaha C5) durch das Modell gemessen, 31d-4</translation>
     </message>
     <message>
+        <source>measured at Salamander (Yamaha C5) through the model: below MIDI 51 31d-4, from there on the search 31i-1 (FW1-1 a)</source>
+        <translation>an Salamander (Yamaha C5) durch das Modell gemessen: unter MIDI 51 31d-4, ab dort die Suche 31i-1 (FW1-1 a)</translation>
+    </message>
+    <message>
         <source>measured iterations</source>
         <translation>gemessene Iterationen</translation>
     </message>
@@ -18108,6 +18076,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>none</source>
         <translation>keine</translation>
+    </message>
+    <message>
+        <source>normalize: peak 0.5 of the bridge force at the middle key, level 0, held 1 s, with a rigid bridge (IK2-10 a)</source>
+        <translation>normalize: Spitze 0,5 der Stegkraft an der mittleren Taste, Stufe 0, 1 s gehalten, mit starrem Steg (IK2-10 a)</translation>
     </message>
     <message>
         <source>normiere: peak 0.5 at the middle key of the instrument, level 0 (IK2-10 a)</source>
@@ -18378,12 +18350,20 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Zoom beim Beat</translation>
     </message>
     <message>
+        <source>one collection, a player or a section per instrument (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>eine Sammlung, je Instrument ein Spieler oder eine Gruppe (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
         <source>one law for trombone, trumpet and alphorn (LW1 a, S289): the exponent with the smallest common spread of the computed over the measured threshold on trombone (Gilbert et al. 2018 Fig. 4) and trumpet (Doc et al. 2023 Tab. I) out of 16 pairs: mean 0.73, factor 1.09</source>
         <translation>ein Gesetz für Posaune, Trompete und Alphorn (LW1 a, S289): der Exponent mit der kleinsten gemeinsamen Streuung der gerechneten gegen die gemessene Schwelle an Posaune (Gilbert et al. 2018 Abb. 4) und Trompete (Doc et al. 2023 Tab. I) aus 16 Paaren: Mittel 0,73, Faktor 1,09</translation>
     </message>
     <message>
         <source>one lip for trombone, trumpet and alphorn (LW1 a, S289; changes LR8 a, HP5 a, LR15 a): Cullen, Gilbert &amp; Campbell 2000 Tab. B, embouchures 8–10 of artificial lips at 210 Hz: 16.7 kg/m², rest opening 0.49 mm, Q 9.5; width 12 mm; measured on artificial lips, transferred (human lips at rest: Q 1.5–2.4, Newton 2009 Tab. 4.2)</source>
         <translation>eine Lippe für Posaune, Trompete und Alphorn (LW1 a, S289; ändert LR8 a, HP5 a, LR15 a): Cullen, Gilbert &amp; Campbell 2000 Tab. B, Ansätze 8–10 künstlicher Lippen bei 210 Hz: 16,7 kg/m², Ruheöffnung 0,49 mm, Q 9,5; Breite 12 mm; an künstlichen Lippen gemessen, übertragen (menschliche Lippen in Ruhe: Q 1,5–2,4, Newton 2009 Tab. 4.2)</translation>
+    </message>
+    <message>
+        <source>one player</source>
+        <translation>ein Spieler</translation>
     </message>
     <message>
         <source>one wind for all keys (ZV2 a), geometric over the expression: accordion and melodica 200–1600 Pa (assumption; the lab axis of Adachi et al. 2026 is 0–2.5 kPa), harmonium 200–1500 Pa (&quot;0.2-1.5 kPa in a real harmonium&quot;, Puranik &amp; Scavone 2023 p. 1810), harmonica 150–1000 Pa (assumption; Millot &amp; Baumann compute 570 and 783 Pa); every key speaks over its range (S190 34j-5)</source>
@@ -19086,12 +19066,44 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Sekunden seit dem letzten Frame</translation>
     </message>
     <message>
+        <source>set</source>
+        <translation>gesetzt</translation>
+    </message>
+    <message>
+        <source>set (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>set against the sound of six cellists, Zenodo 17207713 (BO34 a, report 2026-12-28_S321_tasto_ponticello.md)</source>
+        <translation>gesetzt im Vergleich mit dem Klang von sechs Cellisten, Zenodo 17207713 (BO34 a, Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
+    </message>
+    <message>
+        <source>set at the core so that a held note wavers like the median of the recordings without vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md section 7)</source>
+        <translation>am Kern so gesetzt, dass ein gehaltener Ton schwankt wie der Median der Aufnahmen ohne Vibrato (36-2, 2026-12-26_S311_ziele_kennzahlen.md Abschnitt 7)</translation>
+    </message>
+    <message>
+        <source>set at the core: more periods with one slip than with the ordinary force (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>am Kern gesetzt: mehr Perioden mit einer Gleitphase als mit der gewöhnlichen Kraft (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
         <source>set by hand in the Instrument Creator</source>
         <translation>im Instrument-Creator von Hand gesetzt</translation>
     </message>
     <message>
+        <source>set so that ff is as loud against arco as in the notes of Iowa, key by key (report 2026-12-28_S321_vier_spielweisen.md)</source>
+        <translation>gesetzt, sodass ff gegen arco so laut ist wie in den Tönen von Iowa, Taste für Taste (Bericht 2026-12-28_S321_vier_spielweisen.md)</translation>
+    </message>
+    <message>
         <source>set the line blend at all?</source>
         <translation>Linienmischung überhaupt setzen?</translation>
+    </message>
+    <message>
+        <source>set, chosen at the core so that one slip per period is reached on every string (36-8d)</source>
+        <translation>gesetzt, am Kern so gewählt, dass auf jeder Saite eine Gleitphase je Periode erreicht wird (36-8d)</translation>
+    </message>
+    <message>
+        <source>set, no source for viola and double bass (BO18 a)</source>
+        <translation>gesetzt, für Viola und Kontrabass ohne Quelle (BO18 a)</translation>
     </message>
     <message>
         <source>settle iterations before measuring</source>
@@ -19168,6 +19180,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>sinking per frame</source>
         <translation>Absinken je Frame</translation>
+    </message>
+    <message>
+        <source>six cellists, Zenodo 17207713; on the violin 60 mm and a few millimeters (Askenfelt 1988, Guettler 2002), the others transferred by the length (report 2026-12-28_S321_tasto_ponticello.md)</source>
+        <translation>sechs Cellisten, Zenodo 17207713; an der Violine 60 mm und wenige Millimeter (Askenfelt 1988, Guettler 2002), die übrigen nach der Saitenlänge übertragen (Bericht 2026-12-28_S321_tasto_ponticello.md)</translation>
     </message>
     <message>
         <source>size factor at end of life (1 = constant)</source>
@@ -19328,6 +19344,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>stamp a new seed blob on a beat</source>
         <translation>bei Beat einen neuen Startfleck setzen</translation>
+    </message>
+    <message>
+        <source>standard deviation of four violinists, 3 of 25 cents, Li et al. 2017 Fig. 10; who swings slower swings narrower</source>
+        <translation>Standardabweichung von vier Violinisten, 3 von 25 Cent, Li u. a. 2017 Abb. 10; wer langsamer schwingt, schwingt schmaler</translation>
+    </message>
+    <message>
+        <source>standard deviation of four violinists, Li et al. 2017 Fig. 10, medians read off the figure</source>
+        <translation>Standardabweichung von vier Violinisten, Li u. a. 2017 Abb. 10, Mediane aus der Abbildung gelesen</translation>
     </message>
     <message>
         <source>star count</source>
@@ -19494,6 +19518,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>die Taste, an der der Zielwert gilt: F4 wie bei Rucz (Instrumente mit Röhren), C6 für den Kasten der Celesta (IC)</translation>
     </message>
     <message>
+        <source>the lowest open string</source>
+        <translation>die tiefste leere Saite</translation>
+    </message>
+    <message>
         <source>the modes up to this frequency per instrument (IC Vorgaben.cpp), above it the statistical part</source>
         <translation>die Moden bis zu dieser Frequenz je Instrument (IC Vorgaben.cpp), darüber der statistische Teil</translation>
     </message>
@@ -19606,6 +19634,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>bis A2 an Salamander an den Phantom-Teiltönen gemessen (31d-4, S2 a); darüber der letzte Wert gehalten (offen)</translation>
     </message>
     <message>
+        <source>to A2 measured at Salamander at the phantom partials (31i-6); above the value of 31d-4 held (open)</source>
+        <translation>bis A2 an Salamander an den Phantom-Teiltönen gemessen (31i-6); darüber der Wert aus 31d-4 gehalten (offen)</translation>
+    </message>
+    <message>
         <source>to E2 measured at Salamander through the model (31d-4, S2 a); above Rigaud, David &amp; Daudet 2011, eq. 5</source>
         <translation>bis E2 an Salamander durch das Modell gemessen (31d-4, S2 a); darüber Rigaud, David &amp; Daudet 2011, Gl. 5</translation>
     </message>
@@ -19680,6 +19712,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>tuned from the strings (ZK1 a): per key the chain, loss and order of the Thiran stage (harp, harpsichord); per string the Legendre series of the chain and of the loss (guitar, lute, oud) — Abel &amp; Smith; the delay N and D are set at the fundamental when the core plays</source>
         <translation>aus den Saiten gestimmt (ZK1 a): je Taste die Kette, der Verlust und die Ordnung der Thiran-Stufe (Harfe, Cembalo); je Saite die Legendre-Reihe der Kette und des Verlusts (Gitarre, Laute, Oud) — Abel &amp; Smith; die Verzögerungen N und D werden am Grundton eingestellt, wenn der Kern spielt</translation>
+    </message>
+    <message>
+        <source>tuned like the way of the ordinary place, from its greatest strength downwards (36-8c)</source>
+        <translation>gestimmt wie der Weg am normalen Ort, von dessen größter Stärke abwärts (36-8c)</translation>
     </message>
     <message>
         <source>tuned through the model (34m-7d, 34m-8): register and slide or fingering from the threshold analysis at the impedance the lip sees in the core, the threshold where the note at threshold lies on the key (LR14 a), the lip per strength in a map of the lip resonance at the steady state, its largest opening there (LR16 a), the end of the characteristic as its first drop with the lip starting open, the release time at pp down to -60 dB (BW4 a); one point per key</source>
@@ -19768,6 +19804,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>tuned through the model with the body at the bridge (BO18 a to BO20 a): per string and key the greatest strength that holds and speaks, per strength the force over the least one of a Helmholtz motion and the acceleration of the attack</source>
         <translation>durch das Modell gestimmt, mit dem Körper am Steg (BO18 a bis BO20 a): je Saite und Taste die größte Stärke, die hält und anspricht, je Stärke die Kraft über der kleinsten einer Helmholtzbewegung und die Beschleunigung des Ansatzes</translation>
+    </message>
+    <message>
+        <source>tuned through the model with the body at the bridge (BO29 a): per string and key the force, speed and lead of the speed with the most periods of one slip, equally loud against arco</source>
+        <translation>durch das Modell gestimmt, mit dem Körper am Steg (BO29 a): je Saite und Taste Kraft, Geschwindigkeit und Vorlauf der Geschwindigkeit mit den meisten Perioden mit einer Gleitphase, gegen arco gleich laut</translation>
     </message>
     <message>
         <source>tuned through the model: +15 dB with the partner at key 65 (&quot;by as much as 15 dB&quot;, Rucz &amp; Ulveczki 2021 p. 7)</source>
@@ -19954,8 +19994,16 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Neigungswinkel der Ansicht</translation>
     </message>
     <message>
-        <source>violin Pickering 1985 p. 7, cello Mansour 2016 Tab. 2.1 (both measured); viola and double bass the maker's tension (Thomastik); torsion Mansour 2016 p. 70 and Wollman et al. 2010; what is transferred: report 2026-12-27_S313_saiten.md (BO7 a, BO8 a)</source>
+        <source>violin 7 to 9 LU in one collection, the others set alike (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>Violine 7 bis 9 LU in einer Sammlung, die übrigen gleich gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
+    </message>
+    <message>
+        <source>violin Pickering 1985 p. 7, cello Mansour 2016 Tab. 2.1 (both measured); viola and double bass the maker&apos;s tension (Thomastik); torsion Mansour 2016 p. 70 and Wollman et al. 2010; what is transferred: report 2026-12-27_S313_saiten.md (BO7 a, BO8 a)</source>
         <translation>Violine Pickering 1985 S. 7, Cello Mansour 2016 Tab. 2.1 (beide gemessen); Viola und Kontrabass Zugkraft des Herstellers (Thomastik); Torsion Mansour 2016 S. 70 und Wollman u. a. 2010; was übertragen ist: Bericht 2026-12-27_S313_saiten.md (BO7 a, BO8 a)</translation>
+    </message>
+    <message>
+        <source>violin and viola Evangelista and Freire 2022, cello a dealer&apos;s figure, double bass set (report 2026-12-28_S321_spielweisen_werte.md)</source>
+        <translation>Violine und Viola Evangelista und Freire 2022, Cello Händlerangabe, Kontrabass gesetzt (Bericht 2026-12-28_S321_spielweisen_werte.md)</translation>
     </message>
     <message>
         <source>voice 2 in duets</source>
@@ -23147,12 +23195,28 @@ Die Wahl bleibt für die nächsten Klicks</translation>
         <translation>%1 Einträge</translation>
     </message>
     <message>
+        <source>%1 players</source>
+        <translation>%1 Spieler</translation>
+    </message>
+    <message>
         <source>%1 to %2</source>
         <translation>%1 bis %2</translation>
     </message>
     <message>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>%1: the tuned values do not fit</source>
+        <translation>%1: Die abgeglichenen Werte passen nicht</translation>
+    </message>
+    <message>
+        <source>+ Add body</source>
+        <translation>+ Korpus hinzufügen</translation>
+    </message>
+    <message>
+        <source>1 player</source>
+        <translation>1 Spieler</translation>
     </message>
     <message>
         <source>A copy of the selected entry, behind it</source>
@@ -23175,6 +23239,10 @@ Die Wahl bleibt für die nächsten Klicks</translation>
         <translation>Korpus</translation>
     </message>
     <message>
+        <source>Body %1</source>
+        <translation>Korpus %1</translation>
+    </message>
+    <message>
         <source>Calculate the tuned values and the output reference again from the values as they are now.
 Runs in the background: seconds for a bar, minutes for a reed, a brass or a bowed instrument,
 up to more than an hour for a plucked instrument</source>
@@ -23185,6 +23253,10 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>Geändert</translation>
     </message>
     <message>
         <source>Click a curve to edit it. A value you change is marked &quot;Set by you&quot;</source>
@@ -23239,12 +23311,16 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
         <translation>Gemessen</translation>
     </message>
     <message>
+        <source>One body more for the players of a section. It has to be tuned: Retune</source>
+        <translation>Ein weiterer Körper für die Spieler eines Ensembles. Er muss abgeglichen werden: Neu abgleichen</translation>
+    </message>
+    <message>
         <source>One sound for the whole instrument</source>
         <translation>Ein Klang für das ganze Instrument</translation>
     </message>
     <message>
-        <source>Only the group at the top can be edited. A value you change is marked &quot;Set by you&quot;</source>
-        <translation>Nur die oberste Gruppe lässt sich ändern. Ein geänderter Wert heißt „Selbst gesetzt“</translation>
+        <source>Only the groups with sliders can be edited. A value you change is marked &quot;Set by you&quot;</source>
+        <translation>Nur die Gruppen mit Reglern lassen sich ändern. Ein geänderter Wert heißt „Selbst gesetzt“</translation>
     </message>
     <message>
         <source>Open</source>
@@ -23253,6 +23329,10 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
     <message>
         <source>Remove</source>
         <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Remove this body</source>
+        <translation>Diesen Körper entfernen</translation>
     </message>
     <message>
         <source>Reset curve</source>
@@ -23287,12 +23367,20 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
         <translation>Der Resonanzkorpus, durch den die Kraft des Kerns klingt, gehört an zwei Stellen darüber</translation>
     </message>
     <message>
+        <source>The resonance body the force of the core sounds through, heard at two places above it. The players of a section take the bodies in turn</source>
+        <translation>Der Resonanzkörper, durch den die Kraft des Kerns klingt, gehört an zwei Stellen darüber. Die Spieler eines Ensembles verteilen sich reihum auf die Körper</translation>
+    </message>
+    <message>
         <source>The tuned values no longer fit: %1</source>
         <translation>Die abgeglichenen Werte passen nicht mehr: %1</translation>
     </message>
     <message>
         <source>This program does not know the core &quot;%1&quot;</source>
         <translation>Dieses Programm kennt den Kern „%1“ nicht</translation>
+    </message>
+    <message>
+        <source>Tuned</source>
+        <translation>Abgeglichen</translation>
     </message>
     <message>
         <source>Tuned by the program — Retune calculates it from the other values · Ctrl+click another curve to compare</source>
@@ -23305,6 +23393,10 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
     <message>
         <source>Where the body is heard, left and right — part of the body, not a setting</source>
         <translation>Wo der Korpus gehört wird, links und rechts — Teil des Korpus, keine Einstellung</translation>
+    </message>
+    <message>
+        <source>Whether the tuned values fit this body — Retune calculates only what no longer fits</source>
+        <translation>Ob die abgeglichenen Werte zu diesem Körper passen — Neu abgleichen rechnet nur, was nicht mehr passt</translation>
     </message>
     <message>
         <source>curve</source>
@@ -23321,6 +23413,10 @@ bis über eine Stunde bei einem Zupfinstrument</translation>
     <message>
         <source>none — the force at the bridge, both sides alike</source>
         <translation>keiner — die Kraft am Steg, beide Seiten gleich</translation>
+    </message>
+    <message>
+        <source>not used</source>
+        <translation>nicht verwendet</translation>
     </message>
     <message>
         <source>off</source>
@@ -24031,6 +24127,10 @@ Rechtsklick auf die Spur: Klang bearbeiten... macht daraus ein Instrument</trans
     <message>
         <source>%1 (not found)</source>
         <translation>%1 (nicht gefunden)</translation>
+    </message>
+    <message>
+        <source>%1 bodies</source>
+        <translation>%1 Körper</translation>
     </message>
     <message>
         <source>%1 dB</source>
@@ -27529,10 +27629,6 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Kein Bend</translation>
     </message>
     <message>
-        <source>no string plays all of these notes</source>
-        <translation>keine Saite spielt alle diese Noten</translation>
-    </message>
-    <message>
         <source>No string plays this pitch — this note stays silent</source>
         <translation>Keine Saite spielt diese Höhe — die Note bleibt still</translation>
     </message>
@@ -27561,10 +27657,6 @@ lautst.</translation>
     <message>
         <source>One bow holds only two neighbouring strings — it sounds anyway</source>
         <translation>Ein Bogen hält nur zwei benachbarte Saiten — sie klingt trotzdem</translation>
-    </message>
-    <message>
-        <source>only arco notes can be bound</source>
-        <translation>nur Arco-Noten lassen sich binden</translation>
     </message>
     <message>
         <source>Ord.</source>
@@ -27751,10 +27843,6 @@ lautst.</translation>
         <translation>Vorlage</translation>
     </message>
     <message>
-        <source>the bow has already left the low notes of the broken chord</source>
-        <translation>der Bogen hat die tiefen Noten des gebrochenen Akkords schon verlassen</translation>
-    </message>
-    <message>
         <source>The core does not play this key — this note stays silent.</source>
         <translation>Der Kern spielt diese Taste nicht — diese Note bleibt stumm.</translation>
     </message>
@@ -27815,6 +27903,10 @@ lautst.</translation>
         <translation>Stimme: %1</translation>
     </message>
     <message>
+        <source>no string plays all of these notes</source>
+        <translation>keine Saite spielt alle diese Noten</translation>
+    </message>
+    <message>
         <source>of the lungs, breathed in (100 % fills them)</source>
         <translation>der Lunge, eingeatmet (100 % füllt sie)</translation>
     </message>
@@ -27829,6 +27921,14 @@ lautst.</translation>
     <message>
         <source>on</source>
         <translation>an</translation>
+    </message>
+    <message>
+        <source>only arco notes can be bound</source>
+        <translation>nur Arco-Noten lassen sich binden</translation>
+    </message>
+    <message>
+        <source>the bow has already left the low notes of the broken chord</source>
+        <translation>der Bogen hat die tiefen Noten des gebrochenen Akkords schon verlassen</translation>
     </message>
     <message>
         <source>the instrument does not play the key of the note before</source>

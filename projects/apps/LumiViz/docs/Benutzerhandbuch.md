@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.224.0  
-> **Datum:** 2026-12-28  
+> **Version:** 1.225.0  
+> **Datum:** 2026-12-29  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3606,7 +3606,13 @@ Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
     hohen. Was ein Bogen nicht kann, trägt ein rotes **„!“** und klingt trotzdem; der Tooltip sagt den Grund.
   - Die Spuren **contact** (*Tasto*, *Ord.*, *Pont.*: wo der Bogen streicht) und **mute** (der Dämpfer) sind Stufen;
     dazu Expression, Vibrato und Pitch.
-  - Im Instrument-Creator lässt sich am Kasten *Kern* nur die Gruppe **Spielweise** ändern: Bogenlänge, Zeit des *Slide*,
+  - **Ensemble** (NEU in 1.225.0): Am Kasten *Kern* steht zuoberst die Gruppe **Ensemble**. **Spieler** 1 ist das
+    Soloinstrument; ab 2 bis höchstens 16 wird jeder Spieler für sich gerechnet und spielt etwas anders: Stimmung, Einsatz, Tempo und
+    Breite des Vibratos streuen so weit, wie die vier Regler darunter sagen. Einsätze liegen bis 0,1 s vor und nach dem Schlag.
+    Die Rechenzeit wächst mit der Zahl der Spieler. Einen Akkord teilen sie sich, nichts wird gebrochen.
+  - Der Kasten *Korpus* nimmt mit **+ Korpus hinzufügen** bis zu acht Körper, die Spieler verteilen sich reihum darauf. Daneben steht, wie
+    viele Spieler ihn haben und ob er **Abgeglichen** oder **Geändert** ist; **Neu abgleichen** rechnet nur, was nicht mehr passt.
+  - Im Instrument-Creator lässt sich am Kasten *Kern* sonst nur die Gruppe **Spielweise** ändern: Bogenlänge, Zeit des *Slide*,
     Abstand von *Tasto* und *Ponticello*, Masse des Dämpfers, Anteil des *Spiccato* an der Saite, Tempo von Tremolo und
     Vibrato. **Vorgaben** setzt sie auf die Werte des Instruments zurück. *Tasto*, Dämpfer und *Spiccato* sind auf ihre Werte
     abgeglichen, ebenso alles auf den **Korpus**: Nach einer Änderung steht dort **Neu abgleichen**, das je nach Umfang Minuten dauert.
@@ -4207,6 +4213,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.225.0 | 2026-12-29 | Session 322 (36-9d). §16 Gerechnete Instrumente: Streicher-Ensembles im Instrument-Creator (Gruppe **Ensemble**, mehrere Körper). |
 | 1.224.0 | 2026-12-28 | Session 321 (36-8f, 36-8g). §16 Gerechnete Instrumente: Streichinstrumente im Instrument-Editor (Spur **Bogen**, **Strichart**, gebundene Noten) und im Instrument-Creator (Gruppe **Spielweise**, **Neu abgleichen** mit dem Korpus, **Spielen als**). |
 | 1.223.0 | 2026-12-26 | Session 310 (31i-6). §16 Gerechnete Instrumente: der Klang des Flügels ab D♯3. |
 | 1.222.0 | 2026-12-25 | Umstellung S308, Teil C. Die Oberfläche ist deutsch oder englisch: §8 NEU „Sprache der Oberfläche“; alle genannten Menüs, Knöpfe und Felder mit ihrem deutschen Namen. |

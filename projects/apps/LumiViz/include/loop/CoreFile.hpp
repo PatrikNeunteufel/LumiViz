@@ -25,6 +25,7 @@
 #pragma once
 
 #include "InstrumentCore/ParameterTable.hpp"
+#include "InstrumentCore/ToneCore.hpp"
 
 #include <QJsonObject>
 #include <QJsonValue>
@@ -35,6 +36,9 @@ namespace lumi::loop
 /// A curve as JSON (with evidence level and origin) and back (not sanitized; if `evidence` is missing, *Open* applies).
 [[nodiscard]] QJsonObject curveToJson(const core_models::Curve& curve);
 [[nodiscard]] core_models::Curve curveFromJson(const QJsonValue& value);
+
+/// Since 36-9d: the table with only the values an instrument has once per body (`core::CoreType::perBody`).
+[[nodiscard]] core_models::ParameterTable perBodyTable(const core_models::CoreType& type);
 
 /// The values according to the parameter table as `coreParams`; plus `tuned` if a tuned value has a fingerprint.
 [[nodiscard]] QJsonObject valuesToJson(const core_models::ParameterTable& table, const core_models::Values& values);

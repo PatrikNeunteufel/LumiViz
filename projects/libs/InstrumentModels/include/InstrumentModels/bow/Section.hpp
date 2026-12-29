@@ -22,6 +22,7 @@
 #pragma once
 
 #include "InstrumentCore/ToneCore.hpp"
+#include "InstrumentModels/bow/SectionValues.hpp"
 
 #include <memory>
 #include <vector>
@@ -29,22 +30,8 @@
 namespace lumi::core_models::bow
 {
 
-inline constexpr int kSectionVoicesMax = 16;
 /// No voice comes in earlier or later than this around the beat, s.
 inline constexpr double kSectionLeadS = 0.1;
-
-/// How the players of a section differ.
-struct SectionValues
-{
-    int voices = 8;                   ///< 1 … `kSectionVoicesMax`
-    double detuneCent = 10.0;         ///< standard deviation of the tuning per voice and note
-    double onsetMs = 40.0;            ///< standard deviation of the onset per voice; 0 = all on the beat, without a lead
-    double vibratoRateSpread = 0.55;  ///< standard deviation of the rate between the players, Hz
-    double vibratoWidthSpread = 0.12; ///< … of the width, as a share of it (3 of 25 cents)
-    double vibratoCoupling = 0.9;     ///< correlation of rate and width, −1 … 1
-
-    [[nodiscard]] bool operator==(const SectionValues&) const = default;
-};
 
 /// What stays with a player from note to note.
 struct Seat

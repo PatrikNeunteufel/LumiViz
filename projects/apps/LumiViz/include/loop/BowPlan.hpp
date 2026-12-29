@@ -14,6 +14,8 @@
  *   note in which the bow turns ends in the other direction, and the next stroke goes on from that (36-8f).
  * - **Double stops** (BO28 a): one bow holds two neighbouring strings. Three or four new notes at once are broken: first
  *   the low ones, then the two high ones, which are held.
+ * - **Section** (BO40 a): from two players on the notes of a chord are shared among them. Every note lies on the string it
+ *   would have alone, nothing is broken and nothing is out of reach; two notes may lie on the same string.
  * - What does not work that way sounds anyway and carries its reason (`BowObstacle`), which the editor shows as "!".
  *
  * The next note on the same string ends the ring of the one before it, within the clip.

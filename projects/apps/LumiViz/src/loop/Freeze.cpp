@@ -135,6 +135,8 @@ public:
             if (layer.oscillation == Oscillation::Sample) layer.sample = link(layer.sample, sampleFile(layer.sample));
             // 34k-7e: the body of a core layer, like every file from its content (FZ2 a)
             if (isCoreLayer(layer) && !layer.bodyRef.isEmpty()) layer.bodyRef = link(layer.bodyRef, soundboardFile(layer.bodyRef));
+            for (LayerBody& b : layer.otherBodies)  // 36-9d
+                if (!b.bodyRef.isEmpty()) b.bodyRef = link(b.bodyRef, soundboardFile(b.bodyRef));
             if (layer.oscillation == Oscillation::Shape)
             {
                 shape::Drawing drawing;
@@ -394,11 +396,11 @@ bool isPresent(const QByteArray& fingerprint)
 
 }  // namespace
 
-bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate)
+bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate, std::int64_t lead)
 {
     const QString file = frozenFile(fingerprint);
     if (file.isEmpty() || !QDir().mkpath(QFileInfo(file).absolutePath())) return false;
-    if (!audio::writeWav(file, stereo, rate, audio::WavDepth::Float32).written) return false;
+    if (!audio::writeWav(file, stereo, rate, audio::WavDepth::Float32, false, lead).written) return false;
     {
         const std::lock_guard<std::mutex> support(unreadableLock());
         unreadable().erase(fingerprint);
@@ -445,7 +447,7 @@ std::uint64_t frozenRevision()
     return frozenCounter().load();
 }
 
-std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate)
+std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate, std::int64_t* lead)
 {
     const QString file = frozenFile(fingerprint);
     if (file.isEmpty() || !QFileInfo(file).isFile()) return std::nullopt;
@@ -454,6 +456,7 @@ std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int
     // just played: the modification time is the last use
     QFile time(file);
     if (time.open(QIODevice::ReadWrite)) (void)time.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+    if (lead != nullptr) *lead = content->lead;
     return std::move(content->stereo);
 }
 

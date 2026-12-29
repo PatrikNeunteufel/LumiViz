@@ -1937,7 +1937,10 @@ void WaveEditor::setBars(int bars)
 
 void WaveEditor::setFile(const QString& soundRef)
 {
-    (void)change(tr("Change wave file"), [&soundRef](Pattern& m) { m.wave.file = soundRef; });
+    (void)change(tr("Change wave file"), [&soundRef](Pattern& m) {
+        m.wave.file = soundRef;
+        m.wave.leadS = 0.0;  // it belongs to the bounced file
+    });
 }
 
 bool WaveEditor::takeFile(const QString& filePath, bool copy)

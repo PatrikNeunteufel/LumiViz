@@ -37,6 +37,7 @@ inline constexpr int kWaveBarsMax = 512;
 inline constexpr double kWaveGainMinDb = -60.0;
 inline constexpr double kWaveGainMaxDb = 24.0;
 inline constexpr double kWaveFadeMaxMs = 10000.0;
+inline constexpr double kWaveLeadMaxS = 1.0;
 /// Autotune: Strength 0 … 1, Speed (the time to reach the target tone) 0 … 500 ms, at most this
 /// many sections (chosen by Claude, S168).
 inline constexpr double kAutotuneSpeedMaxMs = 500.0;
@@ -125,6 +126,9 @@ struct WaveSpec
     /// The placement in steps from the start of the pattern, with fraction, also negative (a
     /// pickup, audible from the start of the pattern).
     double offset = 0.0;
+    /// Since 36-9d (BO38 a): the beat lies so many seconds behind `start` in the file; what is before it sounds before the
+    /// start of the pattern. Set by *Bounce* for a clip whose tones begin early (a section), otherwise 0.
+    double leadS = 0.0;
     double gainDb = 0.0;     ///< `kWaveGainMinDb` … `kWaveGainMaxDb`
     double fadeInMs = 0.0;   ///< 0 … `kWaveFadeMaxMs`
     double fadeOutMs = 0.0;  ///< 0 … `kWaveFadeMaxMs`; also cuts at the end of the pattern

@@ -205,6 +205,13 @@ void sourcesFromJson(const core_models::ParameterTable& table, const QJsonObject
     }
 }
 
+core_models::ParameterTable perBodyTable(const core_models::CoreType& type)
+{
+    core_models::ParameterTable own = type.table;
+    std::erase_if(own.values, [&](const core_models::ParameterSpec& a) { return std::find(type.perBody.begin(), type.perBody.end(), a.name) == type.perBody.end(); });
+    return own;
+}
+
 QJsonObject valuesToJson(const core_models::ParameterTable& table, const core_models::Values& values)
 {
     QJsonObject o = specsToJson(table.values, values);

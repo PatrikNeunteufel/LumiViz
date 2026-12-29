@@ -95,6 +95,7 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
     if (!info.bow || info.bow->strings.empty()) return plan;
     const std::vector<core_models::BowedStringRange>& strings = info.bow->strings;
     const int count = std::min(static_cast<int>(strings.size()), 31);
+    const bool section = info.bow->players > 1;  // 36-9d (BO40 a)
     const std::vector<Note>& notes = pattern.notes;
     const std::size_t n = notes.size();
     plan.notes.assign(n, BowNote{});
@@ -158,7 +159,13 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
     };
 
     std::vector<Held> held;
-    std::vector<int> last(static_cast<std::size_t>(count), -1);  // per string the last note that started on it
+    /// A note whose ring on a string is not ended yet.
+    struct Ringing
+    {
+        int note = -1;
+        double end = 0.0;
+    };
+    std::vector<std::vector<Ringing>> last(static_cast<std::size_t>(count));  // per string; more than one only in a section
     for (std::size_t a = 0; a < n;)
     {
         // one onset: the notes that start at the same place
@@ -246,7 +253,20 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
             choice[k] = -1;
             search(k + 1, used);
         };
-        search(0, taken);
+        if (section)
+            for (std::size_t j = 0; j < fresh.size(); ++j)
+            {
+                // each note as if it were alone: the highest string, an open one only if it does not shake
+                bool open = true;
+                for (int s = count - 1; s >= 0; --s)
+                {
+                    if ((chains[j].strings & (1u << s)) == 0) continue;
+                    const bool shaking = chains[j].shakes && chains[j].lowest == strings[static_cast<std::size_t>(s)].openNote;
+                    if (best[j] < 0 || (open && !shaking)) best[j] = s, open = shaking;
+                }
+            }
+        else
+            search(0, taken);
 
         std::vector<std::size_t> onBow;  // positions in `fresh`, from the low string to the high one
         for (std::size_t j = 0; j < fresh.size(); ++j)
@@ -266,7 +286,7 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
         unsigned mask = bowHeld;
         for (const std::size_t j : onBow) mask |= 1u << best[j];
         const int together = static_cast<int>(number) + static_cast<int>(std::count_if(held.begin(), held.end(), [](const Held& h) { return h.bowed; }));
-        if (bowHeld == 0 && (number == 3 || number == 4) && neighbours(0, number - 2) && neighbours(number - 2, number))
+        if (!section && bowHeld == 0 && (number == 3 || number == 4) && neighbours(0, number - 2) && neighbours(number - 2, number))
         {
             double most = std::numeric_limits<double>::max();
             for (const std::size_t j : onBow)
@@ -282,7 +302,7 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
                 x.breakMost = most;
             }
         }
-        else if (number > 0 && (together > 2 || gaps(mask) > 0))
+        else if (!section && number > 0 && (together > 2 || gaps(mask) > 0))
             for (const std::size_t j : onBow)
                 if (BowNote& x = plan.notes[fresh[j]]; x.obstacle == BowObstacle::Nothing) x.obstacle = BowObstacle::Reach;
 
@@ -292,10 +312,16 @@ BowPlan planBow(const Loop& loop, const Pattern& pattern, const InstrumentInfo& 
             x.stroke = bowed[j];
             if (best[j] < 0) continue;
             const auto s = static_cast<std::size_t>(best[j]);
-            if (last[s] >= 0) plan.notes[static_cast<std::size_t>(last[s])].next = static_cast<int>(fresh[j]);
-            else plan.firstOnString[s] = static_cast<int>(fresh[j]);
-            last[s] = static_cast<int>(fresh[j]);
-            if (!x.cut) held.push_back({best[j], chains[j].end, bowed[j]});
+            if (plan.firstOnString[s] < 0) plan.firstOnString[s] = static_cast<int>(fresh[j]);
+            // in a section a note that is still held is another player's: it goes on
+            std::erase_if(last[s], [&](const Ringing& r) {
+                const auto before = static_cast<std::size_t>(r.note);
+                if (section && (r.end - start >= 1.0 - kSame || start - noteStart(notes[before]) < kSame)) return false;
+                plan.notes[before].next = static_cast<int>(fresh[j]);
+                return true;
+            });
+            last[s].push_back({static_cast<int>(fresh[j]), chains[j].end});
+            if (!x.cut && !section) held.push_back({best[j], chains[j].end, bowed[j]});
         }
         a = b;
     }

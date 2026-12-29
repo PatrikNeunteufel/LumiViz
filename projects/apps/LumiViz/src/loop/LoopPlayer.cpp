@@ -94,6 +94,7 @@ LoopPlayer::Onsets LoopPlayer::onsetsOf(const SoundSet& set) const
     e.bpm = procedure.bpm;
     e.stepsPerBeat = procedure.stepsPerBeat;
     e.rate = procedure.rate;
+    e.leads.assign(static_cast<std::size_t>(set.names.size()), 0.0);
     if (procedure.soundNames != set.names)
     {
         // not the same names (should not happen): wait for all of them as under H2 a
@@ -106,6 +107,8 @@ LoopPlayer::Onsets LoopPlayer::onsetsOf(const SoundSet& set) const
         {
             double& f = e.frames[static_cast<std::size_t>(voice.sound)];
             f = std::min(f, static_cast<double>(voice.strikes.front().frame));
+            double& lead = e.leads[static_cast<std::size_t>(voice.sound)];
+            lead = std::max(lead, static_cast<double>(voice.lead));
         }
     return e;
 }
@@ -114,7 +117,9 @@ std::unique_ptr<ToneJob> LoopPlayer::newJob(const SoundSet& set, IAudioEngine& e
 {
     auto job = std::make_unique<ToneJob>(set.names, set.rate, decoderOf(engine));
     onset = onsetsOf(set);
-    job->setSequence(onset.frames);  // LS2 a: what sounds first is computed first
+    std::vector<double> needed = onset.frames;  // LS2 a: what sounds first is computed first
+    for (std::size_t i = 0; i < needed.size(); ++i) needed[i] = std::max(0.0, needed[i] - onset.leads[i]);
+    job->setSequence(needed);
     return job;
 }
 
@@ -123,8 +128,9 @@ std::optional<double> LoopPlayer::fromStart(std::size_t i) const
     if (i >= m_jobOnsets.frames.size() || !std::isfinite(m_jobOnsets.frames[i])) return std::nullopt;
     const double e = m_jobOnsets.frames[i];
     const auto d = static_cast<double>(m_jobOnsets.pass);
-    if (d <= 0.0) return e;
-    return std::fmod(e - static_cast<double>(m_startFrame) + d, d);
+    const double lead = m_jobOnsets.leads[i];
+    if (d <= 0.0) return std::max(0.0, e - lead);
+    return std::max(0.0, std::fmod(e - static_cast<double>(m_startFrame) + d, d) - lead);
 }
 
 bool LoopPlayer::safelyAhead(const ToneJob::Estimate& s) const

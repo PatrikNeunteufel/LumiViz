@@ -953,6 +953,30 @@
       "creditRequired": true,
       "shippable": true,
       "note": "36-7 (S319), BO18 a: Abstand, Kraft und Geschwindigkeit je Staerke an der Violine; Seiten am Bild gelesen (S318)"
+    },
+    {
+      "key": "mattheij2010",
+      "credit": "Mattheij, string ensemble vibrato, AES 128th Convention, Paper 8016 (2010), pp. 2-3",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-9 (S322), BO37 a: Breite der Teiltoene erster Violinen; Streuung der Stimmung daraus nachgerechnet (2026-12-29_S322_streuung_streichergruppe.md)"
+    },
+    {
+      "key": "paetynen2011",
+      "credit": "J. Paetynen, doctoral dissertation, Aalto University (2011), section 7.2, Tab. 7.1",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-9 (S322), BO38 a: Streuung der Einsaetze in Streichergruppen"
+    },
+    {
+      "key": "li2017",
+      "credit": "Li, Dinesh, Sharma, Duan, ISMIR 2017, Figs. 9 and 10 (p. 128)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "36-9 (S322), BO36 a: Rate und Breite des Vibratos von vier Violinisten, Mediane aus der Abbildung abgelesen"
     }
   ]
 }

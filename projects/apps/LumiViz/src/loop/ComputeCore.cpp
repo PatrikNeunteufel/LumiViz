@@ -167,6 +167,9 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
             const ClipTones& tonesOfClip = stringTones[clipNr];
             const Pattern* pattern = loop.findPattern(clip.pattern);
             if (pattern == nullptr) continue;
+            // 36-9d (BO38 a): the players of a section begin before the beat
+            const std::int64_t leadOfPattern =
+                pattern->kind == PatternKind::Instrument && strings ? std::llround(strings(pattern->instrument).leadS * rate) : 0;
             // frozen (stage 30f): the waveform as one sound from the start of the clip, with fader and volume of the
             // loop (F3 a) — effects and expression are contained in it
             if (const auto place = frozen.find({static_cast<int>(channelIndex), clip.startBar}); place != frozen.end())
@@ -174,6 +177,7 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                 Voice voice;
                 voice.sound = soundOf.value(frozenSound(place->second), -1);
                 voice.cuts = false;  // FV1 a
+                voice.lead = leadOfPattern;
                 Strike strike;
                 strike.frame = std::llround(frameAt(static_cast<double>(clip.startBar) * perBar));
                 strike.left = static_cast<float>(faderWithoutBus * loopWithoutBus);
@@ -244,12 +248,14 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                     // one voice per sound (they end at the end of their repeat)
                     for (int round = 0; round < clip.repeats; ++round)
                     {
-                        const int sound = soundOf.value(waveSoundName(waveSoundOf(loop, *pattern, clip.startBar, round)), -1);
+                        const WaveSound wave = waveSoundOf(loop, *pattern, clip.startBar, round);
+                        const int sound = soundOf.value(waveSoundName(wave), -1);
                         const auto [place, fresh] = toneVoiceOf.try_emplace({pattern, sound}, procedure.voices.size());
                         if (fresh)
                         {
                             Voice voice;
                             voice.sound = sound;
+                            voice.lead = std::llround(wave.leadMs * rate / 1000.0);
                             procedure.voices.push_back(std::move(voice));
                         }
                         Strike strike;
@@ -263,12 +269,14 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                     }
                     continue;
                 }
-                const int sound = soundOf.value(waveSoundName(waveSoundOf(loop, *pattern)), -1);
+                const WaveSound wave = waveSoundOf(loop, *pattern);
+                const int sound = soundOf.value(waveSoundName(wave), -1);
                 const auto [place, fresh] = voiceOf.try_emplace({pattern, kWaveVoice}, procedure.voices.size());
                 if (fresh)
                 {
                     Voice voice;
                     voice.sound = sound;
+                    voice.lead = std::llround(wave.leadMs * rate / 1000.0);
                     procedure.voices.push_back(std::move(voice));
                 }
                 for (int round = 0; round < clip.repeats; ++round)
@@ -325,6 +333,7 @@ Procedure plane(const Loop& loop, int rate, const InstrumentLookup& strings, con
                             {
                                 Voice voice;
                                 voice.sound = sound;
+                                voice.lead = leadOfPattern;
                                 procedure.voices.push_back(std::move(voice));
                             }
                             Strike strike;

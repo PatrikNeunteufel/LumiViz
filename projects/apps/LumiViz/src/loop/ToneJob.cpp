@@ -251,12 +251,12 @@ bool ToneJob::fromCache(std::size_t single, QString& key, Fetched*& fetched)
                     {
                         if (!layer.on) continue;
                         // Stage 31c-7 (SB1 a): a body that does not exist — the tone sounds without a soundboard
-                        const QString& body = layer.bodyRef;
-                        if (isCoreLayer(layer) && !body.isEmpty() && !soundboardOf(body))
-                        {
-                            const QString row = QStringLiteral("Body not found: %1").arg(body);
-                            if (!fetched->rows.contains(row)) fetched->rows << row;
-                        }
+                        for (const QString& body : bodiesOf(layer))
+                            if (!body.isEmpty() && !soundboardOf(body))
+                            {
+                                const QString row = QStringLiteral("Body not found: %1").arg(body);
+                                if (!fetched->rows.contains(row)) fetched->rows << row;
+                            }
                         if (layer.oscillation != Oscillation::Sample) continue;
                         const QString file = sampleFile(layer.sample);
                         if ((file.isEmpty() || !QFileInfo(file).isFile()) && !fetched->rows.contains(sampleLine(layer.sample)))
@@ -395,11 +395,13 @@ bool ToneJob::load(std::size_t single)
     if (const QString fingerprint = fingerprintOfSound(sound); !fingerprint.isEmpty())
     {
         const auto start = Clock::now();
-        std::optional<std::vector<float>> waveform = fetchFrozen(fingerprint.toLatin1(), m_rate);
+        std::int64_t lead = 0;  // 36-9d
+        std::optional<std::vector<float>> waveform = fetchFrozen(fingerprint.toLatin1(), m_rate, &lead);
         if (waveform && !waveform->empty())
         {
             Sound fresh;
             fresh.data = std::move(*waveform);
+            fresh.lead = lead;
             auto shared = std::make_shared<const Sound>(std::move(fresh));
             toneCache().store(key, shared, msSince(start));
             m_result[single] = std::move(shared);

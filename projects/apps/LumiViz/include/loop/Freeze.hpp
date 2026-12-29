@@ -91,11 +91,12 @@ inline constexpr int kFrozenMaxMb = 256 * 1024;
 void setFrozenFolderForTests(const QString& folder);
 /// The file for the fingerprint (whether it exists or not); empty = no folder or no fingerprint.
 [[nodiscard]] QString frozenFile(const QByteArray& fingerprint);
-/// Store a waveform (32-bit float), then the limit applies. false = not written.
-bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate);
+/// Store a waveform (32-bit float), then the limit applies. false = not written. `lead`: so many frames of it lie before
+/// the first beat (36-9d); the file carries them (`audio::WavContent::lead`), Publish with it.
+bool storeFrozen(const QByteArray& fingerprint, const std::vector<float>& stereo, int rate, std::int64_t lead = 0);
 /// Read the waveform for the fingerprint — it then counts as just played. Empty = none there,
 /// or it has a different rate.
-[[nodiscard]] std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate);
+[[nodiscard]] std::optional<std::vector<float>> fetchFrozen(const QByteArray& fingerprint, int rate, std::int64_t* lead = nullptr);
 
 /// What `storeFrozenData` did.
 enum class FrozenStoreResult : int

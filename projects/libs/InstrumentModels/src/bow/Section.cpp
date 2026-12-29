@@ -29,7 +29,11 @@ void standardize(std::vector<double>& x)
     double mean = 0.0, square = 0.0;
     for (const double v : x) mean += v;
     mean /= static_cast<double>(x.size());
-    for (double& v : x) square += (v -= mean) * v;
+    for (double& v : x)
+    {
+        v -= mean;
+        square += v * v;
+    }
     const double sd = std::sqrt(square / static_cast<double>(x.size() - 1));
     if (sd > 0.0)
         for (double& v : x) v /= sd;

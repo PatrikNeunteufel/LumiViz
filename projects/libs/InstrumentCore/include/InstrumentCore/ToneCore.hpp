@@ -292,7 +292,27 @@ struct CoreType
     /// from it the core computes how the body brakes the string. No function = the body stays as it is in the file.
     /// Optional; cheap
     std::function<std::vector<StringLoad>(const Values& values)> stringLoadFrom;
+    /// Since 0.34.0 (36-9d, BO40 a): the values an instrument has once per body — first what names the body (`setBody`),
+    /// then what is tuned with it. Empty = the core knows one body. With `createWithBodies`
+    std::vector<std::string> perBody;
+    /// Since 0.34.0: the core with further bodies. `others`: per body the complete values (`withBody`), sanitized like
+    /// `values`. In the job the bodies are `ToneJob::otherBridges` in the same order
+    std::function<std::shared_ptr<const ToneCore>(const Values& values, const std::vector<Values>& others)> createWithBodies;
+    /// Since 0.34.0: how many players an instrument with these values has. No function = one. Optional; cheap
+    std::function<int(const Values& values)> playersFrom;
+    /// Since 0.34.0: how long before the beat its tones begin at most, in s — what `ToneCore::lead` says, for the planning.
+    /// No function = 0. Optional; cheap
+    std::function<double(const Values& values)> leadFrom;
+    /// Since 0.34.0: makes the values those of one player. The reference of the output is measured with them, so that it
+    /// does not depend on the number of players. No function = as they are. Optional
+    std::function<void(Values& values)> onePlayer;
 };
+
+/// Since 0.34.0 (36-9d): the values of an instrument at one of its further bodies — `values` with those of `body` that a
+/// core has once per body (`CoreType::perBody`), their fingerprints included. What is missing in `body` stays that of `values`.
+[[nodiscard]] Values withBody(const CoreType& type, const Values& values, const Values& body);
+/// The other way round: only the values per body, with their fingerprints.
+[[nodiscard]] Values perBodyOf(const CoreType& type, const Values& values);
 
 /// Since 0.16.0 (NT1 a): the playable keys of an instrument — those of the core (`playableKeysFrom`), limited to the range
 /// (`keyRangeOf`) and ascending, otherwise every key of the range with natural tone 0.
@@ -323,6 +343,10 @@ public:
     /// have errors; `errors` then says which.
     [[nodiscard]] std::shared_ptr<const ToneCore> create(std::string_view name, Values values,
                                                          std::vector<std::string>* errors = nullptr) const;
+    /// Since 0.34.0 (36-9d): the same with further bodies (`withBody`); without any like `create`. A core that knows only
+    /// one body ignores them.
+    [[nodiscard]] std::shared_ptr<const ToneCore> create(std::string_view name, Values values, std::vector<Values> others,
+                                                         std::vector<std::string>* errors) const;
 
 private:
     std::vector<CoreType> m_types;

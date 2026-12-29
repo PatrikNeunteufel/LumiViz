@@ -144,6 +144,9 @@ struct Voice
     /// Does a new beat cut off the sounding one? Not for a frozen waveform (stage 30f, decision FV1 a): its tail sounds
     /// to the end below the next passes, just as reverb and echo sound across the seam when live.
     bool cuts = true;
+    /// Since 36-9d: so many frames before its beats the sound is needed at most, as the plan knows it — what `Sound::lead`
+    /// says once the sound is there. The player waits for it (`LoopPlayer`).
+    std::int64_t lead = 0;
 };
 
 /// A loop, translated for a sample rate. If the loop changes, a new procedure is created — this one stays as it is.

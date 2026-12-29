@@ -945,6 +945,7 @@ void LoopPanel::applyTake(const QString& soundRef, int startBar, int bars)
         target->wave.start = 0.0;
         target->wave.end = 0.0;
         target->wave.offset = 0.0;
+        target->wave.leadS = 0.0;
         target->wave.referenceBpm = fresh.bpm;
         fresh.sanitize();
         edit(fresh, tr("Record into wave pattern"));

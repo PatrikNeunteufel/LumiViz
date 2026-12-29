@@ -251,6 +251,16 @@ inline constexpr double kGlideMsMax = core_models::kGlideMsMax;
 /// 0.375 for Extended KS, 0.374 for Waveguide (test_LoopArticulationSound "25c: Legato").
 inline constexpr double kLegatoLevelDefault = 0.38;
 
+/// Since 36-9d: a further body of a section, with the values of the core that belong to it.
+struct LayerBody
+{
+    QString bodyRef;             ///< like `Layer::bodyRef`
+    core_models::Values values;  ///< only those per body (`core::CoreType::perBody`), with their fingerprints
+
+    [[nodiscard]] bool operator==(const LayerBody&) const = default;
+};
+inline constexpr int kOtherBodiesMax = 7;
+
 /// A layer of an instrument: a full set of settings for the
 /// sound generator, plus what concerns only the layer (stage 10c; sketch
 /// approved, Patrik S111). The layers of an instrument are added
@@ -431,6 +441,9 @@ struct Layer
     /// `asset/loop/instrument_bodies/<name>.lvinstbody`; empty = without. If the file is missing, the tone sounds
     /// without a body and the tone job reports "Body not found".
     QString bodyRef;
+    /// Since 36-9d (BO39 a, BO40 a): the further bodies of a section — its players take `bodyRef` and these in turn. Only for
+    /// a core that has values per body (`core::CoreType::perBody`); at most `kOtherBodiesMax`.
+    std::vector<LayerBody> otherBodies;
 
     [[nodiscard]] bool operator==(const Layer&) const = default;
 
@@ -449,6 +462,15 @@ struct Layer
     /// The first drive for changing; if missing, it goes in front of the Envelope.
     LayerDrive& fetchDrive();
 };
+
+/// Since 36-9d: the bodies of a layer, `Layer::bodyRef` first; without a body empty.
+[[nodiscard]] std::vector<QString> bodiesOf(const Layer& layer);
+/// The complete values of the core at body `body` (0 = `Layer::bodyRef`, n > 0 `otherBodies[n − 1]`).
+[[nodiscard]] core_models::Values valuesAtBody(const Layer& layer, std::size_t body);
+/// How many players the layer has (`core::CoreType::playersFrom`), otherwise 1.
+[[nodiscard]] int playersOf(const Layer& layer);
+/// How long before the beat its tones begin at most, s (`core::CoreType::leadFrom`), otherwise 0.
+[[nodiscard]] double leadSecondsOf(const Layer& layer);
 
 /// Is the layer a core layer (stage 34d) — does a core of the library compute its tone?
 [[nodiscard]] inline bool isCoreLayer(const Layer& layer)
@@ -728,10 +750,13 @@ void appendDamper(const ToneSpec& tone, const std::string& damperLane, int rate,
 // grand piano up to version 23 lacks the two values (unreadable, IK2-11 a: no silent fallback).
 // Version 25 (S303, GR2 a): the block `keyboard` carries `noises` (`none`, `grand`) — the mechanical noises
 // (`loop/Noises.hpp`), always written; an older file lacks them (none). An older program played without.
-// Version 25 is written.
+// Version 26 (S322, 36-9d, BO40 a): a layer whose core has values per body (the bowed string) carries `otherBodies` — per
+// further body of a section `body` and `coreParams` with the values tuned with it, always written (also empty); an older file
+// has none. An older program does not know the values of the group *Section*, it cannot read such a file.
+// Version 26 is written.
 
 /// The version this program writes; it does not read a higher one.
-inline constexpr int kInstrumentFormatVersion = 25;
+inline constexpr int kInstrumentFormatVersion = 26;
 
 /// The maximum volume of a whole instrument: +24 dB (LL6 a, like the
 /// fader per channel and the gain in the Composer).

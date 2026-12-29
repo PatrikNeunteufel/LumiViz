@@ -109,6 +109,20 @@ public:
     /// the preset's evidence. A key range stays the right way round.
     static void setByHand(Layer& layer, const QString& name, core_models::Value value, const Layer* templateValue);
 
+    // --- the bodies of a layer (UF12 a; since 36-9d several for a section, BO40 a)
+    /// Choose another body at place `body` (0 = `Layer::bodyRef`); the core learns it (`core::CoreType::setBody`), so what
+    /// was tuned with the one before no longer fits.
+    static void setBodyAt(Layer& layer, std::size_t body, const QString& link);
+    /// One body more: the first bundled one of the same family (`violin_…`) the layer does not have yet, otherwise the first
+    /// once more. Its values begin as those of the first body. Nothing if there is no room or the core knows only one.
+    static void addBody(Layer& layer);
+    /// Remove the further body `body` (from 1 on; the first stays).
+    static void removeBody(Layer& layer, std::size_t body);
+    /// So many players play on this body: they take the bodies in turn.
+    [[nodiscard]] static int playersOnBody(const Layer& layer, std::size_t body);
+    /// The tuned values that do not fit their body or the other values, over all bodies.
+    [[nodiscard]] static std::vector<std::string> staleOf(const Layer& layer);
+
     /// The title of the core (from the parameter table; the name if it does not exist).
     [[nodiscard]] static QString coreTitle(const Layer& layer);
     /// What an evidence level is called in the view: *Measured*, *Source*, *Computed*, *Open*.
@@ -149,8 +163,11 @@ public:
 Q_SIGNALS:
     /// A control is at a new value (of the kind in the parameter table); *Defaults* reports every value of its group.
     void valueChanged(const QString& name, const lumi::core_models::Value& value);
-    /// The body has been selected: `lib:<name>` or empty.
-    void bodyChanged(const QString& link);
+    /// The body at place `body` (0 = the first) has been selected: `lib:<name>` or empty.
+    void bodyChanged(int body, const QString& link);
+    /// *+ Add body* has been pressed; *Remove* at the further body `body`.
+    void bodyAdded();
+    void bodyRemoved(int body);
     /// *Retune* has been pressed — or, as long as it is running, *Cancel*.
     void tuningRequested();
     void tuningCancelRequested();
@@ -206,7 +223,14 @@ private:
     QWidget* m_tuningRow = nullptr;
     QLabel* m_tuningText = nullptr;
     QPushButton* m_tuningButton = nullptr;
-    QComboBox* m_bodySelection = nullptr;
+    /// One row of the box *Body*.
+    struct BodyRow
+    {
+        QComboBox* choice = nullptr;
+        QLabel* players = nullptr;
+        QLabel* state = nullptr;
+    };
+    std::vector<BodyRow> m_bodyRows;
     QLabel* m_bodyPlaces = nullptr;
     QWidget* m_curveField = nullptr;
     QLabel* m_curveTitle = nullptr;

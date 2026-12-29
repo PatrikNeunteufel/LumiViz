@@ -1948,6 +1948,14 @@ QJsonObject layerToJson(const Layer& layer)
             o[QStringLiteral("coreSources")] = sourcesToJson(type->table, layer.coreValues);
         }
         o[QStringLiteral("body")] = layer.bodyRef;
+        // since version 26 (36-9d, BO40 a): the further bodies of a section, always for a core with values per body
+        if (const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString()); type != nullptr && !type->perBody.empty())
+        {
+            QJsonArray others;
+            for (const LayerBody& b : layer.otherBodies)
+                others.append(QJsonObject{{QStringLiteral("body"), b.bodyRef}, {QStringLiteral("coreParams"), valuesToJson(perBodyTable(*type), b.values)}});
+            o[QStringLiteral("otherBodies")] = others;
+        }
     }
     // the own color (F1 a, stage 20d); without it the derived one
     if (!layer.color.isEmpty()) o[QStringLiteral("color")] = layer.color;
@@ -2030,6 +2038,14 @@ Layer layerFromJson(const QJsonObject& root, std::vector<std::string>* errorText
             sourcesFromJson(type->table, root.value(QStringLiteral("coreSources")).toObject(), fresh.coreValues);
         }
         fresh.bodyRef = root.value(QStringLiteral("body")).toString();
+        // since version 26 (36-9d, BO40 a); missing in an older file
+        if (const core_models::CoreType* type = core_models::cores().type(fresh.coreName.toStdString()))
+            for (const QJsonValue& entry : root.value(QStringLiteral("otherBodies")).toArray())
+            {
+                const QJsonObject b = entry.toObject();
+                fresh.otherBodies.push_back(
+                    {b.value(QStringLiteral("body")).toString(), valuesFromJson(perBodyTable(*type), b.value(QStringLiteral("coreParams")).toObject())});
+            }
     }
     // stage 23d: the pickups; if missing, the defaults apply
     const auto pickup = [&](const char* key, const Pickup& defaultPickup) {
@@ -2137,6 +2153,51 @@ void sanitizeLayer(Layer& layer, std::vector<std::string>* errorText)
     // the values according to the table (IK2-4 a): limits, order; what is missing or does not fit is reported, not replaced
     const std::vector<std::string> f = core_models::sanitizeValues(type->table, layer.coreValues);
     if (errorText != nullptr) errorText->insert(errorText->end(), f.begin(), f.end());
+    // 36-9d: the further bodies — each with its own values, which fit together with those of the layer
+    if (type->perBody.empty()) layer.otherBodies.clear();
+    if (layer.otherBodies.size() > static_cast<std::size_t>(kOtherBodiesMax)) layer.otherBodies.resize(static_cast<std::size_t>(kOtherBodiesMax));
+    for (std::size_t i = 0; i < layer.otherBodies.size(); ++i)
+    {
+        LayerBody& b = layer.otherBodies[i];
+        b.bodyRef = b.bodyRef.trimmed();
+        std::vector<std::string> wrong;
+        for (const std::string& name : type->perBody)
+            if (b.values.find(name) == nullptr) wrong.push_back("missing value: " + name);
+        for (const auto& [name, value] : b.values.fields)
+            if (std::find(type->perBody.begin(), type->perBody.end(), name) == type->perBody.end()) wrong.push_back("not a value per body: " + name);
+        core_models::Values whole = core_models::withBody(*type, layer.coreValues, b.values);
+        if (wrong.empty() && f.empty()) wrong = core_models::sanitizeValues(type->table, whole);
+        if (wrong.empty()) b.values = core_models::perBodyOf(*type, whole);
+        if (errorText != nullptr)
+            for (const std::string& w : wrong) errorText->push_back("body " + std::to_string(i + 2) + ": " + w);
+    }
+}
+
+std::vector<QString> bodiesOf(const Layer& layer)
+{
+    if (!isCoreLayer(layer) || layer.bodyRef.isEmpty()) return {};
+    std::vector<QString> bodies{layer.bodyRef};
+    for (const LayerBody& b : layer.otherBodies) bodies.push_back(b.bodyRef);
+    return bodies;
+}
+
+core_models::Values valuesAtBody(const Layer& layer, std::size_t body)
+{
+    const core_models::CoreType* type = isCoreLayer(layer) ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    if (type == nullptr || body == 0 || body > layer.otherBodies.size()) return layer.coreValues;
+    return core_models::withBody(*type, layer.coreValues, layer.otherBodies[body - 1].values);
+}
+
+int playersOf(const Layer& layer)
+{
+    const core_models::CoreType* type = isCoreLayer(layer) ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    return type != nullptr && type->playersFrom ? std::max(1, type->playersFrom(layer.coreValues)) : 1;
+}
+
+double leadSecondsOf(const Layer& layer)
+{
+    const core_models::CoreType* type = isCoreLayer(layer) ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    return type != nullptr && type->leadFrom ? std::max(0.0, type->leadFrom(layer.coreValues)) : 0.0;
 }
 
 bool velocityLevelInName(const Instrument& instrument)
@@ -2211,7 +2272,7 @@ std::optional<BowInfo> bowOf(const Instrument& instrument)
     {
         const Layer& layer = instrument.layers[i];
         if (!layer.on) continue;
-        BowInfo bow{bowedStringsOf(layer), {}};
+        BowInfo bow{bowedStringsOf(layer), playersOf(layer), {}};
         if (bow.strings.empty()) continue;
         const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
         if (type->bowTurnsFrom)
@@ -2376,11 +2437,22 @@ std::shared_ptr<const core_models::ToneCore> toneCoreFor(const Layer& layer)
     core_models::Sha256 sha;
     sha.add(layer.coreName.toStdString() + "\n");
     for (const auto& [name, value] : layer.coreValues.fields) sha.add(name + " " + core_models::valueAsText(value) + "\n");
+    // 36-9d: a section also with its further bodies; one player does not sit at them
+    const bool section = playersOf(layer) > 1;
+    if (section)
+        for (const LayerBody& b : layer.otherBodies)
+        {
+            sha.add("body\n");
+            for (const auto& [name, value] : b.values.fields) sha.add(name + " " + core_models::valueAsText(value) + "\n");
+        }
     const std::string fingerprint = sha.finish();
     static OncePer<std::string, core_models::ToneCore> remembered(256);  // a search (31d) computes thousands of strings
                                                                          // one after another
     return remembered.fetch(fingerprint, [&]() -> std::shared_ptr<const core_models::ToneCore> {
-        return core_models::cores().create(layer.coreName.toStdString(), layer.coreValues);
+        std::vector<core_models::Values> others;
+        if (section)
+            for (std::size_t i = 1; i <= layer.otherBodies.size(); ++i) others.push_back(valuesAtBody(layer, i));
+        return core_models::cores().create(layer.coreName.toStdString(), layer.coreValues, std::move(others), nullptr);
     });
 }
 
@@ -3107,9 +3179,10 @@ namespace
 
 /// The tone of such a core, stereo interleaved at `rate`: computed at the rate of the core (RU1 a) and resampled once,
 /// at most `maximum` frames; `end` is the end of the note and `onset` the onset of the layer in frames at `rate` (the
-/// job from `jobAtBridge`). Without a body the tone of the core (rigid bridge), the same on both sides.
+/// job from `jobAtBridge`). Without a body the tone of the core (rigid bridge), the same on both sides. The tone begins
+/// `lead` frames before the note (36-9d); `maximum` counts them.
 std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& layer, const core_models::ToneCore& toneCore, int tone, double hz,
-                                const ToneSpec* spec, std::int64_t end, std::int64_t onset, std::int64_t maximum, int rate)
+                                const ToneSpec* spec, std::int64_t end, std::int64_t onset, std::int64_t maximum, int rate, std::int64_t& lead)
 {
     const double fixed = core_models::cores().type(layer.coreName.toStdString())->info.fixedRate;
     const int coreRate = fixed > 0.0 ? static_cast<int>(fixed) : rate;
@@ -3120,8 +3193,16 @@ std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& la
     const std::shared_ptr<const SoundboardInSound> noiseFloor = layer.bodyRef.isEmpty() ? nullptr : soundboardOf(layer.bodyRef);
     if (noiseFloor)
     {
-        job.bridge = noiseFloor->bridge;
-        stereo = computeBridgeTone(toneCore, job, *noiseFloor, limit).stereo;
+        // 36-9d (BO39 a): the players of a section at their bodies; one that is missing is reported by the tone job, its
+        // players sit at the first
+        std::vector<std::shared_ptr<const SoundboardInSound>> bodies{noiseFloor};
+        if (playersOf(layer) > 1)
+            for (const LayerBody& b : layer.otherBodies)
+            {
+                const std::shared_ptr<const SoundboardInSound> other = b.bodyRef.isEmpty() ? nullptr : soundboardOf(b.bodyRef);
+                bodies.push_back(other ? other : noiseFloor);
+            }
+        stereo = computeBridgeTone(toneCore, job, bodies, limit).stereo;
         if (toneCancelled()) return {};  // LS1 a: the job is cancelled — do not compute it without a body on top
     }
     if (stereo.empty())
@@ -3133,6 +3214,7 @@ std::vector<float> computeAtBridge(const Instrument& instrument, const Layer& la
         stereo.resize(2 * mono.size());
         for (std::size_t i = 0; i < mono.size(); ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
     }
+    lead = std::llround(static_cast<double>(toneCore.lead(job)) * rate / coreRate);
     stereo = core_models::resample(stereo, 2, coreRate, rate);
     if (static_cast<std::int64_t>(stereo.size() / 2) > maximum) stereo.resize(static_cast<std::size_t>(2 * maximum));
     return stereo;
@@ -3220,6 +3302,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         // Stage 34k-7e: a core with the body at the bridge computes its tone right here — its end follows from the
         // pressure (NK1 a)
         std::vector<float> atBridge;
+        std::int64_t lead = 0;  // 36-9d: this layer begins so many frames before its onset
         if (toneCore && bridgeInJob(layer))
         {
             std::int64_t slot = maximum - onset;
@@ -3229,11 +3312,11 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             if (spec != nullptr && spec->endMs > 0)
             {
                 const std::int64_t toEnd = std::llround(spec->endMs * static_cast<double>(rate) / 1000.0) - onset +
-                                             std::llround(kLimitAfterEndS * rate);
+                                             std::llround((kLimitAfterEndS + leadSecondsOf(layer)) * rate);
                 slot = std::clamp<std::int64_t>(toEnd, 2, slot);
             }
             envelope.end = std::clamp<std::int64_t>(envelope.end, 1, std::max<std::int64_t>(1, slot - 1));
-            atBridge = computeAtBridge(instrument, layer, *toneCore, tone, hz, spec, envelope.end, onset, slot, rate);
+            atBridge = computeAtBridge(instrument, layer, *toneCore, tone, hz, spec, envelope.end, onset, slot, rate, lead);
             const auto soundingFrames = static_cast<std::int64_t>(atBridge.size() / 2);
             envelope.end = std::min(envelope.end, std::max<std::int64_t>(1, soundingFrames));
             envelope.out = std::max<std::int64_t>(0, soundingFrames - envelope.end);
@@ -3426,11 +3509,18 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
         if (first && onset == 0)
         {
             sound.data.swap(one);  // a single layer: its values, unchanged
+            sound.lead = lead;
             first = false;
             continue;
         }
         first = false;
-        const auto segment = static_cast<std::size_t>(2 * onset);
+        if (lead - onset > sound.lead)
+        {
+            // 36-9d: it begins before the others: they move back by the difference
+            sound.data.insert(sound.data.begin(), static_cast<std::size_t>(2 * (lead - onset - sound.lead)), 0.0f);
+            sound.lead = lead - onset;
+        }
+        const auto segment = static_cast<std::size_t>(2 * (sound.lead + onset - lead));
         if (sound.data.size() < segment + one.size()) sound.data.resize(segment + one.size(), 0.0f);
         for (std::size_t i = 0; i < one.size(); ++i) sound.data[segment + i] += one[i];
     }
@@ -3547,8 +3637,8 @@ Sound renderTone(const Instrument& instrument, const ToneSpec& tone, int rate)
 {
     Sound sound = renderToneOnString(instrument, tone.height, tone.durationMs, rate, tone.stringIndex, &tone);
     if (tone.endMs <= 0 || rate <= 0) return sound;
-    // damp (S-M3 a): silent by the end, the last milliseconds faded out
-    const std::int64_t end = std::max<std::int64_t>(1, std::llround(tone.endMs * static_cast<double>(rate) / 1000.0));
+    // damp (S-M3 a): silent by the end, the last milliseconds faded out; the end counts from the note, behind a lead (36-9d)
+    const std::int64_t end = sound.lead + std::max<std::int64_t>(1, std::llround(tone.endMs * static_cast<double>(rate) / 1000.0));
     if (sound.frames() <= end) return sound;  // it ends by itself before that
     const std::int64_t fade = std::min<std::int64_t>(end, std::max<std::int64_t>(1, std::llround(kDampOutMs * rate / 1000.0)));
     const std::int64_t segment = end - fade;
@@ -3703,6 +3793,9 @@ InstrumentInfo infoOf(const Instrument& instrument)
     }
     info.harp = harpOf(instrument);  // GS-5-4, GS-5-5 (GS13 a, GS14 a)
     if (!instrument.strings.isStringInstrument()) info.bow = bowOf(instrument);  // 36-8e
+    // 36-9d (BO38 a): how early its tones begin — the largest of the layers behind their onsets
+    for (const Layer& s : instrument.layers)
+        if (s.on) info.leadS = std::max(info.leadS, leadSecondsOf(s) - 0.001 * std::clamp(s.onsetMs, 0.0, 1000.0));
     if (info.bow)
     {
         info.soundingKeys.clear();

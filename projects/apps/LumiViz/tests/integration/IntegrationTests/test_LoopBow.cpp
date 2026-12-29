@@ -21,6 +21,9 @@
  * - Since 36-8g the Creator: the group *Playing*, *Body*, *Play as*, *Retune* with the body. `LUMIVIZ_CREATOR_BOW_IMAGE=<png>`
  *   writes a picture of it (and `…_body`).
  *
+ * - Since 36-9d the section (BO40 a): file, plan, tone and its lead through the loop core, Freeze and Bounce, the Creator with
+ *   the group *Section* and several bodies. `LUMIVIZ_CREATOR_SECTION_IMAGE=<png>` writes a picture of it (and `…_body`).
+ *
  * Without a window, without sound; computes tones with the body of the violin (some seconds).
  ****************************************************************************************
  */
@@ -31,15 +34,21 @@
 #include "LoopWithoutEngine.hpp"
 #include "InstrumentModels/bow/BowCore.hpp"
 #include "UI/widgets/OperationHelp.hpp"  // setMenuObserverForTests
+#include "audio/WavFile.hpp"
+#include "loop/Bounce.hpp"
 #include "loop/BowPlan.hpp"
 #include "loop/BridgeTone.hpp"
 #include "loop/ComputeCore.hpp"
 #include "loop/CoreView.hpp"
+#include "loop/Freeze.hpp"
 #include "loop/InstrumentCreator.hpp"
 #include "loop/InstrumentEditor.hpp"
 #include "loop/Keyboard.hpp"
 #include "loop/PedalPlan.hpp"
 #include "loop/Soundboard.hpp"
+#include "loop/WavePattern.hpp"
+#include "loop/WaveSound.hpp"
+#include "loop/Waveform.hpp"
 
 #include "loop/StringRow.hpp"
 #include <QApplication>
@@ -56,8 +65,10 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QTemporaryDir>
+#include <QToolButton>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <string>
@@ -803,7 +814,7 @@ TEST_CASE("Loop bow 36-8g: the Creator — Playing alone can be edited; Defaults
         creator.openInstrument(inst);
         CoreView* view = creator.coreView();
         REQUIRE(view != nullptr);
-        CHECK(view->groups().front() == QStringLiteral("Playing"));
+        CHECK(view->groups().mid(0, 2) == QStringList{QStringLiteral("Section"), QStringLiteral("Playing")});
         CHECK_FALSE(view->groupClosed(QStringLiteral("Playing")));
         CHECK(view->groupClosed(QStringLiteral("Bowing")));
         CHECK(view->tuningHint().isEmpty());
@@ -834,7 +845,7 @@ TEST_CASE("Loop bow 36-8g: the Creator — Playing alone can be edited; Defaults
         CHECK_FALSE(view->tuningHint().contains(QStringLiteral("Spiccato")));
         view->sliderOf(QStringLiteral("spiccatoContact"))->setValue(400);
         CHECK(view->tuningHint().contains(QStringLiteral("Spiccato")));
-        auto* defaults = view->findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults"));
+        auto* defaults = view->findChild<QPushButton*>(QStringLiteral("creatorCoreDefaults_Playing"));
         REQUIRE(defaults != nullptr);
         defaults->click();
         CHECK(creator.instrument().layers.front().coreValues == inst.layers.front().coreValues);
@@ -981,4 +992,340 @@ TEST_CASE("Loop bow 36-8g: Retune in the Creator tunes with the body; a missing 
     CHECK_FALSE(creator.retune());
     CHECK_FALSE(creator.isTuning());
     CHECK(view->tuningHint().startsWith(QStringLiteral("Retune failed")));
+}
+
+TEST_CASE("Loop bow 36-9d: a section — file; one player is the instrument by itself; info; what does not fit is refused")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app(argc, argv);
+    const Instrument four = bowtest::violinSection(4);
+    const Layer& s = four.layers.front();
+    REQUIRE(s.otherBodies.size() == 2);
+    CHECK(playersOf(s) == 4);
+    CHECK(leadSecondsOf(s) == doctest::Approx(0.1));
+    CHECK(infoOf(four).leadS == doctest::Approx(0.1));
+    REQUIRE(infoOf(four).bow.has_value());
+    CHECK(infoOf(four).bow->players == 4);
+    CHECK(infoOf(violin()).leadS == 0.0);
+    CHECK(infoOf(violin()).bow->players == 1);
+    CHECK(CoreView::staleOf(s).empty());
+    CHECK(bodiesOf(s) == std::vector<QString>{QStringLiteral("lib:violin_stoppani"), QStringLiteral("lib:violin_levaggi"), QStringLiteral("lib:violin_klimke")});
+    // every body has its own way of the strength
+    CHECK_FALSE(valuesAtBody(s, 1) == valuesAtBody(s, 0));
+    CHECK_FALSE(valuesAtBody(s, 2) == valuesAtBody(s, 1));
+
+    // the file and back
+    const QTemporaryDir folder;
+    const QString file = folder.filePath(QStringLiteral("section.lvinst"));
+    REQUIRE(saveInstrument(four, file));
+    Instrument back;
+    REQUIRE(loadInstrument(file, back));
+    CHECK(back.layers.front().otherBodies == s.otherBodies);
+    CHECK(back.layers.front().coreValues == s.coreValues);
+    // a value per body is missing: not readable, like a missing value of the core
+    Layer broken = s;
+    broken.otherBodies.front().values.fields.pop_back();
+    std::vector<std::string> errors;
+    sanitizeLayer(broken, &errors);
+    REQUIRE_FALSE(errors.empty());
+    CHECK(errors.front().find("body 2") != std::string::npos);
+
+    // one player: the tone of the instrument by itself bit for bit, whatever stands at the other values
+    Instrument one = bowtest::violinSection(1);
+    one.layers.front().coreValues.set("sectionTuning", 30.0);
+    CHECK(leadSecondsOf(one.layers.front()) == 0.0);
+    ToneSpec tone;
+    tone.instrument = QStringLiteral("violin");
+    tone.height = 69;
+    tone.durationMs = 400;
+    const Sound alone = renderTone(violin(), tone, 48000);
+    const Sound single = renderTone(one, tone, 48000);
+    REQUIRE(alone.frames() > 0);
+    CHECK(single.data == alone.data);
+    CHECK(single.lead == 0);
+    const Sound section = renderTone(four, tone, 48000);
+    CHECK(section.lead == 4800);
+    CHECK(section.data != alone.data);
+}
+
+TEST_CASE("Loop bow 36-9d: a section shares a chord — nothing broken, nothing out of reach, no marker")
+{
+    const InstrumentInfo solo = infoOf(violin());
+    const InstrumentInfo section = infoOf(bowtest::violinSection(8));
+    // four notes, two of them only on the lowest string
+    const Loop loop = loopWith({note(0, 4, 55), note(0, 4, 57), note(0, 4, 76), note(0, 8, 84), note(4, 4, 74), note(4, 4, 79)});
+    const BowPlan alone = planBow(loop, loop.pattern.front(), solo);
+    const BowPlan shared = planBow(loop, loop.pattern.front(), section);
+    CHECK(std::any_of(alone.notes.begin(), alone.notes.end(), [](const BowNote& n) { return n.obstacle != BowObstacle::Nothing || n.cut || n.late; }));
+    for (const BowNote& n : shared.notes)
+    {
+        CHECK(n.obstacle == BowObstacle::Nothing);
+        CHECK_FALSE(n.cut);
+        CHECK_FALSE(n.late);
+        CHECK(n.stringIndex >= 0);
+    }
+    CHECK(at(shared, loop, 0, 55).stringIndex == at(shared, loop, 0, 57).stringIndex);
+    // the long note goes on under the next chord: it is another player's
+    CHECK(at(shared, loop, 0, 84).next < 0);
+    // single notes: the same strings as alone
+    const Loop line = loopWith({note(0, 2, 60), note(2, 2, 69), note(4, 2, 78)});
+    const BowPlan a = planBow(line, line.pattern.front(), solo);
+    const BowPlan b = planBow(line, line.pattern.front(), section);
+    for (std::size_t i = 0; i < a.notes.size(); ++i)
+    {
+        CHECK(a.notes[i].stringIndex == b.notes[i].stringIndex);
+        CHECK(a.notes[i].direction == b.notes[i].direction);
+    }
+}
+
+TEST_CASE("Loop bow 36-9d: the lead through file, name and wave pattern")
+{
+    const QTemporaryDir folder;
+    const QString file = folder.filePath(QStringLiteral("lead.wav"));
+    const std::vector<float> values{0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f};
+    REQUIRE(lumi::audio::writeWav(file, values, 48000, lumi::audio::WavDepth::Float32, false, 2).written);
+    const auto back = lumi::audio::readWav(file);
+    REQUIRE(back.has_value());
+    CHECK(back->lead == 2);
+    CHECK(back->stereo == values);
+    REQUIRE(lumi::audio::writeWav(file, values, 48000, lumi::audio::WavDepth::Float32).written);
+    CHECK(lumi::audio::readWav(file)->lead == 0);
+
+    // a wave pattern whose file carries the beat 100 ms behind its start
+    Loop loop = loopWith({});
+    Pattern& m = loop.pattern.front();
+    m.kind = PatternKind::Wave;
+    m.wave.file = QStringLiteral("probe.wav");
+    m.wave.leadS = 0.1;
+    m.wave.referenceBpm = loop.bpm;
+    loop.sanitize();
+    const WaveSound wave = waveSoundOf(loop, loop.pattern.front());
+    CHECK(wave.leadMs == doctest::Approx(100.0));
+    CHECK(wave.offsetMs == doctest::Approx(-100.0));
+    WaveSound read;
+    REQUIRE(parseWaveSound(waveSoundName(wave), read));
+    CHECK(read == wave);
+    std::vector<float> ramp(2 * 9600);
+    for (std::size_t i = 0; i < ramp.size(); ++i) ramp[i] = static_cast<float>(i / 2 + 1) / 9600.0f;
+    const Sound sound = computeWave(wave, ramp, 48000, nullptr);
+    CHECK(sound.lead == 4800);
+    CHECK(sound.data == ramp);  // the whole file, its sample 4800 on the beat
+    // without a lead the name is the one from before
+    loop.pattern.front().wave.leadS = 0.0;
+    CHECK_FALSE(waveSoundName(waveSoundOf(loop, loop.pattern.front())).contains(QStringLiteral("lead")));
+}
+
+TEST_CASE("Loop bow 36-9d: planning, Freeze and Bounce keep the onsets of a section")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app(argc, argv);
+    const QTemporaryDir own;
+    setOwnInstrumentFolderForTests(own.path());
+    REQUIRE(saveInstrument(bowtest::violinSection(3), own.filePath(QStringLiteral("violins.lvinst"))));
+    // the clip in bar 1, its first note on the first beat
+    Loop loop = loopWith({note(0, 4, 69), note(8, 4, 76)}, QStringLiteral("user:violins"));
+    loop.bpm = 240.0;
+    loop.channels.front().clips.front().startBar = 1;
+    loop.sanitize();
+    const InstrumentLookup info = instrumentInfo();
+    constexpr int kRate = 48000;
+    constexpr std::int64_t kLead = kRate / 10;
+    const Procedure live = plane(loop, kRate, info);
+    REQUIRE_FALSE(live.voices.empty());
+    for (const Voice& v : live.voices) CHECK(v.lead == kLead);
+    const auto tones = std::make_shared<const Sounds>(looptest::soundsWithoutEngine(live));
+    for (const Voice& v : live.voices) CHECK((*tones)[static_cast<std::size_t>(v.sound)]->lead == v.lead);
+
+    // the first pass: the clip lies in bar 1, so its lead has room; in later ones a frozen tail is not cut (FV1 a)
+    const auto pass = [&](const Procedure& procedure, const Sounds& sounds) {
+        std::vector<float> out(static_cast<std::size_t>(2 * live.passFrames));
+        compute(procedure, sounds, 0, static_cast<int>(live.passFrames), out.data());
+        return out;
+    };
+    const auto apart = [](const std::vector<float>& a, const std::vector<float>& b) {
+        REQUIRE(a.size() == b.size());
+        double most = 0.0;
+        double peak = 0.0;
+        for (std::size_t i = 0; i < a.size(); ++i)
+        {
+            most = std::max(most, static_cast<double>(std::abs(a[i] - b[i])));
+            peak = std::max(peak, static_cast<double>(std::abs(a[i])));
+        }
+        REQUIRE(peak > 0.001);
+        return most / peak;
+    };
+    const std::vector<float> heard = pass(live, *tones);
+    // something sounds before the bar line, where the clip begins
+    const auto bar = static_cast<std::size_t>(kRate);  // 240 BPM: one bar is 1 s
+    double before = 0.0;
+    for (std::size_t i = 2 * (bar - kLead); i < 2 * bar; ++i) before = std::max(before, static_cast<double>(std::abs(heard[i])));
+    CHECK(before > 0.0);
+
+    const ClipPlace place{0, 1};
+    const std::optional<Waveform> waveform = computeClip(loop, place, kRate, tones, info, {}, ClipStart::WithLead);
+    REQUIRE(waveform.has_value());
+    CHECK(waveform->sound.lead == kLead);
+    CHECK(waveform->clipFrames == kRate);
+    // by itself, for a file: from the beat on
+    const std::optional<Waveform> file = computeClip(loop, place, kRate, tones, info);
+    REQUIRE(file.has_value());
+    CHECK(file->sound.lead == 0);
+    CHECK(file->clipFrames == kRate);
+
+    // frozen: through the folder, as the tone job fetches it
+    const QTemporaryDir folder;
+    setFrozenFolderForTests(folder.path());
+    const QByteArray fingerprint(40, 'c');
+    REQUIRE(storeFrozen(fingerprint, waveform->sound.data, kRate, waveform->sound.lead));
+    Sound stored;
+    std::optional<std::vector<float>> data = fetchFrozen(fingerprint, kRate, &stored.lead);
+    setFrozenFolderForTests(QString());
+    REQUIRE(data.has_value());
+    CHECK(stored.lead == kLead);
+    stored.data = std::move(*data);
+    const Procedure frozen = plane(loop, kRate, info, {{{0, 1}, QString::fromLatin1(fingerprint)}});
+    REQUIRE(frozen.voices.size() == 1);
+    CHECK(frozen.voices.front().lead == kLead);
+    CHECK(apart(heard, pass(frozen, {std::make_shared<const Sound>(stored)})) < 1e-4);
+
+    // bounced: a wave clip in its place
+    Loop bounced = loop;
+    REQUIRE_FALSE(insertBounce(bounced, place, QStringLiteral("probe.wav"), *waveform).isEmpty());
+    const Procedure wave = plane(bounced, kRate, info);
+    const Voice* voice = nullptr;
+    for (const Voice& v : wave.voices)
+        if (isWaveSound(wave.soundNames[v.sound])) voice = &v;
+    REQUIRE(voice != nullptr);
+    CHECK(voice->lead == kLead);
+    WaveSound spec;
+    REQUIRE(parseWaveSound(wave.soundNames[voice->sound], spec));
+    Sounds sounds(static_cast<std::size_t>(wave.soundNames.size()));
+    sounds[static_cast<std::size_t>(voice->sound)] = std::make_shared<const Sound>(computeWave(spec, waveform->sound.data, kRate, nullptr));
+    CHECK(apart(heard, pass(wave, sounds)) < 1e-3);
+    setOwnInstrumentFolderForTests(QString());
+}
+
+TEST_CASE("Loop bow 36-9d: the Creator — Section, several bodies, Retune only where it does not fit (LUMIVIZ_CREATOR_SECTION_IMAGE)")
+{
+    int argc = 1;
+    char arg0[] = "UnitTests";
+    char* argv[] = {arg0, nullptr};
+    QApplication app(argc, argv);
+    InstrumentCreator creator;
+    creator.openInstrument(violin());
+    CoreView* view = creator.coreView();
+    CHECK(view->groups().front() == QStringLiteral("Section"));
+    CHECK(view->groups().at(1) == QStringLiteral("Playing"));
+    QSlider* players = view->sliderOf(QStringLiteral("sectionPlayers"));
+    QSlider* spread = view->sliderOf(QStringLiteral("sectionTuning"));
+    REQUIRE(players != nullptr);
+    REQUIRE(spread != nullptr);
+    CHECK(players->minimum() == 1);
+    CHECK(players->maximum() == 16);
+    CHECK(players->value() == 1);
+    CHECK_FALSE(spread->isEnabled());
+    const auto layer = [&]() -> const Layer& { return creator.instrument().layers.front(); };
+    // dragging does not wait for the pictures: they follow once the slider rests
+    const auto start = std::chrono::steady_clock::now();
+    for (int n = 2; n <= 8; ++n) players->setValue(n);
+    const double dragged = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    CAPTURE(dragged);
+    CHECK(dragged < 1000.0);
+    auto* peak = creator.findChild<QLabel*>(QStringLiteral("creatorPeak"));
+    REQUIRE(peak != nullptr);
+    const QString alone = peak->text();
+    const auto rested = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    while (peak->text() == alone && std::chrono::steady_clock::now() < rested) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, 100);
+    CHECK(peak->text() != alone);
+    CHECK(layer().coreValues.integer("sectionPlayers") == 8);
+    CHECK(spread->isEnabled());
+    CHECK(view->tuningHint().isEmpty());  // nothing is tuned with it
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_SECTION_IMAGE"); !target.isEmpty())
+    {
+        creator.setAttribute(Qt::WA_DontShowOnScreen);
+        creator.resize(1500, 860);
+        creator.show();
+        QCoreApplication::processEvents();
+        CHECK(creator.grab().save(target));
+    }
+
+    // the bodies
+    creator.selectPosition(InstrumentCreator::kPositionBody);
+    const auto child = [&](const char* name) { return view->findChild<QWidget*>(QLatin1String(name)); };
+    const auto press = [&](const char* name) {
+        auto* button = qobject_cast<QAbstractButton*>(child(name));
+        REQUIRE(button != nullptr);
+        button->click();
+        QCoreApplication::processEvents();  // the rows are rebuilt after the click
+    };
+    CHECK(view->rows() == QStringList{QStringLiteral("Body: lib:violin_stoppani · 8 players [Tuned]")});
+    press("creatorCoreBodyAdd");
+    press("creatorCoreBodyAdd");
+    REQUIRE(layer().otherBodies.size() == 2);
+    CHECK(view->rows() == QStringList{QStringLiteral("Body: lib:violin_stoppani · 3 players [Tuned]"), QStringLiteral("Body 2: lib:violin_klimke · 3 players [Changed]"),
+                                      QStringLiteral("Body 3: lib:violin_levaggi · 2 players [Changed]")});
+    CHECK(view->tuningHint() == QStringLiteral("violin_klimke, violin_levaggi: the tuned values do not fit"));
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_CREATOR_SECTION_IMAGE"); !target.isEmpty())
+    {
+        QCoreApplication::processEvents();
+        const QFileInfo info(target);
+        CHECK(creator.grab().save(info.path() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral("_body.") + info.suffix()));
+    }
+    // the body of the first as a further one: its values fit there, too
+    auto* second = qobject_cast<QComboBox*>(child("creatorCoreBody_2"));
+    REQUIRE(second != nullptr);
+    second->setCurrentIndex(second->findData(QStringLiteral("lib:violin_stoppani")));
+    CHECK(layer().otherBodies.front().bodyRef == QStringLiteral("lib:violin_stoppani"));
+    CHECK(view->rows().at(1).endsWith(QStringLiteral("[Tuned]")));
+    press("creatorCoreBodyRemove_3");
+    CHECK(layer().otherBodies.size() == 1);
+    CHECK(view->tuningHint().isEmpty());
+    press("creatorCoreBodyRemove_2");
+    CHECK(layer().otherBodies.empty());
+
+    // Retune: a small violin with two keys, first by itself, then with a second body
+    Instrument small = violin();
+    lk::Values& values = small.layers.front().coreValues;
+    for (const std::string_view n : {std::string_view("strings"), lk::bow::kBowPath, lk::bow::kBowPathTasto, lk::bow::kBowPathMuted, lk::bow::kBowPathTastoMuted, lk::bow::kBowSpiccato})
+    {
+        lk::List list = values.list(n);
+        list.entries.resize(1);
+        if (n == "strings") list.entries.front().set("highest", std::int64_t{1});
+        values.set(std::string(n), std::move(list));
+    }
+    values.set("noteMax", std::int64_t{56});
+    small.layers.front().coreValues.set("sectionPlayers", std::int64_t{2});
+    creator.reset();
+    creator.openInstrument(small);
+    REQUIRE(creator.retune());
+    creator.waitForTuning();
+    CHECK(view->tuningHint() == QStringLiteral("Tuned values fit"));
+    CHECK(CoreView::staleOf(layer()).empty());
+    // the second body: only it is tuned, the first keeps its values
+    const lk::Values first = layer().coreValues;
+    creator.selectPosition(InstrumentCreator::kPositionBody);
+    press("creatorCoreBodyAdd");
+    CHECK(view->tuningHint() == QStringLiteral("violin_klimke: the tuned values do not fit"));
+    // LUMIVIZ_BOW_SECTION_TUNE_FILE=<lvinst>: the same instrument for a run of InstrumentTuneTool by hand
+    if (const QString target = qEnvironmentVariable("LUMIVIZ_BOW_SECTION_TUNE_FILE"); !target.isEmpty()) CHECK(saveInstrument(creator.instrument(), target));
+    REQUIRE(creator.retune());
+    creator.waitForTuning();
+    CHECK(view->tuningHint() == QStringLiteral("Tuned values fit"));
+    REQUIRE(layer().otherBodies.size() == 1);
+    CHECK(CoreView::staleOf(layer()).empty());
+    for (const std::string_view n : {lk::bow::kBowPath, lk::bow::kBowPathTasto, lk::bow::kBowPathMuted, lk::bow::kBowPathTastoMuted, lk::bow::kBowSpiccato})
+        CHECK(layer().coreValues.list(n) == first.list(n));
+    CHECK_FALSE(valuesAtBody(layer(), 1).list(lk::bow::kBowPath) == valuesAtBody(layer(), 0).list(lk::bow::kBowPath));
+
+    // a further body that is not there
+    Instrument missing = bowtest::violinSection(3);
+    missing.layers.front().otherBodies.back().bodyRef = QStringLiteral("lib:no_such_body");
+    creator.reset();
+    creator.openInstrument(missing);
+    CHECK_FALSE(creator.retune());
+    CHECK(view->tuningHint().startsWith(QStringLiteral("Retune failed: lib:no_such_body")));
 }
