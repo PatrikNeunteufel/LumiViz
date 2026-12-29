@@ -504,7 +504,7 @@ TEST_SUITE("LoopInstrument")
                                                      // grand_piano; S133: clavinet_old
         CHECK(perKind[QStringLiteral("bass")] == 15);  // S133: slap_bass_old, upright_bass_old, finger_bass
         CHECK(perKind[QStringLiteral("lead")] == 7);
-        CHECK(perKind[QStringLiteral("pads")] == 9);
+        CHECK(perKind[QStringLiteral("pads")] == 12);  // S323 (36-10b): violin, viola, cello
         CHECK(perKind[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp,
                                                         // classical_guitar, lute, oud; S133: five guitars *_old, five
                                                         // new ones
@@ -517,7 +517,7 @@ TEST_SUITE("LoopInstrument")
         // the genres are counted from the bundled loops: Synth Violin is in none (Guitar until S136,
         // since then in strum_demo), neither are the drums (only instrument patterns are counted, no
         // drum tracks), nor is Flower Flute (S123)
-        CHECK(withoutGenre == 36);  // S302 (31h-1): no loop plays the glass grand pianos; S273 (34m-10): brass_demo
+        CHECK(withoutGenre == 39);  // S323 (36-10b): violin, viola, cello until 36-10e; S302 (31h-1): no loop plays the glass grand pianos; S273 (34m-10): brass_demo
                                     // (Jazz) plays trombone and trumpet; S244 (34k-10): plucked_strings_demo (Folk)
                                     // plays the five plucked instruments of the core; S192 (34j-9): free_reeds_demo
                                     // (Folk) plays the four reed instruments; S181 (34i): keys_demo (Jazz) plays the
@@ -588,7 +588,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(fetched == *findInstrument(QStringLiteral("piano")));
         REQUIRE(fetchInstrument(QStringLiteral("user:piano"), fetched));
         CHECK(fetched.layers == findInstrument(QStringLiteral("organ"))->layers);
-        CHECK(instruments().size() == 143);  // S302 (31h-1): two glass grand pianos; S274 (34m-9): alphorn; S273
+        CHECK(instruments().size() == 146);  // S323 (36-10b): violin, viola, cello; S302 (31h-1): two glass grand pianos; S274 (34m-9): alphorn; S273
                                              // (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243
                                              // (34k-9): five from family 2; S192 (34j-8): four from family 10; S181
                                              // (34i): four from family 1;  // the bundled ones stay as they are

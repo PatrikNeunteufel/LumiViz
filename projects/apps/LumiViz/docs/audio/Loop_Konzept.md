@@ -1,6 +1,6 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.150.0  
+> **Version:** 0.151.0  
 > **Datum:** 2026-12-29 (Session 323)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
@@ -4840,13 +4840,13 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 | 38 | Slap Bass 2 | `slap_bass` | 102 | FX 6 (goblins) | `ghost` |
 | 39 | Synth Bass 1 | `bass` | 103 | FX 7 (echoes) | `cascade` |
 | 40 | Synth Bass 2 | `acid_bass` | 104 | FX 8 (sci-fi) | `alien_choir` |
-| 41 | Violin | `synth_violin` | 105 | Sitar | `oud` |
-| 42 | Viola | `synth_violin` | 106 | Banjo | `ukulele` |
-| 43 | Cello | `synth_strings` | 107 | Shamisen | `koto` |
+| 41 | Violin | `violin` | 105 | Sitar | `oud` |
+| 42 | Viola | `viola` | 106 | Banjo | `ukulele` |
+| 43 | Cello | `cello` | 107 | Shamisen | `koto` |
 | 44 | Contrabass | `synth_strings` | 108 | Koto | `koto` |
 | 45 | Tremolo Strings | `synth_strings` | 109 | Kalimba | `kalimba` |
 | 46 | Pizzicato Strings | `pizzicato_violin` | 110 | Bag Pipe | `harmonium` |
-| 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `synth_violin` |
+| 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `violin` |
 | 48 | Timpani | `timpani` | 112 | Shanai | `sax` |
 | 49 | String Ensemble 1 | `synth_strings` | 113 | Tinkle Bell | `glockenspiel` |
 | 50 | String Ensemble 2 | `synth_strings` | 114 | Agogo | `cowbell` |
@@ -5002,6 +5002,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.151.0** (S323, 2026-12-29): §4r — der MIDI-Import nimmt für Violin, Viola, Cello und Fiddle die gerechneten Instrumente (36-10b).
 - **0.150.0** (S323, 2026-12-29): `violin` heißt `synth_violin`, `strings` heißt `synth_strings` (36-10a, BO41 a, BO43 b); die Klänge sind gleich.
 - **0.149.0** (S322, 2026-12-29): `.lvloop` Fassung 27 (36-9d, BO38 a): am Wave-Muster `lead` in Sekunden — so weit liegt der
   Schlag hinter `start` in der Datei; was davor ist, klingt vor dem Anfang des Musters. *Bounce* setzt es bei einem Clip,

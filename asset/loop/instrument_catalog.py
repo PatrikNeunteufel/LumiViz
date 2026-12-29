@@ -254,6 +254,11 @@ CATALOG = {
     "alphorn": ("wind", "The lips on an alphorn in F-sharp (Marcinnò et al. 2026, 3.40 m) with a bowl-shaped mouthpiece after "
                         "Schneider 1995; it plays the natural tones 2 to 18 only, the other keys are silent; the lip with "
                         "two modes after Cullen et al. 2000, the blowing pressure as the expression; unmeasured."),
+    # --- S323 (36-10b, BO41 a): the core `bowedString` (class 3), written by the program (test_LoopBow.cpp,
+    # LUMIVIZ_BOW_INSTRUMENTS_WRITE=1) with the tuned ways from werte/bow_path.json
+    "violin": ("pads", "Four strings (Pickering 1985) bowed with a rosin that softens as it heats up (van Walstijn et al. 2026), through a measured violin body (CNSM, Stoppani); bowing styles, double stops, pizzicato and mute as techniques; unmeasured."),
+    "viola": ("pads", "Four strings bowed like those of the violin, a fifth lower, through a measured viola body; unmeasured."),
+    "cello": ("pads", "Four strings bowed like those of the violin, an octave and a fifth lower, through a measured cello body (Mansour et al. 2016), with its wolf at F-sharp 3 to G3; unmeasured."),
 }
 
 _HEADER = ("format", "version", "title", "category", "genres", "description", "level", "layers")

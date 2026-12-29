@@ -1329,3 +1329,62 @@ TEST_CASE("Loop bow 36-9d: the Creator — Section, several bodies, Retune only 
     CHECK_FALSE(creator.retune());
     CHECK(view->tuningHint().startsWith(QStringLiteral("Retune failed: lib:no_such_body")));
 }
+
+// --- 36-10b: the bundled files (BO41 a); the double bass stays out of the repo (BO16 a) ----------------------------
+
+namespace
+{
+
+QString bundledFile(const std::string& name) { return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst"); }
+
+/// The instrument as the program writes it: the preset with its sources, the tuned ways from `werte/bow_path.json`, the reference.
+Instrument bundledBow(const std::string& name)
+{
+    Instrument i = bowtest::bowedInstrument(name);
+    for (const lk::bow::Preset& p : lk::bow::templates())
+        if (p.name == name) i.title = QString::fromStdString(p.title);
+    i.layers.front().name = i.title;
+    return i;
+}
+
+}  // namespace
+
+TEST_CASE("Loop bow 36-10b: violin, viola and cello carry their preset and their tuning (LUMIVIZ_BOW_INSTRUMENTS_WRITE)")
+{
+    const lk::ParameterTable& table = lk::bow::coreType().table;
+    for (const std::string name : {"violin", "viola", "cello"})
+    {
+        CAPTURE(name);
+        const Instrument target = bundledBow(name);
+        if (qEnvironmentVariableIntValue("LUMIVIZ_BOW_INSTRUMENTS_WRITE") == 1)
+        {
+            QFile out(bundledFile(name));
+            REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found - start from the project root");
+            REQUIRE(out.write(QJsonDocument(asJson(target)).toJson(QJsonDocument::Indented)) > 0);
+            MESSAGE(name << ".lvinst written - then instrument_catalog.py and make_instrument_credits.py");
+        }
+        QFile file(bundledFile(name));
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
+        Instrument actual;
+        REQUIRE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual));
+        REQUIRE(actual.layers.size() == 1);
+        const Layer& s = actual.layers.front();
+        CHECK(actual.title == target.title);
+        CHECK(s.name == target.title);
+        CHECK(s.bodyRef == target.layers.front().bodyRef);
+        CHECK(s.otherBodies.empty());  // one player; the sections are files of their own (BO42 a)
+        CHECK(actual.strings == target.strings);
+        lk::Values sanitized = s.coreValues;
+        CHECK(lk::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
+        CHECK_MESSAGE(lk::staleTunedValues(table, s.coreValues).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
+        for (const lk::ParameterSpec& a : table.values)
+        {
+            CAPTURE(a.name);
+            const lk::Value* is = s.coreValues.find(a.name);
+            const lk::Value* wanted = target.layers.front().coreValues.find(a.name);
+            REQUIRE(is != nullptr);
+            REQUIRE(wanted != nullptr);
+            CHECK_MESSAGE(*is == *wanted, "stale - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1, then instrument_catalog.py");
+        }
+    }
+}

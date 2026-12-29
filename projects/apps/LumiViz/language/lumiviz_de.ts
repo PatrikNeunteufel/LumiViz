@@ -10528,6 +10528,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Fontäne</translation>
     </message>
     <message>
+        <source>Four strings (Pickering 1985) bowed with a rosin that softens as it heats up (van Walstijn et al. 2026), through a measured violin body (CNSM, Stoppani); bowing styles, double stops, pizzicato and mute as techniques; unmeasured.</source>
+        <translation>Vier Saiten (Pickering 1985), gestrichen mit einem Kolophonium, das beim Erwärmen weich wird (van Walstijn u. a. 2026), durch einen gemessenen Violinkorpus (CNSM, Stoppani); Stricharten, Doppelgriffe, Pizzicato und Dämpfer als Spielweisen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Four strings bowed like those of the violin, a fifth lower, through a measured viola body; unmeasured.</source>
+        <translation>Vier Saiten, gestrichen wie an der Violine, eine Quinte tiefer, durch einen gemessenen Bratschenkorpus; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>Four strings bowed like those of the violin, an octave and a fifth lower, through a measured cello body (Mansour et al. 2016), with its wolf at F-sharp 3 to G3; unmeasured.</source>
+        <translation>Vier Saiten, gestrichen wie an der Violine, eine Oktave und eine Quinte tiefer, durch einen gemessenen Cellokorpus (Mansour u. a. 2016), mit seinem Wolfton bei Fis3 bis G3; nicht gemessen.</translation>
+    </message>
+    <message>
         <source>Four layers of driven, band-passed noise, three short hits and a tail. Built for the note C2.</source>
         <translation>Vier Schichten aus angezerrtem, bandpassgefiltertem Rauschen, drei kurze Schläge und eine Fahne. Gebaut für die Note C2.</translation>
     </message>

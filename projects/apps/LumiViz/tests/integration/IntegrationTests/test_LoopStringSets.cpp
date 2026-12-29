@@ -291,7 +291,8 @@ const QStringList kWithStrings = {QStringLiteral("guitar.lvinst"),       QString
                                 // 34k-9 (S243): the string set from the core pluckedString (34k-8e; the file carries capo,
                                 // string choice, strum)
                                 QStringLiteral("classical_guitar.lvinst"), QStringLiteral("lute.lvinst"), QStringLiteral("oud.lvinst"),
-                                QStringLiteral("classical_guitar_6d.lvinst")};  // S262 (GS-4-1 a)
+                                QStringLiteral("classical_guitar_6d.lvinst")};  // S262 (GS-4-1 a); violin, viola, cello (36-10b) carry
+                                                                              // none: bowed strings have no frets (36-8e)
 }  // namespace
 
 TEST_CASE("Loop strings: every bundled file reads and writes the same — strings only those from 23g")

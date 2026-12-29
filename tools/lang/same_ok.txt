@@ -347,6 +347,7 @@ Bongo
 Bossa Nova
 bucket
 Celesta
+Cello
 Chillout
 Clap
 Clave
@@ -419,6 +420,7 @@ Super Saw
 Synth-Pop
 Synthwave
 Tabla
+Viola
 Techno
 Tom
 Trance

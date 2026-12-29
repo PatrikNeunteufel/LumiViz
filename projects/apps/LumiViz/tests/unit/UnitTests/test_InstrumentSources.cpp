@@ -26,6 +26,7 @@
 #include <doctest.h>
 
 #include "InstrumentModels/Cores.hpp"
+#include "InstrumentModels/bow/BowCore.hpp"
 #include "InstrumentModels/brass/BrassCore.hpp"
 #include "InstrumentModels/hammer/HammerCore.hpp"
 #include "InstrumentModels/struckstring/StruckStringCore.hpp"
@@ -295,6 +296,9 @@ lumi::core_models::Values expectedOf(const std::string& core, const std::string&
     if (core == kn::brass::kCoreName)  // S273 (34m-9)
         for (const kn::brass::Preset& v : kn::brass::presets())
             if (v.name == name) return kn::brass::valuesOf(v);
+    if (core == kn::bow::kCoreName)  // S323 (36-10b)
+        for (const kn::bow::Preset& v : kn::bow::templates())
+            if (v.name == name) return kn::bow::valuesOf(v);
     return kn::defaults(kn::cores().type(core)->table);
 }
 
@@ -377,7 +381,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             }
         }
     }
-    CHECK(withCore == 36);  // S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
+    CHECK(withCore == 39);  // S323 (36-10b): violin, viola, cello; S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
                             // alphorn; S273 (34m-9): added trombone, trumpet; S262: added classical_guitar_6d (GS-4-1
                             // a); S244 (34k-9): the five plucked instruments of the core pluckedString; S192: added
                             // accordion, harmonium, melodica, harmonica (34j-8); S181: added upright_piano,

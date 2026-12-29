@@ -126,7 +126,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
                                                                // the old ones as <name>_old
     CHECK(window.below(QStringLiteral("Bass")).size() == 15);
     CHECK(window.below(QStringLiteral("Lead")).size() == 7);
-    CHECK(window.below(QStringLiteral("Pads and strings")).size() == 9);
+    CHECK(window.below(QStringLiteral("Pads and strings")).size() == 12);  // S323 (36-10b): violin, viola, cello
     CHECK(window.below(QStringLiteral("Plucked")).size() == 27);  // S262 (GS-4): classical_guitar_6d; S244 (34k-9): concert_harp, classical_guitar, lute, oud
     CHECK(window.below(QStringLiteral("Wind")).size() == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
     CHECK(window.below(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): four from the core membrane; S178

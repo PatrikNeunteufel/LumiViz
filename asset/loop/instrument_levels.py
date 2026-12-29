@@ -63,6 +63,7 @@ LEVELS = {
     "brass": (0.7, 0.6164),
     "broken_radio": (0.45, 0.3341),
     "cascade": (0.6, 0.5748),
+    "cello": (2.9717, 2.9717),  # S323 (36-10b): new, -22.860 LUFS at 1.0 -> 2.9717 (old = new)
     "celesta": (1.4287, 1.4287),  # S187 (HS-3 a, hammer after Kartofelev & Stulov 2014): -13.201 LUFS at 1.4618 ->
                                   # 1.4287 (old = new); S178 (34g): new, the loops written for the reference
     "chord_stab": (1.0, 2.5293),
@@ -208,6 +209,8 @@ LEVELS = {
                                         # new, the loops written for the reference)
     "vibraphone": (0.6094, 0.6094),  # S178 (34g): new, the loops written for the reference (old = new)
     "synth_violin": (1.0, 0.7915),
+    "viola": (1.5997, 1.5997),  # S323 (36-10b): new, -17.481 LUFS at 1.0 -> 1.5997 (old = new)
+    "violin": (1.2937, 1.2937),  # S323 (36-10b): new, -15.637 LUFS at 1.0 -> 1.2937 (old = new)
     "vocal_chop": (0.9, 1.1367),
     "vocal_lead": (0.85, 0.5367),
     "warm_pad": (1.0, 1.3063),
