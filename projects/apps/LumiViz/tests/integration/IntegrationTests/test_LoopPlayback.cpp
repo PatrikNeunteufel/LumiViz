@@ -159,6 +159,56 @@ TEST_CASE("Loop sound generator: computes its program block by block and counts 
     }
 }
 
+TEST_CASE("Loop sound generator 36-9c: a sound with a lead starts before its beat, across the seam as well")
+{
+    constexpr std::int64_t kLead = 4410;
+    // shorter than the gap between two beats, and longer: then the next beat cuts it
+    for (const int length : {9000, 60000})
+    {
+        CAPTURE(length);
+        Sound k;
+        k.lead = kLead;
+        k.data.resize(static_cast<std::size_t>(length) * 2);
+        for (int i = 0; i < length; ++i)
+        {
+            k.data[static_cast<std::size_t>(2 * i)] = 0.1f + 0.5f * static_cast<float>(i) / static_cast<float>(length);
+            k.data[static_cast<std::size_t>(2 * i + 1)] = -0.3f;
+        }
+        const std::vector<float> data = k.data;
+        const auto program = buildProgram(beatLoop({1, 0, 1, 0}), kPlayRate, std::make_shared<const Sounds>(Sounds{std::make_shared<const Sound>(std::move(k))}));
+        REQUIRE(program->procedure.passFrames == 88200);
+        constexpr int kAll = 2 * 88200;
+        std::vector<double> expected(2 * static_cast<std::size_t>(kAll), 0.0);
+        const std::int64_t beats[] = {0, 11025, 88200, 99225, 176400};  // steps 0 and 2
+        for (int b = 0; b < 5; ++b)
+            for (std::int64_t i = 0; i < length; ++i)
+            {
+                const std::int64_t f = beats[b] - kLead + i;
+                if (f < 0 || f >= kAll) continue;
+                double fade = b == 0 && f < kLeadInFrames ? static_cast<double>(f) / kLeadInFrames : 1.0;
+                if (b < 4 && f >= beats[b + 1]) fade = std::max(0.0, 1.0 - static_cast<double>(f - beats[b + 1]) / kCutFrames);
+                for (std::size_t s = 0; s < 2; ++s) expected[2 * static_cast<std::size_t>(f) + s] += fade * data[2 * static_cast<std::size_t>(i) + s];
+            }
+        const std::vector<float> all = expectedValues(*program, 0, kAll);
+        double worst = 0.0;
+        for (std::size_t i = 0; i < all.size(); ++i) worst = std::max(worst, std::abs(all[i] - expected[i]));
+        CHECK(worst < 1e-6);
+        CHECK(all[0] == 0.0f);                                                     // the first beat enters from silence
+        CHECK(all[2 * static_cast<std::size_t>(88200 - kLead) + 1] != 0.0f);       // the lead of the second pass, before the seam
+        // the same in any blocks
+        SoundGenerator generator;
+        generator.setProgram(program);
+        std::vector<float> blocks;
+        for (int done = 0, n = 0; done < kAll; done += n)
+        {
+            n = std::min(kAll - done, 1 + (done * 7 + 311) % 4001);
+            const std::vector<float> piece = render(generator, n);
+            blocks.insert(blocks.end(), piece.begin(), piece.end());
+        }
+        CHECK(same(blocks, all));
+    }
+}
+
 TEST_CASE("Loop sound generator: silence without a program and the position stays put")
 {
     SoundGenerator generator;

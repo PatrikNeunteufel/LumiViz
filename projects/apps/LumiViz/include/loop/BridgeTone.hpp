@@ -14,6 +14,7 @@
 #include "loop/Soundboard.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace lumi::loop
@@ -34,6 +35,7 @@ struct BridgeTone
                                 ///< `kSoundPressureReference`)
     bool silent = false;         ///< ended by the pressure (otherwise at the limit)
     int points = 0;             ///< this many bridge points
+    std::int64_t lead = 0;      ///< the tone begins this many frames before the time 0 of the job (`ToneCore::lead`)
 };
 
 /// Computes the note of the job (rate of the core; `notes.back().end` its end, `bridge` the body) with `noiseFloor`,
@@ -41,5 +43,9 @@ struct BridgeTone
 /// limit. `upToLimit` switches off the end by pressure (for tests).
 [[nodiscard]] BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum,
                                     bool upToLimit = false);
+/// The same for a section whose players sit at several bodies (36-9c, BO39 a): `BridgeForce::body` counts them in this order.
+/// Sets `bridge` and `otherBridges` of the job; at least one body.
+[[nodiscard]] BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job,
+                                    const std::vector<std::shared_ptr<const SoundboardInSound>>& bodies, std::int64_t maximum, bool upToLimit = false);
 
 }  // namespace lumi::loop

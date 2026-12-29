@@ -472,8 +472,10 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
         if (length == 0) continue;
         const float* sound = soundOfVoice.data.data();
 
+        const std::int64_t lead = soundOfVoice.lead;
+
         // The beats of the voice over all passes, numbered consecutively from 0.
-        const auto startOf = [&](std::int64_t g) {
+        const auto beatOf = [&](std::int64_t g) {
             return (g / count) * pass + strikes[static_cast<std::size_t>(g % count)].frame;
         };
         // The last beat that has already started at `ab` — and the one before it: it may still sound in its cut fade.
@@ -492,13 +494,17 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
 
         for (;; ++g)
         {
-            const std::int64_t start = startOf(g);
+            const std::int64_t start = beatOf(g) - lead;
             if (start >= to) break;
             const std::int64_t next =
-                voice.cuts ? startOf(g + 1) : std::numeric_limits<std::int64_t>::max();
+                voice.cuts ? beatOf(g + 1) : std::numeric_limits<std::int64_t>::max();
             const std::int64_t end =
                 voice.cuts ? std::min(start + length, next + kCutFrames) : start + length;
             const Strike& strike = strikes[static_cast<std::size_t>(g % count)];
+            // the lead of the very first beat lies before sample 0
+            const auto entry = [&](std::int64_t f) {
+                return start < 0 && f < kLeadInFrames ? static_cast<float>(f) / kLeadInFrames : 1.0f;
+            };
             // the cut fade of a beat also stays in its bus (or tap, 15l)
             float* target = out;
             // without buses a beat with effects goes unprocessed to `out` — then with the fader; likewise a beat of a
@@ -523,7 +529,7 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
                 for (std::int64_t f = std::max(begin, start); f < std::min(to, end); ++f)
                 {
                     const float fade =
-                        f < next ? 1.0f : 1.0f - static_cast<float>(f - next) / kCutFrames;
+                        f < next ? entry(f) : 1.0f - static_cast<float>(f - next) / kCutFrames;
                     const std::int64_t inSound = f - start;
                     const std::int64_t inBlock = f - from;
                     target[2 * inBlock] += sound[2 * inSound] * strike.left * fade * fader;
@@ -539,10 +545,10 @@ void compute(const Procedure& procedure, const Sounds& sounds, std::int64_t from
             for (std::int64_t f = std::max(begin, start); f < std::min(to, end); ++f)
             {
                 const float fade =
-                    f < next ? 1.0f : 1.0f - static_cast<float>(f - next) / kCutFrames;
+                    f < next ? entry(f) : 1.0f - static_cast<float>(f - next) / kCutFrames;
                 const std::int64_t inSound = f - start;
                 const std::int64_t inBlock = f - from;
-                const std::int64_t x = std::min(strike.frame + inSound, expression.end);
+                const std::int64_t x = std::min(strike.frame - lead + inSound, expression.end);
                 const double e = pattern.at(x) * clip.at(x);
                 const auto level = static_cast<float>(e * e);
                 target[2 * inBlock] += sound[2 * inSound] * strike.left * fade * fader * level;

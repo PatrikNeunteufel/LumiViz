@@ -27,6 +27,10 @@
  * frozen clip (stage 30f) does not cut itself either (FV1 a). Before sample 0
  * there is nothing: the first pass starts without the release tail of an earlier one.
  *
+ * A sound with a **lead** (`Sound::lead`, 36-9c) starts that much before its beat, across the seam as well: the beat at the
+ * start of a pass begins at the end of the one before. Before sample 0 there is no room for it: the very first beat enters
+ * where it is by then, faded in over `kLeadInFrames`. A sounding tone of the same voice is cut at the beat, not at the lead.
+ *
  * No audio engine.
  */
 #pragma once
@@ -46,11 +50,15 @@ namespace lumi::loop
 /// How long a cut beat still fades out, in samples. Two beats of a voice are always further apart (at 400 BPM and 16
 /// steps per beat it is still 413 at 44100 Hz).
 inline constexpr int kCutFrames = 64;
+/// How long a sound with a lead fades in, in samples, where the first pass cuts its lead off (36-9c).
+inline constexpr int kLeadInFrames = 256;
 
 /// A sound at the sample rate of the procedure: stereo, left and right interleaved.
 struct Sound
 {
     std::vector<float> data;
+    /// This many frames sound before the beat (36-9c, BO38 a: the players of a section who come in early).
+    std::int64_t lead = 0;
     [[nodiscard]] std::int64_t frames() const { return static_cast<std::int64_t>(data.size() / 2); }
 };
 

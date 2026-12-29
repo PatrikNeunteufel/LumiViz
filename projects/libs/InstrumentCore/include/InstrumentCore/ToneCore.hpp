@@ -170,6 +170,8 @@ struct BridgeForce
     std::vector<float> force;
     /// on which bridge (`Bridge::Point::bridge`, S304): 0 the main bridge, 1 the 4' bridge of the harpsichord
     int bridge = 0;
+    /// Since 0.33.0 (36-9c, BO39 a): on which body — 0 that of `ToneJob::bridge`, n > 0 `ToneJob::otherBridges[n − 1]`
+    int body = 0;
 };
 
 /// A running calculation at the bridge (NK1 a, since 0.11.0): every call gives the next frames.
@@ -188,7 +190,12 @@ public:
     virtual ~ToneCore() = default;
 
     /// How long the tone sounds after the end of the last note, in frames, at most `maximum`.
+    /// Counted from the end of the note in the output, a lead included.
     [[nodiscard]] virtual Frames tail(const ToneJob& job, Frames maximum) const = 0;
+
+    /// Since 0.33.0 (36-9c, BO38 a): the output begins this many frames before the time 0 of the job — the players of a
+    /// section who come in early. The notes may end up to as much later. `ToneJob::frames` counts the lead.
+    [[nodiscard]] virtual Frames lead([[maybe_unused]] const ToneJob& job) const { return 0; }
 
     /// Compute the tone: afterwards `tone` has `job.frames` values in mono (peak around 0.5 at the reference note and
     /// level 0, `normalize`). With `innerQuantities` also the requested inner quantities, as far as the core knows them.

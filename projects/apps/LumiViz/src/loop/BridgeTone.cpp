@@ -5,6 +5,7 @@
 #include "loop/ToneState.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <map>
@@ -25,14 +26,14 @@ struct PointResponse
     Spectrum side[2];
 };
 
-}  // namespace
-
-BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum, bool upToLimit)
+BridgeTone toneThrough(const core_models::ToneCore& core, core_models::ToneJob job, const std::vector<const SoundboardInSound*>& bodies, std::int64_t maximum, bool upToLimit)
 {
     BridgeTone tone;
     const int rate = static_cast<int>(job.rate);
     if (maximum <= 0 || rate <= 0 || job.notes.empty()) return tone;
-    const std::int64_t noteEnd = job.notes.back().end;  // 36-8e: the end of the chain; a quiet link does not end the tone
+    tone.lead = core.lead(job);
+    // 36-8e: the end of the chain; a quiet link does not end the tone. 36-9c: in the output, for the last player as well
+    const std::int64_t noteEnd = job.notes.back().end + 2 * tone.lead;
     const std::int64_t before = static_cast<std::int64_t>(soundboardPreRoll(rate));
     const std::int64_t block = std::max<std::int64_t>(1, std::llround(kBridgeToneBlockS * rate));
 
@@ -47,17 +48,24 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
     const core_models::Fft& fft = core_models::fft();
     std::size_t longestFrames = 0;  // Length of the responses with pre-roll
     std::size_t n = 0;
-    std::map<std::pair<int, int>, std::shared_ptr<const PointResponse>> responses;  // per bridge and key
+    std::map<std::array<int, 3>, std::shared_ptr<const PointResponse>> responses;  // per body, bridge and key
     std::vector<double> time;
-    const auto responseFor = [&](int key, int bridge) -> const PointResponse* {
-        const std::pair<int, int> place{bridge, key};
+    const auto responseFor = [&](const core_models::BridgeForce& k) -> const PointResponse* {
+        const int key = k.key, bridge = k.bridge;
+        const std::array<int, 3> place{k.body, bridge, key};
         const auto present = responses.find(place);
         if (present != responses.end()) return present->second.get();
-        const std::shared_ptr<const Sound> sound = key >= 0 ? soundboardResponseFor(noiseFloor, key, rate, bridge) : nullptr;
+        const auto soundOf = [&](const SoundboardInSound& body) { return key >= 0 ? soundboardResponseFor(body, key, rate, bridge) : nullptr; };
+        const std::shared_ptr<const Sound> sound =
+            k.body >= 0 && static_cast<std::size_t>(k.body) < bodies.size() ? soundOf(*bodies[static_cast<std::size_t>(k.body)]) : nullptr;
         if (!sound) return responses.emplace(place, nullptr).first->second.get();
         if (n == 0)
         {
             longestFrames = static_cast<std::size_t>(sound->frames());
+            // the bodies ring for different times
+            if (bodies.size() > 1)
+                for (const SoundboardInSound* body : bodies)
+                    if (const std::shared_ptr<const Sound> other = soundOf(*body)) longestFrames = std::max(longestFrames, static_cast<std::size_t>(other->frames()));
             n = core_models::powerOfTwoFrom(static_cast<std::size_t>(block) + longestFrames - 1);
             time.assign(n, 0.0);
         }
@@ -65,7 +73,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
         for (std::size_t s = 0; s < 2; ++s)
         {
             std::fill(time.begin(), time.end(), 0.0);
-            for (std::size_t i = 0; i < longestFrames; ++i) time[i] = sound->data[2 * i + s];
+            for (std::size_t i = 0; i < std::min(longestFrames, static_cast<std::size_t>(sound->frames())); ++i) time[i] = sound->data[2 * i + s];
             p->side[s].resize(n / 2 + 1);
             fft.forward(time, p->side[s]);
         }
@@ -95,13 +103,14 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
                 core_models::BridgeForce s;
                 s.key = k.key;
                 s.bridge = k.bridge;
+                s.body = k.body;
                 s.force.assign(static_cast<std::size_t>(block), 0.0f);
                 for (std::int64_t i = 0; i < block && computed + i < static_cast<std::int64_t>(k.force.size()); ++i)
                     s.force[static_cast<std::size_t>(i)] = k.force[static_cast<std::size_t>(computed + i)];
                 piece.push_back(std::move(s));
             }
         tone.points = static_cast<int>(piece.size());
-        for (const core_models::BridgeForce& k : piece) (void)responseFor(k.key, k.bridge);
+        for (const core_models::BridgeForce& k : piece) (void)responseFor(k);
         const std::size_t back = n == 0 ? static_cast<std::size_t>(block) : static_cast<std::size_t>(block) + longestFrames - 1;
         for (auto& d : pressure) d.resize(static_cast<std::size_t>(computed) + back, 0.0);
         if (n > 0)
@@ -109,7 +118,7 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             Spectrum sum[2] = {Spectrum(n / 2 + 1), Spectrum(n / 2 + 1)}, f(n / 2 + 1);
             for (const core_models::BridgeForce& k : piece)
             {
-                const PointResponse* a = responseFor(k.key, k.bridge);
+                const PointResponse* a = responseFor(k);
                 if (a == nullptr) continue;  // without a bridge point in the body: no path to the listening point
                 std::fill(time.begin(), time.end(), 0.0);
                 for (std::size_t i = 0; i < k.force.size(); ++i) time[i] = static_cast<double>(k.force[i]) * scale;
@@ -158,6 +167,30 @@ BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::Ton
             tone.stereo[static_cast<std::size_t>(2 * i) + s] = static_cast<float>(pressure[s][static_cast<std::size_t>(i + before)] * g);
     }
     return tone;
+}
+
+}  // namespace
+
+BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const SoundboardInSound& noiseFloor, std::int64_t maximum, bool upToLimit)
+{
+    return toneThrough(core, std::move(job), {&noiseFloor}, maximum, upToLimit);
+}
+
+BridgeTone computeBridgeTone(const core_models::ToneCore& core, core_models::ToneJob job, const std::vector<std::shared_ptr<const SoundboardInSound>>& bodies,
+                             std::int64_t maximum, bool upToLimit)
+{
+    std::vector<const SoundboardInSound*> all;
+    job.otherBridges.clear();
+    for (const auto& body : bodies)
+    {
+        if (all.empty())
+            job.bridge = body->bridge;
+        else
+            job.otherBridges.push_back(body->bridge);
+        all.push_back(body.get());
+    }
+    if (all.empty()) return {};
+    return toneThrough(core, std::move(job), all, maximum, upToLimit);
 }
 
 }  // namespace lumi::loop

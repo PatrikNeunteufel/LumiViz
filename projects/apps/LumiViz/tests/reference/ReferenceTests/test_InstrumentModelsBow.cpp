@@ -81,6 +81,22 @@ QString pathFile(const std::string& preset)
     return other.isEmpty() ? referenceFile("bow_path.json", preset) : other;
 }
 
+/// The presets, and the violin once more for each of its other two measured bodies (BO39 a): the players of a section.
+const std::vector<kb::Preset>& instruments()
+{
+    static const std::vector<kb::Preset> all = [] {
+        std::vector<kb::Preset> v = kb::templates();
+        for (const char* name : {"violin_levaggi", "violin_klimke"})
+        {
+            kb::Preset p = kb::templates().front();
+            p.name = name;
+            v.push_back(std::move(p));
+        }
+        return v;
+    }();
+    return all;
+}
+
 /// The body each instrument is tuned with.
 std::shared_ptr<const lumi::loop::SoundboardInSound> bodyOf(const std::string& preset)
 {
@@ -148,7 +164,7 @@ TEST_CASE("InstrumentModels 36-7 bowedString: write the tuned way")
     const QStringList ratios = qEnvironmentVariable("LUMIVIZ_BOW_TUNE_FORCES").split(QLatin1Char(','));
     const QStringList distances = qEnvironmentVariable("LUMIVIZ_BOW_TUNE_DISTANCES").split(QLatin1Char(','));
     const double limit = qEnvironmentVariable("LUMIVIZ_BOW_TUNE_LIMIT", QStringLiteral("1")).toDouble();
-    for (kb::Preset p : kb::templates())
+    for (kb::Preset p : instruments())
     {
         p.performance.forceLimit *= limit;
         for (std::size_t k = 0; k < kb::kStrengths; ++k)
@@ -254,7 +270,7 @@ std::vector<Player> players()
 {
     static const std::vector<Player> all = [] {
         std::vector<Player> v;
-        for (const kb::Preset& p : kb::templates())
+        for (const kb::Preset& p : instruments())
         {
             const auto body = bodyOf(p.name);
             if (body == nullptr)
@@ -1256,7 +1272,7 @@ TEST_CASE("InstrumentModels 36-8d bowedString: pizzicato and col legno against a
     for (const Player& p : players())
     {
         const Styled arco = playAll(p, BowStyle::Arco, 0);
-        const double wanted = p.name == "violin" ? -6.0 : p.name == "viola" ? -2.9 : p.name == "cello" ? -2.2 : 0.5;
+        const double wanted = p.name.starts_with("violin") ? -6.0 : p.name == "viola" ? -2.9 : p.name == "cello" ? -2.2 : 0.5;
         for (const BowStyle style : {BowStyle::Pizzicato, BowStyle::ColLegno})
         {
             const bool plucked = style == BowStyle::Pizzicato;
@@ -1456,7 +1472,10 @@ TEST_CASE("InstrumentModels 36-9b section: one voice is the player, more are the
         CHECK(section[0].force == player[0].force);
         CHECK(solo.tail(job, 480000) == p.core->tail(job, 480000));
 
-        const kb::SectionCore eight(p.core, p.performance.vibratoRate, {});
+        kb::SectionValues together;
+        together.onsetMs = 0.0;
+        const kb::SectionCore eight(p.core, p.performance.vibratoRate, together);
+        CHECK(eight.lead(job) == 0);
         const std::vector<ToneJob> voices = eight.voicesOf(job);
         REQUIRE(voices.size() == 8);
         std::vector<float> sum(static_cast<std::size_t>(job.frames), 0.0f);
@@ -1566,6 +1585,7 @@ TEST_CASE("InstrumentModels 36-9b section: the spread in the tone against measur
     constexpr int kNotes = 72;
     kb::SectionValues twelve;
     twelve.voices = 12;
+    twelve.onsetMs = 0.0;
     const kb::SectionCore section(p.core, p.performance.vibratoRate, twelve);
     const auto jobAt = [&](int i, double cent) {
         ToneJob job = noteOn(p, -1, 79, -6, kHold);
@@ -1629,6 +1649,212 @@ TEST_CASE("InstrumentModels 36-9b section: the spread in the tone against measur
     CHECK(width15[0] == doctest::Approx(38.0).epsilon(0.15));
     CHECK(width10[1] == doctest::Approx(74.0).epsilon(0.15));
     CHECK(width15[1] == doctest::Approx(89.0).epsilon(0.15));
+}
+
+namespace
+{
+
+/// The three violins with their bodies, in the order of the voices (BO39 a).
+struct Violins
+{
+    std::vector<Player> players;
+    std::vector<std::shared_ptr<const ToneCore>> cores;
+    std::vector<std::shared_ptr<const lumi::loop::SoundboardInSound>> bodies;
+};
+Violins violins()
+{
+    Violins v;
+    for (const Player& p : players())
+        if (p.name.starts_with("violin")) v.players.push_back(p), v.cores.push_back(p.core), v.bodies.push_back(p.body);
+    REQUIRE(v.players.size() == 3);
+    return v;
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentModels 36-9c section: onsets around the beat, each voice shifted as a whole")
+{
+    const Violins v = violins();
+    const kb::SectionCore section(v.cores, v.players[0].performance.vibratoRate, {});
+    ToneJob job = noteOn(v.players[0], -1, 71, -6, 0.4);
+    job.otherBridges = {v.bodies[1]->bridge, v.bodies[2]->bridge};
+    job.lanes.push_back({std::string(lane::kVibrato), {{0, 20.0}}});
+    REQUIRE(section.lead(job) == 4800);
+    std::vector<double> ms;
+    for (std::uint32_t seed = 1; seed <= 1000; ++seed)
+    {
+        job.seed = seed;
+        for (const Frames f : section.onsetsOf(job)) ms.push_back(static_cast<double>(f) / 48.0);
+    }
+    double mean = 0.0, square = 0.0, most = 0.0;
+    for (const double x : ms) mean += x / static_cast<double>(ms.size());
+    for (const double x : ms) square += (x - mean) * (x - mean) / static_cast<double>(ms.size()), most = std::max(most, std::abs(x));
+    MESSAGE("onsets: mean " << mean << " ms, standard deviation " << std::sqrt(square) << " ms, farthest " << most << " ms");
+    CHECK(std::abs(mean) < 1.5);
+    CHECK(std::sqrt(square) == doctest::Approx(38.2).epsilon(0.03));  // 40 ms, cut off at 100
+    CHECK(most <= 100.0);
+    job.seed = 0;
+    CHECK(section.onsetsOf(job) == section.onsetsOf(job));
+    CHECK(section.onsetsOf(job)[0] != section.onsetsOf(job)[1]);
+
+    // the force of every body is the sum of its voices, each later by lead and onset
+    job.seed = 7;
+    job.frames = 36000;
+    const std::vector<ToneJob> voices = section.voicesOf(job);
+    const std::vector<Frames> onsets = section.onsetsOf(job);
+    std::vector<BridgeForce> whole;
+    section.computeAtBridge(job, whole);
+    std::vector<std::vector<float>> sum(3, std::vector<float>(36000, 0.0f));
+    for (std::size_t i = 0; i < voices.size(); ++i)
+    {
+        const std::size_t body = i % 3;
+        CHECK(section.bodyOf(static_cast<int>(i)) == static_cast<int>(body));
+        CHECK(voices[i].bridge == v.bodies[body]->bridge);
+        CHECK(checkJob(voices[i]).empty());
+        std::vector<BridgeForce> f;
+        v.cores[body]->computeAtBridge(voices[i], f);
+        REQUIRE(f.size() == 1);
+        const auto at = static_cast<std::size_t>(4800 + onsets[i]);
+        for (std::size_t k = 0; at + k < 36000; ++k) sum[body][at + k] += f[0].force[k];
+    }
+    REQUIRE(whole.size() == 3);
+    for (std::size_t b = 0; b < 3; ++b)
+    {
+        for (float& x : sum[b]) x *= static_cast<float>(1.0 / std::sqrt(8.0));
+        CHECK(whole[b].body == static_cast<int>(b));
+        CHECK(whole[b].force == sum[b]);
+    }
+    // in pieces, the first ones shorter than the wait of the voices
+    const auto run = section.beginAtBridge(job);
+    std::vector<std::vector<float>> pieces(3);
+    for (const Frames n : {7, 900, 5000, 12345, 17748})
+    {
+        std::vector<BridgeForce> piece;
+        run->advance(n, piece);
+        REQUIRE(piece.size() == 3);
+        for (std::size_t b = 0; b < 3; ++b) pieces[b].insert(pieces[b].end(), piece[b].force.begin(), piece[b].force.end());
+    }
+    for (std::size_t b = 0; b < 3; ++b) CHECK(pieces[b] == sum[b]);
+}
+
+TEST_CASE("InstrumentModels 36-9c section: every voice sounds through its own body")
+{
+    const Violins v = violins();
+    const kb::SectionCore section(v.cores, v.players[0].performance.vibratoRate, {});
+    ToneJob job = noteOn(v.players[0], -1, 71, -6, 0.6);
+    job.seed = 5;
+    constexpr Frames kAll = 60000, kCompared = 48000;  // before the fade at the end
+    const lumi::loop::BridgeTone tone = lumi::loop::computeBridgeTone(section, job, v.bodies, kAll, true);
+    CHECK(tone.lead == 4800);
+    CHECK(tone.points == 3);
+    REQUIRE(tone.stereo.size() == 2 * static_cast<std::size_t>(kAll));
+    job.otherBridges = {v.bodies[1]->bridge, v.bodies[2]->bridge};
+    const std::vector<ToneJob> voices = section.voicesOf(job);
+    const std::vector<Frames> onsets = section.onsetsOf(job);
+    std::vector<double> sum(2 * static_cast<std::size_t>(kCompared), 0.0);
+    for (std::size_t i = 0; i < voices.size(); ++i)
+    {
+        const std::vector<float> x = lumi::loop::computeBridgeTone(*v.cores[i % 3], voices[i], *v.bodies[i % 3], kAll, true).stereo;
+        const auto at = 2 * static_cast<std::size_t>(4800 + onsets[i]);
+        for (std::size_t k = 0; at + k < sum.size(); ++k) sum[at + k] += x[k] / std::sqrt(8.0);
+    }
+    double off = 0.0, all = 0.0;
+    for (std::size_t k = 0; k < sum.size(); ++k) off += (tone.stereo[k] - sum[k]) * (tone.stereo[k] - sum[k]), all += sum[k] * sum[k];
+    REQUIRE(all > 0.0);
+    CHECK(10.0 * std::log10(off / all) < -80.0);
+
+    // the end by the pressure waits for the last player
+    ToneJob held = job;
+    held.frames = 0;
+    const lumi::loop::BridgeTone ended = lumi::loop::computeBridgeTone(section, held, v.bodies, 480000);
+    CHECK(ended.silent);
+    CHECK(static_cast<Frames>(ended.stereo.size() / 2) > held.notes.back().end + 2 * ended.lead);
+}
+
+TEST_CASE("InstrumentModels 36-9c section: the onsets in the tone, and how loud the three violins are")
+{
+    // With voices of independent phase the mean power of the section over many notes is that of a section together on the
+    // beat, spread with the density of the onsets: shift and width of that density are fitted.
+    const Violins v = violins();
+    constexpr int kNotes = 96;
+    constexpr Frames kWindow = 240;  // 5 ms
+    constexpr int kWindows = 200;
+    kb::SectionValues together;
+    together.onsetMs = 0.0;
+    const kb::SectionCore spread(v.cores, v.players[0].performance.vibratoRate, {}), tight(v.cores, v.players[0].performance.vibratoRate, together);
+    const auto jobAt = [&](std::size_t i) {
+        ToneJob job = noteOn(v.players[0], -1, 71, -6, 1.5);
+        job.seed = static_cast<std::uint32_t>(i + 1);
+        job.lanes.push_back({std::string(lane::kVibrato), {{0, 20.0}}});
+        return job;
+    };
+    for (const Player& p : v.players) (void)lumi::loop::computeBridgeTone(*p.core, noteOn(p, -1, 71, -6, 0.1), *p.body, 4800, true);
+    // the mean power per window from 100 ms before the beat on
+    const auto powerOf = [&](const kb::SectionCore& core) {
+        std::vector<std::vector<double>> each(kNotes, std::vector<double>(kWindows, 0.0));
+        parallelPer(static_cast<std::size_t>(kNotes), [&](std::size_t i) {
+            const lumi::loop::BridgeTone t = lumi::loop::computeBridgeTone(core, jobAt(i), v.bodies, kWindow * kWindows + 4800, true);
+            const Frames from = 4800 - t.lead;
+            for (int w = 0; w < kWindows; ++w)
+                for (Frames f = w * kWindow; f < (w + 1) * kWindow; ++f)
+                    if (f >= from)
+                        for (std::size_t s = 0; s < 2; ++s)
+                        {
+                            const double x = t.stereo[2 * static_cast<std::size_t>(f - from) + s];
+                            each[i][static_cast<std::size_t>(w)] += x * x;
+                        }
+        });
+        std::vector<double> mean(kWindows, 0.0);
+        for (const auto& e : each)
+            for (std::size_t w = 0; w < mean.size(); ++w) mean[w] += e[w] / kNotes;
+        return mean;
+    };
+    const std::vector<double> group = powerOf(spread), beat = powerOf(tight);
+    double bestShift = 0.0, bestWidth = 0.0, least = 1e300;
+    for (double width = 0.0; width <= 70.0; width += 1.0)
+        for (double shift = -30.0; shift <= 30.0; shift += 1.0)
+        {
+            std::vector<double> weight;  // over −100 … 100 ms in steps of 5 ms
+            double total = 0.0;
+            for (int k = -20; k <= 20; ++k)
+            {
+                const double d = 5.0 * k - shift;
+                weight.push_back(width < 1.0 ? std::max(0.0, 1.0 - std::abs(d) / 5.0) : std::exp(-0.5 * d * d / (width * width)));
+                total += weight.back();
+            }
+            double error = 0.0;
+            for (int w = 0; w < 100; ++w)  // the first 400 ms after the beat
+            {
+                double sum = 0.0;
+                for (int k = -20; k <= 20; ++k)
+                    if (w - k >= 0) sum += weight[static_cast<std::size_t>(k + 20)] / total * beat[static_cast<std::size_t>(w - k)];
+                error += (sum - group[static_cast<std::size_t>(w)]) * (sum - group[static_cast<std::size_t>(w)]);
+            }
+            if (error < least) least = error, bestShift = shift, bestWidth = width;
+        }
+    MESSAGE("onsets in the tone: " << bestShift << " ms beside the beat, standard deviation " << bestWidth << " ms");
+    CHECK(std::abs(bestShift) <= 8.0);
+    CHECK(bestWidth == doctest::Approx(38.0).epsilon(0.25));
+
+    // numbers only: the measured violins are not equally loud
+    std::array<std::vector<double>, 3> level;
+    std::vector<int> keys;
+    for (int key = 55; key <= 97; key += 3) keys.push_back(key);
+    for (std::size_t b = 0; b < 3; ++b)
+    {
+        level[b].resize(keys.size());
+        parallelPer(keys.size(), [&](std::size_t i) {
+            const std::vector<float> x = lumi::loop::computeBridgeTone(*v.cores[b], noteOn(v.players[b], -1, keys[i], -6, 1.0), *v.bodies[b], 48000, true).stereo;
+            level[b][i] = loudnessOf(x);
+        });
+    }
+    for (std::size_t b = 1; b < 3; ++b)
+    {
+        std::vector<double> d(keys.size());
+        for (std::size_t i = 0; i < d.size(); ++i) d[i] = level[b][i] - level[0][i];
+        std::sort(d.begin(), d.end());
+        MESSAGE(v.players[b].name << " against " << v.players[0].name << ": median " << d[d.size() / 2] << " LU, " << d.front() << " to " << d.back());
+    }
 }
 
 TEST_CASE("InstrumentModels 36-9 ensemble: computing time of eight voices")
@@ -1720,7 +1946,7 @@ TEST_CASE("InstrumentModels 36-7 bowedString: measurement case")
     std::ofstream list((folder + QStringLiteral("/list.tsv")).toStdString(), std::ios::binary);
     for (const Player& p : players())
     {
-        const std::size_t instrument = p.name == "violin" ? 0 : p.name == "viola" ? 1 : p.name == "cello" ? 2 : 3;
+        const std::size_t instrument = p.name.starts_with("violin") ? 0 : p.name == "viola" ? 1 : p.name == "cello" ? 2 : 3;
         const auto at = places(p);
         static const char* const names[] = {"pp", "soft", "mf", "ff"};
         std::vector<std::string> lines(4 * at.size());

@@ -3516,7 +3516,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 |---|---|---|
 | 36 | 3 Bogen und Saite | in Arbeit seit 2026-12-26 (S311), 36-1 |
 | 37 | 8 Rohrblatt | offen |
-| 38 | 9 Luftstrahl | offen |
+| 38 | 9 Luftstrahl | offen; danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322) |
 | 39 | 11 Tonrad | offen |
 | 40 | 6 Becken und Gong | offen |
 
@@ -3545,8 +3545,8 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-7 | **gebaut 2026-12-28 (S319, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)); Kraft je Stärke nach BO22 a; Kraftgrenzen nach BO24 a; Abstrahlung der Körper nach BO25 a gebaut (S320, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md)).** Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
 | 36-8 | **erledigt 2026-12-28 (S321)**, 36-8a bis 36-8g (BO26 a bis BO35 a). App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
 | 36-9 | **in Arbeit seit 2026-12-29 (S322):** Rechenzeit gemessen, BO36 a. Ensemble (F-8 a): Zahl der Stimmen, gestreute Stimmung, Einsätze, Vibrato, Körper | Rechenzeit für acht Stimmen gemessen und vorgelegt |
-| 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble; Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
-| 36-11 | Ganze Stücke mit Begleitung: Kandidaten (gemeinfrei) vorlegen, übertragen | nach Patriks Wahl; Spitze LV1 a, Loop-Werte, Klangfassung |
+| 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble (der Kontrabass bis zur Antwort von Rau nur lokal auf Patriks Rechner, von `.gitignore` und einem Test aus Repo und Paket gehalten; Wunsch Patrik S322); Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
+| 36-11 | Ganze Stücke mit Begleitung: gewünscht (Patrik S322) Mozart, *Eine kleine Nachtmusik* KV 525 (nur Streicher); Sätze und Ausgaben (gemeinfrei) vorlegen, übertragen | nach Patriks Wahl; Spitze LV1 a, Loop-Werte, Klangfassung |
 | 36-12 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `03_bogen_saite` archivieren | Lauf nach GS19-2 a |
 
 **Funde der vier Berichte aus 36-1** (was gegengelesen ist und was nicht, steht im Kopf je Bericht):
@@ -3717,8 +3717,8 @@ c (ein Körper auch an der Violine). Kippt auf b, wenn Viola, Cello oder Kontrab
 |---|---|---|
 | 36-9a | **erledigt 2026-12-29 (S322, `InstrumentCore` 0.32.0, `InstrumentModels` 0.77.0).** Kern: Vibratorate und Startphase je Stimme setzbar | ohne Angabe Bit für Bit wie vorher |
 | 36-9b | **erledigt 2026-12-29 (S322, `InstrumentModels` 0.78.0, `bow/Section.hpp`; noch nicht in der Fabrik).** Am Ton der Violine, 12 Stimmen: Breite des Teiltons ohne Vibrato 32 / 38 Cent, mit 74 / 88 (bei −10 / −15 dB), Pegel der Gruppe wie ein Spieler (Summe / √N). Ensemble rechnen: N Stimmen streuen, Kräfte je Körper summieren (BO36 a, BO37 a). Vibrato je Stimme: Rate mit 0,55 Hz, Breite mit 3 Cent Standardabweichung, gekoppelt (Li u. a. 2017, vier Violinisten); Startphase zufällig (Annahme) | Streuung am Ton nachgemessen, eine Stimme gleich dem Soloinstrument |
-| 36-9c | Einsatz nach BO38 a, Körper nach BO39 a | Einsätze am Ton gemessen, Weg des Bogens je Körper gestimmt |
-| 36-9d | Datei und Creator: Zahl der Stimmen, Streuung | zuerst die Skizze gebilligt, dann gebaut |
+| 36-9c | **erledigt 2026-12-29 (S322, `InstrumentCore` 0.33.0, `InstrumentModels` 0.79.0).** Einsatz nach BO38 a: jede Stimme als Ganzes verschoben, jenseits von 100 ms neu gezogen (Standardabweichung dadurch 37,8 ms); am Ton 0 ms neben dem Schlag, Breite 41 ms. Der Mischer spielt den Vorlauf über die Naht (`Sound::lead`); nur der allererste Schlag hat davor keinen Platz und blendet in 256 Frames ein. Körper nach BO39 a: *Levaggi* und *Klimke* in allen fünf Wegen gestimmt (`werte/bow_path.json`); bei gleicher Anschlagstufe −0,7 und −2,0 LU gegen *Stoppani* (Median, je Taste −4,8 bis +2,6), wie gemessen gelassen | Einsätze am Ton gemessen, Weg des Bogens je Körper gestimmt |
+| 36-9d | Datei und Creator: Zahl der Stimmen, Streuung, die weiteren Körper mit ihrem Weg und einem gemeinsamen Bezug des Ausgangs. Dazu der Vorlauf durch die App: `renderTone` setzt `Sound::lead`, der Spieler wartet auf einen Ton um den Vorlauf früher, Freeze und Bounce nehmen ihn am Anfang des Clips mit | zuerst die Skizze gebilligt, dann gebaut |
 | 36-9e | Hörproben (vier gegen acht Stimmen), Ladezeit, Doku | Kipppunkte von BO36 a geprüft |
 
 **Teilplan 36-8** (gebilligt, Patrik S321; Nummern fest):
@@ -3819,7 +3819,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
-| 0.220.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: 36-9 begonnen, Rechenzeit für acht Stimmen gemessen, BO36 a bis BO39 a, Teilplan 36-9a bis 36-9e, 36-9a und 36-9b gebaut. |
+| 0.220.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: 36-9 begonnen, Rechenzeit für acht Stimmen gemessen, BO36 a bis BO39 a, Teilplan 36-9a bis 36-9e, 36-9a bis 36-9c gebaut. |
 | 0.219.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8g gebaut (Creator: *Playing*, *Body*, *Play as*; Stimmer mit Körper), damit 36-8 erledigt. |
 | 0.218.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8f gebaut (Editor: Spur *Bow*, Zeichen an den Noten, Menü, Tasten; Bogenwechsel in der Note). |
 | 0.217.0 | 2026-12-28 | Session 321 (Opus 5.6). §6b: 36-8e gebaut (App: Körper am Steg, Saiten ohne Bünde, Striche, Doppelgriff, Brechung, `.lvloop` Fassung 26). |

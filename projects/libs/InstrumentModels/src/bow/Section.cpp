@@ -1,6 +1,6 @@
 /**
  * @file Section.cpp
- * @brief InstrumentModels: a section of bowed strings as one tone (36-9b)
+ * @brief InstrumentModels: a section of bowed strings as one tone (36-9b, 36-9c)
  */
 #include "InstrumentModels/bow/Section.hpp"
 
@@ -20,6 +20,7 @@ namespace
 
 constexpr std::uint64_t kSeatSalt = 0x5345415453ull;   // "SEATS"
 constexpr std::uint64_t kVoiceSalt = 0x564F494345ull;  // "VOICE"
+constexpr std::uint64_t kOnsetSalt = 0x4F4E534554ull;  // "ONSET"
 constexpr double kSlowestVibrato = 0.5;                // Hz, the least the table of the core allows
 
 /// Shifts and scales to mean 0 and standard deviation 1.
@@ -34,18 +35,20 @@ void standardize(std::vector<double>& x)
         for (double& v : x) v /= sd;
 }
 
-/// Adds the forces of a voice to those at the same bridge point.
-void add(std::vector<BridgeForce>& sum, const std::vector<BridgeForce>& voice)
+/// Adds the forces of a voice to those at the same bridge point of the same body, `at` frames into a sum of `length`.
+void add(std::vector<BridgeForce>& sum, const std::vector<BridgeForce>& voice, std::size_t at, std::size_t length, int body)
 {
     for (const BridgeForce& f : voice)
     {
-        const auto at = std::find_if(sum.begin(), sum.end(), [&](const BridgeForce& s) { return s.key == f.key && s.bridge == f.bridge; });
-        if (at == sum.end())
+        auto place = std::find_if(sum.begin(), sum.end(), [&](const BridgeForce& s) { return s.key == f.key && s.bridge == f.bridge && s.body == body; });
+        if (place == sum.end())
         {
-            sum.push_back(f);
-            continue;
+            BridgeForce fresh;
+            fresh.key = f.key, fresh.bridge = f.bridge, fresh.body = body;
+            fresh.force.assign(length, 0.0f);
+            place = sum.insert(sum.end(), std::move(fresh));
         }
-        for (std::size_t i = 0; i < std::min(at->force.size(), f.force.size()); ++i) at->force[i] += f.force[i];
+        for (std::size_t i = 0; i < f.force.size() && at + i < length; ++i) place->force[at + i] += f.force[i];
     }
 }
 
@@ -56,24 +59,35 @@ void scale(std::vector<float>& x, std::size_t voices)
     for (float& v : x) v *= factor;
 }
 
+/// A voice as it runs.
+struct RunningVoice
+{
+    std::unique_ptr<BridgeCalculation> run;
+    Frames wait = 0;  ///< frames until it begins
+    int body = 0;
+};
+
 class SectionCalculation final : public BridgeCalculation
 {
 public:
-    explicit SectionCalculation(std::vector<std::unique_ptr<BridgeCalculation>> voices) : m_voices(std::move(voices)) {}
+    explicit SectionCalculation(std::vector<RunningVoice> voices) : m_voices(std::move(voices)) {}
 
     void advance(Frames frames, std::vector<BridgeForce>& forces) override
     {
-        m_voices.front()->advance(frames, forces);
-        for (std::size_t i = 1; i < m_voices.size(); ++i)
+        forces.clear();
+        for (RunningVoice& v : m_voices)
         {
-            m_voices[i]->advance(frames, m_next);
-            add(forces, m_next);
+            // a voice that still waits names its bridge points with an empty force
+            const Frames waits = std::min(v.wait, frames);
+            v.wait -= waits;
+            v.run->advance(frames - waits, m_next);
+            add(forces, m_next, static_cast<std::size_t>(waits), static_cast<std::size_t>(frames), v.body);
         }
         for (BridgeForce& f : forces) scale(f.force, m_voices.size());
     }
 
 private:
-    std::vector<std::unique_ptr<BridgeCalculation>> m_voices;
+    std::vector<RunningVoice> m_voices;
     std::vector<BridgeForce> m_next;
 };
 
@@ -124,7 +138,12 @@ ToneJob voiceJob(const ToneJob& job, const SectionValues& values, const Seat& se
 }
 
 SectionCore::SectionCore(std::shared_ptr<const ToneCore> player, double vibratoRate, SectionValues values)
-    : m_player(std::move(player)), m_values(values), m_seats(seatsOf(values, vibratoRate))
+    : SectionCore(std::vector<std::shared_ptr<const ToneCore>>{std::move(player)}, vibratoRate, values)
+{
+}
+
+SectionCore::SectionCore(std::vector<std::shared_ptr<const ToneCore>> players, double vibratoRate, SectionValues values)
+    : m_players(std::move(players)), m_values(values), m_seats(seatsOf(values, vibratoRate))
 {
 }
 
@@ -133,52 +152,87 @@ std::vector<ToneJob> SectionCore::voicesOf(const ToneJob& job) const
     if (m_seats.size() < 2) return {job};
     std::vector<ToneJob> voices;
     voices.reserve(m_seats.size());
-    for (std::size_t i = 0; i < m_seats.size(); ++i) voices.push_back(voiceJob(job, m_values, m_seats[i], static_cast<int>(i)));
+    for (std::size_t i = 0; i < m_seats.size(); ++i)
+    {
+        ToneJob v = voiceJob(job, m_values, m_seats[i], static_cast<int>(i));
+        if (const auto body = static_cast<std::size_t>(bodyOf(static_cast<int>(i))); body > 0)
+            v.bridge = body <= job.otherBridges.size() ? job.otherBridges[body - 1] : nullptr;
+        v.otherBridges.clear();
+        voices.push_back(std::move(v));
+    }
     return voices;
+}
+
+Frames SectionCore::lead(const ToneJob& job) const
+{
+    return m_seats.size() < 2 || m_values.onsetMs <= 0.0 ? 0 : static_cast<Frames>(std::llround(kSectionLeadS * job.rate));
+}
+
+std::vector<Frames> SectionCore::onsetsOf(const ToneJob& job) const
+{
+    std::vector<Frames> onsets(m_seats.size(), 0);
+    if (lead(job) == 0) return onsets;
+    const double sd = 0.001 * m_values.onsetMs;
+    for (std::size_t i = 0; i < onsets.size(); ++i)
+    {
+        RandomSequence random((static_cast<std::uint64_t>(job.seed) << 32) ^ (static_cast<std::uint64_t>(i + 1) << 48) ^ kOnsetSalt);
+        // drawn again beyond the limit, so that the voices do not pile up there
+        double s = sd * random.normal();
+        for (int again = 0; again < 100 && std::abs(s) > kSectionLeadS; ++again) s = sd * random.normal();
+        onsets[i] = static_cast<Frames>(std::llround(std::clamp(s, -kSectionLeadS, kSectionLeadS) * job.rate));
+    }
+    return onsets;
 }
 
 Frames SectionCore::tail(const ToneJob& job, Frames maximum) const
 {
+    const std::vector<ToneJob> voices = voicesOf(job);
+    const std::vector<Frames> onsets = onsetsOf(job);
+    const Frames before = lead(job);
     Frames longest = 0;
-    for (const ToneJob& v : voicesOf(job)) longest = std::max(longest, m_player->tail(v, maximum));
-    return longest;
+    for (std::size_t i = 0; i < voices.size(); ++i) longest = std::max(longest, before + onsets[i] + playerOf(i).tail(voices[i], maximum));
+    return std::min(longest, maximum);
 }
 
 void SectionCore::compute(const ToneJob& job, std::vector<float>& tone, InnerQuantities* innerQuantities) const
 {
-    const std::vector<ToneJob> voices = voicesOf(job);
-    m_player->compute(voices.front(), tone, innerQuantities);
-    std::vector<float> next;
-    for (std::size_t i = 1; i < voices.size(); ++i)
-    {
-        m_player->compute(voices[i], next);
-        for (std::size_t k = 0; k < std::min(tone.size(), next.size()); ++k) tone[k] += next[k];
-    }
-    scale(tone, voices.size());
+    std::vector<BridgeForce> forces;
+    computeAtBridge(job, forces, innerQuantities);
+    // the players may be at different strings and bodies: here all of them in one
+    tone.assign(static_cast<std::size_t>(std::max<Frames>(0, job.frames)), 0.0f);
+    for (const BridgeForce& f : forces)
+        for (std::size_t i = 0; i < tone.size(); ++i) tone[i] += f.force[i];
 }
 
 void SectionCore::computeAtBridge(const ToneJob& job, std::vector<BridgeForce>& forces, InnerQuantities* innerQuantities) const
 {
-    const std::vector<ToneJob> voices = voicesOf(job);
-    m_player->computeAtBridge(voices.front(), forces, innerQuantities);
+    std::vector<ToneJob> voices = voicesOf(job);
+    const std::vector<Frames> onsets = onsetsOf(job);
+    const Frames before = lead(job), frames = std::max<Frames>(0, job.frames);
+    forces.clear();
     std::vector<BridgeForce> next;
-    for (std::size_t i = 1; i < voices.size(); ++i)
+    for (std::size_t i = 0; i < voices.size(); ++i)
     {
-        m_player->computeAtBridge(voices[i], next);
-        add(forces, next);
+        const Frames waits = std::min(before + onsets[i], frames);
+        voices[i].frames = frames - waits;
+        playerOf(i).computeAtBridge(voices[i], next, i == 0 ? innerQuantities : nullptr);
+        add(forces, next, static_cast<std::size_t>(waits), static_cast<std::size_t>(frames), bodyOf(static_cast<int>(i)));
     }
     for (BridgeForce& f : forces) scale(f.force, voices.size());
 }
 
 std::unique_ptr<BridgeCalculation> SectionCore::beginAtBridge(const ToneJob& job) const
 {
-    std::vector<std::unique_ptr<BridgeCalculation>> runs;
-    for (const ToneJob& v : voicesOf(job))
+    const std::vector<ToneJob> voices = voicesOf(job);
+    const std::vector<Frames> onsets = onsetsOf(job);
+    const Frames before = lead(job);
+    std::vector<RunningVoice> running;
+    for (std::size_t i = 0; i < voices.size(); ++i)
     {
-        runs.push_back(m_player->beginAtBridge(v));
-        if (!runs.back()) return nullptr;  // the core computes only in one go
+        running.push_back({playerOf(i).beginAtBridge(voices[i]), before + onsets[i], bodyOf(static_cast<int>(i))});
+        if (!running.back().run) return nullptr;  // the core computes only in one go
     }
-    return std::make_unique<SectionCalculation>(std::move(runs));
+    return std::make_unique<SectionCalculation>(std::move(running));
 }
 
 }  // namespace lumi::core_models::bow

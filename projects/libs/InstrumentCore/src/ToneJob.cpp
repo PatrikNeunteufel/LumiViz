@@ -78,6 +78,9 @@ std::vector<std::string> checkJob(const ToneJob& job)
     }
     if (job.bridge)
         for (const std::string& f : checkBridge(*job.bridge)) errorText.push_back("bridge: " + f);
+    for (const std::shared_ptr<const Bridge>& other : job.otherBridges)
+        if (other)
+            for (const std::string& f : checkBridge(*other)) errorText.push_back("other bridge: " + f);
     for (std::size_t i = 0; i < job.lanes.size(); ++i)
     {
         const Lane& s = job.lanes[i];

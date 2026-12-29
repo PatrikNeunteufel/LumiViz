@@ -161,6 +161,9 @@ struct ToneJob
     /// once per instrument and shares it across all jobs. `nullptr` = without a body (rigid bridge). Comparing jobs
     /// compares the pointer.
     std::shared_ptr<const Bridge> bridge;
+    /// Since 0.33.0 (36-9c, BO39 a): the further bodies of a section whose players sit at different instruments
+    /// (`BridgeForce::body`). Other cores do not read them.
+    std::vector<std::shared_ptr<const Bridge>> otherBridges;
     /// Since 0.17.0 (34m-10d-1, SA1 a): the seed of the random processes of a core that sounds different per occurrence
     /// (`CoreType::randomPerOccurrenceFrom`). The app sets it per occurrence of the note (channel, clip, repeat, note);
     /// 0 = without randomness — the core then computes bit for bit as without its random values (tuner, reference,
