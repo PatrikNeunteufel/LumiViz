@@ -46,7 +46,10 @@ VOLUMES = {
     "modelled_instruments/bars_demo": 1.0,
     "modelled_instruments/bass_drum": 0.7543,
     "modelled_instruments/brass_demo": 1.0,  # S273 (34m-10): peak -18.37 dBFS at 0.3
+    "modelled_instruments/bowed_strings_demo": 0.8203,  # S323 (36-10e): peak -9.788 dBFS at 0.3
     "modelled_instruments/bongo": 0.6082,
+    "modelled_instruments/cello": 0.6696,  # S323 (36-10e): peak -8.024 dBFS at 0.3
+    "modelled_instruments/cello_section": 1.0,  # S323 (36-10e): peak -13.738 dBFS at 0.3
     "modelled_instruments/celesta": 1.0,
     "modelled_instruments/classical_guitar": 1.0,
     "modelled_instruments/clavinet_modal": 0.4262,
@@ -82,6 +85,10 @@ VOLUMES = {
     "modelled_instruments/tubular_bells": 1.0,
     "modelled_instruments/upright_piano": 1.0,
     "modelled_instruments/vibraphone": 1.0,
+    "modelled_instruments/viola": 1.0,  # S323 (36-10e): peak -15.052 dBFS at 0.3
+    "modelled_instruments/viola_section": 1.0,  # S323 (36-10e): peak -17.334 dBFS at 0.3
+    "modelled_instruments/violin": 1.0,  # S323 (36-10e): peak -14.439 dBFS at 0.3
+    "modelled_instruments/violin_section": 1.0,  # S323 (36-10e): peak -19.26 dBFS at 0.3
     "modelled_instruments/xylophone": 1.0,
 }
 # --- end of VOLUME ---

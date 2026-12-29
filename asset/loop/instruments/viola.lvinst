@@ -3,7 +3,7 @@
     "version": 26,
     "title": "Viola",
     "category": "pads",
-    "genres": [],
+    "genres": ["Classical"],
     "description": "Four strings bowed like those of the violin, a fifth lower, through a measured viola body; unmeasured.",
     "level": 1.5997,
     "layers": [

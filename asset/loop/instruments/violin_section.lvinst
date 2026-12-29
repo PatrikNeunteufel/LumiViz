@@ -3,7 +3,7 @@
     "version": 26,
     "title": "Violin section",
     "category": "pads",
-    "genres": [],
+    "genres": ["Classical"],
     "description": "Eight violinists, each computed in full with tuning, onset and vibrato of their own, at three measured violin bodies in turn (CNSM: Stoppani, Levaggi, Klimke); a chord is shared among them; unmeasured.",
     "level": 0.8186,
     "layers": [

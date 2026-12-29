@@ -3,7 +3,7 @@
     "version": 26,
     "title": "Cello",
     "category": "pads",
-    "genres": [],
+    "genres": ["Classical"],
     "description": "Four strings bowed like those of the violin, an octave and a fifth lower, through a measured cello body (Mansour et al. 2016), with its wolf at F-sharp 3 to G3; unmeasured.",
     "level": 2.9717,
     "layers": [

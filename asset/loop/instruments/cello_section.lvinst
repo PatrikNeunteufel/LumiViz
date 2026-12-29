@@ -3,7 +3,7 @@
     "version": 26,
     "title": "Cello section",
     "category": "pads",
-    "genres": [],
+    "genres": ["Classical"],
     "description": "Eight cellists, each computed in full with tuning, onset and vibrato of their own, at one measured cello body (Mansour et al. 2016); unmeasured.",
     "level": 2.2733,
     "layers": [

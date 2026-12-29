@@ -517,7 +517,7 @@ TEST_SUITE("LoopInstrument")
         // the genres are counted from the bundled loops: Synth Violin is in none (Guitar until S136,
         // since then in strum_demo), neither are the drums (only instrument patterns are counted, no
         // drum tracks), nor is Flower Flute (S123)
-        CHECK(withoutGenre == 42);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello until 36-10e; S302 (31h-1): no loop plays the glass grand pianos; S273 (34m-10): brass_demo
+        CHECK(withoutGenre == 36);  // S323 (36-10e): bowed_strings_demo (Classical) plays violin, viola, cello and their sections; S302 (31h-1): no loop plays the glass grand pianos; S273 (34m-10): brass_demo
                                     // (Jazz) plays trombone and trumpet; S244 (34k-10): plucked_strings_demo (Folk)
                                     // plays the five plucked instruments of the core; S192 (34j-9): free_reeds_demo
                                     // (Folk) plays the four reed instruments; S181 (34i): keys_demo (Jazz) plays the

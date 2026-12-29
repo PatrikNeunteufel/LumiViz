@@ -1,6 +1,6 @@
 """The loops of the instruments with a core (S182; decisions Patrik IL1 a, IL2 a, IL3 a).
 
-    python asset/loop/make_modelled_loops.py [--root <copy of asset/loop>]
+    python asset/loop/make_modelled_loops.py [--root <copy of asset/loop>] [--local]
     python asset/loop/instrument_levels.py --loops [--root <copy>]
     python asset/loop/instrument_catalog.py
 
@@ -31,12 +31,18 @@ Writes under `asset/loop/modelled_instruments/`:
   Fall, Doit, Growl, Legato, vibrato (lane), on the trombone also the mutes Straight, Cup, Harmon and the wah through the
   switch lanes `mute` and `wah` (BW3 a, SR2 a). If the core names its playable keys (`keys`, NT1 a), all
   notes lie on them (the gap of the trombone 35–40, on the alphorn the natural tones 2–18, BF2 a).
+  **On the bowed instruments** (36-10e) *Techniques* is an instrument pattern as well (`bow_techniques`): Arco, Legato,
+  Slide, Spiccato, Tremolo, Col legno, Pizzicato, *Tasto*, *Ponticello* and the mute through the switch lanes `contact` and
+  `mute`, vibrato (lane), and a double stop — on a section a chord shared among the players. No note carries a string or a
+  direction. In bar 4 of *Notes* an arpeggio across the strings and a double stop (section: three notes) that swells.
+  The double bass and its section are only on this computer (36-10d): `--local` writes their two loops to
+  `local/loops/` and nothing else.
   The loops of nuances carry no genre (they do not count in the catalog).
 - **the ensemble** `modelled_ensemble.lvloop` (IL1 a): eight bars, 100 bpm, Am – F – C – G twice; the instruments up to
   34i together (the reeds from 34j play in `free_reeds_demo`), the drums through the kit `modelled_drums` (roles as in `make_membrane_loops.py`), genre *Fusion*.
 
 The examples per family (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
-`plucked_strings_demo` from `make_pluck_loops.py`) and the whole piece
+`plucked_strings_demo` from `make_pluck_loops.py`, `bowed_strings_demo` from `make_bow_loops.py`) and the whole piece
 `full/nocturne_demo` are written by their own scripts into the same folder. The key range of every instrument comes from its
 file (`coreParams` `noteMin`/`noteMax`), not from a list here. The volumes of the patterns are set for the level
 of the instruments at the reference (`instrument_levels.LEVELS`: old = new); the volume of every loop comes from the
@@ -64,7 +70,9 @@ KEYS = ["clavinet_modal"]
 REEDS = ["accordion", "harmonium", "melodica", "harmonica"]
 PLUCK = ["harpsichord", "concert_harp", "classical_guitar", "lute", "oud"]
 BRASS = ["trombone", "trumpet", "alphorn"]  # 34m-10 (AL1 a); the alphorn since S274 (LR11-2 a)
-ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS
+BOWED = ["violin", "viola", "cello", "violin_section", "viola_section", "cello_section"]  # 36-10e
+BOWED_LOCAL = ["double_bass", "double_bass_section"]  # only with --local (36-10d)
+ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS + BOWED
 
 # the role in the kit `modelled_drums` per drum (the volume comes from there)
 ROLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
@@ -149,7 +157,8 @@ HALF = BAR // 2    # one strike of the articulations per half bar
 
 
 def file(name):
-    return json.loads((HERE / "instruments" / (name + ".lvinst")).read_text(encoding="utf-8"))
+    folder = HERE / "local" / "instruments" if name in BOWED_LOCAL else HERE / "instruments"
+    return json.loads((folder / (name + ".lvinst")).read_text(encoding="utf-8"))
 
 
 def key_range(name):
@@ -230,6 +239,9 @@ def note_pattern(name):
     three = chord(center, lo, hi, allowed)
     top = three[0] + 12
     arpeggio = (three + [top if top <= hi and (allowed is None or top in allowed) else three[-1]])[:4]
+    if name in BOWED + BOWED_LOCAL:  # one note per string; a bow holds two of them, a section shares three
+        arpeggio = [s + d for s, d in zip(bow_strings(name), BOW_CHORD[bow_interval(name)])]
+        three = arpeggio[1:] if name.endswith("_section") else arpeggio[1:3]
     for i, h in enumerate(arpeggio):
         notes.append((3 * BAR + 2 * i, 1, h, 0.7))
     for h in three:
@@ -379,6 +391,71 @@ def brass_techniques_pattern(name):
     return m
 
 
+# 36-10e: the ways of the bow as a note pattern — the way of bowing is an articulation of the note (BO26 a), *Tasto*,
+# *Ponticello* and the mute are switch lanes. The strings from the lowest as in the presets of the core
+# (`InstrumentModels/src/bow/BowCore.cpp`).
+SPICCATO, TREMOLO, COL_LEGNO, PIZZICATO = 2048, 4096, 8192, 16384  # `Articulation` (Articulation.hpp)
+BOW_STRINGS = {"violin": (55, 62, 69, 76), "viola": (48, 55, 62, 69), "cello": (36, 43, 50, 57), "double_bass": (28, 33, 38, 43)}
+BOW_CHORD = {7: (0, 0, 2, 3), 5: (0, 2, 2, 1)}  # a major chord over the lowest string, semitones above every string
+CONTACT = {"Tasto": 0, "Ponticello": 2}  # 1 = ordinary
+
+
+def bow_strings(name):
+    return BOW_STRINGS[name.removesuffix("_section")]
+
+
+def bow_interval(name):
+    return bow_strings(name)[1] - bow_strings(name)[0]
+
+
+def bow_techniques(name):
+    """Entries (title, notes as (step, length, pitch, strength, articulations)) per half bar, *Arco* first; the note lies on
+    the third string, three semitones above it."""
+    b = bow_strings(name)[2] + 3
+    fifths = bow_interval(name) == 7
+    together = [b, b - 8 if fifths else b - 5]  # a sixth, on the double bass a fourth
+    if name.endswith("_section"):
+        together.append(b + (7 if fifths else 4))
+    short = lambda kind: [(s, 1, b, 0.8, kind) for s in (0, 2, 4, 6)]
+    return [
+        ("Arco", [(0, 6, b, 0.8, 0)]),
+        ("Legato", [(0, 3, b, 0.8, 0), (3, 4, b + 2, 0.8, LEGATO)]),
+        ("Slide", [(0, 3, b, 0.8, 0), (3, 4, b + 2, 0.8, SLIDE)]),
+        ("Spiccato", short(SPICCATO)),
+        ("Tremolo", [(0, 6, b, 0.8, TREMOLO)]),
+        ("Col legno", short(COL_LEGNO)),
+        ("Pizzicato", short(PIZZICATO)),
+        ("Tasto", [(0, 6, b, 0.8, 0)]),
+        ("Ponticello", [(0, 6, b, 0.8, 0)]),
+        ("Mute", [(0, 6, b, 0.8, 0)]),
+        ("Vibrato", [(0, 6, b, 0.8, 0)]),
+        ("Double stop", [(0, 6, h, 0.8, 0) for h in together]),
+    ]
+
+
+def bow_techniques_pattern(name):
+    articulation_count = bow_techniques(name)
+    bars = (len(articulation_count) * HALF + BAR - 1) // BAR
+    notes, vibrato, contact, mute = [], [(0, 0)], [(0, 1)], [(0, 0)]
+    for i, (title_, sequence) in enumerate(articulation_count):
+        beginning = i * HALF
+        for step, length, rise, strength, kind in sequence:
+            assert 21 <= rise <= 108 and beginning + step + length <= BAR * bars, (name, title_)
+            notes.append([beginning + step, length, rise, strength, -1, kind])
+        if title_ == "Vibrato":
+            vibrato += [(beginning, 0), (beginning + 1, VIBRATO_CENT), (beginning + 6, VIBRATO_CENT), (beginning + 7, 0)]
+        if CONTACT.get(title_, 1) != contact[-1][1]:
+            contact.append((beginning, CONTACT.get(title_, 1)))
+        if int(title_ == "Mute") != mute[-1][1]:
+            mute.append((beginning, int(title_ == "Mute")))
+    m = {"name": "Techniques", "kind": "instrument", "bars": bars, "instrument": name, "volume": VOLUMES, "pan": 0.0,
+         "mute": False, "notes": sorted(notes)}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["vibrato"] = [list(p) for p in vibrato]
+    m["lanes"]["switches"] = {"contact": [list(p) for p in contact], "mute": [list(p) for p in mute]}
+    return m
+
+
 # S304 (RG1 a, RG2 a): the registrations of the harpsichord, half a bar each, the default first (8' back, coupled).
 # Entries (title, drawn registers, upper manual)
 UPPER_MANUAL = 1024  # `Articulation` (Articulation.hpp)
@@ -436,7 +513,10 @@ def nuances(name, kit):
     elif name in BRASS:
         patterns.append(brass_techniques_pattern(name))
         channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
-    return loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, LOOP_VOLUME), patterns, channels)
+    elif name in BOWED + BOWED_LOCAL:
+        patterns.append(bow_techniques_pattern(name))
+        channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
+    return loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, 1.0 if name in BOWED_LOCAL else LOOP_VOLUME), patterns, channels)
 
 
 # --- the ensemble -------------------------------------------------------------
@@ -529,7 +609,16 @@ def ensemble(kit):
 def main():
     parts = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parts.add_argument("--root", default=str(HERE), help="folder asset/loop (or a copy)")
-    root = Path(parts.parse_args().root)
+    parts.add_argument("--local", action="store_true", help="only the double bass and its section, to local/loops (not in the repo)")
+    arguments = parts.parse_args()
+    root = Path(arguments.root)
+    if arguments.local:
+        target_path = root / "local" / "loops"
+        target_path.mkdir(parents=True, exist_ok=True)
+        for name in BOWED_LOCAL:
+            (target_path / (name + ".lvloop")).write_text(as_text(nuances(name, {})), encoding="utf-8", newline="\n")
+        print(len(BOWED_LOCAL), "loops of the nuances, only on this computer")
+        return
     target_path = root / "modelled_instruments"
     target_path.mkdir(parents=True, exist_ok=True)
     kit = kit_roles()

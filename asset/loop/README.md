@@ -885,6 +885,8 @@ Clavinet (`keyPressureLimit` 0).
 `classical_guitar_melody_demo.lvloop` (S254 in der App gespeichert, S260 als Beispiel benannt): der Loop der Nuancen
 der Gitarre mit einer Melodie über den gehaltenen Tönen im Muster *Notes*; von Hand, kein Skript schreibt ihn.
 
+**Streichinstrumente (S323, 36-10e):** an Violine, Viola, Cello und ihren Gruppen ist *Techniques* ein Notenmuster mit zwölf Spielweisen, je ein halber Takt: Arco, Legato, Slide, Spiccato, Tremolo, Col legno, Pizzicato, Tasto, Ponticello, Dämpfer, Vibrato, Doppelgriff (an der Gruppe ein geteilter Akkord). `bowed_strings_demo.lvloop` schreibt `make_bow_loops.py` (acht Takte, 84 bpm, d-Moll, *Classical*: erst solo, dann die Gruppen). Selbst gesetzt.
+
 Neue Zeilen in `werte/loop_werte.txt` und `werte/klangfassung.txt`: nur die der neuen Loops; die Schlüssel der
 umgezogenen tragen den Pfad (`loop:modelled_instruments/…`). Ganze Stücke, die später unter `full/` dazukommen
 können: `projects/apps/LumiViz/docs/audio/Ganze_Stuecke_Kandidaten.md`.

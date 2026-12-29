@@ -366,6 +366,9 @@ TEST_CASE("Loop peak LV1 a: no bundled loop above -1 dBFS")
     const QStringList only = qEnvironmentVariable("LUMIVIZ_LOOP_PEAKS_ONLY").split(QLatin1Char(','), Qt::SkipEmptyParts);
     QStringList loops = only.isEmpty() ? loopsOfValues() : looptest::bundledLoops();
     REQUIRE(loops.size() >= 20);
+    if (localInstruments())  // 36-10e: with LUMIVIZ_LOCAL_INSTRUMENTS=1 also those that are only on this computer
+        for (const QString& name : QDir(root.filePath(QStringLiteral("local/loops"))).entryList({QStringLiteral("*.lvloop")}, QDir::Files))
+            loops << root.filePath(QStringLiteral("local/loops/") + name);
     if (!only.isEmpty())
     {
         loops.erase(std::remove_if(loops.begin(), loops.end(),

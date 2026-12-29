@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.228.0  
+> **Version:** 1.229.0  
 > **Datum:** 2026-12-29  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3523,9 +3523,9 @@ des Kerns stammen aus Messungen und Quellen; welche das sind, zeigt der Creator.
 
 Im Fenster **Instrumente** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
 Tasten, Kleine Trommel und Basstrommel unter Schlagzeug, Pauke und Marimba unter Percussion, das Blech unter Bläser).
-Jedes außer den Streichinstrumenten hat einen Loop mit seinen Nuancen unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
+Jedes hat einen Loop mit seinen Nuancen unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
 jede Spielweise als eigene Spur), dazu je Klasse ein Beispiel (`keys_demo`, `bars_demo`,
-`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`), für das halbe Pedal
+`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`, `bowed_strings_demo`; die der Streicher NEU in 1.229.0), für das halbe Pedal
 am Flügel `half_pedal_demo` (NEU in 1.221.0) und
 `modelled_ensemble`.
 
@@ -4216,6 +4216,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.229.0 | 2026-12-29 | Session 323 (36-10e). §16: Loops der Streichinstrumente: je Instrument einer mit den Spielweisen, dazu `bowed_strings_demo`. |
 | 1.228.0 | 2026-12-29 | Session 323 (36-10c). §16: **Violinen-**, **Violen-** und **Cello-Ensemble** als mitgelieferte Instrumente; der MIDI-Import nimmt sie für *String Ensemble 1* und *2*. |
 | 1.227.0 | 2026-12-29 | Session 323 (36-10b). §16: **Violine**, **Viola** und **Cello** als mitgelieferte Instrumente; der MIDI-Import nimmt sie. |
 | 1.226.0 | 2026-12-29 | Session 323 (36-10a). §16: Die Instrumente „Saiten“ und „Violine“ heißen **Synth-Streicher** und **Synth-Violine** (`synth_strings`, `synth_violin`); ihr Klang ist gleich. |

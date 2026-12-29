@@ -3,7 +3,7 @@
     "version": 26,
     "title": "Viola section",
     "category": "pads",
-    "genres": [],
+    "genres": ["Classical"],
     "description": "Eight violists, each computed in full with tuning, onset and vibrato of their own, at one measured viola body; unmeasured.",
     "level": 1.1529,
     "layers": [

@@ -26,10 +26,12 @@
 #include "LoopWithoutEngine.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
+#include "loop/BowPlan.hpp"
 #include "loop/ComputeCore.hpp"
 #include "loop/Articulation.hpp"
 #include "loop/TimeLane.hpp"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -62,6 +64,8 @@ const QStringList kWithCore = {
     QStringLiteral("classical_guitar"),    QStringLiteral("lute"),               QStringLiteral("oud"),
     QStringLiteral("trombone"),            QStringLiteral("trumpet"),  // 34m-10 (AL1 a)
     QStringLiteral("alphorn"),  // 34m-10, S274 (LR11-2 a)
+    QStringLiteral("violin"),              QStringLiteral("viola"),              QStringLiteral("cello"),  // 36-10e
+    QStringLiteral("violin_section"),      QStringLiteral("viola_section"),      QStringLiteral("cello_section"),
 };
 
 /// 34k-10 (ZL1 a): the plucked instruments with a string set — their pattern *Techniques* is an instrument pattern.
@@ -69,7 +73,7 @@ const QStringList kWithStrings = {QStringLiteral("classical_guitar"), QStringLit
 
 /// A loop made of one pattern, computed via planning (with the information of the instruments) and compute core — as in
 /// the program.
-std::vector<float> computeAsInProgram(const Pattern& m, double bpm)
+std::vector<float> computeAsInProgram(const Pattern& m, double bpm, bool remember = false)
 {
     Loop loop;
     loop.bpm = bpm;
@@ -77,7 +81,7 @@ std::vector<float> computeAsInProgram(const Pattern& m, double bpm)
     loop.channels = {{m.name, true, {{m.name, 0, 1}}}};
     loop.sanitize();
     const Procedure procedure = plane(loop, 48000, instrumentInfo());
-    const Sounds sounds = looptest::soundsWithoutEngine(procedure);
+    const Sounds sounds = looptest::soundsWithoutEngine(procedure, remember);
     std::vector<float> out(static_cast<std::size_t>(2 * procedure.passFrames), 0.0f);
     compute(procedure, sounds, 0, static_cast<int>(procedure.passFrames), out.data());
     return out;
@@ -148,7 +152,8 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
              << QStringLiteral("classical_guitar_melody_demo")     // S254 by hand, S260 as an example
              << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)
              << QStringLiteral("alphorn_demo")                     // 34m-10, S274
-             << QStringLiteral("alphorn_breath_demo");             // S283 (A1 a, A2 a): with breathing and lip
+             << QStringLiteral("alphorn_breath_demo")              // S283 (A1 a, A2 a): with breathing and lip
+             << QStringLiteral("bowed_strings_demo");              // S323 (36-10e)
     for (const QString& name : expected)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -463,4 +468,92 @@ TEST_CASE("Modelled loops 34m-10 articulations of the brass (AL1 a): each one ch
         }
     }
     CHECK(checked == 19);  // S274: plus the alphorn with five against Normal (Fall, Doit, Growl, Legato, Vibrato)
+}
+
+TEST_CASE("Modelled loops 36-10e: the bowed instruments play their loops without an obstacle, and each way of the bow changes the tone against Arco")
+{
+    // Pattern *Techniques*: per way half a bar (8 steps), the first *Arco*. Computed like the brass: only its notes with the
+    // lanes of the pattern (contact, mute, vibrato) against the note *Arco* at the same position without lanes; limit as in
+    // IL2 a: -40 dB. With LUMIVIZ_LOCAL_INSTRUMENTS=1 also the loops that are only on this computer (36-10d).
+    int argc = 1;
+    char arg0[] = "ReferenceTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app(argc, argv);  // the search for the local folder
+    constexpr int kHalf = 8, kWays = 12;
+    QStringList files;
+    for (const char* name : {"violin", "viola", "cello", "violin_section", "viola_section", "cello_section", "bowed_strings_demo"})
+        files << kFolder + QLatin1String(name) + QStringLiteral(".lvloop");
+    if (localInstruments())
+        for (const char* name : {"double_bass", "double_bass_section"})
+            if (const QString file = QStringLiteral("asset/loop/local/loops/") + QLatin1String(name) + QStringLiteral(".lvloop"); QFileInfo::exists(file))
+                files << file;
+    const InstrumentLookup info = instrumentInfo();
+    int checked = 0;
+    int planned = 0;
+    for (const QString& file : files)
+    {
+        const std::string name = QFileInfo(file).completeBaseName().toStdString();
+        CAPTURE(name);
+        Loop loop;
+        REQUIRE(loadLoop(file, loop));
+        for (const Pattern& m : loop.pattern)
+        {
+            CAPTURE(m.name.toStdString());
+            const BowPlan plan = planBow(loop, m, info(m.instrument));
+            REQUIRE(plan.notes.size() == m.notes.size());
+            for (std::size_t n = 0; n < plan.notes.size(); ++n)
+            {
+                CAPTURE(m.notes[n].step);
+                CHECK(plan.notes[n].obstacle == BowObstacle::Nothing);
+                CHECK(plan.notes[n].slur == SlurObstacle::Nothing);
+                ++planned;
+            }
+        }
+        const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); });
+        if (t == loop.pattern.end()) continue;  // the example of the family
+        CHECK(t->bars * 16 == kWays * kHalf);
+        const auto inWindow = [&](int i) {
+            std::vector<Note> n;
+            for (const Note& x : t->notes)
+                if (x.step >= i * kHalf && x.step < (i + 1) * kHalf) n.push_back(x);
+            return n;
+        };
+        const std::vector<Note> arco = inWindow(0);
+        REQUIRE(arco.size() == 1);
+        const auto energyDb = [](const Sound& s) {
+            double e = 0.0;
+            for (const float x : s.data) e += static_cast<double>(x) * x;
+            return 10.0 * std::log10(std::max(e, 1e-30));
+        };
+        // way 0 is the counter-check: *Arco* against itself, with the lanes at rest and without them — the random fluctuation
+        // of an occurrence alone makes no difference
+        for (int i = 0; i < kWays; ++i)
+        {
+            Pattern a = *t;
+            a.notes = inWindow(i);
+            REQUIRE_FALSE(a.notes.empty());
+            Pattern b = *t;
+            Note n = arco.front();
+            n.step += i * kHalf;
+            b.notes = {n};
+            b.timeLanes = TimeLanes{};
+            Sound ka, kb;
+            ka.data = computeAsInProgram(a, loop.bpm, true);
+            kb.data = computeAsInProgram(b, loop.bpm, true);
+            const double db = distanceDb(kb, ka);
+            const double level = energyDb(ka) - energyDb(kb);
+            MESSAGE(name << " way " << i << " (step " << i * kHalf << ", " << a.notes.size() << " notes): difference " << db << " dB, energy "
+                         << level << " dB against Arco");
+            if (i == 0)
+            {
+                CHECK(db < -100.0);
+                continue;
+            }
+            CHECK_MESSAGE(db > -40.0, name << " way " << i);
+            CHECK_MESSAGE(level > -40.0, name << " way " << i << " is hardly audible");
+            ++checked;
+        }
+    }
+    MESSAGE(planned << " notes planned");
+    CHECK(checked == (static_cast<int>(files.size()) - 1) * (kWays - 1));
 }
