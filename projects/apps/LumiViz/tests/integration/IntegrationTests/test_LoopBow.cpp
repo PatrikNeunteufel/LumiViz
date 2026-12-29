@@ -49,6 +49,7 @@
 #include "loop/PedalPlan.hpp"
 #include "loop/Soundboard.hpp"
 #include "loop/WavePattern.hpp"
+#include "package/Collector.hpp"
 #include "loop/WaveSound.hpp"
 #include "loop/Waveform.hpp"
 
@@ -1337,14 +1338,19 @@ TEST_CASE("Loop bow 36-9d: the Creator — Section, several bodies, Retune only 
 namespace
 {
 
-QString bundledFile(const std::string& name) { return QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst"); }
+/// The double bass and its section are in the local folder (36-10d).
+QString bundledFile(const std::string& name)
+{
+    return (name.starts_with("double_bass") ? QStringLiteral("asset/loop/local/instruments/") : QStringLiteral("asset/loop/instruments/")) +
+           QString::fromStdString(name) + QStringLiteral(".lvinst");
+}
 
 /// The instrument as the program writes it: the preset with its sources, the tuned ways from `werte/bow_path.json`, the reference.
 /// `<preset>_section` (36-10c, BO42 a): eight players, the violins at their three bodies (BO39 a), viola and cello at one.
 Instrument bundledBow(const std::string& name)
 {
-    const std::string player = name.substr(0, name.find('_'));
-    const bool section = player != name;
+    const bool section = name.ends_with("_section");
+    const std::string player = section ? name.substr(0, name.size() - std::string("_section").size()) : name;
     Instrument i = section && player == "violin" ? bowtest::violinSection(lk::bow::kSectionVoices) : bowtest::bowedInstrument(player);
     if (section) i.layers.front().coreValues.set("sectionPlayers", std::int64_t{lk::bow::kSectionVoices});
     for (const lk::bow::Preset& p : lk::bow::templates())
@@ -1353,11 +1359,43 @@ Instrument bundledBow(const std::string& name)
     return i;
 }
 
+/// Is the file of `name` what the program would write?
+void checkBowFile(const std::string& name, const Instrument& target)
+{
+    const lk::ParameterTable& table = lk::bow::coreType().table;
+    QFile file(bundledFile(name));
+    REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
+    Instrument actual;
+    REQUIRE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual));
+    REQUIRE(actual.layers.size() == 1);
+    const Layer& s = actual.layers.front();
+    CHECK(actual.title == target.title);
+    CHECK(s.name == target.title);
+    CHECK(s.bodyRef == target.layers.front().bodyRef);
+    CHECK(s.otherBodies == target.layers.front().otherBodies);
+    CHECK(s.otherBodies.size() == (name == "violin_section" ? 2 : 0));  // BO39 a
+    CHECK(playersOf(s) == (name.ends_with("_section") ? 8 : 1));        // BO42 a
+    for (std::size_t b = 1; b <= s.otherBodies.size(); ++b)
+        CHECK_MESSAGE(lk::staleTunedValues(table, valuesAtBody(s, b)).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
+    CHECK(actual.strings == target.strings);
+    lk::Values sanitized = s.coreValues;
+    CHECK(lk::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
+    CHECK_MESSAGE(lk::staleTunedValues(table, s.coreValues).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
+    for (const lk::ParameterSpec& a : table.values)
+    {
+        CAPTURE(a.name);
+        const lk::Value* is = s.coreValues.find(a.name);
+        const lk::Value* wanted = target.layers.front().coreValues.find(a.name);
+        REQUIRE(is != nullptr);
+        REQUIRE(wanted != nullptr);
+        CHECK_MESSAGE(*is == *wanted, "stale - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1, then instrument_catalog.py");
+    }
+}
+
 }  // namespace
 
 TEST_CASE("Loop bow 36-10b: violin, viola, cello and their sections carry their preset and their tuning (LUMIVIZ_BOW_INSTRUMENTS_WRITE)")
 {
-    const lk::ParameterTable& table = lk::bow::coreType().table;
     for (const std::string name : {"violin", "viola", "cello", "violin_section", "viola_section", "cello_section"})
     {
         CAPTURE(name);
@@ -1369,33 +1407,7 @@ TEST_CASE("Loop bow 36-10b: violin, viola, cello and their sections carry their 
             REQUIRE(out.write(QJsonDocument(asJson(target)).toJson(QJsonDocument::Indented)) > 0);
             MESSAGE(name << ".lvinst written - then instrument_catalog.py and make_instrument_credits.py");
         }
-        QFile file(bundledFile(name));
-        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
-        Instrument actual;
-        REQUIRE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual));
-        REQUIRE(actual.layers.size() == 1);
-        const Layer& s = actual.layers.front();
-        CHECK(actual.title == target.title);
-        CHECK(s.name == target.title);
-        CHECK(s.bodyRef == target.layers.front().bodyRef);
-        CHECK(s.otherBodies == target.layers.front().otherBodies);
-        CHECK(s.otherBodies.size() == (name == "violin_section" ? 2 : 0));  // BO39 a
-        CHECK(playersOf(s) == (name.ends_with("_section") ? 8 : 1));        // BO42 a
-        for (std::size_t b = 1; b <= s.otherBodies.size(); ++b)
-            CHECK_MESSAGE(lk::staleTunedValues(table, valuesAtBody(s, b)).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
-        CHECK(actual.strings == target.strings);
-        lk::Values sanitized = s.coreValues;
-        CHECK(lk::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
-        CHECK_MESSAGE(lk::staleTunedValues(table, s.coreValues).empty(), "stale - tune anew, then LUMIVIZ_BOW_INSTRUMENTS_WRITE=1");
-        for (const lk::ParameterSpec& a : table.values)
-        {
-            CAPTURE(a.name);
-            const lk::Value* is = s.coreValues.find(a.name);
-            const lk::Value* wanted = target.layers.front().coreValues.find(a.name);
-            REQUIRE(is != nullptr);
-            REQUIRE(wanted != nullptr);
-            CHECK_MESSAGE(*is == *wanted, "stale - LUMIVIZ_BOW_INSTRUMENTS_WRITE=1, then instrument_catalog.py");
-        }
+        checkBowFile(name, target);
     }
 }
 
@@ -1457,5 +1469,69 @@ TEST_CASE("Loop bow 36-10c: the MIDI import gives a string ensemble to the secti
             CHECK(peak > 0.01f);
         }
         CHECK(notes == 4);
+    }
+}
+
+TEST_CASE("Loop bow 36-10d: the double bass and its section, only on this computer (LUMIVIZ_LOCAL_BASS_WRITE)")
+{
+    int argc = 1;
+    char arg0[] = "IntegrationTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app(argc, argv);
+    // LUMIVIZ_LOCAL_BASS_WRITE=1 with LUMIVIZ_EXTRA_BODIES=<folder of double_bass.lvinstbody and its bow_path.json>
+    const QDir local(QStringLiteral("asset/loop/local"));
+    const bool write = qEnvironmentVariableIntValue("LUMIVIZ_LOCAL_BASS_WRITE") == 1;
+    if (write)
+    {
+        const QDir from(qEnvironmentVariable("LUMIVIZ_EXTRA_BODIES"));
+        REQUIRE_MESSAGE(from.exists(QStringLiteral("double_bass.lvinstbody")), "LUMIVIZ_EXTRA_BODIES names the folder of the body");
+        REQUIRE(QDir().mkpath(local.filePath(QStringLiteral("instruments"))));
+        REQUIRE(QDir().mkpath(local.filePath(QStringLiteral("instrument_bodies"))));
+        const std::vector<std::pair<QString, QString>> copies = {
+            {QStringLiteral("double_bass.lvinstbody"), QStringLiteral("instrument_bodies/double_bass.lvinstbody")},
+            {QStringLiteral("double_bass.lvinstbodyfit"), QStringLiteral("instrument_bodies/double_bass.lvinstbodyfit")},
+            {QStringLiteral("bow_path.json"), QStringLiteral("bow_path.json")}};
+        for (const auto& [source, target] : copies)
+        {
+            QFile::remove(local.filePath(target));
+            REQUIRE(QFile::copy(from.filePath(source), local.filePath(target)));
+        }
+    }
+    if (!write && !local.exists(QStringLiteral("instruments/double_bass.lvinst")))
+    {
+        MESSAGE("no double bass on this computer: its files are not in the repo (BO16 a)");
+        return;
+    }
+    // the level at the reference, like asset/loop/instrument_levels.py for the bundled ones
+    const std::vector<std::pair<std::string, double>> basses = {{"double_bass", 11.6829}, {"double_bass_section", 7.7965}};  // -34.751 and -31.238 LUFS at 1.0
+    for (const auto& [name, level] : basses)
+    {
+        CAPTURE(name);
+        Instrument target = bundledBow(name);
+        target.kind = QStringLiteral("bass");  // the standard probe then plays from C2, where the instrument is at home
+        target.loudness = level;
+        target.description = QStringLiteral("Only on this computer: the licence of the measured body (Rau et al. 2023) is not settled.");
+        if (write)
+        {
+            QFile out(bundledFile(name));
+            REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            REQUIRE(out.write(QJsonDocument(asJson(target)).toJson(QJsonDocument::Compact)) > 0);
+            MESSAGE(name << ".lvinst written to asset/loop/local");
+        }
+        checkBowFile(name, target);
+        Instrument actual;
+        REQUIRE(loadInstrument(bundledFile(name), actual));
+        CHECK(actual.loudness == doctest::Approx(level));
+        CHECK(findInstrument(QString::fromStdString(name)) == nullptr);  // the tests see only what the repo holds
+        CHECK_FALSE(isLocalInstrument(QString::fromStdString(name)));
+        // as in the program: found with its body, and a package names it as missing instead of taking it along
+        const bool before = localInstruments();
+        setLocalInstruments(true);
+        CHECK(isLocalInstrument(QString::fromStdString(name)));
+        CHECK(QFileInfo::exists(soundboardFile(QStringLiteral("lib:double_bass"))));
+        CHECK(lumi::package::findingOfRef(lumi::package::Kind::Instrument, QString::fromStdString(name), QString()) == lumi::package::Finding::Missing);
+        CHECK(lumi::package::findingOfRef(lumi::package::Kind::Instrument, QStringLiteral("cello"), QString()) == lumi::package::Finding::Bundled);
+        CHECK_FALSE(isLocalInstrument(QStringLiteral("cello")));
+        setLocalInstruments(before);
     }
 }

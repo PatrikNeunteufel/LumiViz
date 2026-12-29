@@ -60,7 +60,8 @@ lumi_asset(composer         WITHOUT "README.md")
 # editions from which public-domain works were transcribed (nocturne_demo, S158). instruments/CREDITS.md names the
 # sources of the values of the instruments (IK2-12 a, S177; written by make_instrument_credits.py from
 # instrument_quellen.json — the register itself does not go along, WZ2 a). Under midi/ our own MIDI file for trying out
-# the import (S301, stage 35e).
+# the import (S301, stage 35e). Never: local/ — instruments and bodies whose licence is not settled (36-10d; not in the
+# repo either).
 lumi_asset(loop
     ONLY "kit/*.wav"
         "samples/*.wav"

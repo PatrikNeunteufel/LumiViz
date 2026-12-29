@@ -160,7 +160,8 @@ TEST_SUITE("LoopInstrumentTones")
         // and three brushes (S124, stage 21d)
         // S178 (34g, KS4 a): nine from the core `bar`; the replicas marimba, vibraphone, kalimba are called synth_<name>
         // S179 (34h, TM4 a): seven from the core `membrane`; the replica conga is called synth_conga
-        REQUIRE(all.size() == 149);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
+        // with LUMIVIZ_LOCAL_INSTRUMENTS=1 those that are only on this computer come on top (36-10d)
+        REQUIRE(std::count_if(all.begin(), all.end(), [](const Instrument& i) { return !isLocalInstrument(i.name); }) == 149);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
                                      // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9):
                                      // harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion,
                                      // harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano,

@@ -33,6 +33,7 @@
 #include "sichttest/Connection.hpp"  // Composer seam N20: `--testing` while the app is running
 #include "core/GpuInfo.hpp"
 #include "core/Language.hpp"
+#include "loop/Instrument.hpp"  // setLocalInstruments (36-10d)
 #include "core/GpuPreference.hpp"
 #include "core/SettingNames.hpp"
 #include "services/LiveVideoFeed.hpp"    // Feed stop after GL teardown (S70)
@@ -348,6 +349,7 @@ bool Application::init(int argc, char* argv[])
     m_impl->pQtApp->setApplicationName(QString::fromStdString(m_impl->name));
     m_impl->pQtApp->setApplicationVersion(QString::fromStdString(m_impl->version));
     m_impl->pQtApp->setOrganizationName(QStringLiteral("LumiViz Project"));
+    lumi::loop::setLocalInstruments(true);  // 36-10d: before anything reads the instruments
 
     // The language before the first text: messages of the start use it, too.
     (void)lumi::core::language::load(*m_impl->pQtApp, lumi::core::language::stored());

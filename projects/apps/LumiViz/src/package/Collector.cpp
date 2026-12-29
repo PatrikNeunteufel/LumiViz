@@ -71,6 +71,7 @@ Resolution resolveInstrument(const QString& ref, const QString& basis)
     if (ref.isEmpty()) return {};
     if (ref.startsWith(kOwn)) return asFile(lp::ownFile(ref.mid(kOwn.size())));
     if (lp::isInstrumentFile(ref)) return asFile(absolute(ref, basis));
+    if (lp::isLocalInstrument(ref)) return {Resolution::Missing, {}};  // 36-10d: the receiver has none and must not get it
     return lp::findInstrument(ref) != nullptr ? Resolution{Resolution::Bundled, {}}
                                                    : Resolution{Resolution::Missing, {}};
 }

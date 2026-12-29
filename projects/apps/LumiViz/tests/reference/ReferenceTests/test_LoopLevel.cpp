@@ -246,7 +246,9 @@ TEST_SUITE("LoopLevel")
         for (const Instrument& instrument : instruments())
         {
             if (!isCoreLayer(instrument.layers[0]) || leftOut(instrument)) continue;
-            QFile file(looptest::repoRoot().filePath(QStringLiteral("asset/loop/instruments/") + instrument.name + QStringLiteral(".lvinst")));
+            // 36-10d: with LUMIVIZ_LOCAL_INSTRUMENTS=1 also those that are only on this computer
+            const QString folder = isLocalInstrument(instrument.name) ? QStringLiteral("asset/loop/local/instruments/") : QStringLiteral("asset/loop/instruments/");
+            QFile file(looptest::repoRoot().filePath(folder + instrument.name + QStringLiteral(".lvinst")));
             REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), instrument.name.toStdString());
             const QJsonObject values = QJsonDocument::fromJson(file.readAll())
                                           .object()

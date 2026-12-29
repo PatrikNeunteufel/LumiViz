@@ -94,5 +94,7 @@ es nicht. **Körper und Beschreibung liegen neben den Messdaten** unter `Rau_FA2
 **Prüfen:** der Fall `Loop body 31c-5d Guard` prüft mit `LUMIVIZ_EXTRA_BODIES=<Ordner>` auch Körper außerhalb des Repos und wird rot, wenn `double_bass` unter
 `asset/loop/instrument_bodies` liegt.
 
-**Wenn die Lizenz geklärt ist:** beide Dateien nach `asset/loop/instrument_bodies` kopieren, die Sperre im Skript und die Zeile `CHECK_FALSE` im Wächter ersetzen, README der
+**Seit 36-10d (S323)** liegen Kopien von Körper, Beschreibung und `bow_path.json` samt `double_bass.lvinst` und `double_bass_section.lvinst` in `asset/loop/local/`: von Git ignoriert, nicht in der Liste des Mitgelieferten, vom Programm dazugelesen. Der Fall `Instrument sources 36-10d` hält sie aus Repo und Paket.
+
+**Wenn die Lizenz geklärt ist:** die Einträge in `.gitignore` und den Fall `Instrument sources 36-10d` entfernen, beide Instrumente mit dem Fall `Loop bow 36-10b` nach `asset/loop/instruments` schreiben (Katalog, Pegel, Zähler der Tests), beide Dateien des Körpers nach `asset/loop/instrument_bodies` kopieren, die Sperre im Skript und die Zeile `CHECK_FALSE` im Wächter ersetzen, README der
 Körper, Kommentare in den zwei `Body.hpp`, `instrument_quellen.json` (`rau2023`, `shippable`). **Lehnt Mark Rau ab:** „a ohne Mikrofon“ aus BO16.

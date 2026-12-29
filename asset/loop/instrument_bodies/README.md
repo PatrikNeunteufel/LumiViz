@@ -6,7 +6,7 @@ Gitarre oder der Korpus einer Violine. Je Körper zwei Dateien (Entscheide Patri
 | Datei | Was | Wer schreibt sie |
 |---|---|---|
 | `<name>.lvinstbodyplan` | der **Bauplan**: Umriss, Platte mit Dicke, Rippen, Stege, Materialien, die Punkte, an denen die Saiten den Steg treffen | von Hand oder ein `make_*.py` hier |
-| `<name>.lvinstbodyfit` | die **Beschreibung eines Modalfits** (KQ25 a, S199): woraus ein *gemessener* Körper stammt — Datensatz mit DOI und Prüfsumme, Kanäle, Lage von Schlag und Aufnehmern, Einstellungen des Fits, Stegpunkte, Hörorte, Annahmen, Prüfzahlen | ein `make_*.py` hier (`make_guitar.py`, `make_violin.py`, `make_cello.py`, `make_viola.py`; die beiden letzten rechnen über `figure_body.py`; `make_double_bass.py` schreibt den Kontrabass nur außerhalb des Repos, bis die Lizenz der Messdaten geklärt ist, BO16 a) |
+| `<name>.lvinstbodyfit` | die **Beschreibung eines Modalfits** (KQ25 a, S199): woraus ein *gemessener* Körper stammt — Datensatz mit DOI und Prüfsumme, Kanäle, Lage von Schlag und Aufnehmern, Einstellungen des Fits, Stegpunkte, Hörorte, Annahmen, Prüfzahlen | ein `make_*.py` hier (`make_guitar.py`, `make_violin.py`, `make_cello.py`, `make_viola.py`; die beiden letzten rechnen über `figure_body.py`; `make_double_bass.py` schreibt den Kontrabass nur außerhalb des Repos, bis die Lizenz der Messdaten geklärt ist, BO16 a; das Programm liest ihn aus dem ignorierten Ordner `asset/loop/local/`, 36-10d) |
 | `<name>.lvinstbody` | der **Körper**: die daraus gerechneten Moden (Frequenz, Dämpfung, Masse je Stegpunkt, Abstrahlung) und der Abdruck des Bauplans | das Werkzeug `InstrumentBodyTool` (ab Stufe 31c-4/31c-5) |
 
 Ein Instrument nennt den Körper beim Namen: `"soundboard": {"body": "lib:steinway_d", …}` in der `.lvinst`. Das

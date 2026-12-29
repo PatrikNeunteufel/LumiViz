@@ -28,7 +28,14 @@
 namespace bowtest
 {
 
-/// `violin`, `viola` or `cello` (the body of the double bass is not in the repo, BO16 a).
+/// Where the tuned ways of a preset are: in the repo, for the double bass only on this computer (BO16 a, 36-10d).
+inline QString tunedWaysFile(const std::string& name)
+{
+    if (name == "double_bass") return QStringLiteral("asset/loop/local/bow_path.json");
+    return QString::fromStdString((testpaths::folder() / "werte" / "bow_path.json").string());
+}
+
+/// `violin`, `viola`, `cello` or, where its files are, `double_bass`.
 inline lumi::loop::Instrument bowedInstrument(const std::string& name)
 {
     namespace kb = lumi::core_models::bow;
@@ -36,7 +43,7 @@ inline lumi::loop::Instrument bowedInstrument(const std::string& name)
     for (const kb::Preset& p : kb::templates())
         if (p.name == name) preset = &p;
     REQUIRE(preset != nullptr);
-    QFile file(QString::fromStdString((testpaths::folder() / "werte" / "bow_path.json").string()));
+    QFile file(tunedWaysFile(name));
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QJsonObject tuned =
         QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("instruments")).toObject().value(QString::fromStdString(name)).toObject();

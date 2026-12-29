@@ -15,6 +15,7 @@
 
 #include <QCryptographicHash>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 
 #include <algorithm>
@@ -108,7 +109,11 @@ QString soundboardFile(const QString& link)
     if (!link.startsWith(kPrefix) || link.size() == kPrefix.size()) return {};
     const QString folder = bundledBodyFolder();
     if (folder.isEmpty()) return {};
-    return folder + QLatin1Char('/') + link.mid(kPrefix.size()) + QStringLiteral(".lvinstbody");
+    const QString name = link.mid(kPrefix.size()) + QStringLiteral(".lvinstbody");
+    const QString bundled = folder + QLatin1Char('/') + name;
+    if (localInstruments() && !localFolder().isEmpty() && !QFileInfo::exists(bundled))  // 36-10d
+        if (const QString local = localFolder() + QStringLiteral("/instrument_bodies/") + name; QFileInfo::exists(local)) return local;
+    return bundled;
 }
 
 std::shared_ptr<const SoundboardInSound> soundboardOf(const QString& link)

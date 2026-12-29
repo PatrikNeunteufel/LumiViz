@@ -775,9 +775,21 @@ bool loadInstrument(const QString& filePath, Instrument& instrument, bool* tooNe
 /// The folder of the bundled instruments: `asset/loop/instruments`, next to
 /// the kit (`kitFolder`). Empty = not found.
 [[nodiscard]] QString instrumentFolder();
+/// Since 36-10d: instruments that exist only on this computer, because the licence of their data is not settled (the
+/// *Double bass* and the *Double bass section*, BO16 a): `asset/loop/local/instruments`, their bodies beside them in
+/// `instrument_bodies`. Neither in the repo nor beside the exe (a test guards both), so only a program inside the project
+/// folder finds them. Empty = not there.
+[[nodiscard]] QString localFolder();
+/// Do `instruments()` and `soundboardFile` look there as well? Off by default, so that the tests see what the repo holds;
+/// the program switches it on at its start, before the first call of `instruments()`. For a tool:
+/// `LUMIVIZ_LOCAL_INSTRUMENTS=1`.
+void setLocalInstruments(bool on);
+[[nodiscard]] bool localInstruments();
+/// Is this one of them?
+[[nodiscard]] bool isLocalInstrument(const QString& name);
 /// The bundled instruments — what lies in the folder as `.lvinst`, sorted by
 /// title; `name` is the file name without extension. Read once and
-/// remembered. Empty = the folder is not there.
+/// remembered. Empty = the folder is not there. With `localInstruments()` also those of `localFolder()`.
 [[nodiscard]] const std::vector<Instrument>& instruments();
 /// Does the instrument carry this control lane (stage 28d; SF6 a, SF7 a, sketch §1a)? The
 /// instrument editor shows only those. Without strings every layer carries all five. With

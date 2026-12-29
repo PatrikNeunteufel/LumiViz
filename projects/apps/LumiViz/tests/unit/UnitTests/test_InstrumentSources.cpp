@@ -43,6 +43,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QString>
 
 #include <map>
@@ -452,4 +454,69 @@ TEST_CASE("Instrument sources 34j-6: the presets of the core freeReed name only 
     MESSAGE(p.used.size() << " sources in the presets of the reed");
     CHECK(p.used.count("adachi2026") == 1);
     CHECK(p.used.count("millot2007") == 1);
+}
+
+TEST_CASE("Instrument sources 36-10d: nothing of the double bass is in the repo or goes along with the program (BO16 a)")
+{
+    // its body and the way of the bow tuned with it come from raw data without a licence (Rau et al. 2023). When Mark Rau has
+    // settled it: docs/modellierung/bogen-saite/2026-12-28_S317_koerper_kontrabass.md section 5
+    REQUIRE(readRegister().count("rau2023") == 1);
+    CHECK_FALSE(readRegister().at("rau2023").shippable);
+
+    // 1. the repo: what git tracks (staged files as well), by name and by content
+    const auto git = [](const QStringList& arguments, int& code) {
+        QProcess p;
+        p.start(QStringLiteral("git"), arguments);
+        if (!p.waitForStarted() || !p.waitForFinished(60000)) return code = -1, QString();
+        code = p.exitCode();
+        return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+    };
+    int code = 0;
+    const QString tracked = git({QStringLiteral("ls-files"), QStringLiteral("--"), QStringLiteral("asset/loop/local"), QStringLiteral("*double_bass*.lvinst"),
+                                 QStringLiteral("*double_bass*.lvinstbody"), QStringLiteral("*double_bass*.lvinstbodyfit")},
+                                code);
+    if (code == 0)
+    {
+        CHECK_MESSAGE(tracked.isEmpty(), tracked.toStdString());
+        // under another name: a tuned way, a body or an instrument that names the double bass; 1 = nothing found
+        const QString named = git({QStringLiteral("grep"), QStringLiteral("--cached"), QStringLiteral("-l"), QStringLiteral("double_bass"), QStringLiteral("--"),
+                                   QStringLiteral("*.lvinst"), QStringLiteral("*.lvinstbody"), QStringLiteral("*.lvinstbodyfit"), QStringLiteral("*.json"),
+                                   QStringLiteral("projects/apps/LumiViz/tests/common/TestSupport/werte")},
+                                  code);
+        CHECK_MESSAGE(named.isEmpty(), named.toStdString());
+        CHECK(code == 1);
+        // and git would not take the files either
+        for (const std::string file : {"asset/loop/local/bow_path.json", "asset/loop/local/instruments/x.lvinst", "asset/loop/instruments/double_bass.lvinst",
+                                 "asset/loop/instruments/double_bass_section.lvinst", "asset/loop/instrument_bodies/double_bass.lvinstbody"})
+        {
+            CAPTURE(file);
+            (void)git({QStringLiteral("check-ignore"), QStringLiteral("-q"), QString::fromStdString(file)}, code);
+            CHECK(code == 0);
+        }
+    }
+    else
+        MESSAGE("no git here - only what goes along is checked");
+
+    // 2. what goes along: every file the list of asset/Asset.cmake takes from asset/loop
+    QFile list(QStringLiteral("asset/Asset.cmake"));
+    REQUIRE(list.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QRegularExpressionMatch block =
+        QRegularExpression(QStringLiteral("\\nlumi_asset\\(loop\\s+ONLY([^)]*)\\)")).match(QString::fromUtf8(list.readAll()));
+    REQUIRE(block.hasMatch());
+    int files = 0;
+    QRegularExpressionMatchIterator patterns = QRegularExpression(QStringLiteral("\"([^\"]+)\"")).globalMatch(block.captured(1));
+    while (patterns.hasNext())
+    {
+        const QString pattern = patterns.next().captured(1);
+        CAPTURE(pattern.toStdString());
+        CHECK_FALSE(pattern.startsWith(QStringLiteral("local")));
+        CHECK_FALSE(pattern.startsWith(QStringLiteral("*/")));
+        const QString below = pattern.contains(QLatin1Char('/')) ? pattern.section(QLatin1Char('/'), 0, -2) : QStringLiteral(".");
+        for (const QString& name : QDir(QStringLiteral("asset/loop/") + below).entryList({pattern.section(QLatin1Char('/'), -1)}, QDir::Files))
+        {
+            ++files;
+            CHECK_MESSAGE(!name.startsWith(QStringLiteral("double_bass")), name.toStdString());
+        }
+    }
+    CHECK(files > 200);
 }

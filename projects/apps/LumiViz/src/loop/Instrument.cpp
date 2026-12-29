@@ -24,8 +24,10 @@
 #include "loop/ToneState.hpp"     // LS1 a: cancel in the middle of the tone
 #include "shape/Contour.hpp"   // the color of a shape layer (stage 20d)
 #include "shape/ToneShape.hpp"  // the oscillation Shape (stage 19c)
+#include "core/Bundled.hpp"  // the local folder (36-10d)
 #include "core/Language.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -2651,6 +2653,43 @@ QString instrumentFolder()
     return kit.isEmpty() ? QString() : QDir::cleanPath(kit + QStringLiteral("/../instruments"));
 }
 
+namespace
+{
+std::atomic<bool>& localSwitch()
+{
+    static std::atomic<bool> on{qEnvironmentVariableIntValue("LUMIVIZ_LOCAL_INSTRUMENTS") == 1};
+    return on;
+}
+}  // namespace
+
+QString localFolder()
+{
+    // only in the project folder: a copy beside an exe would have been passed on
+    static const QString kFolder = [] {
+        const core::bundled::FoundItem found =
+            core::bundled::search(QCoreApplication::applicationDirPath(), QStringLiteral("loop/local"), QStringLiteral("instruments"), true);
+        return found.origin == core::bundled::Origin::Project ? found.folder : QString();
+    }();
+    return kFolder;
+}
+
+void setLocalInstruments(bool on)
+{
+    localSwitch() = on;
+}
+
+bool localInstruments()
+{
+    return localSwitch();
+}
+
+bool isLocalInstrument(const QString& name)
+{
+    if (!localInstruments() || localFolder().isEmpty() || name.isEmpty()) return false;
+    const QString file = name + QStringLiteral(".lvinst");
+    return QFileInfo::exists(localFolder() + QStringLiteral("/instruments/") + file) && !QFileInfo::exists(QDir(instrumentFolder()).filePath(file));
+}
+
 const std::vector<Instrument>& instruments()
 {
     // read once and remembered — but only if the folder was there. Since stage 29a from any
@@ -2664,15 +2703,21 @@ const std::vector<Instrument>& instruments()
     const QString folder = instrumentFolder();
     if (folder.isEmpty()) return kNone;
     std::vector<Instrument> loaded;
-    const QStringList files = QDir(folder).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
-    for (const QString& file : files)
-    {
-        Instrument instrument;
-        if (!loadInstrument(QDir(folder).filePath(file), instrument)) continue;
-        instrument.name = QFileInfo(file).completeBaseName();  // a bundled one is named like its file
-        loaded.push_back(std::move(instrument));
-    }
+    const auto load = [&loaded](const QString& from) {
+        const QStringList files = QDir(from).entryList({QStringLiteral("*.lvinst")}, QDir::Files, QDir::Name);
+        for (const QString& file : files)
+        {
+            Instrument instrument;
+            const QString name = QFileInfo(file).completeBaseName();  // a bundled one is named like its file
+            const bool there = std::any_of(loaded.begin(), loaded.end(), [&name](const Instrument& i) { return i.name == name; });
+            if (there || !loadInstrument(QDir(from).filePath(file), instrument)) continue;
+            instrument.name = name;
+            loaded.push_back(std::move(instrument));
+        }
+    };
+    load(folder);
     if (loaded.empty()) return kNone;
+    if (localInstruments() && !localFolder().isEmpty()) load(localFolder() + QStringLiteral("/instruments"));  // 36-10d
     std::stable_sort(loaded.begin(), loaded.end(), [](const Instrument& a, const Instrument& b) {
         return a.title.compare(b.title, Qt::CaseInsensitive) < 0;
     });

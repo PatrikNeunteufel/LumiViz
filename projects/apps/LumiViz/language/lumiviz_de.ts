@@ -15774,6 +15774,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Neigung der Ansicht in Grad.</translation>
     </message>
     <message>
+        <source>Double bass</source>
+        <translation>Kontrabass</translation>
+    </message>
+    <message>
+        <source>Double bass section</source>
+        <translation>Kontrabass-Ensemble</translation>
+    </message>
+    <message>
         <source>Cello section</source>
         <translation>Cello-Ensemble</translation>
     </message>

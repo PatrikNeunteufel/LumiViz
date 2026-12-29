@@ -449,6 +449,16 @@ bookmarks*.html
 /externals/lua54/**/lib/
 /externals/lua54/**/bin/
 
+# --- Kontrabass: nur lokal (Lizenz der Messdaten offen, BO16 a) -------------
+# Koerper, gestimmter Weg des Bogens und Instrumente des Kontrabasses stammen aus
+# Rohdaten ohne Lizenzangabe (Rau u. a. 2023). Sie liegen unter asset/loop/local,
+# das nie ins Repo und nie neben die Exe geht. Der Test "Instrument sources
+# 36-10d" wird rot, sobald eine der Dateien getrackt ist oder mitgeliefert wuerde.
+/asset/loop/local/
+double_bass*.lvinst
+double_bass*.lvinstbody
+double_bass*.lvinstbodyfit
+
 # --- Wegwerf-Artefakte ------------------------------------------------------
 # Screenshot-Ablage: Ausgabe der Druck-Taste, ein Ordner je Programmlauf
 # (Doku: docs/ui/Screenshot_Ablage.md)
