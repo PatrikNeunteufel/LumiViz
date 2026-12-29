@@ -105,7 +105,7 @@
         },
         {
             "bars": 4,
-            "instrument": "strings",
+            "instrument": "synth_strings",
             "kind": "instrument",
             "mute": false,
             "name": "Chords",
@@ -225,7 +225,7 @@
         },
         {
             "bars": 4,
-            "instrument": "violin",
+            "instrument": "synth_violin",
             "kind": "instrument",
             "mute": false,
             "name": "Solo",

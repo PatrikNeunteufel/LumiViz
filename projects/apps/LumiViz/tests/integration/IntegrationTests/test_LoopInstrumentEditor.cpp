@@ -313,14 +313,14 @@ TEST_SUITE("LoopInstrumentEditor")
         };
 
         // --- a bundled instrument: a copy; without a change Save is off
-        const Instrument* strings = findInstrument(QStringLiteral("strings"));
+        const Instrument* strings = findInstrument(QStringLiteral("synth_strings"));
         REQUIRE(strings != nullptr);
         creator.openInstrument(*strings);
-        CHECK(creator.windowTitle() == QStringLiteral("Instrument: Strings"));
+        CHECK(creator.windowTitle() == QStringLiteral("Instrument: Synth Strings"));
         CHECK(creator.instrument() == *strings);
         CHECK_FALSE(creator.changed());
         CHECK(creator.file().isEmpty());
-        CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorBasedOn"))->text() == QStringLiteral("based on Strings"));
+        CHECK(creator.findChild<QLabel*>(QStringLiteral("creatorBasedOn"))->text() == QStringLiteral("based on Synth Strings"));
         auto* save = creator.findChild<QPushButton*>(QStringLiteral("creatorSave"));
         auto* reset = creator.findChild<QPushButton*>(QStringLiteral("creatorReset"));
         REQUIRE(save != nullptr);
@@ -353,7 +353,7 @@ TEST_SUITE("LoopInstrumentEditor")
         slider("creatorAttack")->setValue(300);
         CHECK(creator.layer().attackMs == doctest::Approx(300.0));
         CHECK(creator.changed());
-        CHECK(creator.windowTitle() == QStringLiteral("Instrument: Strings *"));
+        CHECK(creator.windowTitle() == QStringLiteral("Instrument: Synth Strings *"));
         CHECK(reset->isEnabled());
         // since 14b (S114): Save can be selected even without an own file as soon as something
         // has changed — the button then asks for the name of the own copy
@@ -366,11 +366,11 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.instrument() == *strings);
         CHECK_FALSE(creator.changed());
         // a control that nobody drags rounds nothing: the violin has 5.6 Hz vibrato
-        creator.openInstrument(*findInstrument(QStringLiteral("violin")));
+        creator.openInstrument(*findInstrument(QStringLiteral("synth_violin")));
         slider("creatorLevel")->setValue(50);
         CHECK(creator.layer().vibratoHz == doctest::Approx(5.6));
         CHECK(creator.layer().loudness == doctest::Approx(0.5));
-        CHECK(creator.instrument().loudness == doctest::Approx(findInstrument(QStringLiteral("violin"))->loudness));  // the whole instrument has its own control
+        CHECK(creator.instrument().loudness == doctest::Approx(findInstrument(QStringLiteral("synth_violin"))->loudness));  // the whole instrument has its own control
 
         // --- the oscillation determines which controls exist
         creator.openInstrument(*strings);
@@ -627,7 +627,7 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(fromFile == creator.instrument());
         CHECK(fromFile.layers[0].detuneCent == doctest::Approx(20.0));
         // the original stays
-        CHECK(findInstrument(QStringLiteral("strings"))->layers[0].detuneCent == doctest::Approx(9.0));
+        CHECK(findInstrument(QStringLiteral("synth_strings"))->layers[0].detuneCent == doctest::Approx(9.0));
 
         // --- Save: into the own file — if the level deviates (27f), the Creator asks: leave it that way
         slider("creatorSustain")->setValue(50);
@@ -865,14 +865,14 @@ TEST_SUITE("LoopInstrumentEditor")
         CHECK(creator.instrument().layers[0].on);
 
         // --- Add layer from instrument: copied, has the same name as the instrument
-        const Instrument* strings = findInstrument(QStringLiteral("strings"));
+        const Instrument* strings = findInstrument(QStringLiteral("synth_strings"));
         REQUIRE(creator.layersFrom(*strings) == 1);
         REQUIRE(creator.instrument().layers.size() == 3);
         CHECK(creator.selected() == 2);
-        CHECK(creator.layer().name == QStringLiteral("Strings"));
+        CHECK(creator.layer().name == QStringLiteral("Synth Strings"));
         CHECK(creator.layer().voices == 3);
         CHECK(slider("creatorVoices")->value() == 3);
-        CHECK(findInstrument(QStringLiteral("strings"))->layers[0].name.isEmpty());  // the original stays
+        CHECK(findInstrument(QStringLiteral("synth_strings"))->layers[0].name.isEmpty());  // the original stays
 
         // --- Duplicate, reorder, Remove
         creator.select(1);
@@ -880,7 +880,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(creator.instrument().layers.size() == 4);
         CHECK(creator.selected() == 2);
         CHECK(creator.instrument().layers[2] == creator.instrument().layers[1]);
-        CHECK(creator.instrument().layers[3].name == QStringLiteral("Strings"));
+        CHECK(creator.instrument().layers[3].name == QStringLiteral("Synth Strings"));
         // eight is the end (four until stage 17; decision Patrik S120)
         CHECK(button("creatorAddLayer")->isEnabled());
         while (creator.instrument().layers.size() < 8) REQUIRE(creator.newLayer());
@@ -899,15 +899,15 @@ TEST_SUITE("LoopInstrumentEditor")
             creator.select(static_cast<int>(creator.instrument().layers.size()) - 1);
             REQUIRE(creator.remove());
         }
-        CHECK(creator.instrument().layers[3].name == QStringLiteral("Strings"));
+        CHECK(creator.instrument().layers[3].name == QStringLiteral("Synth Strings"));
         creator.select(3);
         button("creatorLayerUp")->click();
         CHECK(creator.selected() == 2);
-        CHECK(creator.instrument().layers[2].name == QStringLiteral("Strings"));
+        CHECK(creator.instrument().layers[2].name == QStringLiteral("Synth Strings"));
         CHECK(creator.instrument().layers[3].name == QStringLiteral("Shimmer"));
         button("creatorLayerDown")->click();
         CHECK(creator.selected() == 3);
-        CHECK(creator.instrument().layers[3].name == QStringLiteral("Strings"));
+        CHECK(creator.instrument().layers[3].name == QStringLiteral("Synth Strings"));
         CHECK_FALSE(creator.slide(1));
         button("creatorRemoveLayer")->click();
         REQUIRE(creator.instrument().layers.size() == 3);
@@ -2589,7 +2589,7 @@ TEST_SUITE("LoopInstrumentEditor")
             InstrumentCreator shown;
             shown.openInstrument(*findInstrument(QStringLiteral("house_piano")));
             shown.changeLayer([](Layer& s) { s.name = QStringLiteral("Body"); });
-            (void)shown.layersFrom(*findInstrument(QStringLiteral("strings")));
+            (void)shown.layersFrom(*findInstrument(QStringLiteral("synth_strings")));
             shown.changeLayer([](Layer& s) {
                 s.name = QStringLiteral("Shimmer");
                 s.loudness = 0.35;
@@ -3102,7 +3102,7 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(QDir(tmp.path()).mkpath(QStringLiteral("b")));
         const QString foreign = QDir(tmp.path()).filePath(QStringLiteral("a/Fremd Klang.lvinst"));
         const QString different = QDir(tmp.path()).filePath(QStringLiteral("b/Fremd Klang.lvinst"));
-        Instrument one = *findInstrument(QStringLiteral("strings"));
+        Instrument one = *findInstrument(QStringLiteral("synth_strings"));
         one.title = QStringLiteral("Fremder Klang");
         REQUIRE(saveInstrument(one, foreign));
         Instrument two = *findInstrument(QStringLiteral("organ"));
@@ -3202,15 +3202,15 @@ TEST_SUITE("LoopInstrumentEditor")
         REQUIRE(editor.findChild<QPushButton*>(QStringLiteral("instrumentBrowse")) != nullptr);
 
         // --- instrument, volume, panorama, mute, bars
-        editor.setInstrument(QStringLiteral("strings"));
+        editor.setInstrument(QStringLiteral("synth_strings"));
         CHECK(reported.last() == QStringLiteral("Change instrument"));
-        CHECK(loop.pattern[0].instrument == QStringLiteral("strings"));
-        CHECK(selection->text() == QStringLiteral("Strings"));
+        CHECK(loop.pattern[0].instrument == QStringLiteral("synth_strings"));
+        CHECK(selection->text() == QStringLiteral("Synth Strings"));
         // what cannot be found stays and says so
         CHECK(InstrumentEditor::instrumentDisplay(QStringLiteral("tuba")) == QStringLiteral("tuba (not found)"));
         CHECK(InstrumentEditor::instrumentDisplay(QStringLiteral("user:gibt_es_nicht")) ==
               QStringLiteral("user:gibt_es_nicht (not found)"));
-        editor.setInstrument(QStringLiteral("strings"));  // the same once more: nothing
+        editor.setInstrument(QStringLiteral("synth_strings"));  // the same once more: nothing
         CHECK(reported.size() == 1);
         editor.setLoudness(0.5);
         CHECK(reported.last() == QStringLiteral("Change pattern volume"));

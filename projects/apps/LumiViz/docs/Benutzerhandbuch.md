@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.225.0  
+> **Version:** 1.226.0  
 > **Datum:** 2026-12-29  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3098,7 +3098,7 @@ Ein Muster spielt **ein** Instrument und beliebig viele Töne zugleich.
 | Element | Wirkung |
 |---|---|
 | **Basis**, **Takte**, **Muster abspielen**, **Spitze** | Wie im Drum-Editor |
-| **Instrument** | Hundertdreiundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instrumente** (**Durchsuchen...**) ordnet sie nach Art: **Tasten** (22), **Bass** (15), **Lead** (7), **Pads** (9), **Gezupft** (27), **Bläser** (12), **Percussion** (20), **Schlagzeug** (23), **Ungewöhnlich** (8). Sechsunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Klavier, Saiten, Violine, Orgel, die House-Klänge, Glocke, Blech, Super Saw, Kalimba, Marimba und ungewöhnliche wie Kaskade (jede Note spielt vier Töne nacheinander), Sirene, Alien-Chor, Kaputtes Radio, Geist, Rückwärts-Schweller (schwillt an und bricht ab). **Aus Formen** (Wellenform „Form“) klingen elf: Herz-Pad, Ringe-Chor, Unendlichkeits-Drone, Zahnrad-Bass, Mond-Bass, Stern-Lead, Blitz-Pluck, Blumenflöte, Smiley-Tasten, Atomglocke, Katze. **Aus mitgelieferten Samples** fünfzehn: Frauenchor, Summ-Pad, Vocal-Lead, Vocal Chop, Harfe, Koto, Hackbrett, Daumenklavier, Shakuhachi, Altsaxophon, Altflöte, Engelsharfe, Windstimmen, Kuhglocke, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Kuhglocke und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Klavier klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
+| **Instrument** | Hundertdreiundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instrumente** (**Durchsuchen...**) ordnet sie nach Art: **Tasten** (22), **Bass** (15), **Lead** (7), **Pads** (9), **Gezupft** (27), **Bläser** (12), **Percussion** (20), **Schlagzeug** (23), **Ungewöhnlich** (8). Sechsunddreißig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Klavier, Synth-Streicher, Synth-Violine, Orgel, die House-Klänge, Glocke, Blech, Super Saw, Kalimba, Marimba und ungewöhnliche wie Kaskade (jede Note spielt vier Töne nacheinander), Sirene, Alien-Chor, Kaputtes Radio, Geist, Rückwärts-Schweller (schwillt an und bricht ab). **Aus Formen** (Wellenform „Form“) klingen elf: Herz-Pad, Ringe-Chor, Unendlichkeits-Drone, Zahnrad-Bass, Mond-Bass, Stern-Lead, Blitz-Pluck, Blumenflöte, Smiley-Tasten, Atomglocke, Katze. **Aus mitgelieferten Samples** fünfzehn: Frauenchor, Summ-Pad, Vocal-Lead, Vocal Chop, Harfe, Koto, Hackbrett, Daumenklavier, Shakuhachi, Altsaxophon, Altflöte, Engelsharfe, Windstimmen, Kuhglocke, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Kuhglocke und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Klavier klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
 | **Lautstärke**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
 | Klaviatur | Der Umfang eines Klaviers, A0 bis C8 (GEÄNDERT in 1.188.0: vorher sechs Oktaven, C1 bis C7); jedes C ist beschriftet. Ein Klick auf eine Taste spielt den Ton an, sie leuchtet dabei — nur, solange sonst nichts spielt. Spielt der Loop oder hat der Composer den Ton, bleiben die Tasten stumm; neben **M** steht dann, warum |
 | Klick auf eine freie Stelle | Setzt eine Note von einem Schritt. Mit gedrückter Taste nach rechts gezogen wird sie gleich länger |
@@ -3796,7 +3796,7 @@ Unter `asset\loop` liegen Loops zum Laden über **Laden** oder den Audio-Browser
 | Datei | Was sie zeigt |
 |---|---|
 | `drums_demo.lvloop` | Das Drumkit |
-| `instrument_demo.lvloop` | Klavier, Streicher, Violine, Gitarre, Bass |
+| `instrument_demo.lvloop` | Klavier, Synth-Streicher, Synth-Violine, Gitarre, Bass |
 | `house_demo.lvloop` | Die sieben Instrumente für House |
 | `effects_demo.lvloop` | Dasselbe mit Effekten an fünf Clips: Hall auf dem letzten Schlagzeug-Clip und den Stabs, Echo auf Klavier und Arpeggio, Verzerrung auf dem Acid-Bass — zum Vergleich mit `house_demo` |
 | `bells_demo.lvloop` | Glocke, Kalimba, Marimba, Quinten-Pad |
@@ -4213,6 +4213,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.226.0 | 2026-12-29 | Session 323 (36-10a). §16: Die Instrumente „Saiten“ und „Violine“ heißen **Synth-Streicher** und **Synth-Violine** (`synth_strings`, `synth_violin`); ihr Klang ist gleich. |
 | 1.225.0 | 2026-12-29 | Session 322 (36-9d). §16 Gerechnete Instrumente: Streicher-Ensembles im Instrument-Creator (Gruppe **Ensemble**, mehrere Körper). |
 | 1.224.0 | 2026-12-28 | Session 321 (36-8f, 36-8g). §16 Gerechnete Instrumente: Streichinstrumente im Instrument-Editor (Spur **Bogen**, **Strichart**, gebundene Noten) und im Instrument-Creator (Gruppe **Spielweise**, **Neu abgleichen** mit dem Korpus, **Spielen als**). |
 | 1.223.0 | 2026-12-26 | Session 310 (31i-6). §16 Gerechnete Instrumente: der Klang des Flügels ab D♯3. |

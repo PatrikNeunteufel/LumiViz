@@ -175,7 +175,7 @@ LEVELS = {
     "slap_bass_old": (0.75, 0.8127),
     "snare_drum": (4.9619, 4.9619),  # S179 (34h): new, kit drum at the reference like every core instrument (old = new)
     "steel_drum": (0.7, 0.8557),
-    "strings": (1.0, 0.9377),
+    "synth_strings": (1.0, 0.9377),
     "sub_bass": (1.0, 0.4745),
     "super_saw": (0.5, 0.3773),
     "synth_conga": (0.85, 1.5773),
@@ -207,7 +207,7 @@ LEVELS = {
                                         # -> 1.9779 (old = new); S181 (34i): new, -18.877 LUFS at 1.0 -> 1.8787 (old =
                                         # new, the loops written for the reference)
     "vibraphone": (0.6094, 0.6094),  # S178 (34g): new, the loops written for the reference (old = new)
-    "violin": (1.0, 0.7915),
+    "synth_violin": (1.0, 0.7915),
     "vocal_chop": (0.9, 1.1367),
     "vocal_lead": (0.85, 0.5367),
     "warm_pad": (1.0, 1.3063),

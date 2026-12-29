@@ -206,8 +206,8 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     REQUIRE(window.select(QStringLiteral("piano")));
     CHECK(window.previewPitch() == 60);
     // an instrument without a genre: only the kind (the guitar until S136; since then it is in strum_demo, Folk)
-    REQUIRE(window.select(QStringLiteral("violin")));
-    CHECK(title->text() == QStringLiteral("<b>Violin</b> · Pads and strings"));
+    REQUIRE(window.select(QStringLiteral("synth_violin")));
+    CHECK(title->text() == QStringLiteral("<b>Synth Violin</b> · Pads and strings"));
     CHECK(set->text().endsWith(QStringLiteral(" 1 layer.")));
 
     // --- using: only with a pattern; it moves into Recently used, the selection stays
@@ -220,11 +220,11 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(window.mostRecent() == QStringList{QStringLiteral("piano")});
     CHECK(window.below(QStringLiteral("Recently used")) == QStringList{QStringLiteral("piano")});
     CHECK(window.selected() == QStringLiteral("piano"));
-    REQUIRE(window.select(QStringLiteral("strings")));
+    REQUIRE(window.select(QStringLiteral("synth_strings")));
     REQUIRE(window.useSelected());
     REQUIRE(window.select(QStringLiteral("piano")));
     REQUIRE(window.useSelected());  // once more: moves to the front, is not listed twice
-    CHECK(window.mostRecent() == QStringList{QStringLiteral("piano"), QStringLiteral("strings")});
+    CHECK(window.mostRecent() == QStringList{QStringLiteral("piano"), QStringLiteral("synth_strings")});
 
     // --- favorites
     CHECK_FALSE(favorite->isChecked());
@@ -241,10 +241,10 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
         CHECK(tree->topLevelItem(0)->text(0) == QString::fromUtf8("★ Favorites  (1)"));
         CHECK(tree->topLevelItem(1)->text(0) == QStringLiteral("Recently used  (2)"));
     }
-    REQUIRE(window.select(QStringLiteral("strings")));
+    REQUIRE(window.select(QStringLiteral("synth_strings")));
     CHECK_FALSE(favorite->isChecked());
     window.setFavorite(true);
-    CHECK(window.favorites() == QStringList{QStringLiteral("piano"), QStringLiteral("strings")});
+    CHECK(window.favorites() == QStringList{QStringLiteral("piano"), QStringLiteral("synth_strings")});
     window.setFavorite(false);
     CHECK(window.favorites() == QStringList{QStringLiteral("piano")});
 
@@ -252,12 +252,12 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     {
         InstrumentPalette second;
         CHECK(second.favorites() == QStringList{QStringLiteral("piano")});
-        CHECK(second.mostRecent() == QStringList{QStringLiteral("piano"), QStringLiteral("strings")});
+        CHECK(second.mostRecent() == QStringList{QStringLiteral("piano"), QStringLiteral("synth_strings")});
         CHECK(second.below(QStringLiteral("Favorites")) == QStringList{QStringLiteral("piano")});
     }
 
     // --- Recently used holds at most eight
-    for (const char* name : {"bass", "guitar", "lead", "organ", "violin", "bell", "flute", "sax", "brass"})
+    for (const char* name : {"bass", "guitar", "lead", "organ", "synth_violin", "bell", "flute", "sax", "brass"})
     {
         REQUIRE(window.select(QString::fromLatin1(name)));
         REQUIRE(window.useSelected());
@@ -414,13 +414,13 @@ TEST_CASE("Loop Instruments window in the editor: Browse opens it for the base �
     CHECK(tones.isEmpty());
 
     // --- auditioning goes out through the editor; Use sets the instrument, one step for Undo
-    REQUIRE(window->select(QStringLiteral("strings")));
+    REQUIRE(window->select(QStringLiteral("synth_strings")));
     REQUIRE(window->audition());
-    CHECK(tones == QStringList{QStringLiteral("strings 60")});
+    CHECK(tones == QStringList{QStringLiteral("synth_strings 60")});
     REQUIRE(window->useSelected());
     CHECK(reported == QStringList{QStringLiteral("Change instrument")});
-    CHECK(loop.pattern[0].instrument == QStringLiteral("strings"));
-    CHECK(row->text() == QStringLiteral("Strings"));
+    CHECK(loop.pattern[0].instrument == QStringLiteral("synth_strings"));
+    CHECK(row->text() == QStringLiteral("Synth Strings"));
     REQUIRE(window->useSelected());  // the same once more: nothing changes in the loop
     CHECK(reported.size() == 1);
 
@@ -467,9 +467,9 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     REQUIRE(row != nullptr);
     const auto instrument = [&] { return panel.loop().findPattern(QStringLiteral("Mel"))->instrument; };
 
-    REQUIRE(window->select(QStringLiteral("strings")));
+    REQUIRE(window->select(QStringLiteral("synth_strings")));
     REQUIRE(window->useSelected());
-    CHECK(instrument() == QStringLiteral("strings"));
+    CHECK(instrument() == QStringLiteral("synth_strings"));
     CHECK(bus->undoDescription() == "Change instrument");
 
     // --- back and forward again, from the window
@@ -477,8 +477,8 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     CHECK(instrument() == QStringLiteral("piano"));
     CHECK(row->text() == QStringLiteral("Piano"));
     window->redo();
-    CHECK(instrument() == QStringLiteral("strings"));
-    CHECK(row->text() == QStringLiteral("Strings"));
+    CHECK(instrument() == QStringLiteral("synth_strings"));
+    CHECK(row->text() == QStringLiteral("Synth Strings"));
 
     // --- the two shortcuts on the window: Ctrl+Z and Ctrl+Y, they trigger the same
     auto* back = window->findChild<QShortcut*>(QStringLiteral("instrumentPaletteUndo"));
@@ -490,7 +490,7 @@ TEST_CASE("Loop Instruments window in the panel: Ctrl+Z and Ctrl+Y work in the w
     Q_EMIT back->activated();
     CHECK(instrument() == QStringLiteral("piano"));
     Q_EMIT before->activated();
-    CHECK(instrument() == QStringLiteral("strings"));
+    CHECK(instrument() == QStringLiteral("synth_strings"));
 
     // --- nothing left to take back: nothing happens
     window->undo();

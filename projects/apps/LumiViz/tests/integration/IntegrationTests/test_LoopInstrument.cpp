@@ -514,7 +514,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(perKind[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; stage 11f, S123,
                                                       // three brushes S124
         CHECK(perKind[QStringLiteral("unusual")] == 8);
-        // the genres are counted from the bundled loops: Violin is in none (Guitar until S136,
+        // the genres are counted from the bundled loops: Synth Violin is in none (Guitar until S136,
         // since then in strum_demo), neither are the drums (only instrument patterns are counted, no
         // drum tracks), nor is Flower Flute (S123)
         CHECK(withoutGenre == 36);  // S302 (31h-1): no loop plays the glass grand pianos; S273 (34m-10): brass_demo
@@ -527,7 +527,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(findInstrument(QStringLiteral("slap_bass"))->genres == QStringList{QStringLiteral("Funk")});
         // since S138 (26h) the Guitar also plays in tabs_demo (Blues)
         CHECK(findInstrument(QStringLiteral("guitar"))->genres == QStringList{QStringLiteral("Blues"), QStringLiteral("Folk")});
-        CHECK(findInstrument(QStringLiteral("violin"))->genres.isEmpty());
+        CHECK(findInstrument(QStringLiteral("synth_violin"))->genres.isEmpty());
     }
 
     TEST_CASE("Loop Instrument: own ones in the user folder — user:<name>; a space of its own (P2 a)")

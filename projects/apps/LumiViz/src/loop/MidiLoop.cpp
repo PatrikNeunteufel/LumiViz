@@ -602,9 +602,9 @@ QString instrumentForProgram(int program)
         // basses
         "upright_bass", "finger_bass", "finger_bass", "round_bass", "slap_bass", "slap_bass", "bass", "acid_bass",
         // strings, harp, timpani
-        "violin", "violin", "strings", "strings", "strings", "pizzicato_violin", "concert_harp", "timpani",
+        "synth_violin", "synth_violin", "synth_strings", "synth_strings", "synth_strings", "pizzicato_violin", "concert_harp", "timpani",
         // ensemble and voices
-        "strings", "strings", "strings", "warm_pad", "female_choir", "hum_pad", "vocal_lead", "chord_stab",
+        "synth_strings", "synth_strings", "synth_strings", "warm_pad", "female_choir", "hum_pad", "vocal_lead", "chord_stab",
         // brass
         "trumpet", "trombone", "trombone", "trumpet", "brass", "brass", "brass", "brass",
         // reeds
@@ -618,7 +618,7 @@ QString instrumentForProgram(int program)
         // Synth effects
         "cascade", "fifth_pad", "bell", "angel_harp", "trance_pluck", "ghost", "cascade", "alien_choir",
         // from around the world
-        "oud", "ukulele", "koto", "koto", "kalimba", "harmonium", "violin", "sax",
+        "oud", "ukulele", "koto", "koto", "kalimba", "harmonium", "synth_violin", "sax",
         // percussion instruments with pitch
         "glockenspiel", "cowbell", "steel_drum", "clave", "bass_drum", "low_tom", "drum_tom", "reverse_swell",
         // noises

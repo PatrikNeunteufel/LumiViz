@@ -1081,9 +1081,9 @@ TEST_SUITE("LoopDrumEditor")
         // for a track without an instrument: Use turns it into an instrument track
         REQUIRE(editor.openPalette(0, false));
         CHECK(target->text() == QStringLiteral("For track: Kick (Grund)"));
-        REQUIRE(palette->select(QStringLiteral("strings")));
+        REQUIRE(palette->select(QStringLiteral("synth_strings")));
         REQUIRE(palette->useSelected());
-        CHECK(track(0).instrument == QStringLiteral("strings"));
+        CHECK(track(0).instrument == QStringLiteral("synth_strings"));
         CHECK(track(0).height == 60);
         CHECK(track(0).sound == foreign);
         CHECK_FALSE(more0->isHidden());
@@ -1136,7 +1136,7 @@ TEST_SUITE("LoopDrumEditor")
         const int reloadedBefore = reloaded;
         CHECK(recording->saveAs(QStringLiteral("Tisch")) == QStringLiteral("user:tisch"));
         CHECK(track(0).sound == QStringLiteral("user:tisch"));
-        CHECK(track(0).instrument.isEmpty());  // the track played "strings": now the recording
+        CHECK(track(0).instrument.isEmpty());  // the track played "synth_strings": now the recording
         CHECK(more0->isHidden());
         CHECK(sound0->currentText() == QStringLiteral("tisch"));
         CHECK(reloaded == reloadedBefore + 1);

@@ -108,7 +108,7 @@
             "name": "Strings",
             "kind": "instrument",
             "bars": 4,
-            "instrument": "strings",
+            "instrument": "synth_strings",
             "volume": 0.6399,
             "pan": -0.25,
             "mute": false,

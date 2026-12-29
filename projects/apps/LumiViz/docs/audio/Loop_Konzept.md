@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.149.0  
-> **Datum:** 2026-12-29 (Session 322)  
+> **Version:** 0.150.0  
+> **Datum:** 2026-12-29 (Session 323)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -655,7 +655,7 @@ pattern: <Basis>".
 
 - **Kopf:** die Basis und wie viele Clips sie spielen; **Bars**; **Play
   pattern**; **Peak** — wie im Drum-Editor.
-- **Instrument-Zeile:** die Auswahl **Instrument** (Piano, Strings, Violin,
+- **Instrument-Zeile:** die Auswahl **Instrument** (Piano, Synth Strings, Synth Violin,
   Guitar, Bass, Organ, Lead), daneben **Volume**, **Pan** und **M** (stumm).
   Ein Muster spielt genau ein Instrument, mehrere Töne zugleich.
 - **Klaviatur und Raster:** links die Tasten (schwarze dunkel, die C
@@ -890,7 +890,7 @@ Ein Muster der Art `instrument` trägt statt Spuren und Zeilen:
 
 | Feld | Bedeutung | Grenzen |
 |---|---|---|
-| `instrument` | der Name eines mitgelieferten Instruments (`piano`, `strings`, `violin`, `guitar`, `bass`, `organ`, `lead` — die Dateien unter `asset/loop/instruments`) **oder** der Pfad einer eigenen Datei `.lvinst`, relativ, wenn sie unter dem Ordner der `.lvloop` liegt, sonst absolut (I2 b); fehlt die Angabe, gilt `piano` | — |
+| `instrument` | der Name eines mitgelieferten Instruments (`piano`, `synth_strings`, `synth_violin`, `guitar`, `bass`, `organ`, `lead` — die Dateien unter `asset/loop/instruments`) **oder** der Pfad einer eigenen Datei `.lvinst`, relativ, wenn sie unter dem Ordner der `.lvloop` liegt, sonst absolut (I2 b); fehlt die Angabe, gilt `piano` | — |
 | `volume`, `pan`, `mute` | für das ganze Muster, wie bei einer Spur | 0 bis 1, -1 bis 1 |
 | `notes[]` | je Note eine Zeile: **Schritt** (0 = der erste des Musters), **Länge** in Schritten, **Tonhöhe** als MIDI-Nummer (60 = C4, 69 = A4), **Lautstärke** | Länge ab 1, Tonhöhe 24 bis 96 (C1 bis C7), Lautstärke über 0 bis 1 |
 
@@ -988,8 +988,8 @@ Die Bausteine:
 | Instrument | Wie gerechnet |
 |---|---|
 | Piano | Sinus mit fünf Obertönen, harter Einsatz, klingt über anderthalb Sekunden ab — klingt nach E-Piano |
-| Strings | drei verstimmte Sägen, weicher Einsatz, langer Ausklang, leichtes Vibrato |
-| Violin | eine Säge, heller, mit deutlichem Vibrato, das nach dem Einsatz anwächst |
+| Synth Strings (bis S323 Strings) | drei verstimmte Sägen, weicher Einsatz, langer Ausklang, leichtes Vibrato |
+| Synth Violin (bis S323 Violin) | eine Säge, heller, mit deutlichem Vibrato, das nach dem Einsatz anwächst |
 | Guitar | die gezupfte Saite |
 | Bass | Säge mit Tiefpass, den die Hüllkurve kurz öffnet |
 | Organ | Sinus mit Obertönen wie Zugriegel, steht, solange die Note dauert |
@@ -1027,8 +1027,8 @@ sich das BPM, werden die Töne neu gerechnet.
 **Nicht gemessen:** wie lange das Rechnen der Töne bei einem großen Muster
 dauert (es läuft im UI-Thread, bei jedem geänderten Tempo neu).
 
-**Beispiel:** `asset/loop/instrument_demo.lvloop` — Drums, Strings-Akkorde,
-Bass, dazu nacheinander Piano, Guitar und Violin; 100 BPM, 16 Takte.
+**Beispiel:** `asset/loop/instrument_demo.lvloop` — Drums, Akkorde der Synth Strings,
+Bass, dazu nacheinander Piano, Guitar und Synth Violin; 100 BPM, 16 Takte.
 
 ---
 
@@ -4840,17 +4840,17 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 | 38 | Slap Bass 2 | `slap_bass` | 102 | FX 6 (goblins) | `ghost` |
 | 39 | Synth Bass 1 | `bass` | 103 | FX 7 (echoes) | `cascade` |
 | 40 | Synth Bass 2 | `acid_bass` | 104 | FX 8 (sci-fi) | `alien_choir` |
-| 41 | Violin | `violin` | 105 | Sitar | `oud` |
-| 42 | Viola | `violin` | 106 | Banjo | `ukulele` |
-| 43 | Cello | `strings` | 107 | Shamisen | `koto` |
-| 44 | Contrabass | `strings` | 108 | Koto | `koto` |
-| 45 | Tremolo Strings | `strings` | 109 | Kalimba | `kalimba` |
+| 41 | Violin | `synth_violin` | 105 | Sitar | `oud` |
+| 42 | Viola | `synth_violin` | 106 | Banjo | `ukulele` |
+| 43 | Cello | `synth_strings` | 107 | Shamisen | `koto` |
+| 44 | Contrabass | `synth_strings` | 108 | Koto | `koto` |
+| 45 | Tremolo Strings | `synth_strings` | 109 | Kalimba | `kalimba` |
 | 46 | Pizzicato Strings | `pizzicato_violin` | 110 | Bag Pipe | `harmonium` |
-| 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `violin` |
+| 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `synth_violin` |
 | 48 | Timpani | `timpani` | 112 | Shanai | `sax` |
-| 49 | String Ensemble 1 | `strings` | 113 | Tinkle Bell | `glockenspiel` |
-| 50 | String Ensemble 2 | `strings` | 114 | Agogo | `cowbell` |
-| 51 | Synth Strings 1 | `strings` | 115 | Steel Drums | `steel_drum` |
+| 49 | String Ensemble 1 | `synth_strings` | 113 | Tinkle Bell | `glockenspiel` |
+| 50 | String Ensemble 2 | `synth_strings` | 114 | Agogo | `cowbell` |
+| 51 | Synth Strings 1 | `synth_strings` | 115 | Steel Drums | `steel_drum` |
 | 52 | Synth Strings 2 | `warm_pad` | 116 | Woodblock | `clave` |
 | 53 | Choir Aahs | `female_choir` | 117 | Taiko Drum | `bass_drum` |
 | 54 | Voice Oohs | `hum_pad` | 118 | Melodic Tom | `low_tom` |
@@ -5002,6 +5002,7 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.150.0** (S323, 2026-12-29): `violin` heißt `synth_violin`, `strings` heißt `synth_strings` (36-10a, BO41 a, BO43 b); die Klänge sind gleich.
 - **0.149.0** (S322, 2026-12-29): `.lvloop` Fassung 27 (36-9d, BO38 a): am Wave-Muster `lead` in Sekunden — so weit liegt der
   Schlag hinter `start` in der Datei; was davor ist, klingt vor dem Anfang des Musters. *Bounce* setzt es bei einem Clip,
   dessen Töne vor dem Schlag beginnen (ein Ensemble), eine neue Datei setzt es auf 0. Im Klangnamen `;lead:<ms>`, ohne Vorlauf

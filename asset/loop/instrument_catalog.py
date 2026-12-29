@@ -75,8 +75,8 @@ CATALOG = {
     "super_saw": ("lead", "Nine saws in three layers, wide, tight and an octave up."),
     "hoover": ("lead", "Widely detuned, driven saws in two octaves with vibrato and a square edge."),
     # --- Pads and strings
-    "strings": ("pads", "Three detuned saws with a slow attack and light vibrato."),
-    "violin": ("pads", "A single bright saw with a soft attack and strong vibrato."),
+    "synth_strings": ("pads", "Three detuned saws with a slow attack and light vibrato."),
+    "synth_violin": ("pads", "A single bright saw with a soft attack and strong vibrato."),
     "warm_pad": ("pads", "Three detuned saws through a low filter, very slow in and out."),
     "fifth_pad": ("pads", "Detuned saws on the note and a fifth above, over a sine an octave below."),
     # --- Plucked

@@ -1,7 +1,7 @@
 {
     "format": "lumiviz-instrument",
     "version": 3,
-    "title": "Strings",
+    "title": "Synth Strings",
     "category": "pads",
     "genres": ["Disco", "Metal"],
     "description": "Three detuned saws with a slow attack and light vibrato.",

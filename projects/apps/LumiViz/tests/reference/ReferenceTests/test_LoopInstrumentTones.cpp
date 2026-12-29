@@ -170,7 +170,7 @@ TEST_SUITE("LoopInstrumentTones")
             CHECK(all[i - 1].title.compare(all[i].title, Qt::CaseInsensitive) <= 0);
         CHECK(all.front().title == QStringLiteral("808 Bass"));  // digits come before letters
         CHECK(all.back().title == QStringLiteral("Xylophone"));
-        for (const char* name : {"bass", "guitar", "lead", "organ", "piano", "strings", "violin", "acid_bass",
+        for (const char* name : {"bass", "guitar", "lead", "organ", "piano", "synth_strings", "synth_violin", "acid_bass",
                                  "chord_stab", "house_organ", "house_piano", "pluck", "sub_bass", "warm_pad",
                                  "bell", "tine_piano", "brass", "flute", "super_saw", "fifth_pad", "overdrive_guitar",
                                  "synth_kalimba", "synth_marimba", "cascade", "siren", "alien_choir", "broken_radio", "ghost",
@@ -201,7 +201,7 @@ TEST_SUITE("LoopInstrumentTones")
         CHECK(findInstrument(QStringLiteral("tuba")) == nullptr);
         CHECK(findInstrument(instrumentDefault()) != nullptr);  // the instrument of a new pattern exists
         CHECK(findInstrument(QStringLiteral("guitar"))->layers[0].oscillation == Oscillation::String);
-        CHECK(findInstrument(QStringLiteral("strings"))->layers[0].voices == 3);
+        CHECK(findInstrument(QStringLiteral("synth_strings"))->layers[0].voices == 3);
 
         for (const Instrument& instrument : all)
         {

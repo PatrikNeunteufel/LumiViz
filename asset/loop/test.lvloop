@@ -18,7 +18,7 @@
     "patterns": [
         {
             "bars": 4,
-            "instrument": "strings",
+            "instrument": "synth_strings",
             "kind": "instrument",
             "mute": false,
             "name": "Pattern 1",

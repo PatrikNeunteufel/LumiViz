@@ -262,7 +262,7 @@ TEST_SUITE("Loop MIDI conversion")
         const auto [loop, m] = asLoop(d, o);
         REQUIRE(loop.channels.size() == 1);
         CHECK(loop.pattern[0].notes.size() == 2);
-        CHECK(loop.pattern[0].instrument == QStringLiteral("violin"));
+        CHECK(loop.pattern[0].instrument == QStringLiteral("synth_violin"));
         CHECK(m.outside == 2);
         CHECK(m.programChanges == 1);
         o.voices[0].on = false;

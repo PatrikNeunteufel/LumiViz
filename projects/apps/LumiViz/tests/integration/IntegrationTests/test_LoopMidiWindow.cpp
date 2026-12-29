@@ -291,7 +291,7 @@ TEST_CASE("Loop MIDI 35e: the bundled example band_demo.mid")
     CHECK(o.voices[0].instrument == QStringLiteral("tine_electric_piano"));
     CHECK(o.voices[1].instrument == QStringLiteral("finger_bass"));
     CHECK(o.voices[2].instrument == QStringLiteral("sax"));
-    CHECK(o.voices[3].instrument == QStringLiteral("strings"));
+    CHECK(o.voices[3].instrument == QStringLiteral("synth_strings"));
 
     // what the import does not take over as it is: the last bar in 2/4 and two beats of the triplet, nothing else
     const auto [loop, m] = midi::asLoop(*file, o);
@@ -398,14 +398,14 @@ TEST_CASE("Loop MIDI 35d: Load... makes a new loop from a .mid")
         f.selectInstrument(0, false);
         REQUIRE(f.palette() != nullptr);
         CHECK(f.palette()->selected() == QStringLiteral("flute"));
-        REQUIRE(f.palette()->select(QStringLiteral("violin")));
+        REQUIRE(f.palette()->select(QStringLiteral("synth_violin")));
         REQUIRE(f.palette()->audition());  // a tone, even without a loaded loop
         CHECK(panel.isPreviewing());
         CHECK(leadPlay.text() == QStringLiteral("▶"));
         REQUIRE(f.palette()->useSelected());
-        CHECK(sound.currentData().toString() == QStringLiteral("violin"));
+        CHECK(sound.currentData().toString() == QStringLiteral("synth_violin"));
         CHECK_FALSE(f.setSound(0, QStringLiteral("gibt_es_nicht")));
-        CHECK_FALSE(f.setSound(9, QStringLiteral("violin")));
+        CHECK_FALSE(f.setSound(9, QStringLiteral("synth_violin")));
 
         // --- deselecting: no import without a track
         for (const char* name : {"midiTrackOn0", "midiTrackOn1", "midiTrackOn2"}) part<QCheckBox>(f, name).click();
@@ -426,7 +426,7 @@ TEST_CASE("Loop MIDI 35d: Load... makes a new loop from a .mid")
     REQUIRE(loop.channels.size() == 2);
     CHECK(loop.channels[0].name == QStringLiteral("Lead"));
     CHECK(loop.channels[1].name == QStringLiteral("Drums"));
-    CHECK(loop.findPattern(QStringLiteral("Lead"))->instrument == QStringLiteral("violin"));
+    CHECK(loop.findPattern(QStringLiteral("Lead"))->instrument == QStringLiteral("synth_violin"));
     CHECK(loop.bpm == 120.0);
     CHECK(loop.tempo.size() == 2);
     CHECK(loop.tags.title == QStringLiteral("Band"));

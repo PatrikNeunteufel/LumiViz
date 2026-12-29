@@ -276,7 +276,7 @@ def disco():
                             ("Open Hat", "kit:hat_open", 0.45, 0.2, "..x...x...x...x."), ("Hi-Hat", "kit:hat_closed", 0.4, -0.2, "x-.-x-.-x-.-x-.-"),
                             ("Tom", "kit:tom", 0.5, -0.3, ["................"] * 3 + ["..........x.xx.."])])
     bass = b.notes("Bass", "bass", b.bars(akk, lambda t, a: run_name(range(0, 16, 2), 2, (a[0] - 24, a[0] - 12), 0.85)), 0.9)
-    strings = b.notes("Strings", "strings", b.bars(akk, lambda t, a: [(0, 16, a[2] + 12, 0.7), (0, 16, a[1] + 12, 0.6)]), 0.6, -0.25)
+    strings = b.notes("Strings", "synth_strings", b.bars(akk, lambda t, a: [(0, 16, a[2] + 12, 0.7), (0, 16, a[1] + 12, 0.6)]), 0.6, -0.25)
     guitar = b.notes("Guitar", "clean_guitar", b.bars(akk, lambda t, a: strike((2, 3, 6, 10, 11, 14), 1, (a[1] + 12, a[2] + 12), 0.7)), 0.6, 0.35)
     keys = b.notes("Keys", "tine_piano", b.bars(akk, lambda t, a: strike((0, 6, 12), 3, a, 0.7)), 0.6, 0.1)
     melody = b.notes("Melody", "brass", [(0, 3, 76, 0.9), (4, 2, 72, 0.8), (6, 6, 69, 0.9), (16, 3, 77, 0.9), (20, 2, 74, 0.8), (22, 6, 69, 0.9),
@@ -567,7 +567,7 @@ def metal():
     bass = b.notes("Bass", "growl_bass", b.bars(reason, lambda t, g: strike(range(0, 16, 2), 2, g, 0.9)), 0.8)
     harm = (0, 2, 3, 5, 7, 8, 11, 12)  # harmonic minor
     solo = b.notes("Solo", "lead", b.bars(reason, lambda t, g: [(s, 1, 76 + harm[(s * (3 if t % 2 else 1) + 2 * t) % 8], 0.85) for s in range(12)] + [(12, 4, 76 + harm[(7 - t) % 8], 0.9)]), 0.5, 0.25)
-    course = b.notes("Choir", "strings", b.bars(reason, lambda t, g: [(0, 16, g + 24, 0.6), (0, 16, g + 31, 0.5)]), 0.5)
+    course = b.notes("Choir", "synth_strings", b.bars(reason, lambda t, g: [(0, 16, g + 24, 0.6), (0, 16, g + 31, 0.5)]), 0.5)
     b.channel("Drums", (beat, 0, 4))
     b.channel("Guitar", (riff, 0, 4))
     b.channel("Bass", (bass, 4, 3))

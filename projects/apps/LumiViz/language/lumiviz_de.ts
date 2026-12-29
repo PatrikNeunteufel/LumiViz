@@ -14994,6 +14994,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Synth-Marimba</translation>
     </message>
     <message>
+        <source>Synth Strings</source>
+        <translation>Synth-Streicher</translation>
+    </message>
+    <message>
         <source>Synth Strings 1</source>
         <translation>Synth-Streicher 1</translation>
     </message>
@@ -15004,6 +15008,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Synth Vibraphone</source>
         <translation>Synth-Vibraphon</translation>
+    </message>
+    <message>
+        <source>Synth Violin</source>
+        <translation>Synth-Violine</translation>
     </message>
     <message>
         <source>Synth Voice</source>

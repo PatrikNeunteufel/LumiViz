@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.222.0  
+> **Version:** 0.224.0  
 > **Datum:** 2026-12-29 (Session 323)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3545,7 +3545,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 36-7 | **gebaut 2026-12-28 (S319, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_kern_bowedstring.md)); Kraft je Stärke nach BO22 a; Kraftgrenzen nach BO24 a; Abstrahlung der Körper nach BO25 a gebaut (S320, [Bericht](../modellierung/bogen-saite/2026-12-28_S319_abstrahlung_je_band.md)).** Kern `bowedString` unter `InstrumentModels/bow/`: Tafel mit Quellen, laufende Anregung (`continuousExcitation`) mit *expression*, *pitch*, *vibrato*; Kräfte einmal je Note statt je Takt; Stimmer in `InstrumentMeasure`; Wächter „eine Gleitphase je Periode“, Abdrücke, Messfall | Zielgrößen aus 36-2 am Kern; Raten 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
 | 36-8 | **erledigt 2026-12-28 (S321)**, 36-8a bis 36-8g (BO26 a bis BO35 a). App und Spielweisen (F-6 a): Saitensatz ohne Bünde, Legato und Slide als Kette, Strichrichtung, Pizzicato, Spiccato, Tremolo, Col legno, Ponticello, Tasto, Dämpfer; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor, Pegel der Spielweisen zueinander gegen 36-2 |
 | 36-9 | **erledigt 2026-12-29 (S323)**, das Hören der Liste `ensemble_36` steht aus. Ensemble (F-8 a): Zahl der Stimmen, gestreute Stimmung, Einsätze, Vibrato, Körper | Rechenzeit für acht Stimmen gemessen und vorgelegt |
-| 36-10 | `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble (der Kontrabass bis zur Antwort von Rau nur lokal auf Patriks Rechner, von `.gitignore` und einem Test aus Repo und Paket gehalten; Wunsch Patrik S322); Namen gegen `violin`, `strings`, `upright_bass` (IK2-8 a) vorlegen; Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
+| 36-10 | **in Arbeit seit 2026-12-29 (S323), 36-10a erledigt** (Teilplan unten). `.lvinst` für Violine, Viola, Cello, Kontrabass und Ensemble (der Kontrabass bis zur Antwort von Rau nur lokal auf Patriks Rechner, von `.gitignore` und einem Test aus Repo und Paket gehalten; Wunsch Patrik S322); Namen nach BO41 a bis BO44 a (Patrik S323); Stimmen, Pegel, Katalog, Quellen, Loops der Nuancen, Hörliste `bogen_36` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
 | 36-11 | Ganze Stücke mit Begleitung: gewünscht (Patrik S322) Mozart, *Eine kleine Nachtmusik* KV 525 (nur Streicher); Sätze und Ausgaben (gemeinfrei) vorlegen, übertragen | nach Patriks Wahl; Spitze LV1 a, Loop-Werte, Klangfassung |
 | 36-12 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `03_bogen_saite` archivieren | Lauf nach GS19-2 a |
 
@@ -3718,6 +3718,33 @@ eine Liste: je Körper die Auswahl, wie viele Spieler ihn haben, ob er abgestimm
 was nicht mehr passt. Ab zwei Spielern teilen sie sich einen Akkord, nichts wird gebrochen, kein „!“. Verworfen: b (nur die Gruppe
 *Section*, die Körper kommen aus der Datei). Kippt auf b, wenn Patrik Ensembles nie selbst zusammenstellt.
 
+✅ **BO41 a** (Patrik S323, nach IK2-8 a): **Das gerechnete Instrument heißt `violin`; die heutige Sägezahn-Violine wird `synth_violin` („Synth Violin“), ihr Klang
+bleibt.** Dazu `viola`, `cello`, `double_bass`. Ein Skript zieht die mitgelieferten Loops nach. Der MIDI-Import nimmt für „Violin“, „Viola“, „Cello“ und „Fiddle“ die
+gerechneten. Verworfen: b (`bowed_violin` neben der alten `violin`). Kippt, wenn die Violine beim Hören durchfällt: Dann bleibt sie draußen, die alte behält ihren Namen.
+
+✅ **BO42 a** (Patrik S323): **Die Gruppen heißen `violin_section`, `viola_section`, `cello_section`, `double_bass_section`** („Violin section“ …), je acht Spieler. Grund:
+das Wort steht schon im Creator (BO40 a). Erste und zweite Violinen nehmen dieselbe Datei. Verworfen: b (`violins`, `violas` …, von `violin` nur um einen Buchstaben
+verschieden). Kippt auf b, wenn die Titel in der Palette zu lang sind.
+
+✅ **BO43 b** (Patrik S323, gegen die Empfehlung a): **`strings` wird `synth_strings` („Synth Strings“), der Klang bleibt; `upright_bass` und `pizzicato_violin` behalten
+ihre Namen.** Grund: „Strings“ verspricht neben den Gruppen mehr, als drei Sägezähne halten. Das geht über IK2-8 a hinaus, das nur bei gleichem Namen umbenennt. Der
+Name `strings` ist damit frei. Verworfen: a (`strings` unverändert).
+
+✅ **BO44 a** (Patrik S323): **Auch Patriks eigene Loops werden nachgezogen, vorher geht eine Kopie ins Archiv.** Grund: Sie klingen dann wie vorher. Vorgelegt waren die vier
+Dateien mit `violin`. Verworfen: b (unberührt lassen, der Klang ändert sich).
+
+**Teilplan 36-10** (gebilligt, Patrik S323; Nummern fest):
+
+| Nr. | Inhalt | Fertig, wenn |
+|---|---|---|
+| 36-10a | **erledigt 2026-12-29 (S323).** Umbenennen nach BO41 a und BO43 b: `violin` → `synth_violin`, `strings` → `synth_strings`; fünf mitgelieferte Loops und Patriks sieben (auch die drei, die nur `strings` nennen), Skripte, Katalog, MIDI-Tabelle, Übersetzung, Tests. Kopien der sieben: `E:\archive\LumiViz\entfernt\S323_36-10a_loops_vor_umbenennung` | Loop-Werte zeigen dieselben Zahlen, nur die Namen sind neu |
+| 36-10b | Soloinstrumente `violin`, `viola`, `cello` mit Quellen, Bezug und Pegel; MIDI-Tabelle auf die neuen | Quellen- und Stimm-Wächter grün, Pegel auf ±1 LU; reißt LP3 a (15 LU), Zahlen vorlegen |
+| 36-10c | Gruppen `violin_section` (drei Körper), `viola_section`, `cello_section`, je acht Spieler | wie 36-10b; der MIDI-Import und ein Loop spielen sie |
+| 36-10d | Kontrabass nur lokal: `double_bass`, `double_bass_section` mit ihrem Körper, über `.gitignore` und einen Test aus Repo und Paket gehalten | der Test wird rot, sobald eine der Dateien im Repo oder Paket landet |
+| 36-10e | Loops: je Instrument einer mit den Spielweisen, dazu `bowed_strings_demo` für Solo und Gruppe; Lautstärke nach LV1 a | kein Loop über −1 dBFS, Loop-Werte nur mit neuen Zeilen |
+| 36-10f | Hörliste `bogen_36`: Lagen, Stärken und Spielweisen je Instrument, gegen Aufnahmen, wo die Lizenz es erlaubt | Prüfung der Liste ohne Fehler |
+| 36-10g | Handbuch, Quellenliste, Berichte, betroffene Fälle unter beiden Compilern | alles grün oder als bekannte Abweichung benannt |
+
 **Teilplan 36-9** (gebilligt, Patrik S322; Nummern fest):
 
 | Nr. | Inhalt | Fertig, wenn |
@@ -3826,6 +3853,8 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.224.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: Teilplan 36-10a bis 36-10g gebilligt; 36-10a (Umbenennen) erledigt. |
+| 0.223.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: BO41 a, BO42 a, BO43 b, BO44 a (Namen der Streichinstrumente). |
 | 0.222.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: 36-9e erledigt (Hörliste `ensemble_36`, Ladezeit), damit 36-9; das Hören steht aus. |
 | 0.221.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: BO40 a, 36-9d gebaut (Gruppe *Section*, mehrere Körper, Vorlauf durch Spieler, Freeze und Bounce). |
 | 0.220.0 | 2026-12-29 | Session 322 (Opus 5.6). §6b: 36-9 begonnen, Rechenzeit für acht Stimmen gemessen, BO36 a bis BO39 a, Teilplan 36-9a bis 36-9e, 36-9a bis 36-9c gebaut. |

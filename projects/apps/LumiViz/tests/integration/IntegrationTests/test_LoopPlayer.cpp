@@ -435,15 +435,15 @@ TEST_CASE("Loop panel: New instrument clip and the instrument editor — a key a
     CHECK(hint->text().isEmpty());
 
     // --- the instrument creator auditions its instrument: by name or by the path of a file
-    REQUIRE(panel.playInstrumentTone(QStringLiteral("strings"), 62));
+    REQUIRE(panel.playInstrumentTone(QStringLiteral("synth_strings"), 62));
     CHECK(panel.isPreviewing());
-    CHECK(panel.loopPlayer().loop().pattern[0].instrument == QStringLiteral("strings"));
+    CHECK(panel.loopPlayer().loop().pattern[0].instrument == QStringLiteral("synth_strings"));
     CHECK(panel.loopPlayer().loop().pattern[0].notes == std::vector<Note>{{0, 4, 62, 1.0}});
     CHECK_FALSE(panel.playInstrumentTone(QString(), 62));
-    CHECK_FALSE(panel.playInstrumentTone(QStringLiteral("strings"), 5));
+    CHECK_FALSE(panel.playInstrumentTone(QStringLiteral("synth_strings"), 5));
     // "Repeat note" in the creator (S116): the tone may sound for nine seconds; the pattern is long enough
     // not to start over before that (at 120 BPM a bar lasts two seconds)
-    REQUIRE(panel.playInstrumentTone(QStringLiteral("strings"), 62, 9000));
+    REQUIRE(panel.playInstrumentTone(QStringLiteral("synth_strings"), 62, 9000));
     CHECK(panel.isPreviewing());
     CHECK(panel.loopPlayer().loop().pattern[0].bars == 6);
     CHECK(panel.loopPlayer().loop().pattern[0].notes == std::vector<Note>{{0, 4, 62, 1.0}});  // the note itself stays one beat
