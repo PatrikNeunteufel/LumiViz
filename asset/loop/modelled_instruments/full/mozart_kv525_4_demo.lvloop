@@ -1,11 +1,11 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 132,
+    "bpm": 176,
     "beatsPerBar": 4,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.6701,
+    "volume": 0.7241,
     "limiter": true,
     "tags": {
         "title": "Eine kleine Nachtmusik K. 525, 4. Rondo",

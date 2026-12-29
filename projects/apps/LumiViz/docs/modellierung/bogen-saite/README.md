@@ -3,7 +3,7 @@
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a).  
 > **Stand (S323):** Stufe 36, Teilplan in `../../audio/Instrumente_IC_Konzept.md` §6b. Gebaut sind der Kern `bowedString`, die Spielweisen in
 > der App, das Ensemble und die Instrumente `violin`, `viola`, `cello`, `violin_section`, `viola_section`, `cello_section` mit Loops und Hörlisten
-> (36-1 bis 36-10). `double_bass` und `double_bass_section` liegen nur lokal (BO16 a). In Arbeit: ganze Stücke (36-11, KV 525: alle vier Sätze gebaut, Tempi offen). Offen: Bericht der Klasse und Abschluss (36-12).
+> (36-1 bis 36-10). `double_bass` und `double_bass_section` liegen nur lokal (BO16 a). In Arbeit: ganze Stücke (36-11, KV 525: alle vier Sätze gebaut, nicht gehört). Offen: Bericht der Klasse und Abschluss (36-12).
 
 ## Bekannte Abweichungen (Stand 36-10)
 

@@ -1,11 +1,11 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 72,
+    "bpm": 80,
     "beatsPerBar": 4,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.5592,
+    "volume": 0.6452,
     "limiter": true,
     "tags": {
         "title": "Eine kleine Nachtmusik K. 525, 2. Romanze",

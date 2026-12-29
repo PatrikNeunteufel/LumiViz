@@ -514,10 +514,10 @@ loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.8860
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
 loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.885996342	2534627.92
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
-loop:modelled_instruments/full/mozart_kv525_1_demo.lvloop	21969818	0.870840609	2400070.92
-loop:modelled_instruments/full/mozart_kv525_2_demo.lvloop	14406000	0.870972514	924888.152
-loop:modelled_instruments/full/mozart_kv525_3_demo.lvloop	6237000	0.870982051	685114.306
-loop:modelled_instruments/full/mozart_kv525_4_demo.lvloop	24054545	0.870901227	1651146.01
+loop:modelled_instruments/full/mozart_kv525_1_demo.lvloop	20139000	0.870967746	2155966.16
+loop:modelled_instruments/full/mozart_kv525_2_demo.lvloop	12965400	0.871059895	953584.093
+loop:modelled_instruments/full/mozart_kv525_3_demo.lvloop	5292000	0.853507698	645362.632
+loop:modelled_instruments/full/mozart_kv525_4_demo.lvloop	18040909	0.870986223	1286895.4
 loop:modelled_instruments/full/nihavend_pesrev_demo.lvloop	29635200	0.886016548	1995429.73
 loop:modelled_instruments/full/nocturne_cis_moll_demo.lvloop	10766465	0.885977209	248761.444
 loop:modelled_instruments/full/nocturne_demo.lvloop	9045927	1.31647158	408973.147

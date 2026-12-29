@@ -820,8 +820,8 @@ def kuehreihen_demo():
 # `mozart_kv525_1.py` to `_4.py` (Mutopia 2230, checked against Eulenburg 218 and the parts of Andre). All printed repeats:
 # one pattern per section (a pattern carries at most 64 bars), the repeat is the same pattern again.
 # Dynamics: the measured range pp to ff of each instrument (median of the collections, report 2026-12-26_S311_zielgroessen.md
-# §4), in even steps as the bow plays them (BO20 a). Tempo: only words are printed; the numbers are those of the Mutopia setting,
-# not sourced yet. Staccato half of the value (set, no source), *cresc.* up to the next sign.
+# §4), in even steps as the bow plays them (BO20 a). Tempo (BO52 a): only words are printed; the numbers follow Breidenstein 2019,
+# *Mozart's Tempo-System*, and recordings on period instruments (report 2026-12-29_S323_kv525_ausgaben.md §5). Staccato half of the value (set, no source), *cresc.* up to the next sign.
 KV525_RANGE = {"violin": 18.0, "viola": 17.3, "cello": 16.7, "bass": 16.7}
 KV525_STACCATO = 0.5
 # name, field of the data, instrument, range, pan, gain in dB. The files of the sections are as loud as one player; the
@@ -895,12 +895,12 @@ def mozart_kv525(data, title, bpm, volume, parts):
     }
 
 
-# data, title, tempo in quarters (values of the Mutopia setting, not sourced yet), volume in the repo (LV1 a, S323: at 0.5 the peaks
-# over two passes were -6.788, -2.172, -6.345, -3.744 dBFS), volume with basses
-KV525 = {1: (mozart_kv525_1, "Eine kleine Nachtmusik K. 525, 1. Allegro", 132, 0.9513, 0.88),
-         2: (mozart_kv525_2, "Eine kleine Nachtmusik K. 525, 2. Romanze", 72, 0.5592, 0.53),
-         3: (mozart_kv525_3, "Eine kleine Nachtmusik K. 525, 3. Menuetto", 112, 0.9041, 0.81),
-         4: (mozart_kv525_4, "Eine kleine Nachtmusik K. 525, 4. Rondo", 132, 0.6701, 0.66)}
+# data, title, tempo in quarters (BO52 a), volume in the repo (LV1 a, S323: at 0.5 the peaks
+# over two passes were -6.713, -3.414, -7.396, -4.416 dBFS), volume with basses
+KV525 = {1: (mozart_kv525_1, "Eine kleine Nachtmusik K. 525, 1. Allegro", 144, 0.9432, 0.93),
+         2: (mozart_kv525_2, "Eine kleine Nachtmusik K. 525, 2. Romanze", 80, 0.6452, 0.65),
+         3: (mozart_kv525_3, "Eine kleine Nachtmusik K. 525, 3. Menuetto", 132, 1.0, 0.99),
+         4: (mozart_kv525_4, "Eine kleine Nachtmusik K. 525, 4. Rondo", 176, 0.7241, 0.71)}
 
 
 def kv525_demo(nr):

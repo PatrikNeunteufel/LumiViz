@@ -838,15 +838,17 @@ ein Auftakt liegt auf dem Anfang des Loops.
 
 | Satz | Takte | Töne | im Loop mit Wiederholungen | Dauer | Lautstärke (LV1 a) |
 |---|---|---|---|---|---|
-| 1 Allegro | 137 | 3868 | 274 | 8:18 | 0,9513 |
-| 2 Romanze | 73 | 1781 | 98 | 5:27 | 0,5592 |
-| 3 Menuetto | 36 | 608 | 88 | 2:21 | 0,9041 |
-| 4 Rondo | 164 | 3528 | 300 | 9:05 | 0,6701 |
+| 1 Allegro | 137 | 3868 | 274 | 7:37 | 0,9432 |
+| 2 Romanze | 73 | 1781 | 98 | 4:54 | 0,6452 |
+| 3 Menuetto | 36 | 608 | 88 | 2:00 | 1,0000 |
+| 4 Rondo | 164 | 3528 | 300 | 6:49 | 0,7241 |
 
 **Wiederholungen.** Romanze: Takte 20–38 nur einmal (Eulenburg wiederholt sie, André und Mutopia nicht). Menuett: nach dem
 Trio ohne Wiederholungen. Rondo: auch Takte 1–56 zweimal (Eulenburg und André; bei Mutopia fehlt das Zeichen).
 
-**Tempo vorläufig.** ♩ = 132 / 72 / 112 / 132 **ohne Quelle**: die Werte des Setzers bei Mutopia; gedruckt sind nur Wörter.
+**Tempo** (BO52 a): ♩ = 144 / 80 / 132 / 176. Gedruckt sind nur Wörter. 1. Satz nach Breidenstein, *Mozart's Tempo-System*
+(2019, S. 114: Halbe = 72 bis 80), die übrigen nach Aufnahmen mit alten Instrumenten, bei Romanze und Rondo in der
+Richtung, die Breidenstein nennt.
 
 **Stärke.** Je Instrument der gemessene Umfang von pp bis ff (18,0 / 17,3 / 16,7 dB, S311), gleichmäßig in dB geteilt;
 *cresc.* führt bis zum nächsten Zeichen. **Bögen** als *Legato*. **Staccato** klingt den halben Wert, Vorschläge ein
@@ -855,7 +857,7 @@ Sechzehntel auf dem Schlag, Triller in Zweiunddreißigsteln ab der oberen Note. 
 
 **Balance.** Fader +6 / +3 / 0 / +1 dB. Gerechnet für 8, 6, 4 und 4 Spieler; diese Zahlen sind gesetzt, ohne Quelle.
 
-Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −6,788 / −2,172 / −6,345 / −3,744 dBFS, Begrenzer an.
+Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −6,713 / −3,414 / −7,396 / −4,416 dBFS, Begrenzer an.
 
 **Kontrabass:** `--local` schreibt dieselbe Musik mit Kontrabässen nach `asset/loop/local/loops/` (nicht im Repo, BO16 a):
 eine Oktave unter dem Cello, wo das unter E1 fiele in der Lage des Cellos.

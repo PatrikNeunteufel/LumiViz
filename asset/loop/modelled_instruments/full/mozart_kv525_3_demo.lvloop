@@ -1,11 +1,11 @@
 {
     "format": "lumiviz-loop",
     "version": 14,
-    "bpm": 112,
+    "bpm": 132,
     "beatsPerBar": 3,
     "stepsPerBeat": 4,
     "swing": 0.0,
-    "volume": 0.9041,
+    "volume": 1.0,
     "limiter": true,
     "tags": {
         "title": "Eine kleine Nachtmusik K. 525, 3. Menuetto",
