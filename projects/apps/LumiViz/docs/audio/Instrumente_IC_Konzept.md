@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.245.0  
+> **Version:** 0.246.0  
 > **Datum:** 2026-12-30 (Session 325)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3538,7 +3538,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 37-2 | **erledigt 2026-12-30 (S325, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_tonloecher_griffe.md)):** Tonloch als Glied der Bohrung in `Tube` (offen, geschlossen, Registerloch, Klappe), Griffe als Liste offener Löcher; Klarinette, Oboe und Fagott aus ihren Tabellen, Abstrahlung aus allen offenen Löchern und dem Becher | Impedanz gegen Petersen 2020 (Klarinette), Mamou-Mani (Oboe), Grothe 2014 (Fagott); Stimmung der Moden je Griff im Bericht |
 | 37-3 | **erledigt 2026-12-30 (S325, RO10 a bis RO12 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_loecher_saxophon_fagott.md)):** Dazu aus 37-2: Nebenlöcher, hohe Lage und Dämpfung des Fagotts. Löcher der Saxophone, drei Wege gerechnet: ein Loch je Halbton aus Zeichnung und Rechnung, Anpassung an die Messung (nur mit Erlaubnis der UNSW), wirksame Länge; Sopran und Tenor gegen die Impedanzen der UNSW, Alt gegen die vier veröffentlichten Kurven | Lage, Höhe und f₂/f₁ der ersten drei Moden je Griff im Bericht, **Haltepunkt** Bohrungen |
 | 37-4 | **erledigt 2026-12-30 (S325, RO13 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_pruefstand_zeitbereich.md)):** Prüfstand im Zeitbereich an Klarinette und Tenor, als Probe: Blatt unter der Lippe mit Bahn und Zungenstoß, Rohr je Griff als Modensumme gegen Schleife. Zuerst eine veröffentlichte Rechnung nachstellen, dann messen, welche Mode sich hält | die Nachstellung trifft; Bauart mit Rechenzeit, Ladezeit und Speicher je Griff, **Haltepunkt** Bauart |
-| 37-5 | Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
+| 37-5 | **erledigt 2026-12-30 (S325, RO14 a, RO15 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_weg_der_staerke.md)), als Probe:** Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
 | 37-6 | Doppelrohrblatt: Kennlinie nach Almeida 2007, Rohr und Hülse als Teil der Bohrung, Satz des Fagotts nach Grothe 2014, für die Oboe übertragen | wie 37-5 für Oboe und Fagott |
 | 37-7 | Kern unter `InstrumentModels/` (Name vorlegen): Tafel mit Quellen, laufende Anregung (*expression*, *pitch*, *vibrato*, Lippe), Zufall und Atemgeräusch, Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
 | 37-8 | App und Spielweisen: Legato über Griffwechsel, *Soft tongue*, Staccato, Bend, Glissando der Klarinette, Triller, Flatterzunge, Growl, Subtone, Slap; Atmung (*Lungs*) wie am Blech; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
@@ -3559,6 +3559,10 @@ TU Berlin ([Zielgrößen](../modellierung/rohrblatt-rohr/2026-12-30_S325_zielgro
 
 ✅ **RO10 a bis RO12 a** (Patrik S325), Bohrungen, mit Kipppunkten in §6 des [Berichts](../modellierung/rohrblatt-rohr/2026-12-30_S325_loecher_saxophon_fagott.md): **RO10** Löcher der
 Saxophone je Halbton aus der Tonhöhe; **RO11** Verlust an geschlossenen Polstern, nach **RO11-1 a** 1,0 % (statt 1,8 %); **RO12** acht gerechnete Löcher am Fagott, Umfang bis F4.
+
+✅ **RO14 a und RO15 a** (Patrik S325), mit Zahlen in §1 und §3 und Kipppunkten in §6 des [Berichts zu 37-5](../modellierung/rohrblatt-rohr/2026-12-30_S325_weg_der_staerke.md):
+**RO14** die Stärke läuft über Blasdruck und Lippe zugleich, je Taste gestimmt; **RO15** bei offenem Registerloch wird das Rohr dort geteilt und das Loch
+mit Strahlverlust gerechnet (ergänzt RO13 a, das für alle anderen Griffe gilt). Verworfen: nur Druck, zusätzlich steiferes Blatt, fester Widerstand im Loch.
 
 ✅ **RO13 a** (Patrik S325), Bauart des Rohrs, mit Zahlen in §4 und Kipppunkten in §6 des [Berichts zu 37-4](../modellierung/rohrblatt-rohr/2026-12-30_S325_pruefstand_zeitbereich.md): die Reflexion der ganzen
 Bohrung, 2048 Takte, beim Kegel mit der Masse als Zustand. Verworfen: b (Modensumme je Griff).
@@ -3920,6 +3924,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.246.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO14 a, RO15 a, 37-5 erledigt. |
 | 0.245.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO13 a, 37-4 erledigt. |
 | 0.244.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: 37-4 gerechnet, Haltepunkt Bauart mit RO13. |
 | 0.243.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO10 a, RO11 a, RO11-1 a, RO12 a, 37-3 erledigt. |

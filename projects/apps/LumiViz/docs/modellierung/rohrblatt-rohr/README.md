@@ -13,6 +13,8 @@
   fehlende Töne und Dämpfung des Fagotts (37-3, S325; RO10 a, RO11-1 a, RO12 a).
 - [Prüfstand im Zeitbereich](2026-12-30_S325_pruefstand_zeitbereich.md) — zwei veröffentlichte Rechnungen nachgestellt, Bauart des Rohrs, welche
   Mode sich an Klarinette und Tenor hält (37-4, S325; RO13 a).
+- [Weg der Stärke](2026-12-30_S325_weg_der_staerke.md) — Strahlverlust im Registerloch, Lippe und Blasdruck je Taste an allen vier
+  Einzelrohrblättern, Prüfung gegen die Schwellen (37-5, S325; RO14 a, RO15 a).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),
