@@ -3,9 +3,9 @@
 > **Version:** 0.81.0  
 > **Datum:** 2026-12-29  
 > **Typ:** CppModuleDoc  
-> **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9)  
+> **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9; 36: Klasse 3, der Kern `bowedString`, solo und als Gruppe)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
-> **Namespace:** `lumi::core_models` (Fabrik, geteilte Bausteine), je Klasse `lumi::core_models::<klasse>` (`lumi::core_models::hammer`, `lumi::core_models::stringIndex`, `lumi::core_models::tonebar`, `lumi::core_models::drum`, `lumi::core_models::reed`, `lumi::core_models::pluck`, `lumi::core_models::brass`), dazu `lumi::core_models::umlauf` (`gemeinsam/Umlauf`) und `lumi::core_models::dynamics` (`gemeinsam/Dynamik`)  
+> **Namespace:** `lumi::core_models` (Fabrik, geteilte Bausteine), je Klasse `lumi::core_models::<klasse>` (`lumi::core_models::hammer`, `lumi::core_models::stringIndex`, `lumi::core_models::tonebar`, `lumi::core_models::drum`, `lumi::core_models::reed`, `lumi::core_models::pluck`, `lumi::core_models::brass`, `lumi::core_models::bow`), dazu `lumi::core_models::umlauf` (`gemeinsam/Umlauf`) und `lumi::core_models::dynamics` (`gemeinsam/Dynamik`)  
 > **Abhängigkeiten:** InstrumentCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`  
 > **Zielgruppe:** Entwickler  
 > **Sprache:** Deutsch
@@ -182,6 +182,21 @@ dieser einen Bibliothek. Jede Übernahme steht im
 - **Gestimmt** in `InstrumentMeasure/BrassTuning`; Bezug `werte/blech_ic.txt`, vom Kern selbst geschrieben (LR28 a, Journal J95).
 - Übersicht, Zielgrößen, bekannte Abweichungen: `apps/LumiViz/docs/modellierung/lippe-rohr/README.md`.
 
+### 3.7 Bogen und Saite — Kern `bowedString` (36)
+
+- **Ein Kern, vier Instrumente:** Violine (Tasten 55–105), Viola (48–96), Cello (36–84), Kontrabass (28–72; seine Dateien nur lokal, BO16 a).
+- **Die Saite** ist die Summe ihrer Moden, quer und in Torsion (BO10 a), **die Reibung** thermisch nach van Walstijn u. a. 2026 (BO6 a), gerechnet bei
+  48 kHz mit fester Rate. **Der Körper gehört in den Auftrag** (`ToneJob::bridge`); ohne ihn ist der Steg starr.
+- **Der Weg der Stärke** (Abstand, Kraft, Beschleunigung je Saite und Taste bei fünf Stärken) ist gestimmt und gilt nur für den Körper mit derselben Prüfzahl
+  (`bodyChecksum`). Eigene Wege haben *Tasto*, der Dämpfer, beides zusammen und das Spiccato.
+- **Laufende Anregung:** *expression*, *pitch*, *vibrato* über die Zeit; `contact` und `mute` werden am Beginn der Note gelesen.
+- **Spielweisen** aus `ChainNote::bowStyle`: *Arco*, *Spiccato*, *Tremolo*, *Pizzicato*, *Col legno*; *Legato* und *Slide* als Kette unter einem Strich.
+- **Gruppe:** ab zwei Spielern baut die Fabrik einen `SectionCore`. Jeder Spieler wird ganz gerechnet, die Kräfte werden je Körper summiert (BO36 a); der Ton beginnt
+  0,1 s vor dem Schlag (`ToneCore::lead`).
+- **Gestimmt** in `InstrumentMeasure/BowTuning`; Bezug `werte/bow_path.json`, `bow_core.txt`, `bow_known.txt`, `bow_known_ways.txt`, vom Kern selbst geschrieben. Aus IC
+  ist nichts übernommen (BO1 a, Journal J105).
+- Übersicht, Zielgrößen, bekannte Abweichungen: `apps/LumiViz/docs/modellierung/bogen-saite/README.md`.
+
 ## 4. Tests
 
 - `tests/unit/UnitTests/test_InstrumentModelsBowedString.cpp` — `*36-4 bowed string*`: Tonhöhe und Abklingen je Teilton aller 16 Saiten, Vibrato und
@@ -229,6 +244,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 
 | Version | Datum | Änderung |
 |---|---|---|
+| — | 2026-12-30 | Session 323 (36-12), nur Doku: §3.7 der Kern `bowedString`; Kopf mit Klasse 3. |
 | 0.81.0 | 2026-12-29 | Session 323 (BO48 a): das **Tremolo** des Kerns `bowedString` mit der mittleren Geschwindigkeit und der Kraft des gewöhnlichen Strichs (Spitze π/2, `tremoloForce` 1 statt 2); vorher 12 bis 14 Cent zu tief. Alles andere Bit für Bit wie vorher. |
 | 0.80.0 | 2026-12-29 | Session 322 (36-9d, BO40 a): `bowedString` mit der Gruppe *Section* (`sectionPlayers`, `sectionTuning`, `sectionOnset`, `sectionVibratoRate`, `sectionVibratoWidth`) und Werten je Körper; `bow/SectionValues.hpp`. Mit einem Spieler Bit für Bit wie vorher. Behoben: die Normierung der Streuung hing an einer nicht festgelegten Reihenfolge der Auswertung. |
 | 0.79.0 | 2026-12-29 | Session 322 (36-9c, BO38 a, BO39 a): `SectionCore` mit Einsätzen je Stimme, Vorlauf und einem Kern je Körper. Die Kerne unverändert. |

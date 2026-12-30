@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.44.0  
-> **Datum:** 2026-12-23 (Sessions 175–306)  
+> **Version:** 0.45.0  
+> **Datum:** 2026-12-30 (Sessions 175–323)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -450,10 +450,20 @@ unter `harvest/instruments-calculation/rechnung` (`klassen/07_lippe_rohr/` mit `
 | J103 | Die Ventilzeit am Kern `lipReed` 10 statt 20 ms (BH4 a, S297) — keine Übernahme | Entscheid BH4 a nach der Messung an 192 Ventilpaaren (`docs/modellierung/lippe-rohr/proben/2026-12-20_S297_boegen_messung.md` §3) | `blech/Blech` (`valveTimeS`), `blech/BlechKern` (Herkunft von `valveTime`), die drei `.lvinst` | wirkt nur am Wechsel einer Kette an der Trompete; **bewusst neu:** der Abdruck `blech_trumpet_m68_kette`; jeder Ton mit einem Glied, Posaune und Alphorn Bit für Bit; Wächter „34m-10h-5 … (BH4 a)“ |
 | J104 | Abschluss der Klasse 7 (34m-11, S298) | IC `klassen/07_lippe_rohr`, `werkzeuge/stimme_blech.cpp` (Vorlage seit S182 unter `harvest/`) | Bericht der Klasse `../lippe-rohr/README.md`; Modul-Doku `InstrumentModels.md` §3.6; Quellpakete `instrumentcore` 0.24.0, `instrumentmodels` 0.61.0, `audiocore` 0.1.0, `instrumentmeasure` 0.31.0 | alle vier Pakete gegen ihre Prüfsummen und `SHA256SUMS` geprüft, jede Datei mit LF; die sechs archivierten Dateien gleich dem Arbeitsbaum; voller Lauf mit `LUMIVIZ_WHOLE_PIECES=1` 2145 / 2145 unter Release-clang und Testing-MSVC (MSVC: „Loop Panel 29d“ im Lauf rot, zeitabhängig seit S276, allein grün) | **archiviert, nicht gelöscht** (Patrik S274): `E:\archive\LumiViz\entfernt\S298_34m-11_harvest_klasse7` mit `SHA256SUMS`, im Git-Verlauf zuletzt `bd29255e`; `gemeinsam/Rohr` und `Rohrschleife` bleiben als Vorlage der Klassen 8 und 9 |
 
+## 6h. Stufe 36 — Klasse 3, der Kern `bowedString` (S311 ff.)
+
+Teilplan 36-1 bis 36-12 im Konzept §6b. Anders als bei den übrigen Klassen gibt es **keine Übernahme** (BO1 a): Die Vorlage spielte nur 240 von 507 Tönen
+mit einer Gleitphase je Periode, ein Umzug hätte ein falsches Verhalten festgehalten.
+
+| Nr. | Baustein | Quelle | Ziel | Übernommen | Verworfen / geändert, warum |
+|---|---|---|---|---|---|
+| J105 | Klasse 3 neu gebaut und abgeschlossen (36-1 bis 36-12, S311–S323) | IC `klassen/03_bogen_saite`, `werkzeuge/stimme_bogen.cpp`, `gemeinsam/Reibung` (Vorlage seit S182 unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/bow/`, `InstrumentMeasure/BowTuning`; Bericht der Klasse `../bogen-saite/README.md`; Modul-Doku `InstrumentModels.md` §3.7; Quellpakete `instrumentcore` 0.34.0, `instrumentmodels` 0.81.0, `audiocore` 0.2.0, `instrumentmeasure` 0.38.0 | nichts vom Rechenkern; aus IC stammen nur die Recherchen unter `../bogen-saite/ic/` | **ersetzt:** Reibungskurve durch thermische Reibung (BO6 a), Schleife durch die Summe der Moden (BO10 a), geschätzte Körper durch gemessene (BO11 a bis BO16 a), Stärke über Geschwindigkeit und Kraft durch den Weg über den Abstand (BO18 a). **Archiviert, nicht gelöscht:** `E:\archive\LumiViz\entfernt\S323_36-12_harvest_klasse3` (8 Dateien, `SHA256SUMS` gegen den Arbeitsbaum geprüft), im Git-Verlauf zuletzt `5a5fa21b` |
+
 ## 7. Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.45.0 | 2026-12-30 | Session 323. §6h neu: Stufe 36, keine Übernahme, Abschluss der Klasse 3 (J105). |
 | 0.44.0 | 2026-12-23 | Session 306. §6d: halbes Pedal (J106). |
 | 0.43.0 | 2026-12-22 | Session 304. §6f: Register des Cembalos (J105). |
 | 0.42.0 | 2026-12-20 | Session 298. §6g: Abschluss der Klasse 7, 34m-11 (J104). |

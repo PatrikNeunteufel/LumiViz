@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.231.0  
-> **Datum:** 2026-12-29  
+> **Version:** 1.232.0  
+> **Datum:** 2026-12-30  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3634,8 +3634,9 @@ des Stücks: Chopin (Ballade op. 23, Étude op. 10 Nr. 4, Nocturne cis-Moll und 
 Préludes op. 28 Nr. 4 und 15) und Joplin (*Maple Leaf Rag*, *The Entertainer*) am Flügel und am
 Honky-tonk-Klavier, Fauré (Impromptu op. 86) an der Harfe, Tárrega (*Capricho árabe*) an der Gitarre
 in D, ein Nihâvend-Peşrev und eine *Touchia* an der Oud, Arban (*Fantaisie brillante*) an der
-Trompete, Guilmant (*Morceau symphonique*) an der Posaune, beide mit Klavier, und ein Kühreihen der
-Appenzeller am Alphorn mit Gitarre und Klavier. Sie rechnen beim Öffnen eine Weile (der Fauré am
+Trompete, Guilmant (*Morceau symphonique*) an der Posaune, beide mit Klavier, ein Kühreihen der
+Appenzeller am Alphorn mit Gitarre und Klavier und Mozart (*Eine kleine Nachtmusik* KV 525,
+vier Sätze, je ein Loop) an den Gruppen der Streicher (NEU in 1.232.0). Sie rechnen beim Öffnen eine Weile (der Fauré am
 längsten); danach spielen sie aus dem Speicher.
 
 **Rechenzeit.** Ein Ton mit Kern wird beim Öffnen des Loops einmal gerechnet und dann gespielt wie
@@ -4220,6 +4221,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.232.0 | 2026-12-30 | Session 323 (36-12). §16: Mozart KV 525 bei den ganzen Stücken. |
 | 1.231.0 | 2026-12-29 | Session 323. §16: das *Tremolo* der Streicher stimmt, Ausnahme Cello um F3. |
 | 1.230.0 | 2026-12-29 | Session 323 (36-10g). §16 Gerechnete Instrumente: Quellen der Körper in `CREDITS.md`, Grenzen der Streichinstrumente, `bowed_strings_demo` in der Tabelle der Beispiele. |
 | 1.229.0 | 2026-12-29 | Session 323 (36-10e). §16: Loops der Streichinstrumente: je Instrument einer mit den Spielweisen, dazu `bowed_strings_demo`. |

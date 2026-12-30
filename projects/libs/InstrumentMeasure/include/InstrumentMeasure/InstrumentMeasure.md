@@ -3,7 +3,7 @@
 > **Version:** 0.38.0  
 > **Datum:** 2026-12-28  
 > **Typ:** CppModuleDoc  
-> **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7)  
+> **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7; 36 der Stimmer der Klasse 3)  
 > **Modul:** InstrumentMeasure (STATIC, `projects/libs/InstrumentMeasure`)  
 > **Namespace:** `lumi::measure`, das Setzen in `lumi::measure::fitting`, der Entwurf des Umlauf-Filters in `lumi::measure::umlauf`  
 > **Abhängigkeiten:** InstrumentCore, InstrumentModels (seit 34g: der Stimmer rechnet den Stab unmittelbar — Richtung
@@ -101,6 +101,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| — | 2026-12-30 | Session 323 (36-12), nur Doku: Kopf mit dem Stimmer der Klasse 3. |
 | 0.38.0 | 2026-12-28 | Session 321 (36-8d, BO29 a). `BowTuning`: das Spiccato je Saite und Taste (Kraft, Geschwindigkeit, Vorlauf). Die Wege unverändert. |
 | 0.37.0 | 2026-12-28 | Session 321 (36-8c). `BowTuning`: Wege für *Tasto* und Dämpfer (`BowWay`); sie beginnen an der größten Stärke des normalen Wegs derselben Taste. Der normale Weg unverändert. |
 | 0.36.0 | 2026-12-28 | Session 319 (36-7). `BowTuning` neu; `Tuning`: ein Stimmer, dessen Werte vom Körper am Steg abhängen, bekommt ihn mit (`Tuner::tuneAtBridge`, letzter Parameter von `tuneAndNormalize`). Die übrigen Stimmer unverändert. |

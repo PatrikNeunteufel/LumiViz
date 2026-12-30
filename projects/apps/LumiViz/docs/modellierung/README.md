@@ -38,7 +38,7 @@ modellierung/<klasse>/
 | [gezupfte-saite](gezupfte-saite/README.md) | Cembalo, Harfe, Gitarre, Laute, Oud (Klasse 2, Kern `pluckedString`); Gitarre, Bass, Ukulele, Violine gezupft (Saiten der App) | S244: Kern gebaut (34k); Saiten der App seit S132 |
 | [platte-stab](platte-stab/README.md) | Marimba, Xylophon, Vibraphon, Glockenspiel, Röhrenglocken, Celesta, Kalimba, zwei elektrische Klaviere (Klasse 4, Kern `bar`) | S178: gebaut (34g); Wurlitzer und Kalimba seit S183 mit Vorgaben je Taste (LP2 b), ungemessen |
 | [membran](membran/README.md) | Trommeln, Pauke, Tabla, Conga, Bongo (Klasse 5, Kern `membrane`) | S179: gebaut (34h), Spielweisen über `coreTracks`, Kit `modelled_drums`, ungemessen |
-| [bogen-saite](bogen-saite/README.md) | Violine, Viola, Cello, Kontrabass und Ensembles (Klasse 3, Kern `bowedString`) | S323: gebaut (36-1 bis 36-10), offen ganze Stücke und Abschluss (36-11, 36-12); der Kontrabass nur lokal |
+| [bogen-saite](bogen-saite/README.md) | Violine, Viola, Cello, Kontrabass und Ensembles (Klasse 3, Kern `bowedString`) | S323: gebaut, Stufe 36 erledigt, nicht gehört; der Kontrabass nur lokal |
 | [becken-gong](becken-gong/README.md) | Becken und Gong (Klasse 6) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [lippe-rohr](lippe-rohr/README.md) | Posaune, Trompete, Alphorn (Klasse 7, Kern `lipReed`) | S298: gebaut (34m), Rechenfassung 4, ungemessen |
 | [rohrblatt-rohr](rohrblatt-rohr/README.md) | Rohrblatt und Rohr (Klasse 8) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
