@@ -12,7 +12,7 @@
 
 *Stand 2026-12-30.*
 
-**Gesamt:** 459 Dateien, 1.4 GB.
+**Gesamt:** 478 Dateien, 1.4 GB.
 
 ### .
 
@@ -478,8 +478,27 @@
 ### rohrblatt-rohr
 
 - `2506.16220v3.pdf` (1.7 MB)
+- `Almeida_2002_Doppelrohrblatt_Synthese.pdf` (546.2 KB)
+- `Almeida_Vergez_Causse_2007_Doppelrohrblatt_Kennlinie.pdf` (1.3 MB)
+- `Chatziioannou_etal_2024_PlayabilityMapsSingleReed_JASAEL.pdf` (1.7 MB)
+- `Colinot_2020_Altsaxophon_Zweistufig.pdf` (1.9 MB)
+- `Debut_Kergomard_Laloe_2005_Klarinette_Duodezimen.pdf` (511.4 KB)
+- `Doc_Vergez_2015_Altsaxophon.pdf` (3.9 MB)
+- `Ernoult_Grothe_2023_Fagott_Kamine.pdf` (3.2 MB)
+- `Fuks_Sundberg_1996_BlowingPressures_TMH-QPSR.html` (189.6 KB)
+- `Gaillard_2024_Blatt_Uebersicht.pdf` (3.6 MB)
+- `Gazengel_2025_Blatt_Mundstueck_quasistatisch.pdf` (1.5 MB)
+- `Gazengel_Dalmont_2011_Saxophonblatt_mechanisch.pdf` (1.6 MB)
+- `Gazengel_Dalmont_2019_Blatt_Charakterisierung.pdf` (1.4 MB)
+- `Grothe_2014_BassoonAcoustics_Diss_TUDresden.pdf` (3.8 MB)
+- `HERKUNFT.md` (3.5 KB)
 - `oboes_paper_revised_submitted.pdf` (1.4 MB)
+- `PamiesVila_etal_2017_StrainDisplacementSingleReeds_ISMA.pdf` (569.0 KB)
+- `Petersen_2021_Fagott_Tonlochgitter.pdf` (4.2 MB)
 - `Petersen_et_al_2020_ActaAcustica_4_13_Saxophon.pdf` (1.2 MB)
+- `SHA256SUMS` (2.4 KB)
+- `Silva_Kergomard_Vergez_Gilbert_2008_Blatt_Resonator.pdf` (618.8 KB)
+- `Tonetti_Piana_2025_ImagingSaxophoneReed_FA2025.pdf` (792.1 KB)
 - `Ukshini_Dirckx_2025_Acoustics_7_15_Altsaxophon.pdf` (3.3 MB)
 
 ### wave-clips
@@ -526,7 +545,7 @@
 
 *Stand 2026-12-30.*
 
-**Gesamt:** 459 Dateien, 1.4 GB.
+**Gesamt:** 478 Dateien, 1.4 GB.
 
 ### .
 
@@ -992,8 +1011,27 @@
 ### rohrblatt-rohr
 
 - `2506.16220v3.pdf` (1.7 MB)
+- `Almeida_2002_Doppelrohrblatt_Synthese.pdf` (546.2 KB)
+- `Almeida_Vergez_Causse_2007_Doppelrohrblatt_Kennlinie.pdf` (1.3 MB)
+- `Chatziioannou_etal_2024_PlayabilityMapsSingleReed_JASAEL.pdf` (1.7 MB)
+- `Colinot_2020_Altsaxophon_Zweistufig.pdf` (1.9 MB)
+- `Debut_Kergomard_Laloe_2005_Klarinette_Duodezimen.pdf` (511.4 KB)
+- `Doc_Vergez_2015_Altsaxophon.pdf` (3.9 MB)
+- `Ernoult_Grothe_2023_Fagott_Kamine.pdf` (3.2 MB)
+- `Fuks_Sundberg_1996_BlowingPressures_TMH-QPSR.html` (189.6 KB)
+- `Gaillard_2024_Blatt_Uebersicht.pdf` (3.6 MB)
+- `Gazengel_2025_Blatt_Mundstueck_quasistatisch.pdf` (1.5 MB)
+- `Gazengel_Dalmont_2011_Saxophonblatt_mechanisch.pdf` (1.6 MB)
+- `Gazengel_Dalmont_2019_Blatt_Charakterisierung.pdf` (1.4 MB)
+- `Grothe_2014_BassoonAcoustics_Diss_TUDresden.pdf` (3.8 MB)
+- `HERKUNFT.md` (3.5 KB)
 - `oboes_paper_revised_submitted.pdf` (1.4 MB)
+- `PamiesVila_etal_2017_StrainDisplacementSingleReeds_ISMA.pdf` (569.0 KB)
+- `Petersen_2021_Fagott_Tonlochgitter.pdf` (4.2 MB)
 - `Petersen_et_al_2020_ActaAcustica_4_13_Saxophon.pdf` (1.2 MB)
+- `SHA256SUMS` (2.4 KB)
+- `Silva_Kergomard_Vergez_Gilbert_2008_Blatt_Resonator.pdf` (618.8 KB)
+- `Tonetti_Piana_2025_ImagingSaxophoneReed_FA2025.pdf` (792.1 KB)
 - `Ukshini_Dirckx_2025_Acoustics_7_15_Altsaxophon.pdf` (3.3 MB)
 
 ### wave-clips

@@ -1,0 +1,37 @@
+# Fagott — Geometrie, soweit in Zahlen gefunden (Lauf 2026-11-17_rb01_rohrblatt_quellen, 2026-11-19)
+#
+# KEINE vollstaendige Bohrung. Was hier steht, sind die einzigen Zahlen, die in den erreichten Quellen standen.
+#
+# Quelle A: A. Ernoult, T. Grothe: "Experimental study of the effects of the long chimney of a closed tonehole on the
+#   sound of a bassoon", HAL hal-03789436v4 (Fassung "6 September 2024"; JASA 2023), Lizenz CC BY 4.0 (HAL-Feld).
+#   https://hal.science/hal-03789436/document  ->  abrufe/Ernoult_Grothe_2023_Fagott_Kamine.pdf
+#   Instrument: "a Buffet Crampon French Bassoon from 1903" (franzoesisches System), gemessen mit Kugeltastern,
+#   "accuracy about 0.1 mm" (PDF-S. 3, Abschn. II A). Tabelle I auf PDF-S. 4 (Seite 3 der Fassung), am Seitenbild gelesen.
+#   Tabelle I nennt NUR die neun Loecher mit Kamin > 20 mm; die ganze Messung steht nicht im Aufsatz.
+#
+# Spalten: Name | Abstand zum Eingang [mm] | Kaminhoehe [mm] | Innenradius [mm] | f_chim [kHz]   (Tabelle I, woertlich)
+E-hole        490   45.5   2.1   1.76
+high_C-key    507   22.5   2.4   3.33
+D-hole        572   37.0   3.0   2.10
+C-hole        615   40.5   2.5   1.94
+Csharp-key    659   33.5   1.7   2.36
+B-hole        830   35.5   3.6   2.14
+A-hole        903   29.2   3.8   2.53
+B-trill       968   28.5   2.9   2.63
+G-key        1008   31.5   4.0   2.43
+#
+# Ersatzkegel derselben Quelle (PDF-S. 4, woertlich): "a cone with an input radius 2.15 mm, output radius 11 mm and
+#   940 mm length" — durch Anpassung an die gemessene Impedanz des Griffs C#3 (franz. Fagott) gewonnen, ohne Tonloecher
+#   gerechnet; das gebaute Modell hat drei Loecher (Radius 3 mm) bei 500, 570, 612 mm.
+#   Schilfrohr-Ausgang (Mundstueck-Ersatz): Zylinder "having same internal diameter as the output of the actual reed:
+#   5.3 mm" (PDF-S. 6).
+#
+# Quelle B: E. A. Petersen, T. Colinot, F. Silva, V. H.-Turcotte: "The bassoon tonehole lattice: Links between the
+#   open and closed holes and the radiated sound spectrum", JASA 150(1), 398-409, July 2021, HAL hal-03365402
+#   (Lizenz hal-authorisation-v1).  https://hal.science/hal-03365402/document -> abrufe/Petersen_2021_Fagott_Tonlochgitter.pdf
+#   Heckel-Fagott (deutsches System), am Seitenbild gelesen:
+#   - Bohrung "conical (with a bore diameter expanding from approximately 4 to 40 mm over a length of 2.5 m)" (S. 404)
+#   - Kamine "chimney heights that range from 0.2 cm to more than 3 cm" (S. 404); Abstract: "from 3 to 31 mm" (PDF-S. 2,
+#     nur Textebene)
+#   - Beispielgitter (Fig. 5, idealisiert, nicht gemessen): Hauptbohrung Radius 6.0 mm, Tonloch-Radius 2.7 mm,
+#     Kamin 32 mm, Lochabstand 34 mm.

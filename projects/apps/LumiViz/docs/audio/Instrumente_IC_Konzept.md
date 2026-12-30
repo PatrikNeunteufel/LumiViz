@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.236.0  
-> **Datum:** 2026-12-30 (Session 323)  
+> **Version:** 0.237.0  
+> **Datum:** 2026-12-30 (Session 324)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3515,7 +3515,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | Stufe | Klasse | Stand |
 |---|---|---|
 | 36 | 3 Bogen und Saite | erledigt 2026-12-30 (S323) |
-| 37 | 8 Rohrblatt | offen |
+| 37 | 8 Rohrblatt | in Arbeit seit 2026-12-30 (S324): [Quellen gegengelesen, Lücken benannt](../modellierung/rohrblatt-rohr/2026-12-30_S324_quellen_und_luecken.md) |
 | 38 | 9 Luftstrahl | offen; danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322) |
 | 39 | 11 Tonrad | offen |
 | 40 | 6 Becken und Gong | offen; danach als ganzes Stück Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323; braucht dazu die Holzbläser aus 37 und 38, Hörner und Triangel) |
@@ -3872,6 +3872,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.237.0 | 2026-12-30 | Session 324 (Opus 5.6). §6b: Stufe 37 begonnen, Berichte rb01 und rb11 abgeholt und gegengelesen; RO1 a (erst laden, dann Aufträge). |
 | 0.236.0 | 2026-12-30 | Session 323 (Opus 5.6). §6b: 36-11 und 36-12 erledigt, damit Stufe 36; Vorlage der Klasse 3 archiviert, IC-Hörliste 03 abgelöst. Nächster Schritt Stufe 37 (Rohrblatt). |
 | 0.235.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: BO52 a, Tempi von KV 525. |
 | 0.234.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: 36-11, Sätze 2 bis 4 von KV 525 gebaut. |
