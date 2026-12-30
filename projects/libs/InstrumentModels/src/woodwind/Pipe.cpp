@@ -6,7 +6,6 @@
 
 #include "InstrumentCore/Fft.hpp"
 #include "InstrumentCore/Pool.hpp"
-#include "InstrumentModels/common/DotProduct.hpp"
 #include "InstrumentModels/common/WaveLoop.hpp"
 
 #include <algorithm>
@@ -44,6 +43,28 @@ void realAtEnds(std::vector<Complex>& v)
 {
     v.front() = v.front().real();
     v.back() = v.back().real();
+}
+
+/// `fixedFir`, and what the band limit leaves before sample `first` is not thrown away but put on the first two samples so that sum and
+/// first moment stay: value and delay at low frequencies. Without it the reflection of the tube below the register hole lost up to 0.02,
+/// against a loss of 0.07 to 0.10 per round trip, and the played resonance stood up to 16 % beside the bore (37-7c).
+std::vector<double> causalFir(const std::vector<Complex>& spectrum, std::size_t n, std::size_t length, std::size_t first = 0)
+{
+    std::vector<double> h(n);
+    fft().backward(spectrum, h);
+    double sum = 0.0, moment = 0.0;
+    constexpr std::size_t kRinging = 64;  // further back lies the late end of the response, folded by the transform
+    for (std::size_t k = 1; k < kRinging; ++k)
+    {
+        const double v = h[first >= k ? first - k : n + first - k] * (0.5 + 0.5 * std::cos(kPi * static_cast<double>(k) / kRinging));
+        sum += v;
+        moment -= static_cast<double>(k) * v;
+    }
+    std::vector<double> o = fixedFir(spectrum, n, length);
+    std::fill_n(o.begin(), first, 0.0);
+    o[first] += sum - moment;
+    o[first + 1] += moment;
+    return o;
 }
 
 /// The part of the bore from `from` to `to`, holes included, positions counted from its start.
@@ -106,8 +127,9 @@ ReflectionFilter reflectionFilter(const Bore& b, double factor, double tipM, con
         logMagnitude[k] = std::log(std::max(1e-12, 0.5 * air.density * hz * radiatingFlow(t.flows, hz, air) * std::abs(2.0 / (1.0 + y))));
     }
     realAtEnds(r);
-    f.reflection = fixedFir(r, n, reflectionTaps);
+    f.reflection = causalFir(r, n, reflectionTaps);
     f.radiation = fixedFir(minimumPhase(logMagnitude, n), n, taps.radiation);
+    f.stream = StreamFilter({&f.reflection});
     return f;
 }
 
@@ -130,22 +152,17 @@ RegisterFilter registerFilter(const Bore& b, const ToneHole& hole, const Air& ai
         s[3][k] = fade * (-m.a * f.z2 + m.b - m.c * f.z1 * f.z2 + m.d * f.z1) / den;
     }
     for (auto& v : s) realAtEnds(v);
-    f.s11 = fixedFir(s[0], n, taps);
-    f.s12 = fixedFir(s[1], n, taps);
-    f.s21 = fixedFir(s[2], n, taps);
-    f.s22 = fixedFir(s[3], n, taps);
-    f.s12.front() = 0.0;  // the wave needs time from the hole to the input
+    f.s11 = causalFir(s[0], n, taps);
+    f.s12 = causalFir(s[1], n, taps, 1);  // the wave needs time from the hole to the input
+    f.s21 = causalFir(s[2], n, taps);
+    f.s22 = causalFir(s[3], n, taps);
+    f.stream = StreamFilter({&f.s11, &f.s12, &f.s21, &f.s22}, 2);
     const Complex z = 1.0 / toneHoleMatrix(hole, radiusAt(b, hole.positionM), kHoleHz, air).c;
     f.mass = z.imag() / (2.0 * kPi * kHoleHz);
     f.resistance = z.real();
     f.areaM2 = kPi * hole.radiusM * hole.radiusM;
     return f;
 }
-
-double value(const std::vector<double>& filter, const History& history) { return dotProduct(filter.data(), history.data(), filter.size()); }
-
-/// The same without the first value of the filter, against the history before the current sample.
-double tail(const std::vector<double>& filter, const History& history) { return dotProduct(filter.data() + 1, history.data(), filter.size() - 1); }
 
 }  // namespace
 
@@ -157,11 +174,16 @@ std::size_t registerHole(const Bore& b)
     return best;
 }
 
-PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& air, int rate, const PipeTaps& taps)
+PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& air, int rate, const PipeTaps& tapsAt48)
 {
     Bore b = playedBore(w, fingering);
-    b.stepM = taps.stepM;
-    const std::size_t reflectionTaps = taps.reflection > 0 ? taps.reflection : w.reflectionTaps;
+    b.stepM = tapsAt48.stepM;
+    const std::size_t times = static_cast<std::size_t>(std::max(1, (rate + kTapsRate / 2) / kTapsRate));
+    PipeTaps taps = tapsAt48;
+    taps.section *= times;
+    taps.radiation *= times;
+    taps.fft *= times;
+    const std::size_t reflectionTaps = times * (taps.reflection > 0 ? taps.reflection : w.reflectionTaps);
     PipeFilter f;
     f.rate = rate;
     f.density = air.density;
@@ -192,33 +214,33 @@ Complex pipeImpedance(const PipeFilter& f, double hz)
 }
 
 Pipe::End::End(const ReflectionFilter& f, double step)
-    : m_f(&f), m_forward(std::max(f.reflection.size(), f.radiation.size())), m_direct(f.zc * (1.0 + f.reflection.front()) / (1.0 - f.reflection.front())),
+    : m_f(&f), m_reflection(f.stream), m_direct(f.zc * (1.0 + f.reflection.front()) / (1.0 - f.reflection.front())),
       m_yMass(f.inertance > 0.0 ? 0.5 * step / f.inertance : 0.0), m_pass(1.0 / (1.0 / m_direct + m_yMass))
 {
 }
 
 double Pipe::End::before() const
 {
-    const double wave = 2.0 * m_past / (1.0 - m_f->reflection.front());
+    const double wave = 2.0 * m_reflection.next() / (1.0 - m_f->reflection.front());
     return m_pass * (wave / m_direct - m_massFlow - m_yMass * m_p);
 }
 
 double Pipe::End::after(double pressure)
 {
-    const double r0 = m_f->reflection.front(), wave = 2.0 * m_past / (1.0 - r0);
+    const double r0 = m_f->reflection.front(), past = m_reflection.next(), wave = 2.0 * past / (1.0 - r0);
     m_massFlow += m_yMass * (pressure + m_p);
     m_p = pressure;
-    m_forward.push((m_past + m_f->zc * (pressure - wave) / m_direct) / (1.0 - r0));
-    m_past = tail(m_f->reflection, m_forward);
-    return value(m_f->radiation, m_forward);
+    const double forward = (past + m_f->zc * (pressure - wave) / m_direct) / (1.0 - r0);
+    m_reflection.push({forward});
+    return forward;
 }
 
 Pipe::Pipe(std::shared_ptr<const PipeFilter> filter, double jetLoss)
-    : m_f(std::move(filter)), m_end(m_f->end, 1.0 / m_f->rate), m_a1(m_f->divided ? m_f->divided->s11.size() : 1), m_a2(m_f->divided ? m_f->divided->s11.size() : 1),
-      m_step(1.0 / m_f->rate)
+    : m_f(std::move(filter)), m_end(m_f->end, 1.0 / m_f->rate), m_step(1.0 / m_f->rate)
 {
     if (m_f->divided)
     {
+        m_above.emplace(m_f->divided->stream);
         // 1.2004 = √2·8/(3π): the quadratic law loses as much at the fundamental of a sine as the resistance K_h·ρ·v_rms per area
         m_jet = jetLoss / 1.2004 * m_f->density / (m_f->divided->areaM2 * m_f->divided->areaM2);
         const double s0 = m_f->divided->s11.front();
@@ -228,7 +250,7 @@ Pipe::Pipe(std::shared_ptr<const PipeFilter> filter, double jetLoss)
     renew();
 }
 
-void Pipe::renew() { m_previous = m_f->divided ? 2.0 * m_past1 / (1.0 - m_f->divided->s11.front()) : m_end.before(); }
+void Pipe::renew() { m_previous = m_above ? 2.0 * m_above->next(0) / (1.0 - m_f->divided->s11.front()) : m_end.before(); }
 
 double Pipe::after(double flow)
 {
@@ -237,8 +259,8 @@ double Pipe::after(double flow)
     else
     {
         const RegisterFilter& d = *m_f->divided;
-        m_a1.push((m_past1 + d.z1 * flow) / (1.0 - d.s11.front()));
-        const double b = value(d.s21, m_a1) + m_past2, s0 = d.s22.front();
+        const double a1 = (m_above->next(0) + d.z1 * flow) / (1.0 - d.s11.front());
+        const double b = d.s21.front() * a1 + m_above->next(1), s0 = d.s22.front();
         // what the hole sees: p = p0 − y·U
         const double yUp = (1.0 - s0) / ((1.0 + s0) * d.z2), y = 1.0 / (yUp + 1.0 / m_end.pass());
         const double p0 = y * (2.0 * b / (d.z2 * (1.0 + s0)) + m_end.before() / m_end.pass());
@@ -248,11 +270,32 @@ double Pipe::after(double flow)
         m_holeFlow = std::copysign(v, x);
         m_holePressure = p0 - y * m_holeFlow;
         out = m_end.after(m_holePressure);
-        m_a2.push((m_holePressure - b) / (1.0 + s0));
-        m_past1 = tail(d.s11, m_a1) + tail(d.s12, m_a2);
-        m_past2 = tail(d.s22, m_a2);
+        m_above->push({a1, (m_holePressure - b) / (1.0 + s0)});
     }
     renew();
+    return out;
+}
+
+std::vector<double> soundOutside(const PipeFilter& f, std::span<const double> forward)
+{
+    const std::vector<double>& h = f.end.radiation;
+    std::size_t n = 2;
+    while (n < 4 * h.size()) n *= 2;
+    const std::size_t block = n - h.size();
+    std::vector<double> x(n, 0.0), out(forward.size());
+    std::vector<Complex> filter(n / 2 + 1), spectrum(n / 2 + 1);
+    std::copy(h.begin(), h.end(), x.begin());
+    fft().forward(x, filter);
+    for (std::size_t at = 0; at < forward.size(); at += block)
+    {
+        // overlap-save: the last values before the block in front, silence before the note and behind it
+        for (std::size_t i = 0; i < n; ++i) x[i] = at + i >= h.size() && at + i - h.size() < forward.size() ? forward[at + i - h.size()] : 0.0;
+        fft().forward(x, spectrum);
+        for (std::size_t k = 0; k < spectrum.size(); ++k) spectrum[k] *= filter[k];
+        fft().backward(spectrum, x);
+        const std::size_t count = std::min(block, forward.size() - at);
+        std::copy_n(x.begin() + static_cast<std::ptrdiff_t>(h.size()), count, out.begin() + static_cast<std::ptrdiff_t>(at));
+    }
     return out;
 }
 

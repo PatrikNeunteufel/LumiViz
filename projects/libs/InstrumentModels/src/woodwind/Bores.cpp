@@ -110,6 +110,7 @@ Bore playedBore(const Woodwind& w, const Fingering& fingering)
 {
     Bore b = fingeredBore(w, fingering);
     b.inputVolumeM3 = 0.0;
+    b.openingsCoupled = true;
     b.sections.front().lengthM -= w.shortenedM;
     b.sections.insert(b.sections.begin(), w.channel.begin(), w.channel.end());
     double shift = -w.shortenedM;
@@ -130,6 +131,8 @@ Woodwind clarinet()
     Woodwind w;
     w.name = "clarinet";
     w.shortenedM = 0.006;
+    // Chatziioannou et al. 2024, the lay with 0.6 of its stiffness (37-5)
+    w.reed = {false, 98.6e-6, 0.0125, 0.6 * 6.0e6 / 98.6e-6, 0.246e-3, 2.0};
     w.bore.origin = "Buffet Crampon in B, Debut, Kergomard & Laloe 2005 Tab. 3";
     w.bore.end = Termination::Unflanged;
     constexpr double kShift = -12.0;  // the mouthpiece as a cylinder of 77 mm instead of 89 mm
@@ -190,6 +193,8 @@ Woodwind oboe()
     w.bore.inputVolumeM3 = kOboeReedVolumeM3;
     w.channel = channelFrom({{0.0, 2.6}, {5.0, 3.1}, {10.0, 4.4}, {15.0, 4.7}, {20.0, 5.8}, {26.0, 6.4}});
     w.playedVolumeM3 = 0.25e-6;  // fitted to the tuning (37-6)
+    // Almeida et al. 2007 Fig. 14; the area from the bassoon with the square of the width (assumed)
+    w.reed = {true, 5.3e-6, 0.0043};
     w.coneTipM = 0.12;
     // Tab. III and Fig. 1 count from the tip of the reed; the reed ends at 26 mm and is the volume at the input
     constexpr double kReedEnd = 26.0;
@@ -270,6 +275,7 @@ Woodwind bassoon()
     w.bore.inputVolumeM3 = kBassoonReedVolumeM3;
     w.channel = channelFrom({{0.0, 15.4}, {13.25, 23.5}, {26.5, 24.9}, {34.0, 20.2}, {45.0, 21.2}});
     w.playedVolumeM3 = 0.93e-6;  // Grothe's 1.9 cm³ less the channel
+    w.reed = {true, 26.0e-6, 0.0093};  // Grothe 2014 Tab. 3.2
     w.coneTipM = 0.50;
     w.coneFactor = 1.4;
     w.reflectionTaps = 4096;
@@ -415,6 +421,7 @@ Woodwind sopranoSaxophone()
     w.name = "soprano saxophone";
     w.bore.origin = "cone and mouthpiece after Chen et al. 2009, holes from the pitch (RO10 a)";
     w.bore.inputVolumeM3 = w.playedVolumeM3 = kSopranoReedVolumeM3;
+    w.reed = {false, 0.65e-4, 0.010};  // area and width assumed
     w.coneTipM = 0.30;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
     addSaxophone(w,
@@ -438,6 +445,7 @@ Woodwind altoSaxophone()
     w.name = "alto saxophone";
     w.bore.origin = "cone after Petersen et al. 2020, holes from the pitch (RO10 a)";
     w.bore.inputVolumeM3 = w.playedVolumeM3 = kAltoReedVolumeM3;
+    w.reed = {false, 0.85e-4, 0.0115};  // area and width assumed
     w.coneTipM = 0.30;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
     addSaxophone(w,
@@ -461,6 +469,7 @@ Woodwind tenorSaxophone()
     w.name = "tenor saxophone";
     w.bore.origin = "cone after Chen et al. 2009, bell and hole sizes after Jensch & Grothe 2021, places from the pitch (RO10 a)";
     w.bore.inputVolumeM3 = w.playedVolumeM3 = kTenorReedVolumeM3;
+    w.reed = {false, 1.0e-4, 0.015};
     w.coneTipM = 0.30;
     w.coneFactor = 1.4;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;

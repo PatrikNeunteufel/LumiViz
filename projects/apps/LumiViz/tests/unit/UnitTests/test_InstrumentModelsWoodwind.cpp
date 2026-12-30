@@ -220,6 +220,53 @@ TEST_CASE("InstrumentModels 37-2 flows: without wall losses the power at the inp
             }
 }
 
+TEST_CASE("InstrumentModels 37-7c openings that load each other: what leaves is what goes in")
+{
+    const Air air = airAt(26.85);
+    for (const auto& [w, key] : {std::pair{wood::altoSaxophone(), 56}, std::pair{wood::sopranoSaxophone(), 64}, std::pair{wood::clarinet(), 60}})
+    {
+        const std::string name = w.name;
+        CAPTURE(name);
+        Bore b = wood::playedBore(w, *wood::fingeringFor(w, key));
+        REQUIRE(b.openingsCoupled);
+        b.losses = false;
+        Bore alone = b;
+        alone.openingsCoupled = false;
+        double worst = 0.0, worstAlone = 0.0;
+        for (double hz = 150.0; hz < 1500.0; hz += 50.0)
+        {
+            const auto ratio = [&](const Bore& x) {
+                const TubeResponse r = tubeResponse(x, hz, air);
+                const double out = 0.5 * air.density * hz * radiatingFlow(r.flows, hz, air);  // at 1 m
+                return 4.0 * kPi * out * out / (air.density * air.speedOfSound) / (1.0 / r.impedance).real();
+            };
+            worst = std::max(worst, std::abs(ratio(b) - 1.0));
+            worstAlone = std::max(worstAlone, std::abs(ratio(alone) - 1.0));
+        }
+        CHECK(worst < 0.10);
+        CHECK(worstAlone > 1.0);
+    }
+}
+
+TEST_CASE("InstrumentModels 37-7c openings that load each other: impedance and flows agree, a single opening does not change")
+{
+    const Air air = airAt(26.85);
+    const wood::Woodwind w = wood::oboe();
+    Bore b = wood::playedBore(w, *wood::fingeringFor(w, 65));
+    b.inputVolumeM3 = 1e-7;
+    for (const double hz : {200.0, 900.0, 2500.0})
+    {
+        CAPTURE(hz);
+        CHECK(std::abs(tubeResponse(b, hz, air).impedance / inputImpedance(b, hz, air) - 1.0) < 1e-12);
+        CHECK(openingFlows(b, hz, air).size() == wood::fingeringFor(w, 65)->open.size() + 1);
+        CHECK(openingFlows(b, hz, air).back().hole == -1);
+    }
+    for (ToneHole& h : b.holes) h.open = false;
+    Bore alone = b;
+    alone.openingsCoupled = false;
+    CHECK(std::abs(inputImpedance(b, 600.0, air) / inputImpedance(alone, 600.0, air) - 1.0) < 1e-9);
+}
+
 TEST_CASE("InstrumentModels 37-2 radiating flow: near sources add in amplitude, distant ones in power")
 {
     const Air air;

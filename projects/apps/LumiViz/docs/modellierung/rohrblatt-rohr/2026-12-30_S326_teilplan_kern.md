@@ -1,13 +1,18 @@
 # Klasse 8, Rohrblatt: Teilplan des Kerns (37-7)
 
 > **Sitzung:** S326 (2026-12-30), Opus 5.6; Vorlage zu Schritt 37-7 des Teilplans 37.  
-> **Stand:** entschieden (Patrik S326: RO17 a, RO18 a, RO19 a); 37-7a erledigt ([Bericht](2026-12-30_S326_rohr_je_griff.md)), als Nächstes 37-7b.
+> **Stand:** entschieden (Patrik S326: RO17 a, RO19 a, RO20 a, RO21 a; RO18 a abgelöst); 37-7a ([Bericht](2026-12-30_S326_rohr_je_griff.md)), 37-7b ([Bericht](2026-12-30_S326_blatt_zeitschritt.md)), 37-7c ([Bericht](2026-12-30_S326_klangfarbe_ansatz.md)) und 37-7d ([Bericht](2026-12-30_S326_kern_reedpipe.md)) erledigt; als Nächstes 37-7e.
 
 ## Entscheide
 
 - **RO17 a, Name:** Der Kern heißt `reedPipe`, angezeigt als „Reed pipe“. Verworfen: `beatingReed` („beating“ heißt im Code schon Schwebung), `caneReed`.
-- **RO18 a, Rate:** Der Kern rechnet fest bei 48 kHz, die App setzt den Ton mit dem `Resampler` um (`CoreInfo::fixedRate`, wie RU1 a). Kippt, wenn das harte Schließen des
-  Blatts bei 48 kHz hörbare Spiegelungen erzeugt; geprüft in 37-7b.
+- **RO20 a, Rate (löst RO18 a ab):** Der Kern rechnet fest bei 96 kHz, die App setzt den Ton mit dem `Resampler` um (`CoreInfo::fixedRate`, wie RU1 a). Kippt, wenn der
+  fertige Kern mit laufender Anregung und Atemgeräusch über 4,6 % der Echtzeit braucht und sich das nicht einsparen lässt.
+  Gebaut in 37-7d: Der Kern setzt selbst um, weil die App `fixedRate` nur bei Kernen am Steg beachtet; gemessen höchstens 4,3 %.
+- **RO21 a, weicher Ansatz:** Zunge in der Stärke p, Druck und Lippe wachsen in 60 ms zur Zielstärke ([Bericht zu 37-7c §5](2026-12-30_S326_klangfarbe_ansatz.md), dort der Kipppunkt).
+- **RO18 a, abgelöst:** Der Kern rechnet fest bei 48 kHz, die App setzt den Ton mit dem `Resampler` um (`CoreInfo::fixedRate`, wie RU1 a). Kippt, wenn das harte Schließen des
+  Blatts bei 48 kHz hörbare Spiegelungen erzeugt; geprüft in 37-7b: **der Kipppunkt ist erreicht**
+  ([Bericht §4](2026-12-30_S326_blatt_zeitschritt.md)), deshalb RO20 a.
 - **RO19 a, Schnittfolge:** wie unten, die Klangfarbe vor dem Stimmer. Kippt auf 37-7c nach dem Stimmer, wenn 37-7c ohne belegte Ursache endet.
 
 ## 1. Schnittfolge
@@ -40,4 +45,5 @@ Die Lippen aus 37-5 und 37-6 sind bei 48 kHz gesucht. Dieselben Lippen, die Filt
 
 - Im Median ändert sich fast nichts (höchstens 0,5 Cent und 0,09 LU). Einzelne Töne springen: bis 74 Cent und 4,7 LU.
 - Aufwand je Sekunde Ton bei 96 kHz: das Vierfache (doppelte Rate, doppelt lange Filter). Aus 1,5 % (ganzes Rohr) und 2,5 % (geteiltes) bei 48 kHz werden
-  damit rund 6 und 10 % der Echtzeit, über der Grenze von 4,6 %. Das ist gerechnet, nicht gemessen.
+  damit rund 6 und 10 % der Echtzeit, über der Grenze von 4,6 %. Das ist gerechnet, nicht gemessen;
+  seit 37-7b (Filter in Blöcken) sind es gemessen höchstens 4,2 %.

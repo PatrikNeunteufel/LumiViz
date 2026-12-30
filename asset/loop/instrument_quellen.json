@@ -1065,6 +1065,78 @@
       "creditRequired": true,
       "shippable": true,
       "note": "eingetragen 36-10g (S323): Gesamtmasse des Dulcken"
+    },
+    {
+      "key": "debut2005",
+      "credit": "Debut, Kergomard, Laloe, Analysis and optimisation of the tuning of the twelfths for a clarinet resonator (2005), arXiv physics/0309051, Tab. 3",
+      "license": "arXiv (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Bohrung und Tonloecher der Klarinette"
+    },
+    {
+      "key": "nederveen1967",
+      "credit": "Nederveen, de Bruijn, Hole calculations for an oboe (1967), Tab. III, Fig. 1",
+      "license": "TNO repository (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Bohrung und Tonloecher der Oboe (Moennich 1055)"
+    },
+    {
+      "key": "almeida2007",
+      "credit": "Almeida, Vergez, Causse, Quasi-static non-linear characteristics of double-reed instruments (2007), arXiv physics/0607011, Fig. 14",
+      "license": "arXiv (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Kanal und Breite des Oboenrohrs"
+    },
+    {
+      "key": "grothe2014",
+      "credit": "Grothe, Experimental Investigation of Bassoon Acoustics, dissertation, TU Dresden (2014), p. 34, 62, 85, Tab. 3.2",
+      "license": "all rights reserved - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): S-Bogen, Rohr und Kennlinie des Fagotts"
+    },
+    {
+      "key": "rachor2024",
+      "credit": "Rachor, Heckel1 (Johann Adam Heckel, 18 key bassoon), General Information, davidrachor.com (2024)",
+      "license": "none stated - measured dimensions used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Bohrung und elf Tonloecher des Fagotts"
+    },
+    {
+      "key": "chen2009",
+      "credit": "Chen, Smith, Wolfe, Saxophone acoustics: introducing a compendium of impedance and sound spectra, Acoustics Australia (2009)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Kegel von Sopran- und Tenorsaxophon; keine Messwerte der UNSW-Datenbank"
+    },
+    {
+      "key": "jensch2021",
+      "credit": "Jensch, Grothe, Tone Hole Adjustment for a Wooden Saxophone, DAGA 2021 Wien, Fig. 4",
+      "license": "DEGA (not checked) - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Lochgroessen und Becher der Saxophone"
+    },
+    {
+      "key": "chatziioannou2024",
+      "credit": "Chatziioannou, Pamies-Vila, Hofmann, Physics-based playability maps for single-reed woodwind instruments, JASA Express Letters 4, 033201 (2024)",
+      "license": "CC BY 4.0",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Blatt und Bahn der Klarinette"
+    },
+    {
+      "key": "szwarcberg2024",
+      "credit": "Szwarcberg, Colinot, Vergez, Jousserand, Second register production on the clarinet: nonlinear losses in the register hole as the decisive physical phenomenon (2024), arXiv 2404.07540, eq. 11",
+      "license": "arXiv (not checked) - number used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7d (S326): Strahlverlust im Registerloch (RO15 a)"
     }
   ],
   "bodies": {

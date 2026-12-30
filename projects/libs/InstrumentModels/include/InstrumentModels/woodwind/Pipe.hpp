@@ -19,14 +19,17 @@
  *
  * **Sound outside:** the mean pressure at 1 m (`radiatingFlow`) per forward wave of the reflection as a minimum-phase FIR of 2048
  * samples. In the divided tube this is the wave below the register hole, behind the jet, where the tube is linear; the sound of
- * the register hole itself is left out.
+ * the register hole itself is left out. `Pipe` only hands out the forward wave; `soundOutside` convolves the whole note with the FFT, because
+ * nothing in the time step needs the result.
  *
- * The filters are valid for one rate; the core computes at 48 kHz (RO18 a). `PipeSet` computes them on demand, once per fingering.
+ * The filters are valid for one rate (their lengths follow it); the core computes at 96 kHz (RO20 a): at 48 kHz the
+ * partials of the closing slit fold back audibly. The lengths above are those at 48 kHz. `PipeSet` computes them on demand, once per fingering.
  *
  * Pure C++ without Qt, deterministic.
  */
 #pragma once
 
+#include "InstrumentModels/common/StreamFir.hpp"
 #include "InstrumentModels/common/TubeLoop.hpp"
 #include "InstrumentModels/woodwind/Bores.hpp"
 
@@ -40,12 +43,14 @@
 namespace lumi::core_models::woodwind
 {
 
-/// The rate of the core (RO18 a).
-inline constexpr int kPipeRate = 48000;
+/// The rate of the core (RO20 a).
+inline constexpr int kPipeRate = 96000;
+/// The rate the lengths in `PipeTaps` and `Woodwind::reflectionTaps` are given for.
+inline constexpr int kTapsRate = 48000;
 /// The loss coefficient of the jet at sharp edges.
 inline constexpr double kJetLoss = 0.5;
 
-/// Lengths of the filters in samples, and the step of the cones.
+/// Lengths of the filters in samples at `kTapsRate` (at a higher rate as many times longer), and the step of the cones.
 struct PipeTaps
 {
     std::size_t reflection = 0;    ///< 0 = as the instrument needs (`Woodwind::reflectionTaps`)
@@ -62,6 +67,7 @@ struct ReflectionFilter
     double inertance = 0.0;  ///< [kg/m⁴], 0 = none
     std::vector<double> reflection;
     std::vector<double> radiation;  ///< mean pressure at 1 m per forward wave
+    StreamFilter stream;            ///< the reflection, prepared for the time step
 };
 
 /// The part between input and register hole, and the hole.
@@ -69,6 +75,7 @@ struct RegisterFilter
 {
     double z1 = 0.0, z2 = 0.0;  ///< wave impedances at the input and at the hole
     std::vector<double> s11, s12, s21, s22;
+    StreamFilter stream;  ///< the four, prepared for the time step: outputs at the input and at the hole
     double mass = 0.0, resistance = 0.0, areaM2 = 0.0;
 };
 
@@ -89,6 +96,9 @@ struct PipeFilter
 /// The input impedance that the filters have, without the loss of the jet (the linear tube).
 [[nodiscard]] Complex pipeImpedance(const PipeFilter& f, double hz);
 
+/// The mean pressure at 1 m from the forward waves of a note (`Pipe::after`), of the same length.
+[[nodiscard]] std::vector<double> soundOutside(const PipeFilter& f, std::span<const double> forward);
+
 /// The tube in the time domain. Keeps a reference to nothing: the filters are shared.
 class Pipe
 {
@@ -99,8 +109,9 @@ public:
     [[nodiscard]] double previous() const { return m_previous; }
     /// This much pressure per m³/s of flow in this sample.
     [[nodiscard]] double passThrough() const { return m_passThrough; }
-    /// Enter the flow of this sample and advance by one sample; returns the mean pressure at 1 m.
+    /// Enter the flow of this sample and advance by one sample; returns the forward wave for `soundOutside`.
     double after(double flow);
+    [[nodiscard]] int rate() const { return m_f->rate; }
     /// Pressure at the register hole and flow out of it in the last sample (for tests; 0 for a whole tube).
     [[nodiscard]] double holePressure() const { return m_holePressure; }
     [[nodiscard]] double holeFlow() const { return m_holeFlow; }
@@ -113,22 +124,22 @@ private:
         explicit End(const ReflectionFilter& f, double step);
         [[nodiscard]] double before() const;
         [[nodiscard]] double pass() const { return m_pass; }
-        double after(double pressure);  ///< returns the pressure at 1 m
+        double after(double pressure);  ///< returns the forward wave
 
     private:
         const ReflectionFilter* m_f;
-        History m_forward;
-        double m_past = 0.0, m_direct, m_yMass, m_pass, m_massFlow = 0.0, m_p = 0.0;
+        StreamFir m_reflection;
+        double m_direct, m_yMass, m_pass, m_massFlow = 0.0, m_p = 0.0;
     };
 
     void renew();
 
     std::shared_ptr<const PipeFilter> m_f;
     End m_end;
-    History m_a1, m_a2;
+    std::optional<StreamFir> m_above;  // the part above the register hole
     double m_step, m_jet = 0.0;
     double m_previous = 0.0, m_passThrough = 0.0;
-    double m_past1 = 0.0, m_past2 = 0.0, m_holePressure = 0.0, m_holeFlow = 0.0;  // divided tube
+    double m_holePressure = 0.0, m_holeFlow = 0.0;  // divided tube
 };
 
 /// The filters of an instrument, each fingering computed once on first use; usable from any thread.

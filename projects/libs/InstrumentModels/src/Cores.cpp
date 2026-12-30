@@ -12,6 +12,7 @@
 #include "InstrumentModels/drum/DrumCore.hpp"
 #include "InstrumentModels/reed/ReedCore.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
+#include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 
 #include <cassert>
 #include <string>
@@ -40,6 +41,8 @@ const Factory& cores()
         assert(errorsBrass.empty());
         [[maybe_unused]] const std::vector<std::string> errorsBow = f.registerType(bow::coreType());  // 36-7: family 3
         assert(errorsBow.empty());
+        [[maybe_unused]] const std::vector<std::string> errorsReedPipe = f.registerType(woodwind::coreType());  // 37-7: family 8
+        assert(errorsReedPipe.empty());
         return f;
     }();
     return builtIn;

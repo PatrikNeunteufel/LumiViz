@@ -80,6 +80,8 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBowedString.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsHammerBackReaction.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsPipe.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsReed.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsReedPipe.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsWoodwind.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_ListeningLists.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopTimeStretcher.cpp"

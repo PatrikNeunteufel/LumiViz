@@ -143,7 +143,8 @@ Klappen sähen ähnlich aus.
 
 An der ersten Resonanz des Alts allein passt 1,0 % am besten. Tenor und Sopran gehen in diese Wahl nicht ein. Gebaut sind deshalb 1,0 % (RO11-1 a).
 
-**Offen:** Die dritte Resonanz bleibt in der oberen Lage zu stark, am Sopran bis 17 dB.
+**Offen:** Die dritte Resonanz bleibt in der oberen Lage zu stark, am Sopran bis 17 dB. Einen Teil davon, im Mittel rund 2 dB, erklärt die gegenseitige Last der offenen Löcher
+([37-7c §2](2026-12-30_S326_klangfarbe_ansatz.md)).
 
 ## 5. Fagott
 

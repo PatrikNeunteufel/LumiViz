@@ -35,6 +35,7 @@
 #include "InstrumentModels/drum/DrumCore.hpp"
 #include "InstrumentModels/reed/ReedCore.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
+#include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/CoreFile.hpp"
 
@@ -490,6 +491,22 @@ TEST_CASE("Instrument sources 34j-6: the presets of the core freeReed name only 
     MESSAGE(p.used.size() << " sources in the presets of the reed");
     CHECK(p.used.count("adachi2026") == 1);
     CHECK(p.used.count("millot2007") == 1);
+}
+
+TEST_CASE("Instrument sources 37-7d: the presets of the core reedPipe name only keys from the register")
+{
+    // the files come with 37-9; the tuned curves with 37-7f
+    const Register r = readRegister();
+    REQUIRE(!r.empty());
+    Check p;
+    for (const lumi::core_models::woodwind::Preset& v : lumi::core_models::woodwind::presets())
+        for (const auto& [name, sources] : lumi::core_models::woodwind::valuesOf(v).sources)
+        {
+            if (sources.empty()) p.errorText.push_back(v.name + " " + name + ": names no source");
+            checkKeys(r, v.name + " " + name, sources, p);
+        }
+    CHECK_MESSAGE(p.errorText.empty(), joined(p.errorText));
+    for (const char* key : {"debut2005", "nederveen1967", "rachor2024", "grothe2014", "chen2009", "petersen2020", "jensch2021"}) CHECK(p.used.count(key) == 1);
 }
 
 TEST_CASE("Instrument sources 36-10d: nothing of the double bass is in the repo or goes along with the program (BO16 a)")

@@ -39,7 +39,11 @@
  * - In eq. (12) the inner correction h_s stands outside of the tangent, as in eqs. (17), (18), (25).
  * - A closed pad can absorb (37-3, RO11 a, RO11-1 a): `padAbsorption` as the share of the admittance of a free wave over its area, full
  *   from 250 Hz on, below it proportional to the frequency. Counts as a wall loss (off without `losses`); 0 = rigid.
- * The holes do not hear each other outside of the instrument (Lefebvre, Scavone & Kergomard 2013 — known deviation).
+ * - Outside of the instrument the openings load each other (`Bore::openingsCoupled`, 37-7c) after Lefebvre, Scavone & Kergomard 2013
+ *   eq. (16): opening j puts the pressure iωρ·U_j·e^(−ikd)/(4πd) in front of opening i, d along the instrument, at least the sum of the
+ *   radii. They prefer the half space (2π); here the resistance of each opening stands for the whole space, and only with 4π do the two
+ *   fit together: with 2π the tube of the alto gave energy away (S326). Without the coupling the openings of a saxophone radiate up to
+ *   1.8 times the power that the tube takes in. Off by default: then every opening radiates as if it were alone.
  *
  * Taken from IC `rechnung/gemeinsam/` (original under `harvest/`), the calculation verbatim; changed
  * (Instrumente_IC_Konzept.md 34m-2, port journal J92): namespace and includes.
@@ -138,6 +142,8 @@ struct Bore
     double inputVolumeM3 = 0.0;
     /// Where the end lies along the instrument for the sound outside; negative = `length`.
     double endPlaceM = -1.0;
+    /// The open holes and the end load each other outside (see the file header); counts in `inputImpedance`, `openingFlows`, `tubeResponse`.
+    bool openingsCoupled = false;
     /// A cone is computed as cylinders of at most this length.
     double stepM = 1e-3;
 };

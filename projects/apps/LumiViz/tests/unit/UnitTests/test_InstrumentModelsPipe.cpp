@@ -75,9 +75,9 @@ TEST_CASE("InstrumentModels 37-7a pipe: the filters have the impedance of the wh
         std::vector<int> keys;
         double cents, percent;
     };
-    // largest deviations over all fingerings of the first register (report §2): 0.1/0.2/1.5/3.8/0.5/2.4 cents and 5.6 % in height
-    for (const Row& row : {Row{wood::clarinet(), {50, 60}, 0.5, 1.0}, Row{wood::sopranoSaxophone(), {59}, 2.0, 4.0}, Row{wood::altoSaxophone(), {57}, 3.0, 4.0},
-                           Row{wood::tenorSaxophone(), {51, 52}, 5.0, 7.0}, Row{wood::oboe(), {58, 72}, 1.0, 4.0}, Row{wood::bassoon(), {34, 40, 53}, 4.0, 7.0}})
+    // largest deviations over all fingerings of the first register at 96 kHz (report 37-7c §1): 0.1/0.2/0.2/0.3/0.6/2.3 cents, 0.1 to 4 % in height
+    for (const Row& row : {Row{wood::clarinet(), {50, 60}, 0.5, 1.0}, Row{wood::sopranoSaxophone(), {59}, 1.0, 2.0}, Row{wood::altoSaxophone(), {57}, 1.0, 2.0},
+                           Row{wood::tenorSaxophone(), {44, 51, 52}, 1.0, 2.0}, Row{wood::oboe(), {58, 72}, 1.0, 3.0}, Row{wood::bassoon(), {34, 40, 53}, 4.0, 5.0}})
         for (const int key : row.keys)
         {
             const std::string name = row.w.name;
@@ -97,7 +97,7 @@ TEST_CASE("InstrumentModels 37-7a pipe: the filters have the impedance of the wh
                 CHECK(std::abs(100.0 * (have[k].peak / want[k].peak - 1.0)) < row.percent);
             }
             double least = 1e9;
-            for (double hz = 20.0; hz < 24000.0; hz += 23.0) least = std::min(least, (1.0 / wood::pipeImpedance(p, hz)).real());
+            for (double hz = 20.0; hz < 0.5 * wood::kPipeRate; hz += 23.0) least = std::min(least, (1.0 / wood::pipeImpedance(p, hz)).real());
             CHECK(least > 0.0);
         }
 }
@@ -105,10 +105,11 @@ TEST_CASE("InstrumentModels 37-7a pipe: the filters have the impedance of the wh
 TEST_CASE("InstrumentModels 37-7a pipe: divided at the register hole the played resonance stays, without the jet")
 {
     const Air air = airAt(26.85);
-    // the series term of the hole is left out and its resistance is that at 400 Hz: the damped first resonance lies up to 26 % lower,
-    // the played second one keeps its place
-    for (const auto& [w, key] : {std::pair{wood::clarinet(), 74}, std::pair{wood::tenorSaxophone(), 60}, std::pair{wood::oboe(), 80},
-                                 std::pair{wood::bassoon(), 55}, std::pair{wood::bassoon(), 60}})
+    // the series term of the hole is left out and its resistance is that at 400 Hz: the damped first resonance lies up to 25 % lower,
+    // the played second one keeps its place. Soprano 75 and alto 68 stood 15 % off in height before the ringing ahead of time zero
+    // was kept (`causalFir`, 37-7c)
+    for (const auto& [w, key] : {std::pair{wood::clarinet(), 74}, std::pair{wood::sopranoSaxophone(), 75}, std::pair{wood::altoSaxophone(), 68},
+                                 std::pair{wood::tenorSaxophone(), 60}, std::pair{wood::oboe(), 80}, std::pair{wood::bassoon(), 55}, std::pair{wood::bassoon(), 60}})
     {
         const std::string name = w.name;
         CAPTURE(name);
@@ -122,23 +123,25 @@ TEST_CASE("InstrumentModels 37-7a pipe: divided at the register hole the played 
         const auto want = peaks([&](double hz) { return inputImpedance(b, hz, air); }, 2);
         const auto have = peaks([&](double hz) { return wood::pipeImpedance(p, hz); }, 2);
         REQUIRE(have.size() == 2);
-        CHECK(std::abs(cents(have[1].hz, want[1].hz)) < 6.0);
-        CHECK(std::abs(have[1].peak / want[1].peak - 1.0) < 0.10);
+        CHECK(std::abs(cents(have[1].hz, want[1].hz)) < 3.0);
+        CHECK(std::abs(have[1].peak / want[1].peak - 1.0) < 0.05);
     }
 }
 
 TEST_CASE("InstrumentModels 37-7a pipe: the time step has the impedance of its filters and the output of the matrices")
 {
     const Air air = airAt(26.85);
-    const auto play = [](wood::Pipe pipe, double hz, double flow, std::vector<double>& p, std::vector<double>& out) {
+    const auto play = [](const std::shared_ptr<const wood::PipeFilter>& filter, double hz, double flow, std::vector<double>& p, std::vector<double>& out) {
+        wood::Pipe pipe(filter, 0.0);
+        std::vector<double> forward;
         p.clear();
-        out.clear();
         for (int i = 0; i < wood::kPipeRate; ++i)
         {
             const double u = flow * std::sin(2.0 * kPi * hz * i / wood::kPipeRate);
             p.push_back(pipe.previous() + pipe.passThrough() * u);
-            out.push_back(pipe.after(u));
+            forward.push_back(pipe.after(u));
         }
+        out = wood::soundOutside(*filter, forward);
     };
     std::vector<double> p, out;
     constexpr std::size_t kFrom = wood::kPipeRate / 2;
@@ -152,7 +155,7 @@ TEST_CASE("InstrumentModels 37-7a pipe: the time step has the impedance of its f
             const std::string name = w.name;
             CAPTURE(name);
             CAPTURE(hz);
-            play(wood::Pipe(filter, 0.0), hz, 1e-6, p, out);
+            play(filter, hz, 1e-6, p, out);
             const Complex z = amplitude(p, kFrom, hz) / Complex(0.0, -1e-6);
             CHECK(std::abs(z / wood::pipeImpedance(*filter, hz) - 1.0) < 1e-3);
             // the output against the matrices, per Pa at the input; the sound of the register hole itself is left out by design (at the

@@ -137,6 +137,111 @@ void forEachElement(const Bore& b, double omega, const Air& air, Visit&& visit)
     }
 }
 
+/// `tubeResponse` with openings that load each other outside. Everything is linear in the flow at the end and the pressures e_i in
+/// front of the openings: (p, u) are carried as rows over these unknowns from the end to the input, then e_i = Σ Z_ij·U_j is solved
+/// together with p = 1 at the input.
+TubeResponse coupledResponse(const Bore& b, double hz, const Air& air)
+{
+    const double omega = 2.0 * std::numbers::pi * hz, k = omega / air.speedOfSound;
+    struct Opening
+    {
+        int hole;
+        double place, radius;
+    };
+    std::vector<Opening> openings;
+    for (std::size_t i = 0; i < b.holes.size(); ++i)
+        if (b.holes[i].open) openings.push_back({static_cast<int>(i), b.holes[i].placeM >= 0.0 ? b.holes[i].placeM : b.holes[i].positionM, b.holes[i].radiusM});
+    openings.push_back({-1, b.endPlaceM >= 0.0 ? b.endPlaceM : length(b), b.sections.back().radiusOutM});
+    const std::size_t count = openings.size(), size = count + 1;  // unknowns: the flow at the end, then e_i
+
+    // the bore between the open holes, each open hole as an element of its own
+    std::vector<std::pair<Chain, int>> elements(1, {Chain{}, -1});
+    forEachElement(b, omega, air, [&](const Chain& e, int hole) {
+        if (hole >= 0 && b.holes[static_cast<std::size_t>(hole)].open)
+        {
+            elements.emplace_back(e, hole);
+            elements.emplace_back(Chain{}, -1);
+        }
+        else elements.back().first = times(elements.back().first, e);
+    });
+
+    std::vector<Complex> p(size), u(size), flows(count * size);
+    u[0] = 1.0;
+    p[0] = terminationImpedance(b, hz, air);
+    p[count] += 1.0;
+    flows[(count - 1) * size] = 1.0;
+    std::size_t open = count - 1;
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it)
+    {
+        const Chain& e = it->first;
+        const bool hole = it->second >= 0;
+        if (hole) --open;
+        for (std::size_t c = 0; c < size; ++c)
+        {
+            const Complex behind = u[c], before = e.a * p[c] + e.b * u[c];
+            u[c] = e.c * p[c] + e.d * u[c];
+            p[c] = before;
+            if (!hole) continue;
+            if (c == open + 1)
+            {
+                // e stands in series with the branch of the hole, a T of the series terms (a − 1)/c and the branch 1/c
+                u[c] -= e.c;
+                p[c] -= e.a - 1.0;
+            }
+            flows[open * size + c] = u[c] - behind;
+        }
+    }
+
+    const std::size_t width = size + 1;
+    std::vector<Complex> a(size * width);
+    for (std::size_t c = 0; c < size; ++c) a[c] = p[c];
+    a[size] = 1.0;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        Complex* row = a.data() + (i + 1) * width;
+        row[i + 1] = 1.0;
+        for (std::size_t j = 0; j < count; ++j)
+        {
+            if (j == i) continue;
+            const double d = std::max(std::abs(openings[i].place - openings[j].place), openings[i].radius + openings[j].radius);
+            const Complex z = std::polar(omega * air.density / (4.0 * std::numbers::pi * d), 0.5 * std::numbers::pi - k * d);
+            for (std::size_t c = 0; c < size; ++c) row[c] -= z * flows[j * size + c];
+        }
+    }
+    // Gauss with column pivots
+    for (std::size_t c = 0; c < size; ++c)
+    {
+        std::size_t best = c;
+        for (std::size_t r = c + 1; r < size; ++r)
+            if (std::abs(a[r * width + c]) > std::abs(a[best * width + c])) best = r;
+        if (best != c) std::swap_ranges(a.begin() + static_cast<std::ptrdiff_t>(c * width), a.begin() + static_cast<std::ptrdiff_t>((c + 1) * width),
+                                        a.begin() + static_cast<std::ptrdiff_t>(best * width));
+        for (std::size_t r = c + 1; r < size; ++r)
+        {
+            const Complex f = a[r * width + c] / a[c * width + c];
+            for (std::size_t q = c; q < width; ++q) a[r * width + q] -= f * a[c * width + q];
+        }
+    }
+    std::vector<Complex> x(size);
+    for (std::size_t c = size; c-- > 0;)
+    {
+        Complex v = a[c * width + size];
+        for (std::size_t q = c + 1; q < size; ++q) v -= a[c * width + q] * x[q];
+        x[c] = v / a[c * width + c];
+    }
+    TubeResponse response;
+    Complex in = 0.0;
+    for (std::size_t c = 0; c < size; ++c) in += u[c] * x[c];
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        Complex f = 0.0;
+        for (std::size_t c = 0; c < size; ++c) f += flows[i * size + c] * x[c];
+        response.flows.push_back({openings[i].hole, openings[i].place, f});
+    }
+    response.impedance = 1.0 / (in + Complex(0.0, omega * b.inputVolumeM3 / (air.density * air.speedOfSound * air.speedOfSound)));
+    return response;
+}
+
 }  // namespace
 
 double passThroughFrom(const std::vector<ImpedanceMode>& modes, double rate)
@@ -218,6 +323,7 @@ TubeResponse tubeResponse(const Bore& b, double hz, const Air& air)
     TubeResponse response;
     std::vector<OpeningFlow>& out = response.flows;
     if (b.sections.empty() || hz <= 0.0) return response;
+    if (b.openingsCoupled && b.end != Termination::Closed) return coupledResponse(b, hz, air);
     std::vector<std::pair<Chain, int>> elements;
     forEachElement(b, 2.0 * std::numbers::pi * hz, air, [&](const Chain& e, int hole) { elements.emplace_back(e, hole); });
     // from the end to the input with a flow of 1 at the end (closed: a pressure of 1), scaled at the end
@@ -296,6 +402,7 @@ Complex terminationImpedance(const Bore& b, double hz, const Air& air)
 Complex inputImpedance(const Bore& b, double hz, const Air& air)
 {
     if (b.sections.empty()) return Complex(0.0, 0.0);
+    if (b.openingsCoupled && b.end != Termination::Closed && hz > 0.0) return coupledResponse(b, hz, air).impedance;
     const ChainMatrix k = chainMatrix(b, hz, air);
     const auto withVolume = [&](const Complex& z) {
         if (b.inputVolumeM3 <= 0.0) return z;

@@ -49,6 +49,17 @@ enum class HoleKind
     Register,   ///< a small hole that helps the second register
 };
 
+/// What the lip does not change about a reed (`Reed.hpp`). The values of the instruments are those of the test bench (37-5, 37-6).
+struct ReedShape
+{
+    bool twoBlades = false;
+    double areaM2 = 1e-4;           ///< of the blade that the pressure moves
+    double widthM = 0.012;          ///< of the slit (double reed: two thirds of the width at the tip, the slit is a parabola)
+    double contact = 4.2e11;        ///< the lay [Pa/m²]; a double reed takes contact and gap from the lip
+    double contactGapM = 0.036e-3;  ///< the lay is touched from this opening on
+    double contactDamping = 0.0;    ///< [s/m]
+};
+
 /// One fingering: the sounding key, the resonance it plays on and the open holes.
 struct Fingering
 {
@@ -69,10 +80,11 @@ struct Woodwind
     double halfRadiusM = 0.0;      ///< what a half open finger hole leaves free
     std::vector<Section> channel;  ///< the channel of a double reed in front of the bore (`playedBore`)
     double shortenedM = 0.0;       ///< taken off at the input for the compliance of the reed (`playedBore`)
+    ReedShape reed;
     double playedVolumeM3 = 0.0;   ///< mouthpiece and compliance of the reed together at the input of `playedBore`
     double coneTipM = 0.0;         ///< the cone as a cylinder with the mass of this length (`Pipe`); 0 = a cylinder
     double coneFactor = 1.0;       ///< wave impedance of that cylinder relative to the bore at the input
-    std::size_t reflectionTaps = 2048;  ///< what the reflection against it needs (`Pipe`)
+    std::size_t reflectionTaps = 2048;  ///< what the reflection against it needs, at 48 kHz (`Pipe`)
 };
 
 /// The bore of `w` with the holes of the fingering open.
