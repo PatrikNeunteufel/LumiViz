@@ -11,6 +11,8 @@
   Fagott, Vergleich mit gemessenen Impedanzen (37-2, S325).
 - [Löcher der Saxophone, Nebenlöcher des Fagotts](2026-12-30_S325_loecher_saxophon_fagott.md) — drei Wege an Sopran, Alt, Tenor, Verlust an den Polstern,
   fehlende Töne und Dämpfung des Fagotts (37-3, S325; RO10 a, RO11-1 a, RO12 a).
+- [Prüfstand im Zeitbereich](2026-12-30_S325_pruefstand_zeitbereich.md) — zwei veröffentlichte Rechnungen nachgestellt, Bauart des Rohrs, welche
+  Mode sich an Klarinette und Tenor hält (37-4, S325; RO13 a).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),
