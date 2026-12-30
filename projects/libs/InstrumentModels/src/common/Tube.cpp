@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace lumi::core_models
 {
@@ -46,6 +47,88 @@ Chain cylinder(double r, double l, double omega, const Air& air, bool losses)
 Chain times(const Chain& x, const Chain& y)
 {
     return {x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d, x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d};
+}
+
+/// The wavenumber of the chimney of a hole or of the bore.
+Complex gammaOf(double r, double omega, const Air& air, bool losses)
+{
+    const double k = omega / air.speedOfSound;
+    if (!losses || omega <= 0.0) return Complex(0.0, k);
+    const double rv = r * std::sqrt(omega * air.density / air.viscosity);
+    const double eps = (1.0 + (air.gamma - 1.0) / std::sqrt(air.prandtl)) / (std::sqrt(2.0) * rv);
+    return Complex(0.0, k) * (1.0 + Complex(1.0, -1.0) * eps);
+}
+
+/// The matrix of a tone hole (file header of Tube.hpp).
+Chain toneHole(const ToneHole& hole, double boreRadius, double omega, const Air& air, bool losses)
+{
+    if (omega <= 0.0 || hole.radiusM <= 0.0 || boreRadius <= 0.0) return {};
+    const double r = hole.radiusM;
+    const double k = omega / air.speedOfSound;
+    const double d = r / boreRadius;
+    const double area = std::numbers::pi * boreRadius * boreRadius;
+    const double zch = air.density * air.speedOfSound / (std::numbers::pi * r * r);
+    const double hm = r * d / 8.0 * (1.0 + 0.207 * d * d * d);
+    const double hs = r * (0.82 - 0.193 * d - 1.09 * d * d + 1.27 * d * d * d - 0.71 * d * d * d * d);
+    const double h = hole.chimneyM + hm;
+    const double th = std::tanh(1.84 * h / r);
+    const double la = -r * d * d / (1.78 * (hole.open ? th : 1.0 / th) + 0.940 + 0.540 * d + 0.285 * d * d);
+    const Complex gammaH = gammaOf(r, omega, air, losses) * h;
+    Complex branch;
+    if (hole.open)
+    {
+        const double x = 0.77 * k * r;
+        const double flange = hole.outerRadiusM > 0.0 ? 0.822 - 0.47 * std::pow(std::min(1.0, r / hole.outerRadiusM), 0.8)
+                                                      : 0.822 * (1.0 + x) / (1.0 + x + x * x);
+        const double hr = r * flange + hole.mouthExtraM;
+        branch = zch * std::tanh(gammaH + Complex(0.25 * k * k * r * r, k * hr));
+    }
+    else
+        branch = zch / std::tanh(gammaH);
+    const Complex zs = branch + Complex(0.0, zch * k * hs);
+    const Complex za(0.0, omega * air.density * la / area);
+    const Complex quarter = za / (4.0 * zs);
+    const Complex n = 1.0 - quarter;
+    return {(1.0 + quarter) / n, za / n, 1.0 / (zs * n), (1.0 + quarter) / n};
+}
+
+/// Calls `visit(matrix, hole)` for every element from the input to the end; hole = −1 for a piece of the bore.
+template <typename Visit>
+void forEachElement(const Bore& b, double omega, const Air& air, Visit&& visit)
+{
+    const auto piece = [&](const Section& a, double from, double to) {
+        // a whole section keeps the arithmetic of the bore without holes, bit for bit
+        const bool whole = from <= 0.0 && to >= a.lengthM;
+        const double total = whole ? a.lengthM : to - from;
+        if (!whole && total <= 0.0) return;
+        const int steps = a.radiusInM == a.radiusOutM ? 1 : std::max(1, static_cast<int>(std::ceil(total / kStepM)));
+        const double l = total / steps;
+        for (int s = 0; s < steps; ++s)
+        {
+            const double t = whole ? (s + 0.5) / steps : (from + (s + 0.5) * l) / a.lengthM;
+            const double r = a.radiusInM + t * (a.radiusOutM - a.radiusInM);
+            visit(cylinder(r, l, omega, air, b.losses), -1);
+        }
+    };
+    std::size_t next = 0;
+    double start = 0.0;
+    for (std::size_t i = 0; i < b.sections.size(); ++i)
+    {
+        const Section& a = b.sections[i];
+        const bool last = i + 1 == b.sections.size();
+        double from = 0.0;
+        while (next < b.holes.size() && (last || b.holes[next].positionM < start + a.lengthM))
+        {
+            const double at = std::clamp(b.holes[next].positionM - start, from, a.lengthM);
+            piece(a, from, at);
+            const double r = a.radiusInM + (a.lengthM > 0.0 ? at / a.lengthM : 0.0) * (a.radiusOutM - a.radiusInM);
+            visit(toneHole(b.holes[next], r, omega, air, b.losses), static_cast<int>(next));
+            from = at;
+            ++next;
+        }
+        piece(a, from, a.lengthM);
+        start += a.lengthM;
+    }
 }
 
 }  // namespace
@@ -100,18 +183,71 @@ ChainMatrix chainMatrix(const Bore& b, double hz, const Air& air)
 {
     const double omega = 2.0 * std::numbers::pi * hz;
     Chain chain;
+    forEachElement(b, omega, air, [&](const Chain& element, int) { chain = times(chain, element); });
+    return {chain.a, chain.b, chain.c, chain.d};
+}
+
+double radiusAt(const Bore& b, double positionM)
+{
+    double start = 0.0;
     for (const Section& a : b.sections)
     {
-        const int steps = a.radiusInM == a.radiusOutM ? 1 : std::max(1, static_cast<int>(std::ceil(a.lengthM / kStepM)));
-        const double l = a.lengthM / steps;
-        for (int s = 0; s < steps; ++s)
+        if (positionM < start + a.lengthM)
+            return a.radiusInM + std::max(0.0, positionM - start) / a.lengthM * (a.radiusOutM - a.radiusInM);
+        start += a.lengthM;
+    }
+    return b.sections.empty() ? 0.0 : b.sections.back().radiusOutM;
+}
+
+ChainMatrix toneHoleMatrix(const ToneHole& hole, double boreRadiusM, double hz, const Air& air, bool losses)
+{
+    const Chain m = toneHole(hole, boreRadiusM, 2.0 * std::numbers::pi * hz, air, losses);
+    return {m.a, m.b, m.c, m.d};
+}
+
+std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air)
+{
+    std::vector<OpeningFlow> out;
+    if (b.sections.empty() || hz <= 0.0) return out;
+    std::vector<std::pair<Chain, int>> elements;
+    forEachElement(b, 2.0 * std::numbers::pi * hz, air, [&](const Chain& e, int hole) { elements.emplace_back(e, hole); });
+    // from the end to the input with a flow of 1 at the end (closed: a pressure of 1), scaled at the end
+    const bool closed = b.end == Termination::Closed;
+    Complex u = closed ? 0.0 : 1.0;
+    Complex p = closed ? Complex(1.0, 0.0) : terminationImpedance(b, hz, air);
+    if (!closed) out.push_back({-1, b.endPlaceM >= 0.0 ? b.endPlaceM : length(b), u});
+    for (auto it = elements.rbegin(); it != elements.rend(); ++it)
+    {
+        const Chain& e = it->first;
+        const Complex before = e.a * p + e.b * u;
+        const Complex flow = e.c * p + e.d * u;
+        if (it->second >= 0)
         {
-            const double t = (s + 0.5) / steps;
-            const double r = a.radiusInM + t * (a.radiusOutM - a.radiusInM);
-            chain = times(chain, cylinder(r, l, omega, air, b.losses));
+            const ToneHole& hole = b.holes[static_cast<std::size_t>(it->second)];
+            if (hole.open) out.push_back({it->second, hole.placeM >= 0.0 ? hole.placeM : hole.positionM, flow - u});
+        }
+        p = before;
+        u = flow;
+    }
+    for (OpeningFlow& f : out) f.flow /= p;
+    std::reverse(out.begin(), out.end());
+    return out;
+}
+
+double radiatingFlow(const std::vector<OpeningFlow>& flows, double hz, const Air& air)
+{
+    const double k = 2.0 * std::numbers::pi * hz / air.speedOfSound;
+    double sum = 0.0;
+    for (std::size_t i = 0; i < flows.size(); ++i)
+    {
+        sum += std::norm(flows[i].flow);
+        for (std::size_t j = 0; j < i; ++j)
+        {
+            const double x = k * std::abs(flows[i].placeM - flows[j].placeM);
+            sum += 2.0 * (flows[i].flow * std::conj(flows[j].flow)).real() * (x > 1e-9 ? std::sin(x) / x : 1.0);
         }
     }
-    return {chain.a, chain.b, chain.c, chain.d};
+    return std::sqrt(std::max(0.0, sum));
 }
 
 Complex terminationImpedance(const Bore& b, double hz, const Air& air)
@@ -150,11 +286,16 @@ Complex inputImpedance(const Bore& b, double hz, const Air& air)
 {
     if (b.sections.empty()) return Complex(0.0, 0.0);
     const ChainMatrix k = chainMatrix(b, hz, air);
+    const auto withVolume = [&](const Complex& z) {
+        if (b.inputVolumeM3 <= 0.0) return z;
+        const double compliance = b.inputVolumeM3 / (air.density * air.speedOfSound * air.speedOfSound);
+        return z / (1.0 + Complex(0.0, 2.0 * std::numbers::pi * hz * compliance) * z);
+    };
     // the termination
-    if (b.end == Termination::Closed) return k.a / k.c;  // U = 0 am Ende
-    if (b.end == Termination::Ideal) return k.b / k.d;        // p = 0 am Ende
+    if (b.end == Termination::Closed) return withVolume(k.a / k.c);  // U = 0 at the end
+    if (b.end == Termination::Ideal) return withVolume(k.b / k.d);   // p = 0 at the end
     const Complex zl = terminationImpedance(b, hz, air);
-    return (k.a * zl + k.b) / (k.c * zl + k.d);
+    return withVolume((k.a * zl + k.b) / (k.c * zl + k.d));
 }
 
 std::vector<ImpedanceMode> impedanceModes(const Bore& b, double toHz, bool admittance, double stepHz, const Air& air)

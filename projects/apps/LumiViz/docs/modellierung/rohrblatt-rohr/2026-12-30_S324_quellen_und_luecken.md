@@ -103,7 +103,7 @@ Volumen rechnet. Ein neues Modell lässt sich an diesen Kurven prüfen, bevor es
 
 **Bohrung und Löcher (S325):** Nederveen & de Bruijn 1967 geben eine Mönnich-Oboe (Nr. 1055, 1962) vollständig, Dateien
 [Bohrung](recherche/2026-12-30_S325_rb21_oboe_moennich1055_bohrung.tsv) und
-[Löcher](recherche/2026-12-30_S325_rb21_oboe_moennich1055_loecher.tsv). Mit einem einzigen angepassten Wert, 0,25 cm³ am Eingang, liegen die
+[Löcher](recherche/2026-12-30_S325_rb21_oboe_moennich1055_loecher.tsv). (**Überholt durch 37-2:** diese Rechnung zählt das Rohrblatt doppelt, richtig sind 0,45 cm³ hinter dem Blatt.) Mit einem einzigen angepassten Wert, 0,25 cm³ am Eingang, liegen die
 Töne B3 bis A♯4 zwischen 0 und +23 Cent, B4 bis D5 zwischen −17 und −62 Cent. An B3 stehen die Moden bei 1 : 2,01 : 2,90.
 Probe: [proben/2026-12-30_S325_bohrungen_oboe_fagott.py](proben/2026-12-30_S325_bohrungen_oboe_fagott.py).
 
@@ -142,7 +142,9 @@ bezogen auf 440 Hz und ohne Anpassung ([Probe](proben/2026-12-30_S325_fagott_vie
 ### Zwei Rechenfehler in rb11 ohne Folgen
 
 Gl. (16) ist als Kehrwert gerechnet, der vordere Zylinder ist 12 mm zu lang. Zusammen höchstens 3 Cent, nur mit allen Löchern zu
-38 Cent. Der Versatz der Klarinette von rund −80 Cent bleibt ungeklärt. Probe:
+38 Cent. **Nachtrag S325 (37-2):** auch der Druck von Gl. (16) ist falsch, richtig ist (1 + x)/(1 + x + x²). Der Versatz von rund −80 Cent
+betraf nur den tiefsten Ton und ist erklärt: 38 Cent der Zylinder, 20 Cent die Luft (20 statt 26,85 °C), −33 bleiben
+([Tonlöcher und Griffe](2026-12-30_S325_tonloecher_griffe.md)). Probe:
 [proben/2026-12-30_S324_pruefung_rb11.py](proben/2026-12-30_S324_pruefung_rb11.py).
 
 ## Lücken, nach Gewicht
@@ -155,7 +157,7 @@ Gl. (16) ist als Kehrwert gerechnet, der vordere Zylinder ist 12 mm zu lang. Zus
 | L4 | Resonanz und Dämpfung des Oboenrohrblatts, Wirkung der Lippe | Oboe | in rb22 nicht gefunden; Ersatz: Satz des Fagotts (Grothe 2014). Letzte Spur: Dissertation Almeida 2006 |
 | L5 | Maße von Oboenrohr und Hülse | Oboe | **geschlossen** bis auf die Höhe der Öffnung: 72 mm mit Hülse von 47 mm (Carral 2011 Tab. 2), Breite 7 mm, Fläche rund 2 mm² (Almeida 2007) |
 | L6 | Blatt je Note unter der Lippe | Saxophone | Richtung belegt (Guillemain 2010), Lippenkraft je Note am Alt (Ukshini 2023), Resonanz je Note nicht gefunden: im Modell stimmen |
-| L7 | Echte Griffe der Klarinette | Klarinette | [Lochfolge gerechnet](recherche/2026-12-30_S325_rb21_klarinette_lochfolge.tsv), vier Stufen doppelt; eine Grifftabelle mit Zuordnung der Klappen fehlt |
+| L7 | Echte Griffe der Klarinette | Klarinette | [Lochfolge gerechnet](recherche/2026-12-30_S325_rb21_klarinette_lochfolge.tsv), vier Stufen doppelt. **Geschlossen in 37-2:** Griffe nach dem Woodwind Fingering Guide, die Zuordnung der Klappen ist ein Schluss aus Lage, Kamin und Stimmung |
 | L8 | Blasdruck an Sopran und Tenor | Saxophone | Sopran nicht gefunden; Tenor nur im *mf*. Ersatz: Verlauf des Alts (Fuks & Sundberg 1996) |
 | L9 | Bezugsaufnahmen aller sechs Instrumente | alle | Iowa, TinySOL (1,03 GB, CC BY 4.0), VSCO 2 CE und VCSL (CC0), MIPCAT |
 

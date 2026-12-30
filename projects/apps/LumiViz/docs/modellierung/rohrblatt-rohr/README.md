@@ -1,12 +1,14 @@
 # Rohrblatt und Rohr (Klasse 8)
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 37,
-> in Arbeit seit 2026-12-30 (S324); noch kein Kern gebaut.
+> in Arbeit seit 2026-12-30 (S324); Bohrungen und Griffe gebaut (37-2), noch kein Kern.
 
 ## Stufe 37
 
 - [Quellen und Lücken](2026-12-30_S324_quellen_und_luecken.md) — was je Instrument belegt ist und was fehlt (S324).
 - [Zielgrößen aus Aufnahmen](2026-12-30_S325_zielgroessen.md) — Lautheit, Dynamik, Klangfarbe, Einschwingen je Instrument (37-1, S325).
+- [Tonlöcher und Griffe](2026-12-30_S325_tonloecher_griffe.md) — Tonlöcher in der Bohrung, Stimmung je Griff an Klarinette, Oboe,
+  Fagott, Vergleich mit gemessenen Impedanzen (37-2, S325).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

@@ -28,6 +28,17 @@
  * loop just as well (the exciter sees p⁻ or p_before as known). The waveguide pieces (slide, brassiness,
  * vocal tract, jet) attach to this core in classes 7–9 (`step` with variable delay).
  *
+ * **Tone holes (37-2, S325):** a hole is a side branch of the bore at one position, open or closed — the matrix of Debut,
+ * Kergomard & Laloë 2005 eq. (8) with the lengths (13)–(15), (27) (checked against the page images). Three points differ from
+ * that paper, each with its reason:
+ * - The end correction of the mouth follows Grothe 2014 eq. (2.23) (after Dalmont, Nederveen & Joly 2001): 0.822·b·
+ *   (1 + x)/(1 + x + x²), x = 0.77·k·b, for the infinite flange. Eq. (16) of Debut prints (1 + x)/(1 + x²), which rises with
+ *   the frequency instead of falling. With `outerRadiusM` the flange is a cylinder: b·(0.822 − 0.47·(b/R_outer)^0.8).
+ * - The chimney carries wall losses like the bore, and the mouth radiates: resistance Z_ch·(kb)²/4 (Noreland et al. 2013
+ *   eq. 12). Without holes nothing changes, bit for bit.
+ * - In eq. (12) the inner correction h_s stands outside of the tangent, as in eqs. (17), (18), (25).
+ * The holes do not hear each other outside of the instrument (Lefebvre, Scavone & Kergomard 2013 — known deviation).
+ *
  * Taken from IC `rechnung/gemeinsam/` (original under `harvest/`), the calculation verbatim; changed
  * (Instrumente_IC_Konzept.md 34m-2, port journal J92): namespace and includes.
  *
@@ -83,6 +94,22 @@ enum class Termination
     Unflanged,
 };
 
+/// A tone hole: a side branch at `positionM` from the input (37-2). The register hole and holes under keys are the same
+/// element; a key above an open hole can lengthen the mouth (`mouthExtraM`).
+struct ToneHole
+{
+    double positionM = 0.0;
+    double radiusM = 0.004;
+    double chimneyM = 0.006;
+    bool open = false;
+    /// The outer radius of the body at the hole (flange as a cylinder); 0 = infinite flange.
+    double outerRadiusM = 0.0;
+    /// Added to the end correction of the open mouth (a pad above the hole); 0 = without.
+    double mouthExtraM = 0.0;
+    /// Where the mouth lies along the instrument for the sound outside (folded bores); negative = `positionM`.
+    double placeM = -1.0;
+};
+
 /// A bore from the input (mouthpiece) to the end.
 struct Bore
 {
@@ -100,6 +127,13 @@ struct Bore
     /// low modes); 0 Hz = without.
     double latticeLimitHz = 0.0;
     std::string origin;
+    /// The tone holes, ascending in `positionM` (`fingeredBore` and the bores of the library keep the order).
+    std::vector<ToneHole> holes;
+    /// A volume in parallel at the input [m³] (mouthpiece, or the reed as an equivalent volume): counts in
+    /// `inputImpedance` and `openingFlows`, not in `chainMatrix`.
+    double inputVolumeM3 = 0.0;
+    /// Where the end lies along the instrument for the sound outside; negative = `length`.
+    double endPlaceM = -1.0;
 };
 
 /// The total length.
@@ -121,6 +155,27 @@ struct ChainMatrix
 
 /// The input impedance Z = p/U [Pa·s/m³] at f.
 [[nodiscard]] Complex inputImpedance(const Bore& b, double hz, const Air& air = {});
+
+/// The radius of the bore at `positionM` from the input.
+[[nodiscard]] double radiusAt(const Bore& b, double positionM);
+
+/// The matrix of one tone hole on a bore with radius `boreRadiusM` (Debut et al. 2005 eq. 8, see the file header).
+[[nodiscard]] ChainMatrix toneHoleMatrix(const ToneHole& hole, double boreRadiusM, double hz, const Air& air = {}, bool losses = true);
+
+/// The flow out of one opening.
+struct OpeningFlow
+{
+    int hole = -1;        ///< index in `Bore::holes`; −1 = the end
+    double placeM = 0.0;  ///< along the instrument
+    Complex flow;         ///< [m³/s] per Pa at the input
+};
+
+/// The flows out of all open holes (from the input to the end) and out of the end, per Pa of pressure at the input.
+[[nodiscard]] std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air = {});
+
+/// The flow of a single small source with the same radiated power [m³/s per Pa]: the openings as small sources on a line,
+/// |U|² = Σ Re(U_i·U_j*)·sin(k·d_ij)/(k·d_ij). The mean pressure at the distance r in the open is ρ·f·|U|/(2r) with f in Hz.
+[[nodiscard]] double radiatingFlow(const std::vector<OpeningFlow>& flows, double hz, const Air& air = {});
 
 /// The wave impedance ρc/S at the input.
 [[nodiscard]] double waveImpedance(const Bore& b, const Air& air = {});
