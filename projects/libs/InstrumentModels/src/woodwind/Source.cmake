@@ -3,7 +3,7 @@
 # CMake Architecture V2 - LumiViz
 # ==============================================================================
 # Family 8, reed and tube (stage 37): the surveyed bores with tone holes and
-# fingerings. Namespace lumi::core_models::woodwind.
+# fingerings, the tube in the time domain. Namespace lumi::core_models::woodwind.
 # ==============================================================================
 
 dbg(DBG_OFTEN
@@ -12,9 +12,11 @@ dbg(DBG_OFTEN
 
 set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Bores.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Pipe.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/Bores.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/Pipe.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

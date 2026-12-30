@@ -17,6 +17,8 @@
   Einzelrohrblättern, Prüfung gegen die Schwellen (37-5, S325; RO14 a, RO15 a).
 - [Doppelrohrblatt](2026-12-30_S326_doppelrohrblatt.md) — Oboe und Fagott: Kennlinie, Rohrkanal in der Bohrung, Lippe und Blasdruck je Taste (37-6, S326;
   RO16 a).
+- [Teilplan des Kerns](2026-12-30_S326_teilplan_kern.md) — Schnittfolge 37-7a bis 37-7g, Messung zur Rate (S326; RO17 a bis RO19 a).
+- [Rohr je Griff](2026-12-30_S326_rohr_je_griff.md) — der Baustein `woodwind/Pipe` gegen die ganze Bohrung und die Töne der Proben, Ladezeit (37-7a, S326).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

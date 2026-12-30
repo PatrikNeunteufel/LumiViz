@@ -138,6 +138,8 @@ struct Bore
     double inputVolumeM3 = 0.0;
     /// Where the end lies along the instrument for the sound outside; negative = `length`.
     double endPlaceM = -1.0;
+    /// A cone is computed as cylinders of at most this length.
+    double stepM = 1e-3;
 };
 
 /// The total length.
@@ -176,6 +178,14 @@ struct OpeningFlow
 
 /// The flows out of all open holes (from the input to the end) and out of the end, per Pa of pressure at the input.
 [[nodiscard]] std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air = {});
+
+/// Input impedance and flows of the openings from one pass (what `inputImpedance` and `openingFlows` give, at half the cost).
+struct TubeResponse
+{
+    Complex impedance;
+    std::vector<OpeningFlow> flows;
+};
+[[nodiscard]] TubeResponse tubeResponse(const Bore& b, double hz, const Air& air = {});
 
 /// The flow of a single small source with the same radiated power [m³/s per Pa]: the openings as small sources on a line,
 /// |U|² = Σ Re(U_i·U_j*)·sin(k·d_ij)/(k·d_ij). The mean pressure at the distance r in the open is ρ·f·|U|/(2r) with f in Hz.

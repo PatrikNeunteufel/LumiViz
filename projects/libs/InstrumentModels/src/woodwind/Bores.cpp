@@ -8,6 +8,7 @@
 #include <cmath>
 #include <initializer_list>
 #include <iterator>
+#include <numbers>
 #include <utility>
 
 namespace lumi::core_models::woodwind
@@ -62,6 +63,14 @@ void addHoles(Woodwind& w, std::vector<HoleRow> rows)
     }
 }
 
+/// The channel of a double reed from areas [mm²] at places [mm] from the tip.
+std::vector<Section> channelFrom(const std::vector<Point>& areas)
+{
+    std::vector<Point> p;
+    for (const Point& a : areas) p.push_back({a.x, 2.0 * std::sqrt(a.d / std::numbers::pi)});
+    return sectionsFrom(p);
+}
+
 int indexOf(const Woodwind& w, const std::string& name)
 {
     const auto it = std::find(w.holeNames.begin(), w.holeNames.end(), name);
@@ -93,6 +102,19 @@ Bore fingeredBore(const Woodwind& w, const Fingering& fingering)
     Bore b = w.bore;
     for (ToneHole& h : b.holes) h.open = false;
     for (const int i : fingering.open) b.holes[static_cast<std::size_t>(i)].open = true;
+    if (fingering.half >= 0) b.holes[static_cast<std::size_t>(fingering.half)].radiusM = w.halfRadiusM;
+    return b;
+}
+
+Bore playedBore(const Woodwind& w, const Fingering& fingering)
+{
+    Bore b = fingeredBore(w, fingering);
+    b.inputVolumeM3 = 0.0;
+    b.sections.front().lengthM -= w.shortenedM;
+    b.sections.insert(b.sections.begin(), w.channel.begin(), w.channel.end());
+    double shift = -w.shortenedM;
+    for (const Section& s : w.channel) shift += s.lengthM;
+    for (ToneHole& h : b.holes) h.positionM += shift;
     return b;
 }
 
@@ -107,6 +129,7 @@ Woodwind clarinet()
 {
     Woodwind w;
     w.name = "clarinet";
+    w.shortenedM = 0.006;
     w.bore.origin = "Buffet Crampon in B, Debut, Kergomard & Laloe 2005 Tab. 3";
     w.bore.end = Termination::Unflanged;
     constexpr double kShift = -12.0;  // the mouthpiece as a cylinder of 77 mm instead of 89 mm
@@ -165,6 +188,9 @@ Woodwind oboe()
     w.bore.origin = "Moennich 1055, Nederveen & de Bruijn 1967 Tab. III and Fig. 1";
     w.bore.end = Termination::Unflanged;
     w.bore.inputVolumeM3 = kOboeReedVolumeM3;
+    w.channel = channelFrom({{0.0, 2.6}, {5.0, 3.1}, {10.0, 4.4}, {15.0, 4.7}, {20.0, 5.8}, {26.0, 6.4}});
+    w.playedVolumeM3 = 0.25e-6;  // fitted to the tuning (37-6)
+    w.coneTipM = 0.12;
     // Tab. III and Fig. 1 count from the tip of the reed; the reed ends at 26 mm and is the volume at the input
     constexpr double kReedEnd = 26.0;
     std::vector<Point> profile = {{kReedEnd, 2.80}, {29.3, 2.86},   {43.3, 3.60},   {52.6, 4.08},
@@ -242,6 +268,12 @@ Woodwind bassoon()
     w.bore.origin = "early Heckel after D. Rachor (Heckel1), crook after Grothe 2014 p. 34";
     w.bore.end = Termination::Unflanged;
     w.bore.inputVolumeM3 = kBassoonReedVolumeM3;
+    w.channel = channelFrom({{0.0, 15.4}, {13.25, 23.5}, {26.5, 24.9}, {34.0, 20.2}, {45.0, 21.2}});
+    w.playedVolumeM3 = 0.93e-6;  // Grothe's 1.9 cm³ less the channel
+    w.coneTipM = 0.50;
+    w.coneFactor = 1.4;
+    w.reflectionTaps = 4096;
+    w.halfRadiusM = 0.0015;
     std::vector<Point> p = {{0.0, 4.2}, {kCrook, 8.8}, {kCrook, 9.8}};
     constexpr double kWingRods[][2] = {{10, 445}, {11, 363}, {12, 313}, {13, 247}, {14, 190}, {15, 144}, {16, 80}};
     for (const auto& r : kWingRods) p.push_back({kCrook + kWingLength - r[1], r[0]});
@@ -260,8 +292,9 @@ Woodwind bassoon()
     p.push_back({kBell, 34.0});
     p.push_back({kEnd, 36.8});
     w.bore.sections = sectionsFrom(p);
-    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey;
-    addHoles(w, {{"f", kCrook + 247, 5.5, 22.4, F},
+    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
+    addHoles(w, {{"crook", 280.0, 0.8, 2.0, R},
+                 {"f", kCrook + 247, 5.5, 22.4, F},
                  {"e", kCrook + 308, 7.9, 27.4, F},
                  {"d", kCrook + 353, 6.2, 31.2, F},
                  {"c", kBoot + 53, 7.0, 21.4, F},
@@ -319,8 +352,13 @@ Woodwind bassoon()
                                     with(e3, {"f"})};
     constexpr int kLowest = 34;
     for (std::size_t i = 0; i < low.size(); ++i) addFingering(w, kLowest + static_cast<int>(i), 1, low[i]);
-    // F♯3–F4 on the second resonance of the fingerings an octave lower
-    for (std::size_t i = 8; i < low.size(); ++i) addFingering(w, kLowest + 12 + static_cast<int>(i), 2, low[i]);
+    // F♯3–F4 on the second resonance of the fingerings an octave lower, with a register hole (RO16 a): the half hole, from A3 on the crook
+    for (std::size_t i = 8; i < low.size(); ++i)
+    {
+        const bool half = i <= 10;
+        addFingering(w, kLowest + 12 + static_cast<int>(i), 2, with(low[i], {half ? "f" : "crook"}));
+        if (half) w.fingerings.back().half = indexOf(w, "f");
+    }
     return w;
 }
 
@@ -376,7 +414,8 @@ Woodwind sopranoSaxophone()
     Woodwind w;
     w.name = "soprano saxophone";
     w.bore.origin = "cone and mouthpiece after Chen et al. 2009, holes from the pitch (RO10 a)";
-    w.bore.inputVolumeM3 = kSopranoReedVolumeM3;
+    w.bore.inputVolumeM3 = w.playedVolumeM3 = kSopranoReedVolumeM3;
+    w.coneTipM = 0.30;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
     addSaxophone(w,
                  {{0.00, 8.069}, {44.00, 8.069}, {44.00, 9.200}, {636.26, 45.183}, {663.26, 48.424},
@@ -398,7 +437,8 @@ Woodwind altoSaxophone()
     Woodwind w;
     w.name = "alto saxophone";
     w.bore.origin = "cone after Petersen et al. 2020, holes from the pitch (RO10 a)";
-    w.bore.inputVolumeM3 = kAltoReedVolumeM3;
+    w.bore.inputVolumeM3 = w.playedVolumeM3 = kAltoReedVolumeM3;
+    w.coneTipM = 0.30;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
     addSaxophone(w,
                  {{0.00, 11.284}, {68.00, 11.284}, {68.00, 12.500}, {968.87, 62.949}, {1003.87, 66.909},
@@ -420,7 +460,9 @@ Woodwind tenorSaxophone()
     Woodwind w;
     w.name = "tenor saxophone";
     w.bore.origin = "cone after Chen et al. 2009, bell and hole sizes after Jensch & Grothe 2021, places from the pitch (RO10 a)";
-    w.bore.inputVolumeM3 = kTenorReedVolumeM3;
+    w.bore.inputVolumeM3 = w.playedVolumeM3 = kTenorReedVolumeM3;
+    w.coneTipM = 0.30;
+    w.coneFactor = 1.4;
     constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
     addSaxophone(w,
                  {{0.00, 11.642}, {62.00, 11.642}, {62.00, 12.600}, {700.00, 46.465}, {1345.04, 82.460},

@@ -42,7 +42,7 @@ Ein Freiheitsgrad wie beim Einzelblatt; die Größe ist die Öffnung zwischen be
 | | Schwelle | Oboe | Fagott |
 |---|---|---|---|
 | Töne im Register | alle | 135 von 135 | 160 von 160 |
-| Dynamik pp nach ff | 12–18 LU | 15,6 | 13,7 |
+| Dynamik pp nach ff (C6 der Oboe berichtigt in [37-7a](2026-12-30_S326_rohr_je_griff.md) §3) | 12–18 LU | 15,6 | 13,7 |
 | Neigung mf / ff, LU je Oktave | −1 bis +3 | −0,3 / 0,6 | 0,7 / 0,5 |
 | Spanne pp / mf / ff | 18 / 15 / 15 LU | 2,7 / 5,7 / 7,2 | 6,6 / 5,8 / 5,8 |
 | größter Sprung pp / mf / ff | 14 / 12 / 12 LU | 2,6 / 4,8 / 7,2 | 5,1 / 4,8 / 5,7 |

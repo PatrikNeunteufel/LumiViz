@@ -240,7 +240,7 @@ TEST_CASE("InstrumentModels 37-2 bores: holes and fingerings are complete and in
         int from, to;
     };
     for (const Expected& e : {Expected{wood::clarinet(), 24, 33, 50, 82}, Expected{wood::oboe(), 22, 27, 58, 84},
-                              Expected{wood::bassoon(), 19, 32, 34, 65}, Expected{wood::sopranoSaxophone(), 22, 32, 56, 87},
+                              Expected{wood::bassoon(), 20, 32, 34, 65}, Expected{wood::sopranoSaxophone(), 22, 32, 56, 87},
                               Expected{wood::altoSaxophone(), 22, 32, 49, 80}, Expected{wood::tenorSaxophone(), 22, 32, 44, 75}})
     {
         const std::string name = e.w.name;
@@ -270,6 +270,7 @@ TEST_CASE("InstrumentModels 37-2 bores: holes and fingerings are complete and in
                 CHECK(hole < static_cast<int>(e.holes));
             }
             CHECK(std::adjacent_find(f.open.begin(), f.open.end()) == f.open.end());
+            CHECK((f.half < 0 || std::find(f.open.begin(), f.open.end(), f.half) != f.open.end()));
             const wood::Fingering* found = wood::fingeringFor(e.w, f.key);
             REQUIRE(found != nullptr);
             CHECK(found->open == f.open);
@@ -296,7 +297,8 @@ TEST_CASE("InstrumentModels 37-2 bores: the tuning of every fingering")
     check(wood::clarinet(), 60.0, -36.0, 23.0);
     // known deviation: the second register of the oboe rises to +103 cents at C6 (the reed as a volume, 37-6)
     check(wood::oboe(), 100.0, -23.0, 106.0);
-    check(wood::bassoon(), 30.0, -38.0, 75.0);
+    // known deviation: F4 of the bassoon lies 81 cents too high, 6 of them from the hole in the crook (RO16 a); the lip settles it
+    check(wood::bassoon(), 30.0, -38.0, 82.0);
     // known deviation: written C♯6 of the saxophones lies 25 to 53 cents too high, the embouchure settles it (37-5)
     check(wood::sopranoSaxophone(), 100.0, -9.0, 40.0);
     check(wood::altoSaxophone(), 70.0, -4.0, 55.0);

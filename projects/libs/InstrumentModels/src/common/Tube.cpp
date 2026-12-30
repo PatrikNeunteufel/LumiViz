@@ -19,8 +19,6 @@ namespace lumi::core_models
 namespace
 {
 
-constexpr double kStepM = 1e-3;
-
 struct Chain
 {
     Complex a{1.0, 0.0}, b{0.0, 0.0}, c{0.0, 0.0}, d{1.0, 0.0};
@@ -109,7 +107,7 @@ void forEachElement(const Bore& b, double omega, const Air& air, Visit&& visit)
         const bool whole = from <= 0.0 && to >= a.lengthM;
         const double total = whole ? a.lengthM : to - from;
         if (!whole && total <= 0.0) return;
-        const int steps = a.radiusInM == a.radiusOutM ? 1 : std::max(1, static_cast<int>(std::ceil(total / kStepM)));
+        const int steps = a.radiusInM == a.radiusOutM ? 1 : std::max(1, static_cast<int>(std::ceil(total / b.stepM)));
         const double l = total / steps;
         for (int s = 0; s < steps; ++s)
         {
@@ -213,10 +211,13 @@ ChainMatrix toneHoleMatrix(const ToneHole& hole, double boreRadiusM, double hz, 
     return {m.a, m.b, m.c, m.d};
 }
 
-std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air)
+std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air) { return tubeResponse(b, hz, air).flows; }
+
+TubeResponse tubeResponse(const Bore& b, double hz, const Air& air)
 {
-    std::vector<OpeningFlow> out;
-    if (b.sections.empty() || hz <= 0.0) return out;
+    TubeResponse response;
+    std::vector<OpeningFlow>& out = response.flows;
+    if (b.sections.empty() || hz <= 0.0) return response;
     std::vector<std::pair<Chain, int>> elements;
     forEachElement(b, 2.0 * std::numbers::pi * hz, air, [&](const Chain& e, int hole) { elements.emplace_back(e, hole); });
     // from the end to the input with a flow of 1 at the end (closed: a pressure of 1), scaled at the end
@@ -239,7 +240,9 @@ std::vector<OpeningFlow> openingFlows(const Bore& b, double hz, const Air& air)
     }
     for (OpeningFlow& f : out) f.flow /= p;
     std::reverse(out.begin(), out.end());
-    return out;
+    const double compliance = b.inputVolumeM3 / (air.density * air.speedOfSound * air.speedOfSound);
+    response.impedance = p / (u + Complex(0.0, 2.0 * std::numbers::pi * hz * compliance) * p);
+    return response;
 }
 
 double radiatingFlow(const std::vector<OpeningFlow>& flows, double hz, const Air& air)

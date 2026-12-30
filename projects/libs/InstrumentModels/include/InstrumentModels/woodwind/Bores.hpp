@@ -20,12 +20,21 @@
  *   `docs/modellierung/rohrblatt-rohr/proben/2026-12-30_S325_saxophon_wege.py dump`. **Assumed:** chimneys
  *   of 4 mm, the bells of soprano and alto shaped like that of the tenor. The bow is not folded for the sound outside.
  *
+ * **For the time step (37-7a)** `playedBore` gives the bore without the equivalent volume of the reed, because the reed brings its own
+ * compliance: the clarinet is 6 mm shorter instead (fitted to the tuning), oboe and bassoon get the channel of the reed in front —
+ * oboe 26 mm read off Almeida et al. 2007 Fig. 14 (the staple is part of the bore already), bassoon 45 mm after Grothe 2014 p. 62
+ * (**assumed:** 10 mm of the reed sit over the crook).
+ *
+ * **Register holes of the bassoon (RO16 a):** F♯3–G♯3 with the first finger hole half open, from A3 on with the hole in the crook.
+ * Players do this; the sizes (half hole 3 mm wide, crook hole 0.8 mm at 280 mm, chimney 2 mm) are **assumed**, no source gives them.
+ *
  * The body around a hole counts as a cylinder with the radius bore + chimney (flange of the mouth).
  */
 #pragma once
 
 #include "InstrumentModels/common/Tube.hpp"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -46,6 +55,7 @@ struct Fingering
     int key = 60;        ///< sounding MIDI key
     int resonance = 1;   ///< which peak of the input impedance carries the note (1 = the first)
     std::vector<int> open;  ///< indices in `Bore::holes`
+    int half = -1;          ///< one of `open` that is only half open (`Woodwind::halfRadiusM`); −1 = none
 };
 
 /// An instrument: the bore with all holes closed, their names and kinds, the fingerings (ascending in the key).
@@ -56,10 +66,19 @@ struct Woodwind
     std::vector<std::string> holeNames;  ///< as in the source, per hole of `bore`
     std::vector<HoleKind> holeKinds;
     std::vector<Fingering> fingerings;
+    double halfRadiusM = 0.0;      ///< what a half open finger hole leaves free
+    std::vector<Section> channel;  ///< the channel of a double reed in front of the bore (`playedBore`)
+    double shortenedM = 0.0;       ///< taken off at the input for the compliance of the reed (`playedBore`)
+    double playedVolumeM3 = 0.0;   ///< mouthpiece and compliance of the reed together at the input of `playedBore`
+    double coneTipM = 0.0;         ///< the cone as a cylinder with the mass of this length (`Pipe`); 0 = a cylinder
+    double coneFactor = 1.0;       ///< wave impedance of that cylinder relative to the bore at the input
+    std::size_t reflectionTaps = 2048;  ///< what the reflection against it needs (`Pipe`)
 };
 
 /// The bore of `w` with the holes of the fingering open.
 [[nodiscard]] Bore fingeredBore(const Woodwind& w, const Fingering& fingering);
+/// The bore of the fingering as the reed sees it in the time step: channel of the reed in front, no volume at the input.
+[[nodiscard]] Bore playedBore(const Woodwind& w, const Fingering& fingering);
 /// The fingering for a sounding key, or nullptr if the instrument has none.
 [[nodiscard]] const Fingering* fingeringFor(const Woodwind& w, int key);
 
