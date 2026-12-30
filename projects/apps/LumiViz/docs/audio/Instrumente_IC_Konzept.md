@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.237.0  
-> **Datum:** 2026-12-30 (Session 324)  
+> **Version:** 0.240.0  
+> **Datum:** 2026-12-30 (Session 325)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3520,6 +3520,48 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 39 | 11 Tonrad | offen |
 | 40 | 6 Becken und Gong | offen; danach als ganzes Stück Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323; braucht dazu die Holzbläser aus 37 und 38, Hörner und Triangel) |
 
+**Teilplan 37** (gebilligt mit RO4 a, Patrik S325; Nummern fest). Gefunden — [Quellen und Lücken](../modellierung/rohrblatt-rohr/2026-12-30_S324_quellen_und_luecken.md),
+[Befund am Ton](../modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md), [Bestandsaufnahme](../modellierung/rohrblatt-rohr/2026-12-14_S274_bestandsaufnahme.md):
+
+- **Vorlage:** kennt keine Tonlöcher und keine Griffe, das Blatt mischt zwei Quellen, die Lippe fehlt. Dynamik 2,2 bis 3,2 LU, Vibrato und Pitch ohne
+  Wirkung, die Saxophone kippen in der Tiefe; Oboe und Fagott spielen nicht.
+- **Belegt:** Bohrung und Löcher von Klarinette (Debut 2005), Oboe (Nederveen & de Bruijn 1967) und Fagott (Rachor); Blatt mit Lippe am Tenor
+  (Muñoz Arancón 2017) und Rohrblatt am Fagott (Grothe 2014); Blasdruck außer am Sopran.
+- **Offen:** Tonlöcher der Saxophone (Haltepunkt in 37-3), Verlauf von Lippe und Blattresonanz über die Lage, Schwingung des Oboenrohrblatts.
+- **Prüfgröße:** die kleinste lineare Schwelle sagt im oberen Register nicht, welche Mode klingt (an echten Saxophonen gemessen). Das Register prüft
+  der Zeitbereich.
+- **Bestand:** `Tube`, `ModalResonator`, `WaveLoop`, `Dynamics`, `Fluctuation`, Ketten, laufende Anregung, Messkette des Blechs gibt es.
+
+| Nr. | Inhalt | fertig, wenn |
+|---|---|---|
+| 37-1 | **erledigt 2026-12-30 (S325, RO5 a bis RO9 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_zielgroessen.md)):** Zielgrößen aus Aufnahmen aller sechs Instrumente (Iowa, dazu TinySOL, wo vorhanden; Download mit Größe vorher zur Freigabe): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Atemgeräusch, mit derselben Messkette wie später das Modell | Messbericht je Instrument, **Haltepunkt** Schwellen der Klasse |
+| 37-2 | Tonloch als Glied der Bohrung in `Tube` (offen, geschlossen, Registerloch, Klappe), Griffe als Liste offener Löcher; Klarinette, Oboe und Fagott aus ihren Tabellen, Abstrahlung aus allen offenen Löchern und dem Becher | Impedanz gegen Petersen 2020 (Klarinette), Mamou-Mani (Oboe), Grothe 2014 (Fagott); Stimmung der Moden je Griff im Bericht |
+| 37-3 | Löcher der Saxophone, drei Wege gerechnet: ein Loch je Halbton aus Zeichnung und Rechnung, Anpassung an die Messung (nur mit Erlaubnis der UNSW), wirksame Länge; Sopran und Tenor gegen die Impedanzen der UNSW, Alt gegen die vier veröffentlichten Kurven | Lage, Höhe und f₂/f₁ der ersten drei Moden je Griff im Bericht, **Haltepunkt** Bohrungen |
+| 37-4 | Prüfstand im Zeitbereich an Klarinette und Tenor, als Probe: Blatt unter der Lippe mit Bahn und Zungenstoß, Rohr je Griff als Modensumme gegen Schleife. Zuerst eine veröffentlichte Rechnung nachstellen, dann messen, welche Mode sich hält | die Nachstellung trifft; Bauart mit Rechenzeit, Ladezeit und Speicher je Griff, **Haltepunkt** Bauart |
+| 37-5 | Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
+| 37-6 | Doppelrohrblatt: Kennlinie nach Almeida 2007, Rohr und Hülse als Teil der Bohrung, Satz des Fagotts nach Grothe 2014, für die Oboe übertragen | wie 37-5 für Oboe und Fagott |
+| 37-7 | Kern unter `InstrumentModels/` (Name vorlegen): Tafel mit Quellen, laufende Anregung (*expression*, *pitch*, *vibrato*, Lippe), Zufall und Atemgeräusch, Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
+| 37-8 | App und Spielweisen: Legato über Griffwechsel, *Soft tongue*, Staccato, Bend, Glissando der Klarinette, Triller, Flatterzunge, Growl, Subtone, Slap; Atmung (*Lungs*) wie am Blech; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
+| 37-9 | `.lvinst` der sechs Instrumente (Namen vorlegen), Pegel, Katalog, MIDI-Tabelle, Quellen, Loops der Nuancen, Hörliste `rohrblatt_37` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
+| 37-10 | Ein ganzes Stück mit Begleitung für Rohrblätter (Kandidaten mit Ausgabe vorlegen); KV 550 und *Carmen* bleiben bei den Stufen 38 und 40 | alle Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
+| 37-11 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `08_rohrblatt_rohr` archivieren | Lauf nach GS19-2 a |
+
+Wie bei BO1 a wandert die Vorlage nicht Bit für Bit um; sie bleibt bis 37-11 als Vergleich in den Proben. Prüfung je Teilschritt nach MT1 a. Modell: Opus;
+37-4 und 37-5 sind Fable-Kandidaten (Herleitung aus mehreren Quellen, Bauart offen), nur mit Patriks Freigabe für den einzelnen Fall.
+
+✅ **RO4 a** (Patrik S325): **Der Teilplan 37 gilt, alle sechs Instrumente gehen gemeinsam durch die Schritte, die Vorlage zieht nicht um.** Grund:
+Zylinder und Kegel verlangen vom Rohr Verschiedenes; prüft 37-4 beide zugleich, wird der Kern nur einmal gebaut. Verworfen: b (zuerst nur die
+Klarinette bis zur Hörliste), c (zuerst die Vorlage unverändert umziehen). Kippt auf b, wenn die Saxophone in 37-3 oder 37-4 an fehlenden Maßen
+hängen bleiben; auf c, wenn Patrik früh etwas Spielbares im Programm will.
+
+✅ **RO5 a** (Patrik S325): **Iowa vor 2012, TinySOL und VCSL (Tenor) laden, 1,45 GB.** Damit ist 37-1 gemessen, 1272 Töne und die Schallleistung der
+TU Berlin ([Zielgrößen](../modellierung/rohrblatt-rohr/2026-12-30_S325_zielgroessen.md)).
+
+✅ **RO6 a bis RO9 a** (Patrik S325), Schwellen der Klasse, mit Zahlen und Kipppunkten in §8 des Berichts: **RO6** Lautheit um die Ausgleichsgerade
+15 / 12 / 3 LU (mf, ff), 18 / 14 / 3 (pp), Neigung der Klarinette 3 bis 4,5 LU je Oktave, der anderen −1 bis +3; **RO7** Klangfarbe 3 dB / 5 dB / 1,22,
+Sopran und Tenor 6 dB / 10 dB / 1,5, H2 der Klarinette mindestens 20 dB unter H3; **RO8** Dynamik Klarinette 22 bis 30 LU, die anderen 12 bis 18;
+**RO9** 85 % der Töne in 120 ms (mf, ff).
+
 **Teilplan 36** (gebilligt mit BO1 a, Patrik S311; Nummern fest). Gefunden — Befunde
 [Gleitphasen](../modellierung/bogen-saite/2026-12-26_S311_befund_gleitphasen.md) und fünf Vorlagen, Berichte
 [bs01](../modellierung/bogen-saite/recherche/2026-12-26_S311_quellen_werkbank_bs01.md) und
@@ -3872,6 +3914,9 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.240.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO6 a bis RO9 a, 37-1 erledigt. |
+| 0.239.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO5 a; 37-1 gemessen, Schwellen RO6 bis RO9 vorgelegt. |
+| 0.238.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: rb21 und rb22 abgeholt und gegengelesen (RO2 a), Bohrungen von Oboe und Fagott belegt; RO3 a (Messungen geladen); Teilplan 37 gebilligt (RO4 a). |
 | 0.237.0 | 2026-12-30 | Session 324 (Opus 5.6). §6b: Stufe 37 begonnen, Berichte rb01 und rb11 abgeholt und gegengelesen; RO1 a (erst laden, dann Aufträge). |
 | 0.236.0 | 2026-12-30 | Session 323 (Opus 5.6). §6b: 36-11 und 36-12 erledigt, damit Stufe 36; Vorlage der Klasse 3 archiviert, IC-Hörliste 03 abgelöst. Nächster Schritt Stufe 37 (Rohrblatt). |
 | 0.235.0 | 2026-12-29 | Session 323 (Opus 5.6). §6b: BO52 a, Tempi von KV 525. |

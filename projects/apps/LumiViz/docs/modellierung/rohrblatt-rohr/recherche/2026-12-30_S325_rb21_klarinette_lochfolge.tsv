@@ -1,0 +1,31 @@
+# Klarinette Buffet Crampon (Debut, Kergomard, Laloë 2005, Tab. 3): Note, wenn Loch n das erste offene ist (1 … n offen, 24 zu)
+# eigene Rechnung: klarinette_lochfolge.py → klarinette_lochfolge_ausgabe.txt; Gl. (16) berichtigt; Abstände ab Rohrblattspitze ohne Verschiebung
+# KEINE Grifftabelle: Schema „schrittweise“ nach Debut S. 24–25 („Starting from fingering f with hole 1 open … the next tone f#“).
+# Noten geschrieben (e = alle zu = klingend D3). „doppelt“ = zwei Löcher landen auf derselben Halbtonstufe → eines davon ist im echten
+# Griff ein Hilfs-, Triller- oder Gabelloch; welches, sagt erst eine Grifftabelle.
+loch	abstand_mm	radius_mm	kamin_mm	f1_Hz	cent_ueber_e	naechste_note	cent_daneben	vermerk
+0				139.8	0	e	0	alle zu; −85 Cent gegen D3 (146,83 Hz)
+1	543.7	5.8	4.4	148.7	107	f	+7	Debut S. 24: „fingering f with hole 1 open“
+2	504.9	5.6	5.2	158.8	221	f#	+21
+3	472.9	6.1	5.0	170.0	339	g	+39
+4	445.6	5.4	6.0	179.4	432	g#	+32
+5	413.1	4.85	8.9	190.9	540	a	+40
+6	391.0	3.85	8.9	199.9	619	a#	+19
+7	369.5	3.95	6.1	212.2	723	b	+23
+8	364.8	4.05	8.9	217.3	764	c1	−36	doppelt mit 9
+9	348.9	3.55	6.5	225.1	825	c1	+25	doppelt mit 8
+10	318.8	2.4	7.2	236.0	907	c1#	+7
+11	308.2	3.95	7.4	252.0	1021	d1	+21
+12	289.3	2.85	6.9	264.1	1102	d1#	+2	doppelt mit 13
+13	287.1	2.7	6.8	270.7	1144	d1#	+44	doppelt mit 12
+14	284.3	3.3	8.8	276.3	1180	e1	−20	doppelt mit 15
+15	270.5	2.3	6.9	283.2	1223	e1	+23	doppelt mit 14
+16	252.2	2.45	8.8	295.3	1295	f1	−5
+17	241.3	2.35	6.8	309.0	1374	f1#	−26	doppelt mit 18
+18	238.9	3.9	10.8	322.9	1450	f1#	+50	doppelt mit 17 (zwischen f1# und g1)
+19	230.4	2.4	6.4	331.8	1497	g1	−3
+20	213.2	2.55	7.2	348.5	1582	g1#	−18
+21	202.9	2.7	7.1	367.1	1672	a1	−28
+22	193.4	2.8	7.1	386.3	1760	a1#	−40
+23	166.9	2.35	7.1	419.1	1901	b1	+1	über a1# hinaus; im echten Griff kein erstes offenes Loch des 1. Registers
+24	152.7	1.4	13.0					Registerloch (Debut Tab. 3)

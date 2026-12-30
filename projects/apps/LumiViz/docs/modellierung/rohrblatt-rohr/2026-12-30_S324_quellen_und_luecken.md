@@ -1,29 +1,32 @@
 # Klasse 8, Rohrblatt: was belegt ist und was fehlt
 
-> **Sitzung:** S324 (2026-12-30), Opus 5.6; erster Schritt der Stufe 37 (FK5-2 a), Grundlage für den Teilplan.  
+> **Sitzung:** S324 und S325 (2026-12-30), Opus 5.6; erster Schritt der Stufe 37 (FK5-2 a), Grundlage für den Teilplan.  
 > **Gelesen:** die Berichte der Werkbank [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen) und
-> [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung), die tragenden Seiten am Bild; Befunde je Seite in deren Kopf.  
+> [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),
+> [rb21](recherche/2026-12-30_S325_bohrungen_werkbank_rb21.md) (Bohrungen, Tonlöcher) und
+> [rb22](recherche/2026-12-30_S325_blatt_lippe_werkbank_rb22.md) (Blatt, Lippe, Blasdruck), die tragenden Seiten am Bild; Befunde in deren Kopf.  
 > **Nichts geändert** an Vorlage und Programmcode. Nachgerechnet wurde nur linear, an der Schwelle, nicht im Zeitbereich.
 
 ## Ergebnis
 
 - **Klarinette:** vollständig genug für einen Bau. Bohrung und alle 24 Löcher sind belegt.
-- **Sopran-, Alt- und Tenorsaxophon:** das Blatt mit Lippe ist belegt, am Tenor gemessen. Es fehlen die Tonlöcher.
-- **Oboe:** Kennlinie des Rohrblatts und Bohrung sind belegt, dazu liegen gemessene Impedanzen vor. Es fehlen Becher, Tonlöcher und
-  die Schwingung des Rohrblatts.
-- **Fagott:** Rohrblatt, Lippe und Blasdruck sind seit der Dissertation von Grothe am besten von allen belegt. Es fehlt die Bohrung in
-  Zahlen. Ohne sie gibt es kein Fagott.
+- **Oboe:** Bohrung, Becher und alle Tonlöcher sind belegt (Nederveen & de Bruijn 1967). Es fehlt die Schwingung des Rohrblatts; dafür gibt
+  es nur den gemessenen Satz vom Fagott.
+- **Fagott:** Rohrblatt, Lippe und Blasdruck sind am besten von allen belegt (Grothe 2014). Bohrung und elf Hauptlöcher gibt es in Zahlen von
+  vier frühen Heckel-Fagotten (Rachor); das erste stimmt ohne Anpassung auf −20 bis +56 Cent.
+- **Sopran-, Alt- und Tenorsaxophon:** das Blatt mit Lippe ist belegt, am Tenormundstück gemessen. Die Tonlöcher fehlen weiter. Für Sopran und
+  Tenor gibt es gemessene Impedanzen je Griff als Datei (UNSW, ohne Lizenzangabe, nur lokal), für das Alt nur Abbildungen.
 
 ## Stand je Instrument
 
 | Instrument | Bohrung | Tonlöcher | Blatt | Blasdruck | Messung zum Vergleich |
 |---|---|---|---|---|---|
 | Klarinette | belegt (Debut 2005 Tab. 3) | belegt, 24 Löcher; echte Griffe fehlen | belegt, mehrere Sätze (Gaillard 2024 Tab. A6, A7) | belegt | Gitter 1150–1450 Hz (Petersen 2020) |
-| Sopransaxophon | Kegel 1,74°, Anfang 4,6 mm (Szwarcberg 2025 Tab. 1) | nur die zwei Registerlöcher (dieselbe Tabelle) | Steife (Nederveen, aus zweiter Hand) | fehlt | fehlt |
-| Altsaxophon | nur aus der Vorlage | fehlen in Zahlen; Lage und Größe als Zeichnung (Ukshini 2025 Abb. 2) | Satz des Tenorblatts, am Alt verwendet (Colinot 2020); Druck zum Schließen 7,35 kPa (Doc & Vergez 2015) | belegt | Impedanz von vier Griffen als Abbildung (Petersen 2020, Doc & Vergez 2015, Colinot 2020) |
-| Tenorsaxophon | nur Bericht und Rechnung | fehlen | belegt mit Lippe (Gaillard 2024 Tab. A7) | fehlt | fehlt |
-| Oboe | belegt ohne Becher (Mamou-Mani Abb. 11) | fehlen | Kennlinie belegt (Almeida 2007), ohne Lippe; Resonanz und Dämpfung fehlen | belegt | Impedanz für B3, E5, F6 als Abbildung (Mamou-Mani) |
-| Fagott | vermessen, aber nicht gedruckt (Grothe 2014 S. 34); S-Bogen 2,1 → 4,4 mm Radius auf 328 mm | nur neun Löcher mit langem Kamin, französisches Fagott von 1903 | belegt mit Lippe (Grothe 2014), Kunststoffrohr | belegt (Grothe 2014 Fig. 5.9; Fuks & Sundberg, eine Zeile unbrauchbar) | Impedanz für B♭1, F3, F4, Formanten, Pegel (Grothe 2014); Gitter 400–600 Hz (Petersen 2021) |
+| Sopransaxophon | Kegel 1,74°, Anfang 4,6 mm (Szwarcberg 2025 Tab. 1) | nur die zwei Registerlöcher (dieselbe Tabelle) | Steife (Nederveen, aus zweiter Hand) | fehlt | Impedanz für 56 Griffe (UNSW, nur lokal) |
+| Altsaxophon | nur aus der Vorlage | fehlen in Zahlen; Lage und Größe als Zeichnung (Ukshini 2025 Abb. 2) | Satz des Tenorblatts, am Alt verwendet (Colinot 2020); Druck zum Schließen 7,35 kPa (Doc & Vergez 2015); Lippenkraft je Note am künstlichen Mund (Ukshini 2023 Fig. 7) | belegt | Impedanz von vier Griffen als Abbildung (Petersen 2020, Doc & Vergez 2015, Colinot 2020) |
+| Tenorsaxophon | nur Bericht und Rechnung | nur Radien als Abbildung (Jensch & Grothe 2021), Orte fehlen | belegt mit Lippe (Muñoz Arancón 2017, Quelle von Gaillard Tab. A7); schließt bei 4,0 bis 6 kPa | ein Beispiel im mf, 29 bis 40 hPa je Ton (Petiot 2017); am Zylinder p bis f 19 bis 36 hPa | Impedanz für 83 Griffe (UNSW, nur lokal) |
+| Oboe | belegt mit Becher (Nederveen & de Bruijn 1967) | belegt, 22 Löcher, Griffe aus derselben Tabelle | Kennlinie belegt (Almeida 2007), ohne Lippe; Resonanz und Dämpfung fehlen; Rohr und Hülse belegt | belegt | Impedanz für B3, E5, F6 als Abbildung (Mamou-Mani); Gitter 1100–1600 Hz (Petersen 2021) |
+| Fagott | belegt an vier frühen Heckel-Fagotten (Rachor), Vorgabe Heckel1; S-Bogen 2,1 → 4,4 mm Radius auf 328 mm (Grothe 2014) | elf Hauptlöcher belegt (Rachor), Nebenlöcher fehlen | belegt mit Lippe (Grothe 2014), Kunststoffrohr | belegt (Grothe 2014 Fig. 5.9; Fuks & Sundberg, eine Zeile unbrauchbar) | Impedanz für B♭1, F3, F4, Formanten, Pegel (Grothe 2014); Gitter 400–600 Hz (Petersen 2021) |
 
 „Blasdruck belegt“ heißt: Fuks & Sundberg 1996, je Ton und Stärke, Werte in
 [blasdruck_fuks_sundberg_1996.tsv](recherche/2026-12-30_S324_rb01_blasdruck_fuks_sundberg_1996.tsv).
@@ -49,15 +52,48 @@ Die Vorlage nimmt ein Klarinettenblatt mit 1500 Hz und q_r 0,4. Unter der Lippe 
 | 70 | 2 | – / 0,384 / 0,438 richtig | 0,830 / 0,424 / – richtig | 0,842 / 0,576 / – richtig |
 | 76 | 2 | 1,176 / 0,376 / 1,110 richtig | 0,634 / 0,852 / – falsch | 0,698 / 1,580 / – falsch |
 
-- **Ein fester Satz reicht nicht.** Was die Tiefe richtet, verdirbt die Höhe: Taste 76 liegt mit 659 Hz an der Resonanz des Blatts.
-  Naheliegend ist, dass Spieler die Lippe nach oben fester stellen; belegt ist das hier nicht.
-- **Vorbehalte:** Blattfläche in Tab. A7 nicht genannt (1 cm² ist angenommen), Registerloch wie in der Vorlage ×0,1. Der Druck zum
-  Schließen ist aus diesem Satz mit 2 kPa viel zu klein (gemessen 7,35 kPa). Die Reihenfolge der Moden hängt an ζ, und das liegt mit
-  0,48 nahe an den gemessenen 0,31 bis 0,45 (Doc & Vergez 2015).
+- **Ein fester Satz reicht nicht.** Was die Tiefe richtet, verdirbt die Höhe: Taste 76 liegt mit 659 Hz an der Resonanz des Blatts. Mit der
+  anderthalbfachen Resonanz (1008 Hz) startet sie in der Bohrung der Vorlage richtig, und die Tasten 53 bis 70 bleiben richtig (S325).
+  An echten Saxophonen reicht das oben nicht, siehe den nächsten Abschnitt.
+- **Belegt ist die Spielregel dazu (S325):** Guillemain u. a. 2010 S. 10 messen am Alt, dass der Lippendruck im ersten Register mit der Note
+  steigt, im zweiten im Mittel höher liegt und dass der Spieler vor jedem tiefen Ton die Lippe fast ganz löst, weil sonst das zweite Register
+  zuerst anspricht. Eine Resonanz je Note hat niemand gemessen; ihr Verlauf ist im Modell zu stimmen.
+- **Druck zum Schließen (S325):** die 2 kPa aus S324 entstanden mit einer angenommenen Öffnung. Gemessen schließt das Tenorblatt im *mf* bei
+  rund 4,0 kPa (Muñoz Arancón 2017 Fig. 2.5c), dazu gehört H = 0,64 mm; bei zwei weiteren Spielern bei 4,5 bis 6 kPa (Fig. 3.18). Colinots
+  „H = 17·10⁻⁵ m“ ist in der Quelle keine Öffnung. Von 4,0 bis 7,35 kPa bleibt die Reihenfolge der Moden gleich: 53 bis 70 richtig, 49
+  gleichauf, 76 falsch.
+- **Vorbehalte:** Blattfläche nicht genannt (1 cm² ist angenommen), Registerloch wie in der Vorlage ×0,1, der Blattsatz stammt von einem Spieler
+  an einem Zylinder. ζ liegt je nach Druck zum Schließen bei 0,39 bis 0,53, gemessen sind 0,31 bis 0,45 (Doc & Vergez 2015).
 - **Bestätigt am echten Alt (Colinot 2020):** am tiefen B (klingend D3, Taste 50) ist die erste Spitze der gemessenen Impedanz niedriger
   als die drei nächsten, abgelesen 6,6 / 8,6 / 10,3 / 9,2. Der Aufsatz nennt das erste Register dort oft schwer zu spielen. Ein Modell mit
   demselben Blattsatz (ω_r 4224 rad/s, q_r 1) bringt die gemessenen Schwingungsformen.
-- Probe: [proben/2026-12-30_S324_schwellen_blatt_mit_lippe.py](proben/2026-12-30_S324_schwellen_blatt_mit_lippe.py).
+- Proben: [S324](proben/2026-12-30_S324_schwellen_blatt_mit_lippe.py), [S325](proben/2026-12-30_S325_schwellen_schliessdruck.py).
+
+### An echten Saxophonen entscheidet die lineare Schwelle das Register nicht
+
+Gerechnet an den gemessenen Impedanzen der UNSW (Chen, Smith & Wolfe 2009; 56 Griffe Sopran, 83 Tenor) mit dem Blattsatz des Tenors,
+Druck zum Schließen 4,0 kPa ([Probe](proben/2026-12-30_S325_saxophon_unsw.py), S325). Tasten klingend; „richtig“ heißt, die gespielte Mode
+hat die kleinste Schwelle.
+
+| Bereich | Blatt 672 Hz | Blatt mit 0,5- bis 3-facher Resonanz |
+|---|---|---|
+| Tenor 45 | falsch (zweite Mode) | bei keinem Wert richtig |
+| Tenor 46–50 | falsch (zweite Mode) | richtig nur tiefer, 0,5- bis 0,85-fach |
+| Tenor 51–59 | richtig | |
+| Tenor 60–64, zweites Register | richtig | |
+| Tenor 65–71, zweites Register | falsch (erste Mode) | richtig nur höher, ab 1,25- bis 3-fach |
+| Tenor 72–76, zweites Register | falsch (erste Mode) | bei keinem Wert richtig |
+| Sopran 56–71 | richtig | |
+| Sopran 72–88, zweites Register | falsch (erste Mode) | nur 72 (ab 2-fach) und 73 (3-fach) richtig |
+
+- **Folge:** Diese Töne spielt jedes echte Instrument. Die kleinste lineare Schwelle ist im oberen Register also **kein** Maß dafür, was
+  klingt. Das Registerloch schwächt die erste Mode nur (|Z₁| bleibt groß) und verstimmt sie: f₂/f₁ fällt am Tenor von 2,0 auf 1,79 bis 1,92,
+  am Sopran bis auf 1,64. Welche Mode sich hält, muss der Zeitbereich zeigen, mit Ansatz und Zungenstoß.
+- **Unten** passt das Bild zur Spielregel: der tiefe Bereich verlangt eine losere Lippe.
+- **Stimmung:** mit der Nachgiebigkeit des Blatts nach UNSW (3,25 ml) liegen die Moden des Tenors auf −11 bis +17 Cent. Am Sopran (1,5 ml)
+  fallen sie von −3 Cent unten auf −159 Cent an Taste 71, ohne Blatt liegen sie bis Taste 86 auf −27 bis +39 Cent. Warum, ist **offen**;
+  beim Sopran gilt bis zur Klärung nur die Impedanz selbst.
+- **Vorbehalt:** ein Blattsatz (Tenor) für beide, die Blattfläche von 1 cm² ist angenommen.
 
 ### Die Oboe hat einen Maßstab
 
@@ -65,7 +101,13 @@ Mamou-Mani u. a. messen fünf Oboen mit Hülse, das Rohrholz ersetzt durch 253 m
 und 705 Hz mit 210, 320 und 335 MΩ (abgelesen). Die Vorlage hat f₂/f₁ zwischen 1,68 und 2,24, weil sie Rohr und Hülse als ein einziges
 Volumen rechnet. Ein neues Modell lässt sich an diesen Kurven prüfen, bevor es einen Ton spielt.
 
-### Das Fagott ist bis auf die Bohrung belegt
+**Bohrung und Löcher (S325):** Nederveen & de Bruijn 1967 geben eine Mönnich-Oboe (Nr. 1055, 1962) vollständig, Dateien
+[Bohrung](recherche/2026-12-30_S325_rb21_oboe_moennich1055_bohrung.tsv) und
+[Löcher](recherche/2026-12-30_S325_rb21_oboe_moennich1055_loecher.tsv). Mit einem einzigen angepassten Wert, 0,25 cm³ am Eingang, liegen die
+Töne B3 bis A♯4 zwischen 0 und +23 Cent, B4 bis D5 zwischen −17 und −62 Cent. An B3 stehen die Moden bei 1 : 2,01 : 2,90.
+Probe: [proben/2026-12-30_S325_bohrungen_oboe_fagott.py](proben/2026-12-30_S325_bohrungen_oboe_fagott.py).
+
+### Das Fagott ist belegt, die Bohrung nur an frühen Heckel-Fagotten
 
 Grothe 2014 misst an einem Kunststoffrohr (Selmer 270M) mit künstlichem Mund und an fünf deutschen Fagotten:
 
@@ -79,8 +121,23 @@ Grothe 2014 misst an einem Kunststoffrohr (Selmer 270M) mit künstlichem Mund un
 | Blasdruck, Lippenkraft je Ton | 1,1 bis 12 kPa, 0 bis 7 N | Fig. 5.9, S. 106; Tab. 5.1, S. 119 |
 | Pegel in 1,5 m, Formanten | 72 bis 95 dB; 540, 1200, 1900, 3100 Hz | Tab. 5.1, S. 119 |
 
-Alle Seiten am Bild gelesen, nur S. 34 und 35 in der Textebene. Die Bohrung stammt von einem Wolf S2000; eine Anfrage beim Autor wäre der
-kürzeste Weg zu den Maßen.
+Alle Seiten am Bild gelesen, nur S. 34 und 35 in der Textebene. Die Bohrung des Wolf S2000 hat Grothe vermessen, aber nicht gedruckt.
+
+**Bohrung in Zahlen (S325):** Rachors Vergleichsblatt gibt vier frühe Heckel-Fagotte vollständig, mit den elf Hauptlöchern F3 bis C2
+([Tabelle](recherche/2026-12-30_S325_fagott_vier_heckel.tsv), am Seitenbild gelesen). Gerechnet mit S-Bogen und Ersatzvolumen aus Grothe 2014,
+bezogen auf 440 Hz und ohne Anpassung ([Probe](proben/2026-12-30_S325_fagott_vier_heckel.py)), Abweichung in Cent:
+
+| Ton | B♭1 | C2 | D2 | E2 | F2 | G2 | A2 | B2 | C3 | D3 | E3 | F3 | σ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Heckel1 | +15 | −2 | +11 | +2 | −20 | −12 | +7 | +18 | +44 | +56 | +11 | +6 | 21 |
+| Heckel2 | +41 | +44 | +44 | +20 | +2 | +24 | +54 | +67 | +71 | +70 | +16 | −6 | 26 |
+| Heckel3 | +49 | +41 | +41 | +12 | +1 | +23 | +37 | +33 | +18 | +12 | −36 | +0 | 24 |
+| Heckel4 | +38 | +25 | +25 | −5 | −20 | −1 | +12 | +30 | +62 | +117 | +79 | +105 | 43 |
+
+- **Heckel1 trägt am besten:** f₂/f₁ liegt zwischen 1,93 und 2,13, die Bohrung an den Löchern trifft das Profil auf 0,2 mm (am Loch C2
+  0,8 mm). An Heckel4 ist der Flügel laut Einzelblatt „in bad state, too large“; das passt zu D3 bis F3.
+- **Grenzen:** frühe Instrumente; ob die heutige Bohrung gleicht, ist nicht belegt. S-Bogen und Volumen stammen von einem anderen Fagott, die
+  Nebenlöcher fehlen, 440 Hz ist auf dem Blatt eine Schätzung.
 
 ### Zwei Rechenfehler in rb11 ohne Folgen
 
@@ -92,18 +149,39 @@ Gl. (16) ist als Kehrwert gerechnet, der vordere Zylinder ist 12 mm zu lang. Zus
 
 | Nr. | Lücke | Betrifft | Beste Spur |
 |---|---|---|---|
-| L1 | Bohrung und alle Löcher des Fagotts in Zahlen | Fagott | Grothe 2014 hat sie vermessen, aber nicht gedruckt: Autor anfragen; Auftrag `2026-12-30_rb21` |
-| L2 | Tonlöcher der Saxophone, sonst Impedanz je Griff in Zahlen | Sopran, Alt, Tenor | Doc & Vergez und Colinot geben nur Abbildungen; Chen, Smith & Wolfe 2009 (UNSW), Lizenz ungeklärt; Auftrag rb21 |
-| L3 | Tonlöcher und Becher der Oboe | Oboe | Nederveen 1969; Plitnik & Strong 1979; der Datensatz in OpenWInD trägt keine Messangabe und steht unter GPL v3; Auftrag rb21 |
-| L4 | Resonanz und Dämpfung des Oboenrohrblatts, Wirkung der Lippe | Oboe | am Fagott geschlossen (Grothe 2014); Auftrag `2026-12-30_rb22` |
-| L5 | Maße von Oboenrohr und Hülse | Oboe | am Fagott geschlossen (Grothe 2014 S. 62); Auftrag rb22 |
-| L6 | Blatt am Alt und Sopran unter der Lippe, Verlauf über die Lage | Saxophone | Muñoz Arancón u. a. 2016 (Quelle von Tab. A7) im Original; dort auch der Widerspruch beim Druck zum Schließen; Auftrag rb22 |
-| L7 | Echte Griffe der Klarinette | Klarinette | Grifftabellen; die Nummern der Löcher aus Debut Tab. 3 zuordnen; Auftrag rb21 |
-| L8 | Blasdruck an Sopran und Tenor | Saxophone | Fuks & Sundberg 1999 (Alt vorhanden); Auftrag rb22 |
+| L1 | Bohrung eines **heutigen** Fagotts; Nebenlöcher | Fagott | zum Bauen reicht Heckel1 (Rachor); Anfrage bei Grothe |
+| L2 | Tonlöcher der Saxophone | Sopran, Alt, Tenor | in rb21 nicht gefunden. Impedanz je Griff bei UNSW als Prüfgröße für Sopran und Tenor (ohne Lizenzangabe, daher nur lokal). Alt: Dissertationen Lefebvre 2010 und Colinot 2020 (für die Werkbank gesperrt), Nederveen 1969 |
+| L3 | Tonlöcher und Becher der Oboe | Oboe | **geschlossen** (Nederveen & de Bruijn 1967) |
+| L4 | Resonanz und Dämpfung des Oboenrohrblatts, Wirkung der Lippe | Oboe | in rb22 nicht gefunden; Ersatz: Satz des Fagotts (Grothe 2014). Letzte Spur: Dissertation Almeida 2006 |
+| L5 | Maße von Oboenrohr und Hülse | Oboe | **geschlossen** bis auf die Höhe der Öffnung: 72 mm mit Hülse von 47 mm (Carral 2011 Tab. 2), Breite 7 mm, Fläche rund 2 mm² (Almeida 2007) |
+| L6 | Blatt je Note unter der Lippe | Saxophone | Richtung belegt (Guillemain 2010), Lippenkraft je Note am Alt (Ukshini 2023), Resonanz je Note nicht gefunden: im Modell stimmen |
+| L7 | Echte Griffe der Klarinette | Klarinette | [Lochfolge gerechnet](recherche/2026-12-30_S325_rb21_klarinette_lochfolge.tsv), vier Stufen doppelt; eine Grifftabelle mit Zuordnung der Klappen fehlt |
+| L8 | Blasdruck an Sopran und Tenor | Saxophone | Sopran nicht gefunden; Tenor nur im *mf*. Ersatz: Verlauf des Alts (Fuks & Sundberg 1996) |
 | L9 | Bezugsaufnahmen aller sechs Instrumente | alle | Iowa, TinySOL (1,03 GB, CC BY 4.0), VSCO 2 CE und VCSL (CC0), MIPCAT |
 
-RO1 a (Patrik S324): erst die drei freien Arbeiten lesen, dann Aufträge für den Rest. L1 bis L5 entscheiden, ob Oboe und Fagott in dieser Stufe gebaut werden können. Für das Zurückstellen gilt FK5-2 a: je Instrument
-einzeln vorlegen, erst nach der Suche.
+RO3 a (Patrik S325): Rachors Vergleichsblatt und beide UNSW-Dateien geladen und ausgewertet.
+RO1 a (Patrik S324): erst die drei freien Arbeiten lesen, dann Aufträge für den Rest. RO2 a (Patrik, 2026-12-30): beide Aufträge gestartet, die
+Berichte sind da. **Oboe und Fagott lassen sich in dieser Stufe bauen**, kein Instrument muss nach FK5-2 a wegen fehlender Quellen sofort
+zurückgestellt werden; am schwächsten steht das Altsaxophon.
+
+## Aufnahmen für 37-1
+
+Abgefragt am 2026-12-30 (S325). **Geladen** nach RO5 a sind Iowa vor 2012, TinySOL und VCSL (`samples\Klasse 8 - Rohrblatt\`), gemessen im
+[Bericht 37-1](2026-12-30_S325_zielgroessen.md). Die übrigen drei Sammlungen sind nicht geladen.
+
+| Sammlung | Instrumente | Stärken | Größe | Lizenz |
+|---|---|---|---|---|
+| Iowa MIS vor 2012, Tonleiterstücke | Klarinette, Sopran, Alt (beide mit und ohne Vibrato), Oboe, Fagott | pp, mf, ff | 279 MB, 82 Dateien | „without restrictions“ |
+| Iowa MIS 2012, Einzeltöne stereo | dieselben fünf | nur ff | 192 MB, 248 Dateien | wie oben |
+| TinySOL (Zenodo 3685367) | Klarinette, Alt, Oboe, Fagott, zusammen 458 Töne | pp, mf, ff | 1027 MB, nur als Ganzes | CC BY 4.0 |
+| VCSL | Tenor, Tasten G♯1 bis E5 im Namen, jeder zweite Halbton | zwei Lagen ohne Bezeichnung (`vl2`, `vl3`) | 140 MB, 105 Dateien | CC0 |
+| Good-Sounds (Zenodo 4588740) | auch Tenor und Sopran | nicht geprüft | 13,9 GB, nur als Ganzes | CC BY 4.0 |
+| MIPCAT (Zenodo 7042528) | Klarinette mit Blasdruck und Blattlage, für 37-4 und 37-5 | ein Musikstück | 449 MB | CC BY 4.0 |
+
+- **Tenor:** Iowa und TinySOL haben keines. Die alte Notiz „VCSL ohne Stufen“ (`ic/aufnahmen.md`) stimmt nicht, es sind zwei Lagen; welche
+  Stärken sie meinen, sagt die Sammlung nicht; sie liegen im Median 5,1 LU auseinander. pp und ff hat der Tenor in der Tabelle der TU Berlin
+  (Schallleistung, schon im Archiv), Good-Sounds ist dafür nicht nötig.
+- **Sopran:** drei Stärken nur bei Iowa, also ohne Gegenprobe.
 
 ## Was für den Teilplan schon feststeht
 

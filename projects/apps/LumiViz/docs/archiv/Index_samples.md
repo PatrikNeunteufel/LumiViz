@@ -12,7 +12,7 @@
 
 *Stand 2026-12-30.*
 
-**Gesamt:** 83 Dateien, 7.0 GB.
+**Gesamt:** 744 Dateien, 8.6 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -22,6 +22,10 @@
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/Iowa_MIS_Woodwinds_pre2012` | 85 | 266.5 MB | .aiff 82, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .tsv 1, (ohne) 1, .gz 1 |
+| `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 5 | 17.3 MB | .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .md 1, .tsv 1, (ohne) 1 |
 
 ### Klasse 3 - Bogen-Saite/PamiesVila_Zenodo17207713
 
@@ -70,6 +74,34 @@
 - LumiViz S275, Freigabe Patrik zu AT1 a / AT2 a) mit `curl`, nur diese drei Dateien. Die Adressen aller 50 Dateien der
 - Lizenz:** wie bei Gitarre und Harfe aus derselben Datenbank (siehe
 - `…\samples\Klasse 2 - Gezupfte Saite\TU_Berlin_Weinzierl_DepositOnce19858\HERKUNFT.md`, in S203 an der Dokumentation v3
+
+### Klasse 8 - Rohrblatt/Iowa_MIS_Woodwinds_pre2012
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Rohrblattinstrumente (vor 2012), pp / mf / ff, mono 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, Musical Instrument Samples (MIS), „Pre-2012 › Woodwinds“, Index
+- Lizenz:** Index MIS (wörtlich): „may be downloaded and used for any projects, without restrictions“.
+- Unterordner: `AltoSax` (18), `Bassoon` (15), `BbClarinet` (13), `Oboe` (12), `SopranoSax` (24)
+
+### Klasse 8 - Rohrblatt/TinySOL
+
+- HERKUNFT.md: Herkunft — TinySOL, ganzes Paket
+- Quelle:** Zenodo, Datensatz 3685367, DOI 10.5281/zenodo.3685367, „TinySOL: an audio dataset of isolated musical notes“, Version 6.0;
+- Geladen:** 2026-12-30 (LumiViz S325, Freigabe Patrik RO5 a), `TinySOL.tar.gz` und `TinySOL_metadata.csv`, MD5 wie auf Zenodo.
+- Lizenz:** `cc-by-4.0` (Zenodo) — Namensnennung nötig.
+- Unterordner: `Winds` (458)
+
+### Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009
+
+- HERKUNFT.md: Herkunft — UNSW, Eingangsimpedanz von Sopran- und Tenorsaxophon je Griff
+- Quelle:** Music Acoustics, University of New South Wales, Seite `https://www.phys.unsw.edu.au/music/saxophone/`; dazu Chen, Smith & Wolfe,
+- Lizenz:** keine genannt (nur „© Joe Wolfe“). Deshalb nur lokal als Prüfgröße; keine Werte daraus ins Repo oder in eine Auslieferung, ohne vorher
+
+### Klasse 8 - Rohrblatt/VCSL_TenorSaxophone
+
+- HERKUNFT.md: Herkunft — VCSL, Tenorsaxophon
+- Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Reed Aerophones/Tenor Saxophone`;
+- Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
+- Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
 <!-- SYSTEM:ENDE -->
 
 <!-- WECHSEL:ANFANG -->
@@ -77,7 +109,7 @@
 
 *Stand 2026-12-30.*
 
-**Gesamt:** 44854 Dateien, 49.0 GB.
+**Gesamt:** 45515 Dateien, 50.6 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -104,6 +136,10 @@
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_BbTrumpet_2003` | 15 | 82.5 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/Iowa_MIS_TenorTrombone_1997` | 15 | 36.7 MB | .aiff 12, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 7 - Lippe-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 6 | 3.1 GB | .zip 3, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/Iowa_MIS_Woodwinds_pre2012` | 85 | 266.5 MB | .aiff 82, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .csv 1, .gz 1, .tsv 1 |
+| `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 5 | 17.3 MB | .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .tsv 1, .md 1, (ohne) 1 |
 | `loops` | 540 | 89.3 MB | .wav 537, .zip 3 |
 | `OLPC` | 40 | 5.2 MB | .wav 40 |
 | `Salamander` | 647 | 1.8 GB | .wav 641, .py 2, .sfz 2, .md 1, (ohne) 1 |
@@ -299,6 +335,34 @@
 - LumiViz S275, Freigabe Patrik zu AT1 a / AT2 a) mit `curl`, nur diese drei Dateien. Die Adressen aller 50 Dateien der
 - Lizenz:** wie bei Gitarre und Harfe aus derselben Datenbank (siehe
 - `…\samples\Klasse 2 - Gezupfte Saite\TU_Berlin_Weinzierl_DepositOnce19858\HERKUNFT.md`, in S203 an der Dokumentation v3
+
+### Klasse 8 - Rohrblatt/Iowa_MIS_Woodwinds_pre2012
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Rohrblattinstrumente (vor 2012), pp / mf / ff, mono 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, Musical Instrument Samples (MIS), „Pre-2012 › Woodwinds“, Index
+- Lizenz:** Index MIS (wörtlich): „may be downloaded and used for any projects, without restrictions“.
+- Unterordner: `AltoSax` (18), `Bassoon` (15), `BbClarinet` (13), `Oboe` (12), `SopranoSax` (24)
+
+### Klasse 8 - Rohrblatt/TinySOL
+
+- HERKUNFT.md: Herkunft — TinySOL, ganzes Paket
+- Quelle:** Zenodo, Datensatz 3685367, DOI 10.5281/zenodo.3685367, „TinySOL: an audio dataset of isolated musical notes“, Version 6.0;
+- Geladen:** 2026-12-30 (LumiViz S325, Freigabe Patrik RO5 a), `TinySOL.tar.gz` und `TinySOL_metadata.csv`, MD5 wie auf Zenodo.
+- Lizenz:** `cc-by-4.0` (Zenodo) — Namensnennung nötig.
+- Unterordner: `Winds` (458)
+
+### Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009
+
+- HERKUNFT.md: Herkunft — UNSW, Eingangsimpedanz von Sopran- und Tenorsaxophon je Griff
+- Quelle:** Music Acoustics, University of New South Wales, Seite `https://www.phys.unsw.edu.au/music/saxophone/`; dazu Chen, Smith & Wolfe,
+- Lizenz:** keine genannt (nur „© Joe Wolfe“). Deshalb nur lokal als Prüfgröße; keine Werte daraus ins Repo oder in eine Auslieferung, ohne vorher
+
+### Klasse 8 - Rohrblatt/VCSL_TenorSaxophone
+
+- HERKUNFT.md: Herkunft — VCSL, Tenorsaxophon
+- Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Reed Aerophones/Tenor Saxophone`;
+- Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
+- Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
 
 ### loops
 

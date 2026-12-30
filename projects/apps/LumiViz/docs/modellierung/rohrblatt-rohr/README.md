@@ -6,9 +6,12 @@
 ## Stufe 37
 
 - [Quellen und Lücken](2026-12-30_S324_quellen_und_luecken.md) — was je Instrument belegt ist und was fehlt (S324).
+- [Zielgrößen aus Aufnahmen](2026-12-30_S325_zielgroessen.md) — Lautheit, Dynamik, Klangfarbe, Einschwingen je Instrument (37-1, S325).
 - [recherche/](recherche/) — die Berichte der Werkbank
-  [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen) und
-  [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung), mit Befunden des Gegenlesens im Kopf.
+  [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
+  [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),
+  [rb21](recherche/2026-12-30_S325_bohrungen_werkbank_rb21.md) (Bohrungen, Tonlöcher) und
+  [rb22](recherche/2026-12-30_S325_blatt_lippe_werkbank_rb22.md) (Blatt, Lippe, Blasdruck), mit Befunden des Gegenlesens im Kopf.
 - [Bestandsaufnahme S274](2026-12-14_S274_bestandsaufnahme.md) und
   [Messung der Vorlage am Ton, S311](../anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md).
 

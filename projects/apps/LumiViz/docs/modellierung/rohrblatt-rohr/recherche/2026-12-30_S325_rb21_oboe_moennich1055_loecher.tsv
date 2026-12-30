@@ -1,0 +1,35 @@
+# Oboe Mönnich Nr. 1055 (Markneukirchen 1962), „conservatory system“ – Tonlöcher
+# Quelle: Nederveen & de Bruijn 1967, Acustica 18(1), Tab. III „Survey of hole specifications“ (S. 56), am Seitenbild gelesen
+#   (seiten/Nederveen_deBruijn_1967_Oboe_Loecher_S0011_130dpi.png); Spaltenbedeutung S. 55:
+#   lg = Abstand Rohrspitze – Lochmitte; dH = Lochdurchmesser („not always defined uniquely“); lH = kürzeste Länge des Lochs (Kamin);
+#   d1 = Bohrung am Loch (aus Fig. 1 und 2); k = Klappe, o = offenes Fingerloch, u = unterschnitten (innen konisch erweitert);
+#   Töne in Helmholtz-Schreibung wie gedruckt (A# = tiefster Ton, 233 Hz); „+“/„−“ = dieser Ton ist mit diesem Loch zu hoch/zu tief.
+#   4b und 14b sind dasselbe Loch wie 4a und 14a in zweiter Aufgabe (keine eigenen Maße gedruckt).
+#   Löcher 1, 2, 5 „serve as an aid for overblowing“ (S. 55); bei 1 und 2 sind d1 und lH nicht gedruckt.
+# radius_mm = dH/2 (eigene Rechnung). Abstand ab Rohrspitze, mit Rohr und Hülse.
+loch	art	ton_zu	ton_offen	abstand_mm	d_bohrung_mm	d_loch_mm	radius_mm	kamin_mm	R1_mm	quelle	seite
+1	k			73		0.3	0.15			Tab. III	56
+2	k			129		0.3	0.15			Tab. III	56
+3	k	c1	d1	158	6.7	3.1	1.55	6	289	Tab. III	56
+4a	k	c1	c1#	170	6.7	3.0	1.5	6	307	Tab. III	56
+4b	k	b	c1#						307	Tab. III	56
+5	k			182	7.2	4.2	2.1	6		Tab. III	56
+6	k	b+	c1	201	7.6	3.6	1.8	6	325	Tab. III	56
+7	o	a	b	213	7.9	4.8	2.4	8.5	344	Tab. III	56
+8	k	a	a#+	230	8.3	4.2	2.1	6	365	Tab. III	56
+9	k	a	a#+	230	8.3	4.2	2.1	6	365	Tab. III	56
+10	o	g	a	246	8.7	4.7	2.35	8.5	386	Tab. III	56
+11	k, u	g	g#	275	9.5	5.0	2.5	6	409	Tab. III	56
+12	k, u	f#	g	304	10.2	7.0	3.5	5.5	434	Tab. III	56
+13	k	f+	f#	321	10.6	4.6	2.3	6	460	Tab. III	56
+14a	o, u	e	f+	337	11.0	5.6	2.8	6	486	Tab. III	56
+14b		d#	f						486	Tab. III	56
+15	k, u	e	f	351	11.3	7.3	3.65	6	486	Tab. III	56
+16	o, u	d	e	365	11.7	6.7	3.35	8.5	516	Tab. III	56
+17	k	d	d#	401	12.6	7.6	3.8	5.5	546	Tab. III	56
+18	k, u	d	d#	403	12.6	8.5	4.25	4.8	546	Tab. III	56
+19	k	c	d	431	13.3	9.7	4.85	4.5	579	Tab. III	56
+20	k, u	c	c#	463	14.0	7.6	3.8	5.4	613	Tab. III	56
+21	k	B	c	499	14.8	9.8	4.9	4.5	650	Tab. III	56
+22	k	A#	B	539	16.5	10.8	5.4	4.5	688	Tab. III	56
+—		A#		634					730	Tab. III	56
