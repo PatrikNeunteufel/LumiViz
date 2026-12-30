@@ -11,13 +11,13 @@ import sys
 
 import numpy as np
 
-SPLIT = {"clarinet": 69, "soprano": 72, "alto": 65, "tenor": 60}
-TOP = {"clarinet": 85, "soprano": 200, "alto": 200, "tenor": 200}
-TILT = {"clarinet": 3.75, "soprano": 1.0, "alto": 1.0, "tenor": 1.0}
-DYNAMIC = {"clarinet": 27.0, "soprano": 14.0, "alto": 14.0, "tenor": 14.0}
-RANGE = {"clarinet": (22, 30), "soprano": (12, 18), "alto": (12, 18), "tenor": (12, 18)}
-TILTS = {"clarinet": (3, 4.5), "soprano": (-1, 3), "alto": (-1, 3), "tenor": (-1, 3)}
-TIGHT = {"clarinet": 1.0, "soprano": 2.0, "alto": 1.0, "tenor": 2.0}
+SPLIT = {"clarinet": 69, "soprano": 72, "alto": 65, "tenor": 60, "oboe": 75, "bassoon": 54}
+TOP = {"clarinet": 85, "soprano": 200, "alto": 200, "tenor": 200, "oboe": 85, "bassoon": 66}
+TILT = {"clarinet": 3.75, "soprano": 1.0, "alto": 1.0, "tenor": 1.0, "oboe": 1.0, "bassoon": 1.0}
+DYNAMIC = {"clarinet": 27.0, "soprano": 14.0, "alto": 14.0, "tenor": 14.0, "oboe": 14.0, "bassoon": 14.0}
+RANGE = {"clarinet": (22, 30), "soprano": (12, 18), "alto": (12, 18), "tenor": (12, 18), "oboe": (12, 18), "bassoon": (12, 18)}
+TILTS = {"clarinet": (3, 4.5), "soprano": (-1, 3), "alto": (-1, 3), "tenor": (-1, 3), "oboe": (-1, 3), "bassoon": (-1, 3)}
+TIGHT = {"clarinet": 1.0, "soprano": 2.0, "alto": 1.0, "tenor": 2.0, "oboe": 1.0, "bassoon": 1.0}
 STRENGTH = {"pp": 0, "mf": 1, "ff": 2, "vl2": 1, "vl3": 2}
 NAMES = ["pp", "p", "mf", "f", "ff"]
 NOTE = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split()

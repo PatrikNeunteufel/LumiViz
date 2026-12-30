@@ -12,6 +12,11 @@
  *              falls with the opening) and how much it damps more, for `stiff` also how much stiffer the reed is there; targets from 2026-12-30_S325_ansatz_ziele.py
  *        2026-12-30_S325_lippentafel.exe low <instrument> <lips> [keys]   the lowest keys: how the onset and the width of the
  *              reed decide whether the tone comes in its register
+ *        2026-12-30_S325_lippentafel.exe check <instrument>   the same for one instrument over a grid of reference masses
+ *        2026-12-30_S325_lippentafel.exe tuning <instrument>  resonance of each fingering with the volume at the input
+ * 37-6 (S326): the double reeds `oboe` and `bassoon`. Options at the end, name=value: extra= volume behind the blades beside the
+ * channel [cm^3], vent= diameter of the octave holes of the oboe [mm], pip= radius of the hole in the crook [mm], pipat= its place [mm],
+ * half= radius that the half hole of the bassoon leaves open [mm], width= effective width of the slit [mm].
  * The radiated partials are those of the mouthpiece pressure times the radiated pressure per Pa from the matrices (mean at
  * 1 m). Loudness: K-weighted sum of the partials [dB re 1 Pa^2]. Width and lay are the same for all keys of an instrument.
  * Build: 2026-12-30_S325_zeitschritt_bau.bat 2026-12-30_S325_lippentafel.cpp <target.exe>
@@ -37,14 +42,95 @@ struct Instrument
     double lo[4], hi[4];       ///< closing pressure [kPa], opening [mm], resonance [Hz], damping
     double tip = 0.3;          ///< length of the reference mass
     double factor = kTenorFactor;
+    bool doubleReed = false;
+    double lowestHz = 60.0;
+    std::vector<std::array<double, 5>> breath = {};  ///< key, then least and most P in pp and in ff [Pa]; linear in between
 };
+
+/// Options of 37-6; negative = default of the instrument.
+struct Options
+{
+    double extra = -1.0, vent = 0.3, pip = 0.4, pipAt = 280.0, half = 1.5, width = -1.0;
+};
+Options g_options;
 
 Instrument instrument(const std::string& name)
 {
     if (name == "clarinet") return {name, wood::clarinet(), 0.0, 98.6e-6, 0.0125, {5.0, 0.25, 700.0, 0.1}, {12.0, 0.8, 3000.0, 1.2}, 0.0};
     if (name == "soprano") return {name, wood::sopranoSaxophone(), wood::kSopranoReedVolumeM3, 0.65e-4, 0.010, {3.5, 0.25, 800.0, 0.1}, {10.0, 0.7, 3500.0, 1.3}, 0.3, 1.0};
     if (name == "alto") return {name, wood::altoSaxophone(), wood::kAltoReedVolumeM3, 0.85e-4, 0.0115, {3.0, 0.3, 700.0, 0.1}, {9.0, 0.9, 3000.0, 1.3}, 0.3, 1.0};
+    if (name == "oboe")
+    {
+        // slit: height 0.5 mm, width 6.5 mm at the tip (Almeida et al. 2007 Fig. 14), parabolic: 2/3 of the width; blade area from the bassoon with the
+        // square of the width (assumed). Closing pressure without lip 33 kPa (Fig. 11). Breath: Fuks & Sundberg 1996, two players, 10 % beyond
+        Instrument i{name, wood::oboe(), 0.25e-6, 5.3e-6, 0.0043, {6.0, 0.12, 1000.0, 0.1}, {33.0, 0.6, 5000.0, 1.3}, 0.12, 1.0, true};
+        i.breath = {{58, 3400, 4500, 3600, 5600}, {65, 3400, 4500, 3950, 7500}, {70, 3500, 4700, 4000, 8300}, {77, 3900, 5200, 5400, 11100}, {82, 4000, 5400, 6000, 12000}, {86, 4300, 5500, 7000, 12200}};
+        if (g_options.extra >= 0.0) i.reedVolume = g_options.extra * 1e-6;
+        if (g_options.width > 0.0) i.width = g_options.width * 1e-3;
+        return i;
+    }
+    if (name == "bassoon")
+    {
+        // Grothe 2014 Tab. 3.2: slit 9.3 mm^2 at 1 mm, blade 26 mm^2; equivalent volume 1.9 cm^3 (p. 35) less the channel of 0.97 cm^3.
+        // Closing pressure 12 kPa without lip, 7.4 +- 1.8 in play (Tab. 4.2, 5.1). Breath: Fuks & Sundberg 1996, two players, 10 % beyond
+        Instrument i{name, wood::bassoon(), 0.93e-6, 26.0e-6, 0.0093, {3.0, 0.25, 900.0, 0.1}, {12.3, 1.2, 2600.0, 1.3}, 0.40, 1.4, true, 45.0};
+        i.breath = {{34, 1150, 1750, 1500, 2800}, {41, 1300, 1850, 1700, 3350}, {46, 1400, 2250, 2050, 3750}, {53, 1600, 2500, 2200, 4000}, {58, 1950, 3050, 2850, 5700}, {65, 2400, 3550, 3700, 7000}};
+        if (g_options.extra >= 0.0) i.reedVolume = g_options.extra * 1e-6;
+        if (g_options.width > 0.0) i.width = g_options.width * 1e-3;
+        return i;
+    }
     return {"tenor", wood::tenorSaxophone(), wood::kTenorReedVolumeM3, 1.0e-4, 0.015, {3.0, 0.3, 500.0, 0.1}, {14.0, 1.4, 2500.0, 1.3}, 0.3};
+}
+
+/// The channel of the reed in front of the bore: places [mm] and areas [mm^2] from the tip.
+std::vector<std::array<double, 2>> channelOf(const std::string& name)
+{
+    // Almeida et al. 2007 Fig. 14, read off; the constriction and what follows is the staple, already part of the bore
+    if (name == "oboe") return {{0, 2.6}, {5, 3.1}, {10, 4.4}, {15, 4.7}, {20, 5.8}, {26, 6.4}};
+    // Grothe 2014 p. 62: parabola to ellipse up to the first wire, then ellipses; 10 mm sit over the crook (assumed)
+    return {{0, 15.4}, {13.25, 23.5}, {26.5, 24.9}, {34, 20.2}, {45, 21.2}};
+}
+
+/// Puts the channel in front and opens what helps the second register.
+void addDoubleReed(const std::string& name, const wood::Woodwind& w, const wood::Fingering& f, Bore& b)
+{
+    if (name == "bassoon" && f.resonance == 2)
+    {
+        if (f.key <= 56)  // F sharp 3 to G sharp 3: the first finger leaves its hole half open
+        {
+            for (std::size_t i = 0; i < b.holes.size(); ++i)
+                if (w.holeNames[i] == "f" && g_options.half > 0.0) b.holes[i].open = true, b.holes[i].radiusM = g_options.half * 1e-3;
+        }
+        else if (g_options.pip > 0.0)  // above: the hole in the crook is open
+        {
+            ToneHole h;
+            h.positionM = g_options.pipAt * 1e-3;
+            h.radiusM = g_options.pip * 1e-3;
+            h.chimneyM = 0.002;
+            h.open = true;
+            b.holes.insert(b.holes.begin(), h);
+        }
+    }
+    if (name == "oboe" && f.resonance == 2)
+        for (std::size_t i = 0; i < b.holes.size(); ++i)
+            if (w.holeNames[i] == "1" || w.holeNames[i] == "2") b.holes[i].radiusM = 0.5e-3 * g_options.vent;
+    const auto c = channelOf(name);
+    std::vector<Section> front;
+    for (std::size_t i = 1; i < c.size(); ++i)
+    {
+        Section s = b.sections.front();
+        s.lengthM = (c[i][0] - c[i - 1][0]) * 1e-3;
+        s.radiusInM = std::sqrt(c[i - 1][1] / kPi) * 1e-3;
+        s.radiusOutM = std::sqrt(c[i][1] / kPi) * 1e-3;
+        front.push_back(s);
+    }
+    const double shift = c.back()[0] * 1e-3;
+    b.sections.insert(b.sections.begin(), front.begin(), front.end());
+    for (ToneHole& h : b.holes)
+    {
+        if (h.placeM < 0.0 && name == "bassoon") h.placeM = 10.0;
+        h.positionM += shift;
+    }
 }
 
 struct Tube
@@ -69,6 +155,7 @@ std::vector<Tube> tubes(const Instrument& in, const Air& air)
         t.resonance = f.resonance;
         t.bore = wood::fingeredBore(in.w, f);
         t.bore.inputVolumeM3 = 0.0;
+        if (in.doubleReed) addDoubleReed(in.name, in.w, f, t.bore);
         if (in.reedVolume <= 0.0)
         {
             t.bore.sections.front().lengthM -= kClarinetReedLength;
@@ -84,6 +171,7 @@ std::vector<Tube> tubes(const Instrument& in, const Air& air)
         else
         {
             const std::size_t hole = registerHole(t.bore);
+            if (hole >= t.bore.holes.size()) return;
             const double x = t.bore.holes[hole].positionM;
             Reference below;
             if (in.reedVolume > 0.0) below = {in.factor, (in.tip + x) * waveImpedance(part(t.bore, x, 1e9), air) / air.speedOfSound};
@@ -113,10 +201,10 @@ struct Tone
     double h[10] = {};
 };
 
-Tone measure(const Signals& s, const Reed& reed, const Tube& t)
+Tone measure(const Signals& s, const Reed& reed, const Tube& t, double lowestHz = 60.0)
 {
     Tone o;
-    const Verdict v = judge(s, reed, 48000, 60.0, 0.12, 0.98);
+    const Verdict v = judge(s, reed, 48000, lowestHz, 0.12, 0.98);
     o.hz = v.hz;
     o.periodicity = v.periodicity;
     o.peak = v.peak;
@@ -172,6 +260,18 @@ Reed reedFor(const Instrument& in, const double* v, double& volume, const Air& a
     const double w = 2.0 * kPi * v[2];
     r.mass = r.stiffness / (w * w);
     r.resistance = v[3] * std::sqrt(r.stiffness * r.mass);
+    if (in.doubleReed)
+    {
+        // Grothe 2014 p. 85: h = H (1 - dp/p_M)^1.5, independent of the lip. A spring with two thirds of p_M/H and a quadratic contact from
+        // 0.6 H on follow it to 0.05 p_M; v[0] is the pressure that closes the slit, spring and contact together
+        r.stiffness = v[0] * 1e3 / (1.5 * r.gap);
+        r.mass = r.stiffness / (w * w);
+        r.resistance = v[3] * std::sqrt(r.stiffness * r.mass);
+        r.contactGap = 0.6 * r.gap;
+        r.contact = v[0] * 1e3 / 3.0 / (r.contactGap * r.contactGap);
+        volume = std::max(0.0, in.reedVolume - r.equivalentVolume(air));
+        return r;
+    }
     r.contact *= 0.6;
     r.contactGap = std::min(r.contactGap, 0.6 * r.gap);
     volume = in.reedVolume > 0.0 ? std::max(0.0, in.reedVolume - r.equivalentVolume(air)) : 0.0;
@@ -186,7 +286,7 @@ Tone play(const Instrument& in, const Tube& t, const double* v, double pressure,
     p.onset = breath ? Onset::Breath : Onset::Tongue;
     p.riseS = breath ? 0.05 : 0.002;
     p.seconds = seconds;
-    return measure(t.resonance == 1 ? simulate(ReflectionTube(t.whole), r, p, 48000, air) : simulate(HoleTube(t.split, 48000, air, kh), r, p, 48000, air), r, t);
+    return measure(t.resonance == 1 ? simulate(ReflectionTube(t.whole), r, p, 48000, air) : simulate(HoleTube(t.split, 48000, air, kh), r, p, 48000, air), r, t, in.lowestHz);
 }
 
 std::string row(int key, int resonance, int index, double pressure, const double* v, const Tone& o)
@@ -343,8 +443,19 @@ void path(const std::string& name, const std::string& way, const std::string& ta
         }
     }
     const bool cl = name == "clarinet", lip = way != "pressure", stiff = way == "stiff";
-    Path lo = {in.lo[0], in.lo[1], in.lo[2], in.lo[3], cl ? 2200.0 : 1600.0, cl ? 4200.0 : 3400.0, lip ? 0.35 : 1.0, 1.0, 1.0};
+    Path lo = {in.lo[0], in.lo[1], in.lo[2], in.lo[3], cl ? 2200.0 : 1600.0, cl ? 4200.0 : 3400.0, lip ? (in.doubleReed ? 0.25 : 0.35) : 1.0, 1.0, 1.0};
     Path hi = {in.hi[0], in.hi[1], in.hi[2], in.hi[3], cl ? 3100.0 : 2700.0, cl ? 5800.0 : 5000.0, 1.0, lip ? 4.0 : 1.0, stiff ? 4.0 : 1.0};
+    // the breath of the double reeds is measured per key
+    std::vector<Path> los(t.size(), lo), his(t.size(), hi);
+    for (std::size_t i = 0; i < t.size() && !in.breath.empty(); ++i)
+        for (std::size_t q = 0; q < 4; ++q)
+        {
+            std::size_t b = 1;
+            while (b + 1 < in.breath.size() && in.breath[b][0] < t[i].key) ++b;
+            const double x = (t[i].key - in.breath[b - 1][0]) / (in.breath[b][0] - in.breath[b - 1][0]);
+            const double value = in.breath[b - 1][q + 1] + x * (in.breath[b][q + 1] - in.breath[b - 1][q + 1]);
+            (q % 2 == 0 ? los : his)[i][4 + q / 2] = value;
+        }
     std::mt19937_64 random(static_cast<unsigned>(seed));
     const auto uniform = [&] { return static_cast<double>(random() >> 11) / 9007199254740992.0; };
     const auto normal = [&] { return std::sqrt(-2.0 * std::log(1.0 - uniform())) * std::cos(2.0 * kPi * uniform()); };
@@ -360,7 +471,7 @@ void path(const std::string& name, const std::string& way, const std::string& ta
             {
                 Path& x = c[i * many + k];
                 if (gen == 0)
-                    for (std::size_t q = 0; q < kPath; ++q) x[q] = lo[q] * std::pow(hi[q] / lo[q], uniform());
+                    for (std::size_t q = 0; q < kPath; ++q) x[q] = los[i][q] * std::pow(his[i][q] / los[i][q], uniform());
                 else
                 {
                     // from the key itself or from a neighbour in the same register
@@ -368,7 +479,7 @@ void path(const std::string& name, const std::string& way, const std::string& ta
                     if (from < 0 || from >= static_cast<std::ptrdiff_t>(t.size()) || t[static_cast<std::size_t>(from)].resonance != t[i].resonance) from = static_cast<std::ptrdiff_t>(i);
                     const double width = k == 0 ? 0.0 : 0.25 * std::pow(0.9, gen);
                     for (std::size_t q = 0; q < kPath; ++q)
-                        x[q] = std::clamp(best[k == 0 ? i : static_cast<std::size_t>(from)][q] * std::pow(hi[q] / lo[q], width * normal()), lo[q], hi[q]);
+                        x[q] = std::clamp(best[k == 0 ? i : static_cast<std::size_t>(from)][q] * std::pow(hi[q] / lo[q], width * normal()), los[i][q], his[i][q]);
                 }
             }
         // distance to the mean of the neighbours: smooth curves over the keys
@@ -483,11 +594,32 @@ void low(const std::string& name, int n, int keys)
     }
 }
 
-void check()
+void tuning(const std::string& name)
 {
     const Air air = airAt(26.85);
-    for (const char* name : {"soprano", "alto", "tenor"})
-    for (double tip : {0.0, 0.2, 0.4})
+    const Instrument in = instrument(name);
+    for (const Tube& t : tubes(in, air))
+    {
+        const auto m = modesFromMagnitude(
+            [&](double hz) {
+                const Complex y(0.0, 2.0 * kPi * hz * in.reedVolume / (air.density * air.speedOfSound * air.speedOfSound));
+                return std::abs(1.0 / (1.0 / inputImpedance(t.bore, hz, air) + y));
+            },
+            40, 3000, 1.0, 4);
+        std::printf("%-4s reg %d", noteName(t.key).c_str(), t.resonance);
+        for (std::size_t i = 0; i < m.size() && i < 3; ++i)
+            std::printf("  %7.1f Hz %+6.0f cents", m[i].hz, cents(m[i].hz, keyHz(t.key) * (static_cast<double>(i) + 1.0) / t.resonance));
+        std::printf("\n");
+    }
+}
+
+void check(const std::string& only)
+{
+    const Air air = airAt(26.85);
+    const std::vector<std::string> names = only.empty() ? std::vector<std::string>{"soprano", "alto", "tenor"} : std::vector<std::string>{only};
+    const std::vector<double> tips = only.empty() ? std::vector<double>{0.0, 0.2, 0.4} : std::vector<double>{0.12, 0.25, 0.4, 0.5, 0.6};
+    for (const std::string& name : names)
+    for (double tip : tips)
     for (double factor : {1.0, 1.4})
     {
         Instrument in = instrument(name);
@@ -499,8 +631,8 @@ void check()
         for (const Tube& x : t)
         {
             if (x.resonance != 1) continue;
-            const auto a = modesFromMagnitude([&](double hz) { return std::abs(inputImpedance(x.bore, hz, air)); }, 60, 3000, 2.0, 3);
-            const auto b = modesFromMagnitude([&](double hz) { return std::abs(impedanceOf(x.whole, hz)); }, 60, 3000, 2.0, 3);
+            const auto a = modesFromMagnitude([&](double hz) { return std::abs(inputImpedance(x.bore, hz, air)); }, 45, 3000, 2.0, 3);
+            const auto b = modesFromMagnitude([&](double hz) { return std::abs(impedanceOf(x.whole, hz)); }, 45, 3000, 2.0, 3);
             for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i)
             {
                 worstCents = std::max(worstCents, std::abs(cents(b[i].hz, a[i].hz)));
@@ -508,7 +640,7 @@ void check()
             }
             for (double hz = 10.0; hz < 23000.0; hz += 5.0) largest = std::max(largest, std::abs(firResponse(x.whole.reflection, hz, 48000)));
         }
-        std::printf("%s, tip %.3f m, factor %.1f: first three peaks, first register: at most %.2f cents, %.2f dB; |R| at most %.5f\n", name, in.tip, in.factor, worstCents, worstDb, largest);
+        std::printf("%s, tip %.3f m, factor %.1f: first three peaks, first register: at most %.2f cents, %.2f dB; |R| at most %.5f\n", name.c_str(), in.tip, in.factor, worstCents, worstDb, largest);
     }
 }
 
@@ -516,8 +648,18 @@ void check()
 
 int main(int argc, char** argv)
 {
+    for (; argc > 1 && std::string(argv[argc - 1]).find('=') != std::string::npos; --argc)
+    {
+        const std::string a = argv[argc - 1], key = a.substr(0, a.find('='));
+        const double value = std::atof(a.substr(a.find('=') + 1).c_str());
+        double* to = key == "extra" ? &g_options.extra : key == "vent" ? &g_options.vent : key == "pip" ? &g_options.pip : key == "pipat" ? &g_options.pipAt
+                   : key == "half" ? &g_options.half : key == "width" ? &g_options.width : nullptr;
+        if (to == nullptr) return std::printf("unknown option %s\n", key.c_str()), 2;
+        *to = value;
+    }
     const std::string part = argc > 1 ? argv[1] : "";
-    if (part == "check") check();
+    if (part == "check") check(argc > 2 ? argv[2] : "");
+    else if (part == "tuning" && argc > 2) tuning(argv[2]);
     else if (part == "low" && argc > 3) low(argv[2], std::atoi(argv[3]), argc > 4 ? std::atoi(argv[4]) : 6);
     else if (part == "path" && argc > 5) path(argv[2], argv[3], argv[4], argv[5], argc > 6 ? std::atoi(argv[6]) : 16, argc > 7 ? std::atoi(argv[7]) : 1);
     else if (part == "lips" && argc > 4) given(argv[2], argv[3], argv[4], argc > 5 && std::string(argv[5]) == "breath", argc > 6 ? std::atof(argv[6]) : 0.5, argc > 7 ? std::atof(argv[7]) : 0.0);
