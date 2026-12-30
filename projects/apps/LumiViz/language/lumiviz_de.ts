@@ -7456,6 +7456,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>34m-10h-2 (BH3 a): das Gleiten von Lippe, Druck und Zug in die nächste Note, mindestens die Zeit der Hand am Zug; 50 ms je Halbton, ab 25 ms bricht die Trompete abwärts um 18 dB ein; Annahme (S294)</translation>
     </message>
     <message>
+        <source>37-7e: natural fluctuation of pitch and level in the held note and the noise of the jet, measured on 1058 recorded notes (Iowa MIS, TinySOL, VCSL) and on the core with the same chain and set through the model; pitch of the tenor saxophone taken from the alto, its pp assumed (no recording); act only with a seed per occurrence</source>
+        <translation>37-7e: natürliche Schwankung von Tonhöhe und Pegel im gehaltenen Ton und das Geräusch des Strahls, an 1058 aufgenommenen Tönen (Iowa MIS, TinySOL, VCSL) und am Kern mit derselben Kette gemessen und durch das Modell hindurch gesetzt; Tonhöhe des Tenorsaxophons vom Alt übernommen, sein pp angenommen (keine Aufnahme); wirken nur mit einer Saat je Vorkommen</translation>
+    </message>
+    <message>
         <source>3rd inv.</source>
         <translation>3. Umk.</translation>
     </message>
@@ -8834,6 +8838,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Breath noise: turbulence in the cup, pp</source>
         <translation>Atemgeräusch: Turbulenz im Kessel, pp</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence of the jet, ff</source>
+        <translation>Atemgeräusch: Turbulenz des Strahls, ff</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence of the jet, mf</source>
+        <translation>Atemgeräusch: Turbulenz des Strahls, mf</translation>
+    </message>
+    <message>
+        <source>Breath noise: turbulence of the jet, pp</source>
+        <translation>Atemgeräusch: Turbulenz des Strahls, pp</translation>
     </message>
     <message>
         <source>Breathing Ring</source>
@@ -13404,6 +13420,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Stimmkorrektur, pp</translation>
     </message>
     <message>
+        <source>Pitch: natural spread, ff</source>
+        <translation>Tonhöhe: natürliche Schwankung, ff</translation>
+    </message>
+    <message>
+        <source>Pitch: natural spread, mf</source>
+        <translation>Tonhöhe: natürliche Schwankung, mf</translation>
+    </message>
+    <message>
+        <source>Pitch: natural spread, pp</source>
+        <translation>Tonhöhe: natürliche Schwankung, pp</translation>
+    </message>
+    <message>
         <source>Pixelates the image into blocks.</source>
         <translation>Verpixelt das Bild zu Blöcken.</translation>
     </message>
@@ -15016,6 +15044,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Strength of the blend in percent (0..100): scales the opacity of the trail — 100 = full, 0 = nothing is drawn.</source>
         <translation>Stärke der Mischung in Prozent (0..100): skaliert die Deckkraft des Trails — 100 = voll, 0 = es wird nichts gezeichnet.</translation>
+    </message>
+    <message>
+        <source>Strength: natural spread, ff</source>
+        <translation>Stärke: natürliche Schwankung, ff</translation>
+    </message>
+    <message>
+        <source>Strength: natural spread, mf</source>
+        <translation>Stärke: natürliche Schwankung, mf</translation>
+    </message>
+    <message>
+        <source>Strength: natural spread, pp</source>
+        <translation>Stärke: natürliche Schwankung, pp</translation>
     </message>
     <message>
         <source>Stretch X</source>

@@ -64,11 +64,10 @@ Der erste Bau brauchte mit geteiltem Rohr bis 7,2 %. Rund 3 Prozentpunkte davon 
 Rate. Jetzt liest ein einziges Filter den Klang gleich an den Stellen der Ausgabe, als Skalarprodukt mit AVX. Pegel und Register blieben dabei gleich.
 
 Gemessen allein auf CCD2, zweimal, mit gleichmäßiger Taktprobe daneben (1,1 bis 1,2 ms). Laufende Linien kosten nichts dazu. Der Kipppunkt von RO20 a ist nicht erreicht; für
-Schwankung und Atemgeräusch (37-7e) bleiben am Fagott 0,3 Prozentpunkte.
+Schwankung und Atemgeräusch blieben am Fagott 0,3 Prozentpunkte; gebraucht haben sie rund 0,1 ([37-7e](2026-12-30_S326_schwankung_atem.md)).
 
 ## 4. Offen
 
-- **37-7e:** die Reserve der Rechenzeit ist klein; das Atemgeräusch darf im geteilten Rohr höchstens 0,3 Prozentpunkte kosten.
 - **37-7f:** die 20 Töne außerhalb ihres Registers; dazu, ob die Tonhöhe beim weichen Ansatz hörbar gleitet (Kipppunkt von RO21 a). Das lässt sich erst messen, wenn pp und ff
   gestimmt sind.
 - **37-8:** Der Hinweis zur Linie *lip* im Instrument-Editor (`InstrumentEditorLanes.cpp`) beschreibt nur das Blech.

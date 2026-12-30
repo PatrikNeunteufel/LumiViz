@@ -20,6 +20,9 @@
  * **Closing of the slit:** max(h, 0) has a corner, and the partials it makes above half the rate fold back into the hearing range. The opening
  * therefore is the mean of max(h, 0) over the two samples the central difference spans, with the last velocity.
  *
+ * **Turbulence (37-7e):** the jet breaks up in the mouthpiece; that is a jump of the pressure between the volume behind the reed and the tube,
+ * `step` takes it as `jumpPa`. With 0 no sample changes.
+ *
  * Pure C++ without Qt, deterministic.
  */
 #pragma once
@@ -72,10 +75,12 @@ public:
     /// One sample with the pressure in the mouth; the tongue holds the reed at `tongueM` or further towards the lay (≤ 0: away);
     /// it is a stiff spring, held at the full opening it leaves some percent of the slit open.
     /// Returns the forward wave for `soundOutside`.
-    double step(double mouthPa, double tongueM = 0.0);
+    double step(double mouthPa, double tongueM = 0.0, double jumpPa = 0.0);
 
     [[nodiscard]] double mouthpiecePressure() const { return m_p; }
     [[nodiscard]] double opening() const { return m_reed.openingM - m_y; }  ///< negative inside the lay
+    /// The velocity of the jet through the slit in the last sample [m/s], 0 while it is closed or the air flows back.
+    [[nodiscard]] double jetVelocity() const;
     /// The most Newton steps a sample has needed so far (for tests).
     [[nodiscard]] int mostSteps() const { return m_mostSteps; }
 
@@ -85,7 +90,7 @@ private:
     Air m_air;
     double m_step, m_volumeM3, m_flowPerRoot = 0.0, m_yVolume = 0.0;
     double m_y = 0.0, m_y1 = 0.0;              // position now and one sample ago
-    double m_p = 0.0, m_volumeFlow = 0.0;
+    double m_p = 0.0, m_volumeFlow = 0.0, m_drop = 0.0;
     int m_mostSteps = 0;
 };
 

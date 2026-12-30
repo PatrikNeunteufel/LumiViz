@@ -2,7 +2,7 @@
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 37,
 > in Arbeit seit 2026-12-30 (S324); Bohrungen und Griffe aller sechs Instrumente gebaut (37-2, 37-3), der Kern `reedPipe` steht,
-> noch ungestimmt (37-7d).
+> noch ungestimmt (37-7e).
 
 ## Stufe 37
 
@@ -23,6 +23,7 @@
 - [Blatt und Zeitschritt](2026-12-30_S326_blatt_zeitschritt.md) — das Blatt unter der Lippe am Rohr: Rechenzeit, die Töne der Proben, Spiegelungen bei 48 kHz (37-7b, S326).
 - [Klangfarbe, Ansatz, zweite Resonanz](2026-12-30_S326_klangfarbe_ansatz.md) — zwei Fehler des Rohrs behoben, das Fagott gegen Grothes Messung im Blatt, Arten des weichen Ansatzes (37-7c, S326).
 - [Kern `reedPipe`](2026-12-30_S326_kern_reedpipe.md) — Tafel und Vorlagen, Wirkung der Linien, der Weg der Lippe, Rechenzeit (37-7d, S326; RO21 a).
+- [Schwankung und Atemgeräusch](2026-12-30_S326_schwankung_atem.md) — an 1058 Tönen gemessen, die Werte je Instrument, Berichtigung zu 37-1 (37-7e, S326).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

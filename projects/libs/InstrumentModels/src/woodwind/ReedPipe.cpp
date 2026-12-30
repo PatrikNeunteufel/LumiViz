@@ -5,6 +5,7 @@
 #include "InstrumentModels/woodwind/ReedPipe.hpp"
 
 #include "InstrumentModels/common/DotProduct.hpp"
+#include "InstrumentModels/common/Fluctuation.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,6 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <numbers>
+#include <optional>
 #include <utility>
 
 namespace lumi::core_models::woodwind
@@ -25,6 +27,7 @@ namespace
 constexpr double kPi = std::numbers::pi;
 constexpr std::size_t kGrid = kPipeRate / 1000;        // the player moves once per millisecond, linear in between
 constexpr std::size_t kHold = 20 * kGrid;              // the tongue on the reed before the note
+constexpr double kDriftSmoothHz = 10.0;                // see `Drift`
 constexpr double kSoftWaitS = 0.010;                   // a soft note grows from here on
 
 double geometric(double a, double b, double x) { return a * std::pow(b / a, x); }
@@ -92,11 +95,42 @@ private:
     std::vector<double> m_h;  // per phase 2·half values
 };
 
+/// The slow fluctuation of the player, one step per point of the grid: the processes of `Fluctuation` behind a low-pass of first order, variance 1.
+class Drift
+{
+public:
+    Drift(std::uint32_t seed, double cornerHz) : m_random(seed), m_raw(m_random)
+    {
+        const double c = share(cornerHz), rest = std::sqrt(c - c * c);
+        m_y1 = c * m_raw.first() + rest * m_random.normal();
+        m_y2 = c * m_raw.second() + rest * m_random.normal();
+        m_scale = 1.0 / std::sqrt(c);
+    }
+    void step(double cornerHz)
+    {
+        static const double part = 1.0 - std::exp(-2.0 * kPi * kDriftSmoothHz * 1e-3);
+        for (int i = 0; i < kFluctuationInterval; ++i) m_raw.step(m_random, 1e-3 / kFluctuationInterval, cornerHz);  // one exact step of the processes
+        m_y1 += part * (m_raw.first() - m_y1);
+        m_y2 += part * (m_raw.second() - m_y2);
+        m_scale = 1.0 / std::sqrt(share(cornerHz));
+    }
+    [[nodiscard]] double pitch() const { return m_scale * m_y1; }
+    [[nodiscard]] double strength() const { return m_scale * m_y2; }
+
+private:
+    /// The variance that is left behind the low-pass, and the covariance with its input.
+    static double share(double cornerHz) { return kDriftSmoothHz / (kDriftSmoothHz + cornerHz); }
+    RandomSequence m_random;
+    Fluctuation m_raw;
+    double m_y1 = 0.0, m_y2 = 0.0, m_scale = 1.0;
+};
+
 /// What the player does at one point of the grid.
 struct Move
 {
     Embouchure embouchure;
     double level = 1.0;
+    double noise = 0.0;  ///< ε of the turbulence
     double speed = 1.0;  ///< time of the calculation per time of the note
 };
 
@@ -104,6 +138,8 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
 {
     std::vector<Move> moves(count);
     const double keyHz = 440.0 * std::exp2((a.note - 69) / 12.0);
+    std::optional<Drift> drift;
+    if (a.seed != 0 && (p.pitchSpreadCent.any() || p.strengthSpread.any())) drift.emplace(a.seed, p.spreadCornerHz.at(std::clamp(a.strength.at(0), 0.0, 1.0)));
     for (std::size_t g = 0; g < count; ++g)
     {
         const double t = static_cast<double>(g) * 1e-3;
@@ -115,9 +151,17 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
             strength = p.softStrength + (strength - p.softStrength) * (0.5 - 0.5 * std::cos(kPi * x));
         }
         Move& m = moves[g];
+        double cent = 0.0;
+        if (a.seed != 0) m.noise = p.jetNoise.at(strength);
+        if (drift)
+        {
+            if (g > 0) drift->step(p.spreadCornerHz.at(strength));
+            cent = p.pitchSpreadCent.at(strength) * drift->pitch();
+            strength += p.strengthSpread.at(strength) * drift->strength();  // beyond pp and ff the geometric way goes on
+        }
         m.embouchure = embouchureAt(p, a.note, strength, a.lip.at(frame));
         m.level = a.level.at(frame);
-        const double cent = a.pitchCent.at(frame) + a.vibratoCent.at(frame) * std::sin(2.0 * kPi * a.vibratoHz * t + a.vibratoPhase) + correctionAt(p, a.note, strength);
+        cent += a.pitchCent.at(frame) + a.vibratoCent.at(frame) * std::sin(2.0 * kPi * a.vibratoHz * t + a.vibratoPhase) + correctionAt(p, a.note, strength);
         m.speed = std::clamp(a.hz / keyHz * std::exp2(cent / 1200.0), 0.25, 4.0);
     }
     return moves;
@@ -186,6 +230,11 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
     const double held = now.lip.openingM;
     ReedRun run(reedUnder(shape, now.lip), p.instrument.playedVolumeM3, airAt(p.airC), Pipe(filter, p.jetLoss));
     run.close();
+    std::optional<RandomSequence> random;
+    std::optional<JetNoise> jet;
+    if (a.seed != 0 && p.jetNoise.any()) random.emplace(std::uint64_t{a.seed} | std::uint64_t{1} << 32), jet.emplace(kPipeRate / 2, p.jetNoiseQ, p.jetNoisePerU);
+    const double density = airAt(p.airC).density;
+    double jump0 = 0.0, jump1 = 0.0;  // drawn every other sample, in between their mean
     std::vector<double> forward(steps), pressure, opening;
     if (inner != nullptr) pressure.resize(lead + steps), opening.resize(lead + steps);
     std::size_t now0 = 0;  // the point of the grid before the start of the block
@@ -199,11 +248,12 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
         const double v = moves[now0].speed, rise = moves[now0 + 1].speed - v;
         return static_cast<double>(now0) + 2.0 * left / (v + std::sqrt(v * v + 2.0 * rise * left));
     };
-    double t0 = timeAt(0);
+    double t0 = timeAt(0), noise0 = moves.front().noise;
     for (std::size_t from = 0; from < steps; from += kGrid)
     {
         const double t1 = timeAt(from + kGrid);
         const Embouchure next = move(t1);
+        const double noise1 = moves[static_cast<std::size_t>(std::clamp(t1, 0.0, static_cast<double>(moves.size() - 1)))].noise;
         if (from > 0 && !same(now.lip, next.lip)) run.setReed(reedUnder(shape, now.lip));
         for (std::size_t k = 0; k < kGrid && from + k < steps; ++k)
         {
@@ -213,11 +263,18 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
             mouth *= std::min(1.0, static_cast<double>(i) / (p.attackS * kPipeRate));
             if (t > a.holdS) mouth *= t < a.holdS + p.releaseS ? 0.5 + 0.5 * std::cos(kPi * (t - a.holdS) / p.releaseS) : 0.0;
             const double lift = i < kHold ? 0.0 : static_cast<double>(i - kHold) / (p.tongueS * kPipeRate);
-            forward[i] = run.step(mouth, lift < 1.0 ? held * (1.0 - lift) : 0.0);
+            if (jet && i % 2 == 0)
+            {
+                jet->setVelocity(run.jetVelocity());
+                jump0 = jump1;
+                jump1 = (noise0 + x * (noise1 - noise0)) * 0.5 * density * jet->smoothed() * jet->smoothed() * jet->step(*random);
+            }
+            forward[i] = run.step(mouth, lift < 1.0 ? held * (1.0 - lift) : 0.0, i % 2 == 0 ? 0.5 * (jump0 + jump1) : jump1);
             if (inner != nullptr) pressure[lead + i] = run.mouthpiecePressure(), opening[lead + i] = run.opening();
         }
         now = next;
         t0 = t1;
+        noise0 = noise1;
     }
 
     std::vector<double> outside = soundOutside(*filter, forward);

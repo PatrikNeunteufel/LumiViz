@@ -265,6 +265,53 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the soft attack starts at p and
     CHECK(wood::strokeFrom(with(job(60), wood::kLaneSoft, {{100, 0.0}}), p).soft);  // the switch holds from its first point on
 }
 
+TEST_CASE("InstrumentModels 37-7e core reedPipe: fluctuation and breath noise only with a seed, every seed its own tone")
+{
+    const std::string name = "clarinet";
+    const CoreType& t = wood::coreType();
+    const wood::ReedPipePerformance p = reedstart::performance(name);
+    REQUIRE(t.randomPerOccurrenceFrom);
+    CHECK(t.randomPerOccurrenceFrom(wood::valuesFrom(p)));
+    int breath = 0;
+    for (const ParameterSpec& a : t.table.values)
+        if (a.group == "Breath")
+        {
+            CAPTURE(a.name);
+            ++breath;
+            CHECK_FALSE(a.inFingerprint);  // the tuner tunes without randomness
+            CHECK(a.definesSound);
+            CHECK(a.evidenceLevel == EvidenceLevel::Measured);
+        }
+    CHECK(breath == 14);
+
+    // without a seed the tone of a core without these values, sample by sample
+    wood::ReedPipePerformance still = p;
+    still.pitchSpreadCent = still.strengthSpread = still.jetNoise = {};
+    CHECK_FALSE(t.randomPerOccurrenceFrom(wood::valuesFrom(still)));
+    const wood::ReedPipeCore stillCore(still);
+    ToneJob j = job(60, 0.5, -7);
+    std::vector<float> stillTone;
+    stillCore.compute(j, stillTone);
+    const std::vector<float> plain = play(name, j);
+    CHECK(plain == stillTone);
+
+    const auto seeded = [&](std::uint32_t seed) {
+        ToneJob s = j;
+        s.seed = seed;
+        return play(name, s);
+    };
+    const std::vector<float> one = seeded(1);
+    CHECK(one != plain);
+    CHECK(one == seeded(1));
+    CHECK(one != seeded(2));
+    CHECK(std::abs(cents(one, 60) - cents(plain, 60)) < 15.0);
+    CHECK(std::abs(db(one, 0.3, 0.5) - db(plain, 0.3, 0.5)) < 3.0);
+    // a core without the values does not listen to the seed
+    j.seed = 1;
+    stillCore.compute(j, stillTone);
+    CHECK(stillTone == plain);
+}
+
 TEST_CASE("InstrumentModels 37-7d core reedPipe: the end of a note, silent keys")
 {
     ToneJob j = job(60, 0.3);

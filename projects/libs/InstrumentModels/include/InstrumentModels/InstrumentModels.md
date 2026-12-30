@@ -1,6 +1,6 @@
 # InstrumentModels — die Rechenkerne der Instrumentklassen
 
-> **Version:** 0.86.0  
+> **Version:** 0.87.0  
 > **Datum:** 2026-12-30  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9; 36: Klasse 3, der Kern `bowedString`, solo und als Gruppe)  
@@ -252,6 +252,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 |---|---|---|
 | — | 2026-12-30 | Session 323 (36-12), nur Doku: §3.7 der Kern `bowedString`; Kopf mit Klasse 3. |
 | 0.86.0 | 2026-12-30 | Session 326 (37-7d): der Kern `reedPipe` (`woodwind/ReedPipe`, `woodwind/ReedPipeCore`), neunter der Fabrik; ungestimmt bis 37-7f. Die übrigen Kerne sind unberührt. |
+| 0.87.0 | 2026-12-30 | Session 326 (37-7e): `reedPipe` mit Schwankung von Tonhöhe und Stärke und dem Geräusch des Strahls (Gruppe *Breath*, 14 Werte je Instrument, an Aufnahmen gemessen), nur mit einer Saat je Vorkommen; `ReedRun::step` nimmt einen Drucksprung im Mundstück. Ohne Saat klingt jeder Ton wie zuvor. |
 | 0.85.0 | 2026-12-30 | Session 326 (37-7c): `Bore::openingsCoupled` (offene Löcher belasten sich außen gegenseitig, Vorgabe aus, `playedBore` schaltet ein), die Filter in `woodwind/Pipe` behalten das Nachschwingen vor dem Zeitpunkt null. (37-7b): `woodwind/Reed`, `common/StreamFir`, `ReedShape` je Instrument in `woodwind/Bores`, `soundOutside`; `Pipe` rechnet Reflexion und geteiltes Rohr in Blöcken und bei 96 kHz (RO20 a). Die übrigen Klassen sind unberührt. |
 | 0.84.0 | 2026-12-30 | Session 326 (37-7a): `woodwind/Pipe`, `playedBore`, Registerlöcher des Fagotts (20 statt 19 Löcher); in `common/Tube` `tubeResponse` (Impedanz und Flüsse in einem Durchgang) und `Bore::stepM`. Blech und Bohrungen ohne Löcher rechnen wie vorher. |
 | 0.83.0 | 2026-12-30 | Session 325 (37-3): Sopran-, Alt- und Tenorsaxophon, acht Halbtonlöcher und die Lage bis F4 am Fagott, Verlust an geschlossenen Polstern. Klarinette, Oboe und Bohrungen ohne Löcher rechnen wie vorher. |

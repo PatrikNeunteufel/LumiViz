@@ -1,7 +1,7 @@
 # Klasse 8, Rohrblatt: Teilplan des Kerns (37-7)
 
 > **Sitzung:** S326 (2026-12-30), Opus 5.6; Vorlage zu Schritt 37-7 des Teilplans 37.  
-> **Stand:** entschieden (Patrik S326: RO17 a, RO19 a, RO20 a, RO21 a; RO18 a abgelöst); 37-7a ([Bericht](2026-12-30_S326_rohr_je_griff.md)), 37-7b ([Bericht](2026-12-30_S326_blatt_zeitschritt.md)), 37-7c ([Bericht](2026-12-30_S326_klangfarbe_ansatz.md)) und 37-7d ([Bericht](2026-12-30_S326_kern_reedpipe.md)) erledigt; als Nächstes 37-7e.
+> **Stand:** entschieden (Patrik S326: RO17 a, RO19 a, RO20 a, RO21 a; RO18 a abgelöst); 37-7a ([Bericht](2026-12-30_S326_rohr_je_griff.md)), 37-7b ([Bericht](2026-12-30_S326_blatt_zeitschritt.md)), 37-7c ([Bericht](2026-12-30_S326_klangfarbe_ansatz.md)), 37-7d ([Bericht](2026-12-30_S326_kern_reedpipe.md)) und 37-7e ([Bericht](2026-12-30_S326_schwankung_atem.md)) erledigt; als Nächstes 37-7f.
 
 ## Entscheide
 

@@ -103,7 +103,8 @@ Klarinette 26 bis 67 ms, am Alt 20 bis 268 ms.
 ## 7 Schwankung und Geräusch im gehaltenen Ton
 
 Median ohne Vibrato: Tonhöhe 1,4 bis 4,2 Cent, Pegel 0,5 bis 1,6 dB, fast alles langsamer als 2 Hz. Je Instrument und Stärke in den Kennzahlen,
-Abschnitt 7; das sind die Zielwerte für 37-5. Vibrato (Sopran, Alt): rund 5 Hz, 6 bis 9 Cent.
+Abschnitt 7; das sind die Zielwerte für 37-5. **Berichtigt in 37-7e (S326):** Die Pegelwerte von Iowa sind zu groß, das Fenster reichte bis in die Stille;
+es gelten die Werte aus [Schwankung und Atemgeräusch](2026-12-30_S326_schwankung_atem.md) §1. Vibrato (Sopran, Alt): rund 5 Hz, 6 bis 9 Cent.
 
 ## 8 Schwellen der Klasse (RO6 a bis RO9 a, Patrik S325)
 

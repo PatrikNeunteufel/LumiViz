@@ -26,9 +26,13 @@ constexpr std::string_view kFingerings = "fingerings";
 constexpr std::string_view kSections = "boreSections";
 constexpr std::string_view kHoles = "toneHoles";
 constexpr std::string_view kChannel = "reedChannel";
-constexpr std::string_view kGroups[] = {"Keys", "Bore", "Reed", "Blowing", "Tunable", "Output"};
+constexpr std::string_view kGroups[] = {"Keys", "Bore", "Reed", "Blowing", "Breath", "Tunable", "Output"};
 /// The tuner computes neither with a soft attack nor with the lines and the vibrato.
 constexpr std::string_view kPlayerOnly[] = {kLaneSoft, "softStrength", "softTime", "lipReach", "vibratoRate"};
+/// With one of these above 0 every occurrence of a note sounds different (SA1 a).
+constexpr std::string_view kRandomOn[] = {"pitchSpreadPp", "pitchSpreadMf", "pitchSpreadFf", "strengthSpreadPp", "strengthSpreadMf", "strengthSpreadFf",
+                                          "jetNoisePp",    "jetNoiseMf",    "jetNoiseFf"};
+constexpr std::string_view kBreathGroup = "Breath";
 
 ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {}, double from = 0.0,
                    double to = 1.0)
@@ -86,6 +90,13 @@ Field<ReedPipePerformance> ofReed(std::string_view name, std::string_view title,
 {
     return field<ReedPipePerformance, double>(spec(name, title, "Reed", ValueKind::Number, unit, from, to),
                                               [m](ReedPipePerformance& s) -> double& { return s.instrument.reed.*m; });
+}
+/// A value of the group *Breath* at pp, mf or ff.
+Field<ReedPipePerformance> ofBreath(std::string_view name, std::string_view title, std::string_view unit, double from, double to,
+                                    PerStrength ReedPipePerformance::* m, double PerStrength::* at)
+{
+    return field<ReedPipePerformance, double>(spec(name, title, kBreathGroup, ValueKind::Number, unit, from, to),
+                                              [m, at](ReedPipePerformance& s) -> double& { return s.*m.*at; });
 }
 
 const std::vector<Field<Section>>& sectionFields()
@@ -193,6 +204,20 @@ const std::vector<Field<ReedPipePerformance>>& fields()
         number<P>("softTime", "Soft attack: growing time", "Blowing", "s", 0.0, 2.0, &P::softS),
         number<P>("lipReach", "Lip lane: opening at the end of the lane", "Blowing", "", 1.0, 3.0, &P::lipReach),
         number<P>("vibratoRate", "Vibrato rate", "Blowing", "Hz", 0.1, 20.0, &P::vibratoHz),
+        ofBreath("pitchSpreadPp", "Pitch: natural spread, pp", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::pp),
+        ofBreath("pitchSpreadMf", "Pitch: natural spread, mf", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::mf),
+        ofBreath("pitchSpreadFf", "Pitch: natural spread, ff", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::ff),
+        ofBreath("strengthSpreadPp", "Strength: natural spread, pp", "", 0.0, 0.3, &P::strengthSpread, &PerStrength::pp),
+        ofBreath("strengthSpreadMf", "Strength: natural spread, mf", "", 0.0, 0.3, &P::strengthSpread, &PerStrength::mf),
+        ofBreath("strengthSpreadFf", "Strength: natural spread, ff", "", 0.0, 0.3, &P::strengthSpread, &PerStrength::ff),
+        ofBreath("spreadCornerPp", "Natural spread: corner frequency, pp", "Hz", 0.05, 20.0, &P::spreadCornerHz, &PerStrength::pp),
+        ofBreath("spreadCornerMf", "Natural spread: corner frequency, mf", "Hz", 0.05, 20.0, &P::spreadCornerHz, &PerStrength::mf),
+        ofBreath("spreadCornerFf", "Natural spread: corner frequency, ff", "Hz", 0.05, 20.0, &P::spreadCornerHz, &PerStrength::ff),
+        ofBreath("jetNoisePp", "Breath noise: turbulence of the jet, pp", "", 0.0, 1.0, &P::jetNoise, &PerStrength::pp),
+        ofBreath("jetNoiseMf", "Breath noise: turbulence of the jet, mf", "", 0.0, 1.0, &P::jetNoise, &PerStrength::mf),
+        ofBreath("jetNoiseFf", "Breath noise: turbulence of the jet, ff", "", 0.0, 1.0, &P::jetNoise, &PerStrength::ff),
+        number<P>("jetNoiseQ", "Breath noise: quality factor of the band", kBreathGroup, "", 0.1, 20.0, &P::jetNoiseQ),
+        number<P>("jetNoisePerVelocity", "Breath noise: band centre per jet velocity", kBreathGroup, "Hz/(m/s)", 0.0, 1000.0, &P::jetNoisePerU),
     };
     return f;
 }
@@ -283,6 +308,10 @@ void addOrigin(ParameterSpec& a)
         set(EvidenceLevel::Calculation, "RO21 a: tongued at p, grown in 60 ms; 909 of 940 notes stay in their register, with a slow rise of the pressure alone 807");
     else if (n == "attackTime" || n == "tongueTime") set(EvidenceLevel::Open, "assumed; with them 923 of 940 notes start in their register (37-7c)");
     else if (n == "lipReach") set(EvidenceLevel::Calculation, "at 1.25 both ends keep 97 of 100 notes in their register, the centroid of the partials moves by -14 and +16 % (37-7d)");
+    else if (a.group == kBreathGroup)
+        set(EvidenceLevel::Measured, "37-7e: natural fluctuation of pitch and level in the held note and the noise of the jet, measured on 1058 recorded notes (Iowa MIS, "
+                                     "TinySOL, VCSL) and on the core with the same chain and set through the model; pitch of the tenor saxophone "
+                                     "taken from the alto, its pp assumed (no recording); act only with a seed per occurrence");
     else set(EvidenceLevel::Open, "assumed");
 }
 
@@ -365,7 +394,7 @@ ParameterTable buildTable(const Preset& preset)
         addOrigin(a);
         a.sources = sourcesIn(preset, a.name);
         a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax;
-        a.inFingerprint = !isPlayerOnly(a.name);
+        a.inFingerprint = !isPlayerOnly(a.name) && a.group != kBreathGroup;  // the tuner tunes without randomness
         t.values.push_back(std::move(a));
     };
     for (const std::string_view group : kGroups)
@@ -403,7 +432,15 @@ ParameterTable buildTable(const Preset& preset)
 
 using Keys = std::vector<std::string>;
 
-Preset preset(std::string name, std::string title, Woodwind instrument, SourcesPerValue sources)
+/// Fluctuation and noise of an instrument (37-7e), each at pp, mf and ff; measured from `recordings`.
+struct Breath
+{
+    PerStrength pitchCent, strength, cornerHz, jetNoise;
+    double q = 1.0, perVelocity = 8.0;
+    Keys recordings;
+};
+
+Preset preset(std::string name, std::string title, Woodwind instrument, Breath breath, SourcesPerValue sources)
 {
     Preset v{std::move(name), std::move(title), {}, std::move(sources)};
     v.performance.noteMin = instrument.fingerings.front().key;
@@ -411,6 +448,14 @@ Preset preset(std::string name, std::string title, Woodwind instrument, SourcesP
     v.performance.instrument = std::move(instrument);
     v.sources.emplace_back("airTemperature", Keys{"harrisonharsley2018"});
     v.sources.emplace_back("jetLoss", Keys{"szwarcberg2024"});
+    v.performance.pitchSpreadCent = breath.pitchCent;
+    v.performance.strengthSpread = breath.strength;
+    v.performance.spreadCornerHz = breath.cornerHz;
+    v.performance.jetNoise = breath.jetNoise;
+    v.performance.jetNoiseQ = breath.q;
+    v.performance.jetNoisePerU = breath.perVelocity;
+    for (const Field<ReedPipePerformance>& f : fields())
+        if (f.spec.group == kBreathGroup) v.sources.emplace_back(f.spec.name, breath.recordings);
     return v;
 }
 
@@ -423,8 +468,10 @@ SourcesPerValue saxophoneSources(const std::string& cone)
 
 const std::vector<Preset>& presets()
 {
+    const Keys both = {"iowa-mis-holzblaeser", "tinysol"};
     static const std::vector<Preset> v = {
         preset("clarinet", "Clarinet", clarinet(),
+               {{2.5, 3.0, 3.3}, {0.024, 0.047, 0.069}, {0.2, 0.2, 0.2}, {0.0012, 0.0055, 0.0148}, 3.0, 4.0, both},
                {{std::string(kSections), {"debut2005"}},
                 {std::string(kHoles), {"debut2005"}},
                 {"reedArea", {"chatziioannou2024"}},
@@ -432,10 +479,17 @@ const std::vector<Preset>& presets()
                 {"layStiffness", {"chatziioannou2024", "lumiviz"}},
                 {"layGap", {"chatziioannou2024"}},
                 {"layDamping", {"chatziioannou2024"}}}),
-        preset("soprano_saxophone", "Soprano saxophone", sopranoSaxophone(), saxophoneSources("chen2009")),
-        preset("alto_saxophone", "Alto saxophone", altoSaxophone(), saxophoneSources("petersen2020")),
-        preset("tenor_saxophone", "Tenor saxophone", tenorSaxophone(), saxophoneSources("chen2009")),
+        preset("soprano_saxophone", "Soprano saxophone", sopranoSaxophone(),
+               {{1.9, 3.9, 3.8}, {0.054, 0.047, 0.065}, {0.5, 0.2, 0.2}, {0.0030, 0.0082, 0.0129}, 3.0, 9.0, {"iowa-mis-holzblaeser"}},
+               saxophoneSources("chen2009")),
+        preset("alto_saxophone", "Alto saxophone", altoSaxophone(),
+               {{1.9, 2.2, 2.2}, {0.063, 0.058, 0.061}, {0.2, 0.2, 0.4}, {0.0025, 0.0114, 0.0149}, 0.7, 3.0, both}, saxophoneSources("petersen2020")),
+        preset("tenor_saxophone", "Tenor saxophone", tenorSaxophone(),
+               {{1.9, 2.2, 2.2}, {0.063, 0.055, 0.051}, {0.5, 0.5, 0.5}, {0.0100, 0.0146, 0.0142}, 3.0, 4.0,
+                {"vcsl-tenorsaxophon", "iowa-mis-holzblaeser", "tinysol"}},
+               saxophoneSources("chen2009")),
         preset("oboe", "Oboe", oboe(),
+               {{2.3, 1.9, 2.1}, {0.046, 0.033, 0.031}, {1.0, 1.0, 1.0}, {0.0097, 0.0113, 0.0241}, 1.4, 14.0, both},
                {{std::string(kSections), {"nederveen1967"}},
                 {std::string(kHoles), {"nederveen1967", "lumiviz"}},
                 {std::string(kChannel), {"almeida2007"}},
@@ -443,6 +497,7 @@ const std::vector<Preset>& presets()
                 {"reedWidth", {"almeida2007"}},
                 {"reedArea", {"grothe2014", "lumiviz"}}}),
         preset("bassoon", "Bassoon", bassoon(),
+               {{3.0, 1.9, 2.0}, {0.049, 0.037, 0.032}, {1.0, 1.0, 0.5}, {0.0180, 0.0320, 0.0339}, 4.0, 18.0, both},
                {{std::string(kSections), {"rachor2024", "grothe2014"}},
                 {std::string(kHoles), {"rachor2024", "lumiviz"}},
                 {std::string(kChannel), {"grothe2014", "lumiviz"}},
@@ -480,6 +535,13 @@ const CoreType& coreType()
             if (const Value* l = w.find(kFingerings))
                 for (const FingeringRow& r : entriesFrom(*l, fingeringFields())) keys.push_back({r.key, 0});
             return keys;
+        };
+        t.randomPerOccurrenceFrom = [](const Values& w) {
+            return std::any_of(std::begin(kRandomOn), std::end(kRandomOn), [&](std::string_view name) {
+                const Value* x = w.find(name);
+                const auto* d = x != nullptr ? std::get_if<double>(x) : nullptr;
+                return d != nullptr && *d > 0.0;
+            });
         };
         return t;
     }();
@@ -527,6 +589,7 @@ ReedPipeStroke strokeFrom(const ToneJob& job, const ReedPipePerformance& perform
     a.soft = performance.soft != 0;
     a.vibratoHz = job.vibratoRate.value_or(performance.vibratoHz);
     a.vibratoPhase = job.vibratoPhase;
+    a.seed = job.seed;
     if (job.notes.empty()) return a;
     const ChainNote& first = job.notes.front();
     a.note = first.note;

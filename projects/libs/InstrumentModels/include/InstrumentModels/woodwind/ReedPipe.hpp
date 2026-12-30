@@ -18,6 +18,10 @@
  * heard). **Soft (RO21 a):** the note is tongued at no more than `softStrength` and grows to its own strength within `softS`; a pressure that
  * rises without the tongue starts the higher register too often (37-7c §5).
  *
+ * **Fluctuation and breath noise (37-7e):** only with a seed. Two slow random processes (`common/Fluctuation`, smoothed at 10 Hz: their steps
+ * would sound as noise between the partials) move the pitch in cents and the strength — a fluctuation of the pressure alone acts very unevenly over the keys; the noise is the turbulence of the jet, a jump of the pressure ε·½ρU²·ξ in the mouthpiece with the smoothed velocity U of the jet
+ * and ξ through a band-pass centred at K·U, drawn at half the rate of the calculation. All between pp, mf and ff over the strength.
+ *
  * **Rate:** computed at 96 kHz (RO20 a), put out at the rate of the stroke; one band-limited filter reads the sound at the places of the output.
  *
  * Pure C++ without Qt, deterministic.
@@ -29,10 +33,20 @@
 #include "InstrumentModels/common/Dynamics.hpp"
 #include "InstrumentModels/woodwind/Reed.hpp"
 
+#include <cstdint>
 #include <vector>
 
 namespace lumi::core_models::woodwind
 {
+
+/// A value at pp, mf and ff.
+struct PerStrength
+{
+    double pp = 0.0, mf = 0.0, ff = 0.0;
+    /// Linear in between.
+    [[nodiscard]] double at(double strength) const { return strength < 0.5 ? pp + 2.0 * strength * (mf - pp) : mf + (2.0 * strength - 1.0) * (ff - mf); }
+    [[nodiscard]] bool any() const { return pp > 0.0 || mf > 0.0 || ff > 0.0; }
+};
 
 /// An instrument with everything the player does; the curves are tuned (per key, at pp and ff).
 struct ReedPipePerformance
@@ -51,6 +65,14 @@ struct ReedPipePerformance
     double softS = 0.06;
     double lipReach = 1.25;
     double vibratoHz = 5.0;
+
+    /// 37-7e, at pp, mf (strength 0.5) and ff; they act only with a seed
+    PerStrength pitchSpreadCent;       ///< standard deviation of the pitch
+    PerStrength strengthSpread;        ///< standard deviation of the strength
+    PerStrength spreadCornerHz{1.0, 1.0, 1.0};
+    PerStrength jetNoise;              ///< ε
+    double jetNoiseQ = 1.0;
+    double jetNoisePerU = 8.0;         ///< K [Hz per m/s]
 
     Curve pressurePp, pressureFf;  ///< in the mouth [Pa]
     Curve closingPp, closingFf;    ///< `Lip::closingPressurePa`
@@ -91,6 +113,7 @@ struct ReedPipeStroke
     Contour strength{1.0, {}}, level{1.0, {}}, lip, pitchCent, vibratoCent;
     double vibratoHz = 5.0;
     double vibratoPhase = 0.0;
+    std::uint32_t seed = 0;  ///< of fluctuation and breath noise; 0 = without
 };
 
 /// What the reed does, a value per frame of the note.

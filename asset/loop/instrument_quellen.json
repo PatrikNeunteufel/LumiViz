@@ -168,7 +168,7 @@
       "license": "CC BY 4.0",
       "creditRequired": true,
       "shippable": true,
-      "note": "IC: Ircam-Einzeltoene Streicher"
+      "note": "IC: Ircam-Einzeltoene Streicher; seit 37-7e (S326) auch Klarinette, Altsaxophon, Oboe, Fagott: nur gemessene Kennzahlen (Schwankung, Atemgeraeusch)"
     },
     {
       "key": "tu-note-violine",
@@ -1137,6 +1137,22 @@
       "creditRequired": true,
       "shippable": true,
       "note": "eingetragen 37-7d (S326): Strahlverlust im Registerloch (RO15 a)"
+    },
+    {
+      "key": "iowa-mis-holzblaeser",
+      "credit": "University of Iowa Electronic Music Studios, Musical Instrument Samples (woodwinds, pre-2012)",
+      "license": "no standard license: \"may be downloaded and used for any projects, without restrictions\" (MIS.html)",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7e (S326), wie QL1 a: nur von LumiViz gemessene Kennzahlen (Schwankung und Atemgeraeusch der Rohrblattinstrumente), keine Aufnahme und keine Bearbeitung ausgeliefert; die Quelle wird genannt"
+    },
+    {
+      "key": "vcsl-tenorsaxophon",
+      "credit": "Versilian Community Sample Library (VCSL), tenor saxophone",
+      "license": "CC0 1.0",
+      "creditRequired": false,
+      "shippable": true,
+      "note": "eingetragen 37-7e (S326), wie QL1 a: nur von LumiViz gemessene Kennzahlen (Schwankung und Atemgeraeusch des Tenorsaxophons), keine Aufnahme und keine Bearbeitung ausgeliefert"
     }
   ],
   "bodies": {

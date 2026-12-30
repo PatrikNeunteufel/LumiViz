@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.251.0  
+> **Version:** 0.252.0  
 > **Datum:** 2026-12-30 (Session 326)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3540,7 +3540,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 37-4 | **erledigt 2026-12-30 (S325, RO13 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_pruefstand_zeitbereich.md)):** Prüfstand im Zeitbereich an Klarinette und Tenor, als Probe: Blatt unter der Lippe mit Bahn und Zungenstoß, Rohr je Griff als Modensumme gegen Schleife. Zuerst eine veröffentlichte Rechnung nachstellen, dann messen, welche Mode sich hält | die Nachstellung trifft; Bauart mit Rechenzeit, Ladezeit und Speicher je Griff, **Haltepunkt** Bauart |
 | 37-5 | **erledigt 2026-12-30 (S325, RO14 a, RO15 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_weg_der_staerke.md)), als Probe:** Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
 | 37-6 | **erledigt 2026-12-30 (S326, RO16 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S326_doppelrohrblatt.md)), als Probe:** Doppelrohrblatt: Kennlinie nach Almeida 2007, Rohr und Hülse als Teil der Bohrung, Satz des Fagotts nach Grothe 2014, für die Oboe übertragen | wie 37-5 für Oboe und Fagott |
-| 37-7 | in Arbeit seit 2026-12-30 (S326, [Teilplan 37-7a bis 37-7g](../modellierung/rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md)), 37-7a bis 37-7d erledigt ([Kern, ungestimmt](../modellierung/rohrblatt-rohr/2026-12-30_S326_kern_reedpipe.md)). Kern `reedPipe` unter `InstrumentModels/woodwind/`: Tafel mit Quellen, laufende Anregung (*expression*, *pitch*, *vibrato*, Lippe), Zufall und Atemgeräusch, Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
+| 37-7 | in Arbeit seit 2026-12-30 (S326, [Teilplan 37-7a bis 37-7g](../modellierung/rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md)), 37-7a bis 37-7e erledigt ([Kern, ungestimmt](../modellierung/rohrblatt-rohr/2026-12-30_S326_kern_reedpipe.md)). Kern `reedPipe` unter `InstrumentModels/woodwind/`: Tafel mit Quellen, laufende Anregung (*expression*, *pitch*, *vibrato*, Lippe), Zufall und Atemgeräusch, Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
 | 37-8 | App und Spielweisen: Legato über Griffwechsel, *Soft tongue*, Staccato, Bend, Glissando der Klarinette, Triller, Flatterzunge, Growl, Subtone, Slap; Atmung (*Lungs*) wie am Blech; Oberfläche zuerst als Skizze | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
 | 37-9 | `.lvinst` der sechs Instrumente (Namen vorlegen), Pegel, Katalog, MIDI-Tabelle, Quellen, Loops der Nuancen, Hörliste `rohrblatt_37` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
 | 37-10 | Ein ganzes Stück mit Begleitung für Rohrblätter (Kandidaten mit Ausgabe vorlegen); KV 550 und *Carmen* bleiben bei den Stufen 38 und 40 | alle Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
@@ -3936,6 +3936,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.252.0 | 2026-12-30 | Session 326 (Opus 5.6). §6b: 37-7e erledigt. |
 | 0.251.0 | 2026-12-30 | Session 326 (Opus 5.6). §6b: 37-7d erledigt, RO21 a. |
 | 0.250.0 | 2026-12-30 | Session 326 (Opus 5.6). §6b: 37-7c erledigt, RO21 offen. |
 | 0.249.0 | 2026-12-30 | Session 326 (Opus 5.6). §6b: 37-7b gebaut, RO20 a (96 kHz statt 48, löst RO18 a ab). |
