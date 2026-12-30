@@ -1,6 +1,6 @@
 # LumiViz — Spielweisen der Instrumentfamilien (Konzept)
 
-> **Version:** 0.153.0  
+> **Version:** 0.154.0  
 > **Datum:** 2026-10-30 (Session 139: Zielbild, SF1 c, SF2 a, SF3 a, SF4 a, SF5 d;
 > Session 140: SF6 a bis SF10 a, Skizze Stufe 1, SK1 a bis SK11 a; Session 141: SK12 a, SK13 a,
 > Zielbild Hammer-Saite, H1 a bis H3 a, F1 a bis F6 a; Session 142: TV1 a bis TV7 a, WX1 a;
@@ -6362,6 +6362,20 @@ alle 94 mitgelieferten Loops, 415 Clips, kein Name außerhalb des Spielers; „L
 Auskunft 6 Töne mit anderem Ende). Danach im Messfall Sanduhr 67,5 / 5,9 s (Gitarre), 58,5 / 8,8 s (Laute),
 46,8 / 10,5 s (Oud).
 
+**Befund S323 (Patrik: „irgendwie laggt es“ bei den Streichern):** Während noch Töne gerechnet werden, stockte die Oberfläche;
+der Ton selbst kam rechtzeitig (Audioblock höchstens 2 ms von 10). Beim Vorausspielen (LS2 a) plante der Spieler bei jedem neu
+fertigen Klang den ganzen Loop neu, und bei Streichern fragte die Planung für jeden Strich den Kern, wo der Bogen wendet
+(`BowInfo::turns`, fast die ganze Planzeit). **Behoben:** der Ablauf wird je Auftrag und Änderung des Loops einmal geplant
+(`LoopPlayer::plannedForJob`), die Bogenwenden bleiben je Instrument und Tonname gemerkt. Messfall
+`LUMIVIZ_TICK_MEASUREMENT` in `test_LoopPlayer` (leerer Tonspeicher, 12 s, Takt alle 33 ms, Release-clang); in der App geprüft
+(Patrik, 2026-12-30: läuft flüssig):
+
+| Loop | Klänge | längster Takt vorher / nachher | Hauptthread belegt vorher / nachher |
+|---|---|---|---|
+| KV 525, 1. Satz | 6464 | 1495 / 13 ms | 89 / 7 % |
+| KV 525, 3. Satz | 635 | 403 / 1 ms | 94 / 1 % |
+| Capricho árabe | 788 | 33 / 13 ms | 14 / 1 % |
+
 ✅ **FZ9 a** (Patrik S259): **Die gemessene Rechenzeit bleibt je Name, auch wenn der Klang an der Grenze des Tonspeichers
 geht; bis alles gemessen ist, zeigt die Sanduhr eine Schätzung mit „~“; ein verworfener Klang, den jemand noch hält (der
 Spieler), wird geholt statt neu gerechnet.** Grund: die Zeit ist eine Messgröße, der Klang ein Speicher; der Freeze teilt die
@@ -6371,6 +6385,9 @@ seine Klänge nicht über die ganze Freeze-Rechnung hält. **Gebaut S259:** `Ton
 (`hole` findet einen gehaltenen verworfenen Klang, ohne ihn zurückzulegen; `clear` vergisst beides),
 `ToneJob::computeTimeSoFar`, `clipComputeTime` (gemessen plus je fehlenden Klang das Mittel der gemessenen),
 `FreezeMarker::estimated` („⏳ ~12.3 s“, Tooltip und Menü), das Panel misst höchstens etwa jede Sekunde neu.
+**Seit S323** plant das Panel die Clips dafür nur noch nach einer Änderung (`clipSoundKeys`) und fragt dazwischen allein die
+Zeiten ab (`computeTimeOf`, statt `ToneJob::computeTimeSoFar`): am 1. Satz von KV 525 hielt das Messen den Hauptthread sonst
+jede Sekunde 0,5 bis 0,8 s auf.
 Prüfung unter Release-clang: Freeze, Wellenform, Tonspeicher, Export, Bounce, Tonauftrag, Steuersignal, Wave-Klang, Publish
 mit Freeze, Spieler, Vorab, Ton-Threads 86 / 86; kein Testing-MSVC, kein voller Lauf, nicht in der App angesehen.
 
@@ -7767,6 +7784,7 @@ liegen die Schritte mf → p → pp aus der Tafel des Flügels in Frage, eine ei
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.154.0 | 2026-12-30 | Session 323 (Opus 5.6). §4: Befund und Behebung, stockende Oberfläche während Töne gerechnet werden (Planung einmal je Auftrag, Bogenwenden gemerkt, Sanduhr fragt nur Zeiten). |
 | 0.153.0 | 2026-12-26 | Session 310 (Opus 5.6). FW1-1 a (Suche ab Taste 51); 31i-5 bis 31i-7 und damit 31i und Stufe 31 erledigt. |
 | 0.152.0 | 2026-12-23 | Session 307 (Opus 5.6). LT1 a, LT2 a (ändert UF8 a), LT3 a: der bespannte Boden und die Bremsung der Saite gebaut (31i-8). |
 | 0.151.0 | 2026-12-23 | Session 307 (Opus 5.6). 31i geplant (FW1 a bis FW5 a, Teilplan 31i-1 bis 31i-7); FW3 kippt auf b; Una corda geklärt. |

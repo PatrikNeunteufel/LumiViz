@@ -70,6 +70,8 @@ void LoopPlayer::setLoop(const Loop& loop)
 {
     m_loop = loop;
     m_loop.sanitize();
+    m_jobOnsets.procedure.reset();  // S323: planned for the loop as it was
+    m_aheadOnsets.procedure.reset();
     if (isPlaying()) loadProgram(false);
 }
 
@@ -87,7 +89,8 @@ LoopPlayer::SoundSet LoopPlayer::currentSet(int rate) const
 LoopPlayer::Onsets LoopPlayer::onsetsOf(const SoundSet& set) const
 {
     Onsets e;
-    const Procedure procedure = plane(m_loop, set.rate, instrumentInfo(), set.frozen);
+    e.procedure = std::make_shared<const Procedure>(plane(m_loop, set.rate, instrumentInfo(), set.frozen));
+    const Procedure& procedure = *e.procedure;
     e.pass = procedure.passFrames;
     e.stepFrames = procedure.stepFrames;
     e.tempo = procedure.tempo;
@@ -146,6 +149,14 @@ bool LoopPlayer::safelyAhead(const ToneJob::Estimate& s) const
     return true;
 }
 
+const Procedure& LoopPlayer::plannedForJob()
+{
+    if (m_jobOnsets.procedure == nullptr)
+        m_jobOnsets.procedure =
+            std::make_shared<const Procedure>(plane(m_loop, m_jobSet.rate, instrumentInfo(), m_jobSet.frozen));
+    return *m_jobOnsets.procedure;
+}
+
 void LoopPlayer::playAhead(const ToneJob::Estimate& s)
 {
     // the limit: the first onset of a tone that is not there yet
@@ -156,7 +167,7 @@ void LoopPlayer::playAhead(const ToneJob::Estimate& s)
         if (const std::optional<double> from = fromStart(i)) to = std::min(to, m_startFrame + static_cast<std::int64_t>(std::floor(*from)));
     }
     auto sounds = std::make_shared<const Sounds>(m_job->soundsSoFar());
-    m_generator.setProgram(buildProgram(m_loop, m_jobSet.rate, std::move(sounds), instrumentInfo(), m_jobSet.frozen, to));
+    m_generator.setProgram(buildProgram(m_loop, plannedForJob(), std::move(sounds), to));
 }
 
 void LoopPlayer::checkAhead()
@@ -310,8 +321,7 @@ void LoopPlayer::switchOver()
         }
         return;
     }
-    const int rate = m_set.rate;
-    m_generator.setProgram(buildProgram(m_loop, rate, m_sounds, instrumentInfo(), m_set.frozen));
+    m_generator.setProgram(buildProgram(m_loop, plannedForJob(), m_sounds));  // `m_set` is now the set of the job
     m_partial = false;  // LS2 a: everything there — continue without a limit, the position stays
     if (m_isWaiting)
     {

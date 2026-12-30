@@ -111,14 +111,9 @@ public:
     /// the tone cache remembered them (stage 30h, F4 a, FZ6 a) — every name once; what cannot
     /// be loaded does not count. Empty = one is not in the cache. Loads nothing.
     [[nodiscard]] std::optional<double> cachedComputeTimeMs();
-    /// FZ9 a (S259): like `cachedComputeTimeMs`, but also while only a part has been measured.
-    struct ComputeTime
-    {
-        double measuredMs = 0.0;  ///< the sum of the measured ones
-        int measuredCount = 0;         ///< this many names with a time
-        int open = 0;            ///< this many names to load without a time
-    };
-    [[nodiscard]] ComputeTime computeTimeSoFar();
+    /// S323: per name (order of the names) its key in the tone cache; empty = there is nothing to load. Loads nothing.
+    /// For a job that has not started.
+    [[nodiscard]] std::vector<QString> keysPerName();
 
     /// This many threads compute in a job when `start` chooses the number: cores − 1, at least one — cores, not
     /// logical processors (LS3-1 a, S253); if their number cannot be determined, the logical ones.

@@ -2009,3 +2009,181 @@ TEST_CASE("Loop in the Composer 30f: a frozen clip in the loop clip plays its wa
     CHECK(firstValue(engine.generator) == 0.25f);
     routing.releaseHold();
 }
+
+TEST_CASE("Loop player S323: a change while the sounds are computed plays the changed loop, planned once per change")
+{
+    // the player keeps the planned procedure for the job; the job stays the same when only the loudness changes
+    toneCache().clear();
+    FakeLoopEngine engine;
+    fake::FakePlayer player;
+    LoopPlayer loopPlayer;
+    Loop loop = playLoop({1, 1, 1, 1});
+    loopPlayer.setLoop(loop);
+    engine.hold = true;
+    REQUIRE(loopPlayer.start(engine, player));
+    CHECK(loopPlayer.isWaiting());
+    loop.loudness = 0.5;
+    loopPlayer.setLoop(loop);
+    engine.hold = false;
+    loopPlayer.waitForTones();
+    REQUIRE(engine.generator != nullptr);
+    std::vector<float> block(2 * 50, 0.0f);
+    engine.generator->render(block.data(), 50);
+    CHECK(block[2 * 20] == doctest::Approx(0.25f));  // 0.5 of the sample times the new loudness
+    loopPlayer.stop(false);
+    toneCache().clear();
+}
+
+TEST_CASE("Loop player S323: the keys of the clips give the same compute time as asking clip by clip")
+{
+    int argc = 1;
+    char arg0[] = "IntegrationTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    toneCache().clear();
+    Loop loop;
+    QStringList errorText;
+    REQUIRE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/full/mozart_kv525_3_demo.lvloop"), loop, &errorText));
+    loop.sanitize();
+    constexpr int kRate = 48000;
+    const InstrumentLookup strings = instrumentInfo();
+    const std::vector<ClipSoundKeys> clips = clipSoundKeys(loop, kRate, strings);
+    REQUIRE(clips.size() > 1);
+    const auto same = [&](const ClipSoundKeys& clip) {
+        const std::optional<ClipComputeTime> a = computeTimeOf(clip.keys);
+        const std::optional<ClipComputeTime> b = clipComputeTime(loop, clip.place, kRate, strings);
+        REQUIRE(a.has_value() == b.has_value());
+        if (!a) return;
+        CHECK(a->ms == doctest::Approx(b->ms));
+        CHECK(a->estimated == b->estimated);
+    };
+    for (const ClipSoundKeys& clip : clips)
+    {
+        CHECK_FALSE(clip.keys.empty());
+        CHECK_FALSE(computeTimeOf(clip.keys).has_value());  // nothing measured yet
+    }
+    // a part of the first clip measured: estimated; then all of it
+    const std::vector<QString>& keys = clips.front().keys;
+    toneCache().store(keys.front(), std::make_shared<const Sound>(), 10.0);
+    REQUIRE(computeTimeOf(keys).has_value());
+    CHECK(computeTimeOf(keys)->estimated == (keys.size() > 1));
+    CHECK(computeTimeOf(keys)->ms == doctest::Approx(10.0 * static_cast<double>(keys.size())));
+    for (const ClipSoundKeys& clip : clips) same(clip);
+    for (const QString& key : keys) toneCache().store(key, std::make_shared<const Sound>(), 5.0);
+    CHECK_FALSE(computeTimeOf(keys)->estimated);
+    for (const ClipSoundKeys& clip : clips) same(clip);
+    toneCache().clear();
+}
+
+TEST_CASE("Loop player S323: how long a tick holds the main thread (measurement case)")
+{
+    // LUMIVIZ_TICK_MEASUREMENT=<file.md> plays LUMIVIZ_TICK_LOOPS=<path,...> (relative to
+    // asset/loop/modelled_instruments/) from an empty tone cache for LUMIVIZ_TICK_SECONDS (default 15) like the program:
+    // a tick every 33 ms with what the Loop panel asks, and a thread that takes blocks of 10 ms like the audio output.
+    const QByteArray target = qgetenv("LUMIVIZ_TICK_MEASUREMENT");
+    if (target.isEmpty())
+    {
+        MESSAGE("LUMIVIZ_TICK_MEASUREMENT=<file.md> measures how long the ticks of the loop player hold the main thread");
+        return;
+    }
+    int argc = 1;
+    char arg0[] = "IntegrationTests";
+    char* argv[] = {arg0, nullptr};
+    QCoreApplication app{argc, argv};
+    using Clock = std::chrono::steady_clock;
+    const auto msSince = [](Clock::time_point from) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - from).count();
+    };
+    const int wanted = qEnvironmentVariableIntValue("LUMIVIZ_TICK_SECONDS");
+    const int seconds = wanted > 0 ? wanted : 15;
+    QString report = QStringLiteral(
+        "| Loop | sounds | start ms | plane ms | names ms | clip keys ms | clip times ms | ticks | tick mean ms | tick max ms | ticks > 50 ms | "
+        "main thread busy % | first sound s | halted s | done | block max ms | blocks > 10 ms |\n"
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    const QStringList loops =
+        QString::fromLocal8Bit(qgetenv("LUMIVIZ_TICK_LOOPS")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (const QString& relative : loops)
+    {
+        Loop loop;
+        QStringList errorText;
+        REQUIRE_MESSAGE(loadLoop(QStringLiteral("asset/loop/modelled_instruments/") + relative, loop, &errorText),
+                        relative.toStdString());
+        loop.sanitize();
+        toneCache().clear();
+        FakeLoopEngine engine;
+        fake::FakePlayer player;
+        const int rate = engine.getSampleRate();
+        const InstrumentLookup strings = instrumentInfo();
+        auto t = Clock::now();
+        const Procedure procedure = plane(loop, rate, strings);
+        const double planeMs = msSince(t);
+        t = Clock::now();
+        const QStringList names = loop.soundNames(strings);
+        const double namesMs = msSince(t);
+        t = Clock::now();
+        const std::vector<ClipSoundKeys> keys = clipSoundKeys(loop, rate, strings);
+        const double clipTimesMs = msSince(t);
+        t = Clock::now();
+        for (const ClipSoundKeys& clip : keys) (void)computeTimeOf(clip.keys);
+        const double updateMs = msSince(t);
+
+        LoopPlayer loopPlayer;
+        loopPlayer.setLoop(loop);
+        t = Clock::now();
+        REQUIRE(loopPlayer.start(engine, player));
+        const double startMs = msSince(t);
+        std::atomic<bool> stop{false};
+        double blockMax = 0.0;
+        int late = 0;
+        IAudioGenerator* const generator = engine.generator;
+        std::thread audio([&] {
+            std::vector<float> block(static_cast<std::size_t>(rate / 100) * 2);
+            auto next = Clock::now();
+            while (!stop)
+            {
+                const auto from = Clock::now();
+                generator->render(block.data(), rate / 100);
+                const double ms = msSince(from);
+                blockMax = std::max(blockMax, ms);
+                late += ms > 10.0 ? 1 : 0;
+                next += std::chrono::milliseconds(10);
+                std::this_thread::sleep_until(next);
+            }
+        });
+        const auto begin = Clock::now();
+        double sum = 0.0, longest = 0.0, firstS = -1.0, haltedS = 0.0;
+        int ticks = 0, slow = 0;
+        while (msSince(begin) < seconds * 1000.0)
+        {
+            const auto from = Clock::now();
+            loopPlayer.bar();
+            (void)loopPlayer.preparationShare();
+            (void)loopPlayer.preparationRemainingS();
+            const double ms = msSince(from);
+            sum += ms;
+            longest = std::max(longest, ms);
+            slow += ms > 50.0 ? 1 : 0;
+            ++ticks;
+            if (firstS < 0.0 && !loopPlayer.isWaiting()) firstS = msSince(begin) / 1000.0;
+            const bool halted = loopPlayer.isHalted();
+            std::this_thread::sleep_until(from + std::chrono::milliseconds(33));
+            if (halted) haltedS += msSince(from) / 1000.0;
+        }
+        const double wall = msSince(begin);
+        const QString done = QStringLiteral("%1 / %2").arg(loopPlayer.prepared()).arg(loopPlayer.toPrepare());
+        stop = true;
+        audio.join();
+        loopPlayer.stop(false);
+        const auto f = [](double v) { return QString::number(v, 'f', 1); };
+        report += QStringLiteral("| ") +
+                  QStringList{relative, QString::number(names.size()), f(startMs), f(planeMs), f(namesMs), f(clipTimesMs), f(updateMs),
+                              QString::number(ticks), f(sum / ticks), f(longest), QString::number(slow),
+                              f(100.0 * sum / wall), f(firstS), f(haltedS), done, f(blockMax), QString::number(late)}
+                      .join(QStringLiteral(" | ")) +
+                  QStringLiteral(" |\n");
+        QFile file(QString::fromLocal8Bit(target));
+        REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(report.toUtf8());  // after every loop: an interim status
+    }
+    toneCache().clear();
+}

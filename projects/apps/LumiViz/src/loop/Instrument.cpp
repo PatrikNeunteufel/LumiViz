@@ -28,9 +28,11 @@
 #include "core/Language.hpp"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
@@ -42,6 +44,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -2268,6 +2271,42 @@ std::vector<core_models::BowedStringRange> bowedStringsOf(const Layer& layer)
     return type != nullptr && type->bowedStringsFrom ? type->bowedStringsFrom(layer.coreValues) : std::vector<core_models::BowedStringRange>{};
 }
 
+namespace
+{
+
+/// S323: the turns of the bow already asked for, by content of the instrument and name of the tone (it carries everything
+/// that determines the tone, as in the tone cache). The planning asks for every stroke each time it runs; asking the core
+/// took nearly all of its time.
+class RememberedTurns
+{
+public:
+    std::vector<int> of(const QString& key, const std::function<std::vector<int>()>& compute)
+    {
+        {
+            const std::lock_guard<std::mutex> guard(m_lock);
+            if (const auto place = m_turns.constFind(key); place != m_turns.constEnd()) return *place;
+        }
+        std::vector<int> ms = compute();
+        const std::lock_guard<std::mutex> guard(m_lock);
+        if (m_turns.size() >= kMost) m_turns.clear();
+        m_turns.insert(key, ms);
+        return ms;
+    }
+
+private:
+    static constexpr qsizetype kMost = 100000;  ///< then start over; a whole movement asks for about 6000
+    std::mutex m_lock;
+    QHash<QString, std::vector<int>> m_turns;
+};
+
+RememberedTurns& rememberedTurns()
+{
+    static RememberedTurns turns;
+    return turns;
+}
+
+}  // namespace
+
 std::optional<BowInfo> bowOf(const Instrument& instrument)
 {
     for (std::size_t i = 0; i < instrument.layers.size(); ++i)
@@ -2281,12 +2320,17 @@ std::optional<BowInfo> bowOf(const Instrument& instrument)
         {
             // 36-8f: the job as the tone gets it, at the rate of the core
             const int rate = type->info.fixedRate > 0 ? type->info.fixedRate : 48000;
-            bow.turns = [held = std::make_shared<const Instrument>(instrument), i, rate, turns = type->bowTurnsFrom(layer.coreValues)](const ToneSpec& tone) {
-                const auto end = static_cast<std::int64_t>(std::llround(tone.durationMs * static_cast<double>(rate) / 1000.0));
-                std::vector<int> ms;
-                for (const core_models::Frames f : turns(jobAtBridge(*held, held->layers[i], tone.height, toneHz(tone.height), &tone, end, 0, rate, rate)))
-                    ms.push_back(static_cast<int>(std::lround(static_cast<double>(f) * 1000.0 / rate)));
-                return ms;
+            bow.turns = [held = std::make_shared<const Instrument>(instrument), i, rate, turns = type->bowTurnsFrom(layer.coreValues),
+                         content = QString::fromLatin1(
+                             QCryptographicHash::hash(QJsonDocument(asJson(instrument)).toJson(QJsonDocument::Compact), QCryptographicHash::Sha1).toHex())](
+                            const ToneSpec& tone) {
+                return rememberedTurns().of(toneSound(tone) + QLatin1Char('|') + content, [&] {
+                    const auto end = static_cast<std::int64_t>(std::llround(tone.durationMs * static_cast<double>(rate) / 1000.0));
+                    std::vector<int> ms;
+                    for (const core_models::Frames f : turns(jobAtBridge(*held, held->layers[i], tone.height, toneHz(tone.height), &tone, end, 0, rate, rate)))
+                        ms.push_back(static_cast<int>(std::lround(static_cast<double>(f) * 1000.0 / rate)));
+                    return ms;
+                });
             };
         }
         return bow;

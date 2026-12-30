@@ -10,6 +10,7 @@
 #include "loop/Kit.hpp"
 #include "loop/SympatheticResonance.hpp"
 #include "loop/Sample.hpp"
+#include "loop/ToneCache.hpp"
 #include "loop/ToneJob.hpp"
 #include "loop/WaveSound.hpp"
 #include "loop/Waveform.hpp"
@@ -634,10 +635,55 @@ std::optional<ClipComputeTime> clipComputeTime(const Loop& loop, ClipPlace place
 {
     const std::optional<Loop> version = clipVersion(loop, place, strings);
     if (!version || rate <= 0) return std::nullopt;
-    ToneJob lookUp(version->soundNames(strings), rate, {});
-    const ToneJob::ComputeTime r = lookUp.computeTimeSoFar();
-    if (r.measuredCount == 0) return r.open == 0 ? std::optional<ClipComputeTime>(ClipComputeTime{}) : std::nullopt;
-    return ClipComputeTime{r.measuredMs + r.open * r.measuredMs / r.measuredCount, r.open > 0};
+    return computeTimeOf(ToneJob(version->soundNames(strings), rate, {}).keysPerName());
+}
+
+std::vector<ClipSoundKeys> clipSoundKeys(const Loop& loop, int rate, const InstrumentLookup& strings)
+{
+    std::vector<ClipSoundKeys> clips;
+    if (rate <= 0) return clips;
+    // one job for all clips: it fetches every instrument once
+    QStringList names;
+    std::vector<qsizetype> counts;
+    for (std::size_t k = 0; k < loop.channels.size(); ++k)
+        for (const LoopClip& clip : loop.channels[k].clips)
+        {
+            if (!clip.frozen.isEmpty()) continue;
+            const ClipPlace place{static_cast<int>(k), clip.startBar};
+            const std::optional<Loop> version = clipVersion(loop, place, strings);
+            if (!version) continue;
+            const QStringList own = version->soundNames(strings);
+            names += own;
+            counts.push_back(own.size());
+            clips.push_back({place, {}});
+        }
+    const std::vector<QString> keys = ToneJob(names, rate, {}).keysPerName();
+    auto from = keys.begin();
+    for (std::size_t c = 0; c < clips.size(); ++c)
+    {
+        clips[c].keys.assign(from, from + counts[c]);
+        from += counts[c];
+    }
+    return clips;
+}
+
+std::optional<ClipComputeTime> computeTimeOf(const std::vector<QString>& keys)
+{
+    double measuredMs = 0.0;
+    int measured = 0, open = 0;
+    for (const QString& key : keys)
+    {
+        if (key.isEmpty()) continue;  // nothing to load
+        if (const std::optional<double> ms = toneCache().computeTimeMs(key))
+        {
+            measuredMs += *ms;
+            ++measured;
+        }
+        else
+            ++open;
+    }
+    if (measured == 0) return open == 0 ? std::optional<ClipComputeTime>(ClipComputeTime{}) : std::nullopt;
+    return ClipComputeTime{measuredMs + open * measuredMs / measured, open > 0};
 }
 
 namespace

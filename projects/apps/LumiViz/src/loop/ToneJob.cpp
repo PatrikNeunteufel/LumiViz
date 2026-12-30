@@ -475,24 +475,18 @@ std::optional<double> ToneJob::cachedComputeTimeMs()
     return sum;
 }
 
-ToneJob::ComputeTime ToneJob::computeTimeSoFar()
+std::vector<QString> ToneJob::keysPerName()
 {
-    ComputeTime r;
-    for (std::size_t single = 0; single < m_uniqueNames.size(); ++single)
+    std::vector<QString> single(m_uniqueNames.size());
+    for (std::size_t i = 0; i < single.size(); ++i)
     {
-        QString key;
         Fetched* fetched = nullptr;
-        (void)fromCache(single, key, fetched);
-        if (key.isEmpty()) continue;
-        if (const std::optional<double> time = toneCache().computeTimeMs(key))
-        {
-            r.measuredMs += *time;
-            ++r.measuredCount;
-        }
-        else
-            ++r.open;
+        (void)fromCache(i, single[i], fetched);
     }
-    return r;
+    std::vector<QString> keys;
+    keys.reserve(m_slot.size());
+    for (const std::size_t i : m_slot) keys.push_back(single[i]);
+    return keys;
 }
 
 Sounds ToneJob::sounds() const

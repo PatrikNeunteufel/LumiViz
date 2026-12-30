@@ -49,8 +49,15 @@ std::shared_ptr<const Program> buildProgram(const Loop& loop, int rate,
                                              std::shared_ptr<const Sounds> sounds, const InstrumentLookup& strings,
                                              const Frozen& frozen, std::int64_t readyUntil)
 {
+    return buildProgram(loop, plane(loop, rate, strings, frozen), std::move(sounds), readyUntil);
+}
+
+std::shared_ptr<const Program> buildProgram(const Loop& loop, Procedure procedure, std::shared_ptr<const Sounds> sounds,
+                                             std::int64_t readyUntil)
+{
+    const int rate = procedure.rate;
     auto program = std::make_shared<Program>();
-    program->procedure = plane(loop, rate, strings, frozen);
+    program->procedure = std::move(procedure);
     program->sounds = std::move(sounds);
     program->readyUntil = readyUntil;
     const std::size_t buses = program->procedure.buses.size();

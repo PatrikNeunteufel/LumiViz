@@ -87,6 +87,12 @@ struct Program
                                                            const Frozen& frozen = {},
                                                            std::int64_t readyUntil = std::numeric_limits<std::int64_t>::max());
 
+/// S323: the same from a procedure that is already planned (`plane` for the same loop, rate, info and frozen clips) —
+/// planning a whole piece takes up to a second, more sounds or a later limit change nothing about it.
+[[nodiscard]] std::shared_ptr<const Program> buildProgram(const Loop& loop, Procedure procedure,
+                                                           std::shared_ptr<const Sounds> sounds,
+                                                           std::int64_t readyUntil = std::numeric_limits<std::int64_t>::max());
+
 class SoundGenerator final : public IAudioGenerator
 {
 public:

@@ -1,6 +1,6 @@
 # LumiViz — Offene Punkte (Arbeitsliste)
 
-> **Version:** 1.611.0  
+> **Version:** 1.612.0  
 > **Datum:** 2026-12-29 (Sessions 164 bis 323)  
 > **Typ:** Status/Arbeitsliste  
 > **Status:** Aktiv — **SSOT für „was ist noch offen"**  
@@ -6693,6 +6693,7 @@ den Köpfen der Bibliotheken und der App fand keine weiteren Lambdas als Feldvor
 | 1.577.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: offene Reste aus 36-1 nach den Berichten bs21, bs22, bs23, bg21. |
 | 1.578.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: 36-2 gemessen, Schwellen BO2 bis BO5 offen. |
 | 1.579.0 | 2026-12-26 | Session 311 (Opus 5.6). §6: BO2 a bis BO5 a, BO3-1 a, 36-2 erledigt. |
+| 1.612.0 | 2026-12-30 | Session 323 (Opus 5.6). Stockende Oberfläche bei Loops mit Streichern behoben (Spielweisen_Konzept 0.154.0); in der App geprüft (Patrik, 2026-12-30: läuft flüssig). |
 | 1.611.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: Tempi von KV 525 gemessen und gesetzt (BO52 a). |
 | 1.610.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: KV 525 mit allen vier Sätzen, Reste; einzelne laute Töne des Cellos. |
 | 1.609.0 | 2026-12-29 | Session 323 (Opus 5.6). §6: KV 525 1. Satz gebaut, Reste und Sätze 2 bis 4; *Carmen* vorgemerkt. |

@@ -1528,10 +1528,11 @@ void LoopPanel::onTick()
     checkBounce();  // Stage 15k-2
     // Stage 30h: new tones in memory — measure anew; the settings about every second. FZ9 a: at most about every second
     // (measuring goes through all sounds of the clip — for the whole Faure 3000, while they are being computed)
+    // S323: which sounds the clips need stays the same meanwhile, only their times are asked for
     ++m_timeTicks;
     if (toneCache().status().stored != m_placedSeen && m_timeTicks >= 30)
     {
-        determineTimes();
+        updateTimes();
         showFreezeMarkers();
     }
     else if (++m_hintTicks >= 30)
@@ -2030,21 +2031,20 @@ void LoopPanel::determineFreeze(bool afterChange)
 
 void LoopPanel::determineTimes()
 {
+    // without the frozen clips: no hourglass (FZ5 a A)
+    m_clipKeys = m_loaded ? clipSoundKeys(m_loop, freezeRate(), instrumentInfo()) : std::vector<ClipSoundKeys>{};
+    updateTimes();
+}
+
+void LoopPanel::updateTimes()
+{
     m_freezeTime.clear();
     m_placedSeen = toneCache().status().stored;
     m_timeTicks = 0;
-    if (!m_loaded) return;
-    const int rate = freezeRate();
-    const InstrumentLookup strings = instrumentInfo();
-    for (std::size_t k = 0; k < m_loop.channels.size(); ++k)
-        for (const LoopClip& clip : m_loop.channels[k].clips)
-        {
-            if (!clip.frozen.isEmpty()) continue;  // frozen: no hourglass (FZ5 a A)
-            const ClipPlace place{static_cast<int>(k), clip.startBar};
-            // FZ9 a: also estimated as long as not every sound has been measured
-            if (const std::optional<ClipComputeTime> time = clipComputeTime(m_loop, place, rate, strings))
-                m_freezeTime[{place.channel, place.startBar}] = *time;
-        }
+    // FZ9 a: also estimated as long as not every sound has been measured
+    for (const ClipSoundKeys& clip : m_clipKeys)
+        if (const std::optional<ClipComputeTime> time = computeTimeOf(clip.keys))
+            m_freezeTime[{clip.place.channel, clip.place.startBar}] = *time;
 }
 
 void LoopPanel::showFreezeMarkers()

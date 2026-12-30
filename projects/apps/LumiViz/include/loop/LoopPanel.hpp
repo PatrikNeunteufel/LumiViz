@@ -292,6 +292,8 @@ private:
     void showFreezeMarkers();
     /// The compute time per clip without a marker from the tone cache (stage 30h, FZ6 a).
     void determineTimes();
+    /// S323: the same with the keys from the last `determineTimes`, while sounds are being computed.
+    void updateTimes();
 
     /// Permanent: a loop from the Audio Browser arrives even if the panel has never been visible.
     IEventBus::SubscriberHandle m_loadSubscription;
@@ -372,6 +374,7 @@ private:
     std::vector<ClipPlace> m_freezeFailed;  ///< not again on its own until something changes
     std::map<std::pair<int, int>, ClipComputeTime> m_freezeTime;  ///< compute time per clip, where known (30h;
                                                                   ///< estimated FZ9 a)
+    std::vector<ClipSoundKeys> m_clipKeys;  ///< S323: the sounds of the clips, for the loop as `determineTimes` saw it
     std::uint64_t m_placedSeen = ~std::uint64_t{0};   ///< `ToneCache::status().stored` at the last measurement
     int m_timeTicks = 0;  ///< FZ9 a: ticks since the last measurement — measured anew at most about every second
     int m_hintTicks = 0;                              ///< counts ticks until the next look at the settings

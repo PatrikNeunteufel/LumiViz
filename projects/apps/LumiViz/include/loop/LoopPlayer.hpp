@@ -155,6 +155,9 @@ private:
         double bpm = 0.0;
         int stepsPerBeat = 0;
         int rate = 0;
+        /// S323: the planned procedure itself, for every program with these sounds; nullptr = the loop has changed since,
+        /// plan again.
+        std::shared_ptr<const Procedure> procedure;
     };
     [[nodiscard]] Onsets onsetsOf(const SoundSet& set) const;
     /// A new job for `set`, in the order of the onsets (LS2 a); its onsets go to `onset`.
@@ -165,6 +168,9 @@ private:
     [[nodiscard]] bool safelyAhead(const ToneJob::Estimate& s) const;
     /// LS2 a: the program with the sounds that are already there and the limit before the first missing one.
     void playAhead(const ToneJob::Estimate& s);
+    /// S323: the procedure of the loop with the sounds of `m_jobSet` — planned once per job and change of the loop, not
+    /// for every sound that arrives.
+    [[nodiscard]] const Procedure& plannedForJob();
     /// LS2 a: check the start while waiting, supply new sounds while playing ahead.
     void checkAhead();
     void loadProgram(bool fromStart);

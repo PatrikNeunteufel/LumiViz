@@ -187,6 +187,19 @@ struct ClipComputeTime
 /// Empty = the clip does not exist, or none of its sounds has been measured yet. Loads and computes nothing.
 [[nodiscard]] std::optional<ClipComputeTime> clipComputeTime(const Loop& loop, ClipPlace place, int rate, const InstrumentLookup& strings);
 
+/// S323: a clip and the keys of its sounds in the tone cache.
+struct ClipSoundKeys
+{
+    ClipPlace place;
+    std::vector<QString> keys;
+};
+/// S323: the keys of every clip that is not frozen — they hold as long as loop and instruments stay the same. Whoever
+/// asks again and again while sounds are being computed keeps them and calls `computeTimeOf`: planning the clips and
+/// fetching their instruments each time held the main thread for half a second in a whole piece.
+[[nodiscard]] std::vector<ClipSoundKeys> clipSoundKeys(const Loop& loop, int rate, const InstrumentLookup& strings);
+/// The compute time of the sounds with these keys, as `clipComputeTime` gives it.
+[[nodiscard]] std::optional<ClipComputeTime> computeTimeOf(const std::vector<QString>& keys);
+
 /// Which number the hourglass shows (FZ6 a with addition, FZ7 a).
 enum class FreezeHintKind
 {
