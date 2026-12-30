@@ -1,8 +1,9 @@
 /**
  ****************************************************************************************
  * @file   test_InstrumentModelsWoodwind.cpp
- * @brief  Stage 37-2: tone holes in the bore (`InstrumentModels/common/Tube`) and the surveyed bores of clarinet, oboe and
- *         bassoon (`InstrumentModels/woodwind/Bores`); docs/modellierung/rohrblatt-rohr/2026-12-30_S325_tonloecher_griffe.md
+ * @brief  Stages 37-2, 37-3: tone holes in the bore (`InstrumentModels/common/Tube`) and the bores of clarinet, oboe, bassoon and
+ *         the saxophones (`InstrumentModels/woodwind/Bores`); docs/modellierung/rohrblatt-rohr/2026-12-30_S325_tonloecher_griffe.md,
+ *         …/2026-12-30_S325_loecher_saxophon_fagott.md
  *
  * @author Patrik Neunteufel
  * @date   December 2026
@@ -191,7 +192,7 @@ TEST_CASE("InstrumentModels 37-2 input impedance against the independent calcula
 TEST_CASE("InstrumentModels 37-2 flows: without wall losses the power at the input leaves through the openings")
 {
     const Air air = airAt(26.85);
-    for (const wood::Woodwind& w : {wood::clarinet(), wood::oboe(), wood::bassoon()})
+    for (const wood::Woodwind& w : {wood::clarinet(), wood::oboe(), wood::bassoon(), wood::altoSaxophone()})
         for (const std::size_t i : {std::size_t{0}, std::size_t{4}, w.fingerings.size() - 1})
             for (const double hz : {130.0, 620.0, 1900.0})
             {
@@ -239,7 +240,8 @@ TEST_CASE("InstrumentModels 37-2 bores: holes and fingerings are complete and in
         int from, to;
     };
     for (const Expected& e : {Expected{wood::clarinet(), 24, 33, 50, 82}, Expected{wood::oboe(), 22, 27, 58, 84},
-                              Expected{wood::bassoon(), 11, 12, 34, 53}})
+                              Expected{wood::bassoon(), 19, 32, 34, 65}, Expected{wood::sopranoSaxophone(), 22, 32, 56, 87},
+                              Expected{wood::altoSaxophone(), 22, 32, 49, 80}, Expected{wood::tenorSaxophone(), 22, 32, 44, 75}})
     {
         const std::string name = e.w.name;
         CAPTURE(name);
@@ -294,5 +296,55 @@ TEST_CASE("InstrumentModels 37-2 bores: the tuning of every fingering")
     check(wood::clarinet(), 60.0, -36.0, 23.0);
     // known deviation: the second register of the oboe rises to +103 cents at C6 (the reed as a volume, 37-6)
     check(wood::oboe(), 100.0, -23.0, 106.0);
-    check(wood::bassoon(), 30.0, -4.0, 75.0);
+    check(wood::bassoon(), 30.0, -38.0, 75.0);
+    // known deviation: written C♯6 of the saxophones lies 25 to 53 cents too high, the embouchure settles it (37-5)
+    check(wood::sopranoSaxophone(), 100.0, -9.0, 40.0);
+    check(wood::altoSaxophone(), 70.0, -4.0, 55.0);
+    check(wood::tenorSaxophone(), 50.0, -7.0, 30.0);
+}
+
+TEST_CASE("InstrumentModels 37-3 pads: a closed pad takes power, an open hole and a tube without losses do not change")
+{
+    const Air air = airAt(26.85);
+    ToneHole rigid;
+    rigid.radiusM = 0.012;
+    rigid.chimneyM = 0.004;
+    ToneHole pad = rigid;
+    pad.padAbsorption = 0.018;
+    const auto same = [&](const ToneHole& a, const ToneHole& b, bool losses) {
+        const ChainMatrix x = toneHoleMatrix(a, 0.02, 400.0, air, losses), y = toneHoleMatrix(b, 0.02, 400.0, air, losses);
+        return x.a == y.a && x.b == y.b && x.c == y.c && x.d == y.d;
+    };
+    CHECK(!same(rigid, pad, true));
+    CHECK(same(rigid, pad, false));
+    // the added conductance at low impedance of the chimney: absorption·S/(ρc), below 250 Hz proportional to the frequency
+    const double free = kPi * rigid.radiusM * rigid.radiusM / (air.density * air.speedOfSound);
+    const auto added = [&](double hz) { return (toneHoleMatrix(pad, 0.02, hz, air).c - toneHoleMatrix(rigid, 0.02, hz, air).c).real(); };
+    CHECK(added(300.0) == doctest::Approx(0.018 * free).epsilon(0.02));
+    CHECK(added(125.0) == doctest::Approx(0.009 * free).epsilon(0.02));
+    rigid.open = pad.open = true;
+    CHECK(same(rigid, pad, true));
+}
+
+TEST_CASE("InstrumentModels 37-3 saxophones: the first two resonances of the tenor stay in tune with each other, the pads set the Q")
+{
+    const Air air = airAt(26.85);
+    const wood::Woodwind w = wood::tenorSaxophone();
+    for (std::size_t i = 0; i < 16; ++i)
+    {
+        const int key = w.fingerings[i].key;
+        CAPTURE(key);
+        const Bore b = fingeredBore(w, w.fingerings[i]);
+        const auto m = modesFromMagnitude([&](double hz) { return std::abs(inputImpedance(b, hz, air)); }, 50.0, 1500.0, 2.0, 2);
+        REQUIRE(m.size() == 2);
+        CHECK(m[1].hz / m[0].hz > 1.97);
+        CHECK(m[1].hz / m[0].hz < 2.05);
+    }
+    // written B3 of the alto: Q 25 measured (Colinot 2020), 60 with rigid pads
+    const wood::Woodwind alto = wood::altoSaxophone();
+    Bore b = fingeredBore(alto, alto.fingerings[1]);
+    const auto q = [&] { return modesFromMagnitude([&](double hz) { return std::abs(inputImpedance(b, hz, air)); }, 70.0, 400.0, 2.0, 1).front().q; };
+    CHECK(q() == doctest::Approx(31.0).epsilon(0.08));
+    for (ToneHole& h : b.holes) h.padAbsorption = 0.0;
+    CHECK(q() > 50.0);
 }

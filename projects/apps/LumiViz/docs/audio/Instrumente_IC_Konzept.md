@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.241.0  
+> **Version:** 0.243.0  
 > **Datum:** 2026-12-30 (Session 325)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3527,7 +3527,7 @@ Fagott, Querflöte und Altflöte nichts findet.
   Wirkung, die Saxophone kippen in der Tiefe; Oboe und Fagott spielen nicht.
 - **Belegt:** Bohrung und Löcher von Klarinette (Debut 2005), Oboe (Nederveen & de Bruijn 1967) und Fagott (Rachor); Blatt mit Lippe am Tenor
   (Muñoz Arancón 2017) und Rohrblatt am Fagott (Grothe 2014); Blasdruck außer am Sopran.
-- **Offen:** Tonlöcher der Saxophone (Haltepunkt in 37-3), Verlauf von Lippe und Blattresonanz über die Lage, Schwingung des Oboenrohrblatts.
+- **Offen:** Verlauf von Lippe und Blattresonanz über die Lage, Schwingung des Oboenrohrblatts.
 - **Prüfgröße:** die kleinste lineare Schwelle sagt im oberen Register nicht, welche Mode klingt (an echten Saxophonen gemessen). Das Register prüft
   der Zeitbereich.
 - **Bestand:** `Tube`, `ModalResonator`, `WaveLoop`, `Dynamics`, `Fluctuation`, Ketten, laufende Anregung, Messkette des Blechs gibt es.
@@ -3536,7 +3536,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 |---|---|---|
 | 37-1 | **erledigt 2026-12-30 (S325, RO5 a bis RO9 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_zielgroessen.md)):** Zielgrößen aus Aufnahmen aller sechs Instrumente (Iowa, dazu TinySOL, wo vorhanden; Download mit Größe vorher zur Freigabe): Lautheit je Taste und Stärke, Teiltöne je Stärke, Einschwingen, Schwankung, Atemgeräusch, mit derselben Messkette wie später das Modell | Messbericht je Instrument, **Haltepunkt** Schwellen der Klasse |
 | 37-2 | **erledigt 2026-12-30 (S325, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_tonloecher_griffe.md)):** Tonloch als Glied der Bohrung in `Tube` (offen, geschlossen, Registerloch, Klappe), Griffe als Liste offener Löcher; Klarinette, Oboe und Fagott aus ihren Tabellen, Abstrahlung aus allen offenen Löchern und dem Becher | Impedanz gegen Petersen 2020 (Klarinette), Mamou-Mani (Oboe), Grothe 2014 (Fagott); Stimmung der Moden je Griff im Bericht |
-| 37-3 | Dazu aus 37-2: Nebenlöcher, hohe Lage und Dämpfung des Fagotts. Löcher der Saxophone, drei Wege gerechnet: ein Loch je Halbton aus Zeichnung und Rechnung, Anpassung an die Messung (nur mit Erlaubnis der UNSW), wirksame Länge; Sopran und Tenor gegen die Impedanzen der UNSW, Alt gegen die vier veröffentlichten Kurven | Lage, Höhe und f₂/f₁ der ersten drei Moden je Griff im Bericht, **Haltepunkt** Bohrungen |
+| 37-3 | **erledigt 2026-12-30 (S325, RO10 a bis RO12 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_loecher_saxophon_fagott.md)):** Dazu aus 37-2: Nebenlöcher, hohe Lage und Dämpfung des Fagotts. Löcher der Saxophone, drei Wege gerechnet: ein Loch je Halbton aus Zeichnung und Rechnung, Anpassung an die Messung (nur mit Erlaubnis der UNSW), wirksame Länge; Sopran und Tenor gegen die Impedanzen der UNSW, Alt gegen die vier veröffentlichten Kurven | Lage, Höhe und f₂/f₁ der ersten drei Moden je Griff im Bericht, **Haltepunkt** Bohrungen |
 | 37-4 | Prüfstand im Zeitbereich an Klarinette und Tenor, als Probe: Blatt unter der Lippe mit Bahn und Zungenstoß, Rohr je Griff als Modensumme gegen Schleife. Zuerst eine veröffentlichte Rechnung nachstellen, dann messen, welche Mode sich hält | die Nachstellung trifft; Bauart mit Rechenzeit, Ladezeit und Speicher je Griff, **Haltepunkt** Bauart |
 | 37-5 | Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
 | 37-6 | Doppelrohrblatt: Kennlinie nach Almeida 2007, Rohr und Hülse als Teil der Bohrung, Satz des Fagotts nach Grothe 2014, für die Oboe übertragen | wie 37-5 für Oboe und Fagott |
@@ -3556,6 +3556,9 @@ hängen bleiben; auf c, wenn Patrik früh etwas Spielbares im Programm will.
 
 ✅ **RO5 a** (Patrik S325): **Iowa vor 2012, TinySOL und VCSL (Tenor) laden, 1,45 GB.** Damit ist 37-1 gemessen, 1272 Töne und die Schallleistung der
 TU Berlin ([Zielgrößen](../modellierung/rohrblatt-rohr/2026-12-30_S325_zielgroessen.md)).
+
+✅ **RO10 a bis RO12 a** (Patrik S325), Bohrungen, mit Kipppunkten in §6 des [Berichts](../modellierung/rohrblatt-rohr/2026-12-30_S325_loecher_saxophon_fagott.md): **RO10** Löcher der
+Saxophone je Halbton aus der Tonhöhe; **RO11** Verlust an geschlossenen Polstern, nach **RO11-1 a** 1,0 % (statt 1,8 %); **RO12** acht gerechnete Löcher am Fagott, Umfang bis F4.
 
 ✅ **RO6 a bis RO9 a** (Patrik S325), Schwellen der Klasse, mit Zahlen und Kipppunkten in §8 des Berichts: **RO6** Lautheit um die Ausgleichsgerade
 15 / 12 / 3 LU (mf, ff), 18 / 14 / 3 (pp), Neigung der Klarinette 3 bis 4,5 LU je Oktave, der anderen −1 bis +3; **RO7** Klangfarbe 3 dB / 5 dB / 1,22,
@@ -3914,6 +3917,8 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.193.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: Funde der Werkbank-Berichte bs21, bs22, bs23, bg21. |
 | 0.194.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: 36-1 erledigt; 36-2 gemessen, Schwellen BO2 bis BO5 vorgelegt. |
 | 0.195.0 | 2026-12-26 | Session 311 (Opus 5.6). §6b: BO2 a bis BO5 a, 36-2 erledigt; Gegenprobe an der TU-Schallleistung, BO3-1 a. |
+| 0.243.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO10 a, RO11 a, RO11-1 a, RO12 a, 37-3 erledigt. |
+| 0.242.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: 37-3 gerechnet, Haltepunkt Bohrungen mit RO10 bis RO12. |
 | 0.241.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: 37-2 erledigt; 37-3 übernimmt Nebenlöcher und Dämpfung des Fagotts. |
 | 0.240.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO6 a bis RO9 a, 37-1 erledigt. |
 | 0.239.0 | 2026-12-30 | Session 325 (Opus 5.6). §6b: RO5 a; 37-1 gemessen, Schwellen RO6 bis RO9 vorgelegt. |

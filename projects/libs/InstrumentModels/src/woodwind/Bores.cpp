@@ -260,7 +260,7 @@ Woodwind bassoon()
     p.push_back({kBell, 34.0});
     p.push_back({kEnd, 36.8});
     w.bore.sections = sectionsFrom(p);
-    constexpr HoleKind F = HoleKind::Finger;
+    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey;
     addHoles(w, {{"f", kCrook + 247, 5.5, 22.4, F},
                  {"e", kCrook + 308, 7.9, 27.4, F},
                  {"d", kCrook + 353, 6.2, 31.2, F},
@@ -271,20 +271,169 @@ Woodwind bassoon()
                  {"F", kTop - 115, 9.9, 23.0, F},
                  {"E", kLong + 50, 15.4, 7.0, F},
                  {"D", kLong + 263, 17.6, 7.0, F},
-                 {"C", kLong + 547, 15.0, 6.1, F}});
+                 {"C", kLong + 547, 15.0, 6.1, F},
+                 // one hole for each missing semitone, its place from the pitch (RO12 a)
+                 {"B1", 2219.4, 12.00, 6.10, K},
+                 {"C#2", 1916.7, 13.04, 6.55, K},
+                 {"D#2", 1673.7, 13.20, 7.00, K},
+                 {"F#2", 1332.0, 8.04, 21.25, K},
+                 {"G#2", 1165.6, 8.00, 23.85, K},
+                 {"A#2", 1004.2, 6.72, 25.50, K},
+                 {"C#3", 758.3, 5.28, 26.30, K},
+                 {"D#3", 663.4, 5.64, 29.30, K}});
     // the bore is folded at the turn: places outside count along the body, upwards from the turn
     constexpr double kBase = 10.0;
     const auto place = [&](double x) { return kBase - std::abs(x - kTurn * kMm); };
     for (ToneHole& h : w.bore.holes) h.placeM = place(h.positionM);
     w.bore.endPlaceM = place(length(w.bore));
 
-    constexpr int kKeys[] = {53, 52, 50, 48, 47, 45, 43, 41, 40, 38, 36, 34};  // F3 with all holes open … B♭1 closed
-    for (int first = 11; first >= 0; --first)
+    const Names c2 = {"C"};
+    const Names d2 = with(c2, {"D"});
+    const Names e2 = with(d2, {"E"});
+    const Names f2 = with(e2, {"F"});
+    const Names g2 = with(f2, {"G"});
+    const Names a2 = with(g2, {"A"});
+    const Names b2 = with(a2, {"B"});
+    const Names c3 = with(b2, {"c"});
+    const Names d3 = with(c3, {"d"});
+    const Names e3 = with(d3, {"e"});
+    const std::vector<Names> low = {{},
+                                    {"B1"},
+                                    c2,
+                                    with(c2, {"C#2"}),
+                                    d2,
+                                    with(d2, {"D#2"}),
+                                    e2,
+                                    f2,
+                                    with(f2, {"F#2"}),
+                                    g2,
+                                    with(g2, {"G#2"}),
+                                    a2,
+                                    with(a2, {"A#2"}),
+                                    b2,
+                                    c3,
+                                    with(c3, {"C#3"}),
+                                    d3,
+                                    with(d3, {"D#3"}),
+                                    e3,
+                                    with(e3, {"f"})};
+    constexpr int kLowest = 34;
+    for (std::size_t i = 0; i < low.size(); ++i) addFingering(w, kLowest + static_cast<int>(i), 1, low[i]);
+    // F♯3–F4 on the second resonance of the fingerings an octave lower
+    for (std::size_t i = 8; i < low.size(); ++i) addFingering(w, kLowest + 12 + static_cast<int>(i), 2, low[i]);
+    return w;
+}
+
+namespace
+{
+
+/// The holes of a saxophone and its 32 fingerings: 16 in the first register, 16 in the second (the holes carry written notes).
+void addSaxophone(Woodwind& w, const std::vector<Point>& profile, const std::vector<HoleRow>& rows, int lowest)
+{
+    w.bore.end = Termination::Unflanged;
+    w.bore.sections = sectionsFrom(profile);
+    addHoles(w, rows);
+    for (ToneHole& h : w.bore.holes) h.padAbsorption = kSaxophonePadAbsorption;
+
+    const Names c4 = {"B3", "C4"};
+    const Names d4 = with(c4, {"D4"});
+    const Names e4 = with(d4, {"E4"});
+    const Names g4 = with(e4, {"F4", "F#4", "G4"});
+    const Names a4 = with(g4, {"A4"});
+    const Names open = with(a4, {"bis", "B4", "C5", "C#5"});
+    const std::vector<Names> low = {{},
+                                    {"B3"},
+                                    c4,
+                                    with(c4, {"C#4"}),
+                                    d4,
+                                    with(d4, {"D#4"}),
+                                    e4,
+                                    with(e4, {"F4"}),
+                                    with(e4, {"F#4"}),
+                                    g4,
+                                    with(g4, {"G#4"}),
+                                    a4,
+                                    with(a4, {"Bb4"}),
+                                    with(a4, {"bis", "B4"}),
+                                    with(a4, {"C5"}),
+                                    open};
+    for (std::size_t i = 0; i < low.size(); ++i) addFingering(w, lowest + static_cast<int>(i), 1, low[i]);
+    // written D5–C♯6: the lower register hole up to G♯5, then the upper one; D6–F6 with the palm keys
+    for (std::size_t i = 4; i < low.size(); ++i) addFingering(w, lowest + 12 + static_cast<int>(i), 2, with(low[i], {i <= 10 ? "R2" : "R1"}));
+    Names palm = with(open, {"R1"});
+    int key = lowest + 28;
+    for (const char* name : {"p5", "p4", "p3", "p2"})
     {
-        Names names;
-        for (int i = first; i < 11; ++i) names.push_back(w.holeNames[static_cast<std::size_t>(i)].c_str());
-        addFingering(w, kKeys[first], 1, names);
+        palm.push_back(name);
+        addFingering(w, key++, 2, palm);
     }
+}
+
+}  // namespace
+
+Woodwind sopranoSaxophone()
+{
+    Woodwind w;
+    w.name = "soprano saxophone";
+    w.bore.origin = "cone and mouthpiece after Chen et al. 2009, holes from the pitch (RO10 a)";
+    w.bore.inputVolumeM3 = kSopranoReedVolumeM3;
+    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
+    addSaxophone(w,
+                 {{0.00, 8.069}, {44.00, 8.069}, {44.00, 9.200}, {636.26, 45.183}, {663.26, 48.424},
+                  {693.26, 52.647}, {702.26, 61.740}, {711.26, 91.292}},
+                 {{"R1", 67.43, 2.000, 6.0, R}, {"R2", 172.71, 2.000, 6.0, R}, {"p2", 174.41, 9.075, 4.0, K},
+                  {"p3", 186.93, 9.478, 4.0, K}, {"p4", 200.46, 9.914, 4.0, K}, {"C#5", 211.33, 5.822, 4.0, F},
+                  {"p5", 220.83, 10.570, 4.0, K}, {"C5", 239.47, 13.200, 4.0, F}, {"B4", 261.03, 10.834, 4.0, F},
+                  {"bis", 282.65, 12.044, 4.0, F}, {"Bb4", 283.97, 12.056, 4.0, K}, {"A4", 308.76, 16.503, 4.0, F},
+                  {"G#4", 330.62, 13.239, 4.0, K}, {"G4", 361.97, 16.845, 4.0, F}, {"F#4", 379.12, 15.923, 4.0, F},
+                  {"F4", 411.39, 15.621, 4.0, F}, {"E4", 445.54, 22.207, 4.0, F}, {"D#4", 475.02, 17.990, 4.0, K},
+                  {"D4", 506.07, 21.086, 4.0, F}, {"C#4", 544.01, 19.423, 4.0, K}, {"C4", 589.45, 24.988, 4.0, F},
+                  {"B3", 627.75, 24.198, 4.0, F}},
+                 56);
+    return w;
+}
+
+Woodwind altoSaxophone()
+{
+    Woodwind w;
+    w.name = "alto saxophone";
+    w.bore.origin = "cone after Petersen et al. 2020, holes from the pitch (RO10 a)";
+    w.bore.inputVolumeM3 = kAltoReedVolumeM3;
+    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
+    addSaxophone(w,
+                 {{0.00, 11.284}, {68.00, 11.284}, {68.00, 12.500}, {968.87, 62.949}, {1003.87, 66.909},
+                  {1051.87, 71.597}, {1065.87, 80.617}, {1078.87, 123.617}},
+                 {{"R1", 117.82, 2.000, 6.0, R}, {"R2", 272.38, 2.000, 6.0, R}, {"p2", 274.39, 12.751, 4.0, K},
+                  {"p3", 293.62, 13.322, 4.0, K}, {"p4", 314.33, 13.936, 4.0, K}, {"C#5", 329.17, 8.155, 4.0, F},
+                  {"p5", 349.08, 14.967, 4.0, K}, {"C5", 371.71, 18.480, 4.0, F}, {"B4", 403.46, 15.141, 4.0, F},
+                  {"bis", 435.20, 16.803, 4.0, F}, {"Bb4", 437.83, 16.837, 4.0, K}, {"A4", 475.72, 23.059, 4.0, F},
+                  {"G#4", 508.78, 18.498, 4.0, K}, {"G4", 555.14, 23.497, 4.0, F}, {"F#4", 583.86, 22.294, 4.0, F},
+                  {"F4", 631.76, 21.840, 4.0, F}, {"E4", 683.69, 31.053, 4.0, F}, {"D#4", 728.39, 25.155, 4.0, K},
+                  {"D4", 776.77, 29.524, 4.0, F}, {"C#4", 833.81, 27.181, 4.0, K}, {"C4", 901.77, 34.933, 4.0, F},
+                  {"B3", 960.20, 33.839, 4.0, F}},
+                 49);
+    return w;
+}
+
+Woodwind tenorSaxophone()
+{
+    Woodwind w;
+    w.name = "tenor saxophone";
+    w.bore.origin = "cone after Chen et al. 2009, bell and hole sizes after Jensch & Grothe 2021, places from the pitch (RO10 a)";
+    w.bore.inputVolumeM3 = kTenorReedVolumeM3;
+    constexpr HoleKind F = HoleKind::Finger, K = HoleKind::ClosedKey, R = HoleKind::Register;
+    addSaxophone(w,
+                 {{0.00, 11.642}, {62.00, 11.642}, {62.00, 12.600}, {700.00, 46.465}, {1345.04, 82.460},
+                  {1395.04, 88.660}, {1460.04, 96.860}, {1478.04, 109.860}, {1497.04, 151.860}},
+                 {{"R1", 167.25, 2.000, 6.0, R}, {"p2", 381.55, 15.668, 4.0, K}, {"R2", 391.25, 2.000, 6.0, R},
+                  {"p3", 409.03, 16.441, 4.0, K}, {"p4", 438.46, 17.269, 4.0, K}, {"C#5", 473.17, 10.350, 4.0, F},
+                  {"p5", 473.25, 18.248, 4.0, K}, {"C5", 530.14, 23.454, 4.0, F}, {"B4", 571.79, 19.193, 4.0, F},
+                  {"bis", 617.79, 21.396, 4.0, F}, {"Bb4", 618.49, 21.364, 4.0, K}, {"A4", 669.71, 29.276, 4.0, F},
+                  {"G#4", 714.50, 23.517, 4.0, K}, {"G4", 776.55, 29.969, 4.0, F}, {"F#4", 817.92, 28.574, 4.0, F},
+                  {"F4", 882.74, 28.080, 4.0, F}, {"E4", 954.11, 40.086, 4.0, F}, {"D#4", 1015.76, 32.579, 4.0, K},
+                  {"D4", 1083.42, 38.389, 4.0, F}, {"C#4", 1161.47, 35.440, 4.0, K}, {"C4", 1254.33, 45.679, 4.0, F},
+                  {"B3", 1335.09, 44.371, 4.0, F}},
+                 44);
     return w;
 }
 

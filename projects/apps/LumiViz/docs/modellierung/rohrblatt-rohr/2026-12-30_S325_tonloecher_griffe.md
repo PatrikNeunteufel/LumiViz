@@ -12,7 +12,7 @@
 - **Oboe:** 27 Griffe von B♭3 bis C6. Das erste Register liegt auf +12 ± 13 Cent, mit einem angepassten Wert, dem Ersatzvolumen des Rohrblatts.
   Oben im zweiten Register ist sie zu hoch, bis +103 Cent an C6.
 - **Fagott:** zwölf Griffe von B♭1 bis F3 auf −1 bis +72 Cent, ohne Anpassung. Die acht Töne dazwischen fehlen, weil Rachors Blatt die
-  Löcher unter den Nebenklappen nicht nennt. Die tiefen Resonanzen sind im Modell zu schwach gedämpft (§4).
+  Löcher unter den Nebenklappen nicht nennt. Beides ist in [37-3](2026-12-30_S325_loecher_saxophon_fagott.md) weitergeführt.
 - **Der alte Versatz der Klarinette ist erklärt.** Er betraf nur den tiefsten Ton (−89 Cent in rb11): 38 Cent, weil dort die Löcher um 12 mm
   verschoben waren, die Bohrung aber nicht; 20 Cent, weil mit 20 °C statt mit gespielter Luft gerechnet wurde. Es bleiben −33.
 
@@ -179,13 +179,13 @@ Mit dem Ersatzvolumen 1,9 cm³ nach Grothe, 26,85 °C.
 - **Lage an B♭1:** ein gleichmäßiger Versatz. Eine Überschlagsrechnung mit einem glatten Kegel und 24 geschlossenen Löchern statt elf senkt die
   erste Spitze um rund 45 Cent. Die fehlenden Nebenlöcher erklären also den größeren Teil.
 - **F3** ist damit nicht vergleichbar: gemessen sind mehr Spitzen, weil am heutigen Instrument andere Löcher offen stehen.
-- **Dämpfung, offen:** die tiefste Spitze hat gemessen die Güte 8,7, im Modell 22; ihre Höhe ist gemessen 24, im Modell 51 MPa·s/m³. Erst die
-  doppelten Wandverluste gäben Güte 9. Grothes eigene Rechnung liegt viel näher an der Messung. Was sie anders macht, ist **nicht geklärt**;
-  es gehört vor 37-6 entschieden, weil die Güte die Schwelle der tiefen Töne bestimmt.
+- **Dämpfung, in 37-3 geklärt:** die tiefste Spitze hat gemessen die Güte 8,7, im Modell 22; ihre Höhe ist gemessen 24, im Modell 51 MPa·s/m³.
+  Am Verlustmodell liegt es nicht: Grothes Messung liegt schon am glatten Eichrohr 3,4 dB zu niedrig, und seine gerechnete Kurve hat zu wenige
+  Punkte für diese Spitze ([37-3 §5](2026-12-30_S325_loecher_saxophon_fagott.md)). Ab 300 Hz fehlen 1 bis 1,7 dB.
 
 **Gitter:** 378 bis 484 Hz, Petersen 2021 nennt 400 bis 600.
 
-**Es fehlen** B1, C♯2, D♯2, F♯2, G♯2, A♯2, C♯3 und D♯3 sowie alles über F3. Das kommt mit in den Haltepunkt von 37-3.
+**Es fehlen** B1, C♯2, D♯2, F♯2, G♯2, A♯2, C♯3 und D♯3 sowie alles über F3; ergänzt in [37-3](2026-12-30_S325_loecher_saxophon_fagott.md) (RO12 a).
 
 ## 5. Was die nächsten Schritte übernehmen
 

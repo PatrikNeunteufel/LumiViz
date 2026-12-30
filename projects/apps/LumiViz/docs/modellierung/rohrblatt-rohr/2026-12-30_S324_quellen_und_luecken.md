@@ -151,8 +151,8 @@ betraf nur den tiefsten Ton und ist erklärt: 38 Cent der Zylinder, 20 Cent die 
 
 | Nr. | Lücke | Betrifft | Beste Spur |
 |---|---|---|---|
-| L1 | Bohrung eines **heutigen** Fagotts; Nebenlöcher | Fagott | zum Bauen reicht Heckel1 (Rachor); Anfrage bei Grothe |
-| L2 | Tonlöcher der Saxophone | Sopran, Alt, Tenor | in rb21 nicht gefunden. Impedanz je Griff bei UNSW als Prüfgröße für Sopran und Tenor (ohne Lizenzangabe, daher nur lokal). Alt: Dissertationen Lefebvre 2010 und Colinot 2020 (für die Werkbank gesperrt), Nederveen 1969 |
+| L1 | Bohrung eines **heutigen** Fagotts; Nebenlöcher | Fagott | zum Bauen reicht Heckel1 (Rachor). Orte aller 32 Löcher eines heutigen Heckel aus Petersen u. a. 2021 Abb. 7, Größen nur für zehn ([37-3](2026-12-30_S325_loecher_saxophon_fagott.md)); Anfrage bei Grothe |
+| L2 | Tonlöcher der Saxophone | Sopran, Alt, Tenor | **Tenor geschlossen** (Jensch & Grothe 2021 Abb. 3, 4), Alt nur Orte (Ukshini & Dirckx 2025 Abb. 2), Sopran nicht gefunden; Ersatz: Orte aus der Tonhöhe ([37-3](2026-12-30_S325_loecher_saxophon_fagott.md), RO10 a). In rb21 nicht gefunden. Impedanz je Griff bei UNSW als Prüfgröße für Sopran und Tenor (ohne Lizenzangabe, daher nur lokal). Alt: Dissertationen Lefebvre 2010 und Colinot 2020 (für die Werkbank gesperrt), Nederveen 1969 |
 | L3 | Tonlöcher und Becher der Oboe | Oboe | **geschlossen** (Nederveen & de Bruijn 1967) |
 | L4 | Resonanz und Dämpfung des Oboenrohrblatts, Wirkung der Lippe | Oboe | in rb22 nicht gefunden; Ersatz: Satz des Fagotts (Grothe 2014). Letzte Spur: Dissertation Almeida 2006 |
 | L5 | Maße von Oboenrohr und Hülse | Oboe | **geschlossen** bis auf die Höhe der Öffnung: 72 mm mit Hülse von 47 mm (Carral 2011 Tab. 2), Breite 7 mm, Fläche rund 2 mm² (Almeida 2007) |

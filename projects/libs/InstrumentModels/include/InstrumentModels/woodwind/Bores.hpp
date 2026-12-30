@@ -1,6 +1,6 @@
 /**
  * @file Bores.hpp
- * @brief Class 8 (reed and tube, stage 37): the surveyed bores with their tone holes and the fingerings (37-2)
+ * @brief Class 8 (reed and tube, stage 37): the bores with their tone holes and the fingerings (37-2, 37-3)
  *
  * - **Clarinet:** Buffet Crampon in B flat, Debut, Kergomard & Laloë 2005 Tab. 3 (p. 22): profile and 24 holes. The
  *   mouthpiece is the cylinder of 77 mm the authors use for it, so everything behind it lies 12 mm nearer to the input than in
@@ -10,8 +10,15 @@
  * - **Oboe:** Mönnich 1055, Nederveen & de Bruijn 1967 Tab. III (holes with the notes they open) and Fig. 1 (bore). Both
  *   count from the tip of the reed; the bore here starts behind the reed (26 mm), which counts as a volume. The
  *   octave holes 1 and 2 have no printed chimney; 6 mm like their neighbors is an **assumption**.
- * - **Bassoon:** an early Heckel after D. Rachor ("Heckel1"), eleven holes, crook after Grothe 2014 p. 34 (radius 2.1 → 4.4 mm
- *   over 328 mm). The holes under the side keys are missing in the source, so only the notes of the eleven holes exist.
+ * - **Bassoon:** an early Heckel after D. Rachor ("Heckel1"), eleven surveyed holes, crook after Grothe 2014 p. 34 (radius 2.1 → 4.4 mm
+ *   over 328 mm). The source does not list the holes under the side keys; one hole for each missing semitone is **computed**
+ *   (RO12 a): the place from the pitch, the size from the neighbors (radius times 0.8, assumed).
+ * - **Saxophones (RO10 a):** a straight cone (1.74° soprano and 1.52° tenor after Chen et al. 2009, alto after Petersen et al.
+ *   2020), the mouthpiece as a cylinder that holds, together with the reed, the volume of the missing tip of the cone. One hole
+ *   per semitone: the size as a share of the bore as on the tenor (Jensch & Grothe 2021 Fig. 4), the place from the pitch with all
+ *   other holes present — **computed**, printed by
+ *   `docs/modellierung/rohrblatt-rohr/proben/2026-12-30_S325_saxophon_wege.py dump`. **Assumed:** chimneys
+ *   of 4 mm, the bells of soprano and alto shaped like that of the tenor. The bow is not folded for the sound outside.
  *
  * The body around a hole counts as a cylinder with the radius bore + chimney (flange of the mouth).
  */
@@ -66,7 +73,19 @@ inline constexpr double kOboeReedVolumeM3 = 0.45e-6;
 [[nodiscard]] Woodwind oboe();
 /// The equivalent volume of the reed on the bassoon [m³] (Grothe 2014).
 inline constexpr double kBassoonReedVolumeM3 = 1.9e-6;
-/// The bassoon: 12 fingerings, B♭1–F3 in the notes of the eleven holes.
+/// The bassoon: 32 fingerings, B♭1–F3 on the first resonance, F♯3–F4 on the second.
 [[nodiscard]] Woodwind bassoon();
+/// What the closed pads of the saxophones absorb (RO11-1 a): **fitted** to the Q of the first resonance on five published curves
+/// of the alto with all holes present; checked on the heights of a tenor and a soprano that were not part of the fit. That it is the pads is a conclusion, no source gives the value.
+inline constexpr double kSaxophonePadAbsorption = 0.010;
+/// The equivalent volumes of the reeds of the saxophones [m³].
+inline constexpr double kSopranoReedVolumeM3 = 1.1e-6;
+inline constexpr double kAltoReedVolumeM3 = 2.3e-6;
+inline constexpr double kTenorReedVolumeM3 = 3.25e-6;
+/// The saxophones: 32 fingerings each, written B♭3–C♯5 on the first resonance and D5–F6 on the second; sounding from G♯3
+/// (soprano), C♯3 (alto) and G♯2 (tenor). The holes carry the written notes they open.
+[[nodiscard]] Woodwind sopranoSaxophone();
+[[nodiscard]] Woodwind altoSaxophone();
+[[nodiscard]] Woodwind tenorSaxophone();
 
 }  // namespace lumi::core_models::woodwind

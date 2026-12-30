@@ -37,6 +37,8 @@
  * - The chimney carries wall losses like the bore, and the mouth radiates: resistance Z_ch·(kb)²/4 (Noreland et al. 2013
  *   eq. 12). Without holes nothing changes, bit for bit.
  * - In eq. (12) the inner correction h_s stands outside of the tangent, as in eqs. (17), (18), (25).
+ * - A closed pad can absorb (37-3, RO11 a, RO11-1 a): `padAbsorption` as the share of the admittance of a free wave over its area, full
+ *   from 250 Hz on, below it proportional to the frequency. Counts as a wall loss (off without `losses`); 0 = rigid.
  * The holes do not hear each other outside of the instrument (Lefebvre, Scavone & Kergomard 2013 — known deviation).
  *
  * Taken from IC `rechnung/gemeinsam/` (original under `harvest/`), the calculation verbatim; changed
@@ -106,6 +108,8 @@ struct ToneHole
     double outerRadiusM = 0.0;
     /// Added to the end correction of the open mouth (a pad above the hole); 0 = without.
     double mouthExtraM = 0.0;
+    /// What the pad absorbs while the hole is closed (see the file header); 0 = a rigid lid.
+    double padAbsorption = 0.0;
     /// Where the mouth lies along the instrument for the sound outside (folded bores); negative = `positionM`.
     double placeM = -1.0;
 };

@@ -84,7 +84,15 @@ Chain toneHole(const ToneHole& hole, double boreRadius, double omega, const Air&
         branch = zch * std::tanh(gammaH + Complex(0.25 * k * k * r * r, k * hr));
     }
     else
+    {
         branch = zch / std::tanh(gammaH);
+        if (losses && hole.padAbsorption > 0.0)
+        {
+            constexpr double kFullFromHz = 250.0;
+            const double hz = omega / (2.0 * std::numbers::pi);
+            branch = 1.0 / (1.0 / branch + hole.padAbsorption * std::min(hz / kFullFromHz, 1.0) / zch);
+        }
+    }
     const Complex zs = branch + Complex(0.0, zch * k * hs);
     const Complex za(0.0, omega * air.density * la / area);
     const Complex quarter = za / (4.0 * zs);
