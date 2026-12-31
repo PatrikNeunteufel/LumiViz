@@ -8100,6 +8100,18 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Luftstrom je Note und Stärke (leer = keine Lunge)</translation>
     </message>
     <message>
+        <source>Air flow, ff</source>
+        <translation>Luftstrom, ff</translation>
+    </message>
+    <message>
+        <source>Air flow, mf</source>
+        <translation>Luftstrom, mf</translation>
+    </message>
+    <message>
+        <source>Air flow, pp</source>
+        <translation>Luftstrom, pp</translation>
+    </message>
+    <message>
         <source>Air loss η_A (Valette)</source>
         <translation>Luftverlust η_A (Valette)</translation>
     </message>
@@ -10476,6 +10488,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Griffe</translation>
     </message>
     <message>
+        <source>Fingers: time of the change</source>
+        <translation>Finger: Zeit des Wechsels</translation>
+    </message>
+    <message>
         <source>Fire Swirl</source>
         <translation>Feuerstrudel</translation>
     </message>
@@ -10566,6 +10582,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Flute</source>
         <translation>Querflöte</translation>
+    </message>
+    <message>
+        <source>Flutter tongue: depth in strength</source>
+        <translation>Flatterzunge: Tiefe in der Stärke</translation>
+    </message>
+    <message>
+        <source>Flutter tongue: rate</source>
+        <translation>Flatterzunge: Tempo</translation>
     </message>
     <message>
         <source>Fly Forward (Fog)</source>
@@ -11022,6 +11046,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Growl: sung interval to the note</source>
         <translation>Growl: gesungenes Intervall zur Note</translation>
+    </message>
+    <message>
+        <source>Growl: sung pressure against the blowing pressure</source>
+        <translation>Growl: gesungener Druck gegen den Blasdruck</translation>
     </message>
     <message>
         <source>Guitar</source>
@@ -11836,6 +11864,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Legato-Zungenstoß (Zug bewegt sich)</translation>
     </message>
     <message>
+        <source>Legato: damping of the lip at the change</source>
+        <translation>Legato: Dämpfung der Lippe beim Wechsel</translation>
+    </message>
+    <message>
+        <source>Legato: time of that damping</source>
+        <translation>Legato: Dauer dieser Dämpfung</translation>
+    </message>
+    <message>
         <source>Length</source>
         <translation>Länge</translation>
     </message>
@@ -12078,6 +12114,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Lip width</source>
         <translation>Lippenbreite</translation>
+    </message>
+    <message>
+        <source>Lip: time of the change</source>
+        <translation>Lippe: Zeit des Wechsels</translation>
     </message>
     <message>
         <source>List All Tabs</source>
@@ -14668,6 +14708,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Slap-Bass 2</translation>
     </message>
     <message>
+        <source>Slap: blowing pressure after it (0 = only the slap)</source>
+        <translation>Slap: Blasdruck danach (0 = nur der Schlag)</translation>
+    </message>
+    <message>
+        <source>Slap: damping of the lip after it</source>
+        <translation>Slap: Dämpfung der Lippe danach</translation>
+    </message>
+    <message>
+        <source>Slap: the reed is pulled off, against its opening</source>
+        <translation>Slap: Blatt abgezogen, gegen seine Öffnung</translation>
+    </message>
+    <message>
         <source>Slide extension at most</source>
         <translation>Größter Auszug des Zugs</translation>
     </message>
@@ -14678,6 +14730,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Slide time per semitone</source>
         <translation>Slide-Zeit je Halbton</translation>
+    </message>
+    <message>
+        <source>Slide: gliding pitch (0 = chromatic run)</source>
+        <translation>Slide: gleitende Tonhöhe (0 = chromatischer Lauf)</translation>
     </message>
     <message>
         <source>Slide: loss at the end of the string per slide</source>
@@ -14796,62 +14852,6 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Soft sprites</source>
         <translation>Weiche Sprites</translation>
-    </message>
-    <message>
-        <source>Fingers: time of the change</source>
-        <translation>Finger: Zeit des Wechsels</translation>
-    </message>
-    <message>
-        <source>Lip: time of the change</source>
-        <translation>Lippe: Zeit des Wechsels</translation>
-    </message>
-    <message>
-        <source>Legato: damping of the lip at the change</source>
-        <translation>Legato: Dämpfung der Lippe beim Wechsel</translation>
-    </message>
-    <message>
-        <source>Legato: time of that damping</source>
-        <translation>Legato: Dauer dieser Dämpfung</translation>
-    </message>
-    <message>
-        <source>assumed, chosen on 4668 pairs of bound notes at pp, mf and ff so that the second one sounds in its register (37-8a); a key takes longer to open, the change of the resonances is what counts here</source>
-        <translation>angenommen, an 4668 Paaren gebundener Noten im pp, mf und ff so gewählt, dass die zweite in ihrem Register klingt (37-8a); eine Klappe öffnet langsamer, hier zählt der Wechsel der Resonanzen</translation>
-    </message>
-    <message>
-        <source>Step up to a whole tone: time of the change</source>
-        <translation>Schritt bis zum Ganzton: Zeit des Wechsels</translation>
-    </message>
-    <message>
-        <source>Slide: gliding pitch (0 = chromatic run)</source>
-        <translation>Slide: gleitende Tonhöhe (0 = chromatischer Lauf)</translation>
-    </message>
-    <message>
-        <source>assumed, chosen on all pairs a semitone or a whole tone apart: at 20 ms they stay in their register and the level falls by 1 to 11 dB instead of 7 to 18 dB (37-8b)</source>
-        <translation>angenommen, an allen Paaren im Abstand eines Halb- oder Ganztons gewählt: mit 20 ms bleiben sie in ihrem Register, und der Pegel fällt um 1 bis 11 statt um 7 bis 18 dB (37-8b)</translation>
-    </message>
-    <message>
-        <source>clarinet after Chen, Smith, Wolfe 2009: a sliding finger glides from written G3 to G4 and from D5 up, the pitch stays within about a semitone of the fingering; in between and on the saxophones assumed, oboe and bassoon assumed as a chromatic run</source>
-        <translation>Klarinette nach Chen, Smith, Wolfe 2009: Ein gleitender Finger zieht von notiert G3 bis G4 und ab D5 aufwärts, die Tonhöhe bleibt etwa einen Halbton um den Griff; dazwischen und an den Saxophonen angenommen, Oboe und Fagott als chromatischer Lauf angenommen</translation>
-    </message>
-    <message>
-        <source>assumed, as for the brass</source>
-        <translation>angenommen, wie beim Blech</translation>
-    </message>
-    <message>
-        <source>Step up to a whole tone: damping of the lip</source>
-        <translation>Schritt bis zum Ganzton: Dämpfung der Lippe</translation>
-    </message>
-    <message>
-        <source>Trill: the lip stays as for the note (0 = off, 1 = on)</source>
-        <translation>Triller: Lippe bleibt wie an der Note (0 = aus, 1 = an)</translation>
-    </message>
-    <message>
-        <source>assumed, chosen per instrument on slides and on trills with 4, 6 and 8 turns per second so that the notes stay in their register (37-8b)</source>
-        <translation>angenommen, je Instrument an Slides und an Trillern mit 4, 6 und 8 Wechseln pro Sekunde so gewählt, dass die Noten in ihrem Register bleiben (37-8b)</translation>
-    </message>
-    <message>
-        <source>assumed, chosen on slides of 3, 7 and 12 semitones: from 80 ms on the pitch follows on all instruments, faster ones leave the register more often (37-8b)</source>
-        <translation>angenommen, an Slides über 3, 7 und 12 Halbtöne gewählt: ab 80 ms folgt die Tonhöhe an allen Instrumenten, schnellere verlassen das Register öfter (37-8b)</translation>
     </message>
     <message>
         <source>Soft tongue depth</source>
@@ -15086,6 +15086,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Quadrat</translation>
     </message>
     <message>
+        <source>Staccato: longest note</source>
+        <translation>Staccato: längste Note</translation>
+    </message>
+    <message>
+        <source>Staccato: part of the written length</source>
+        <translation>Staccato: Anteil der notierten Länge</translation>
+    </message>
+    <message>
+        <source>Staccato: the tongue comes to the reed</source>
+        <translation>Staccato: Zunge kommt ans Blatt</translation>
+    </message>
+    <message>
         <source>Staerken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4</source>
         <translation>Stärken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4</translation>
     </message>
@@ -15144,6 +15156,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Steinway D with a thin glass soundboard</source>
         <translation>Steinway D mit dünnem Glas-Resonanzboden</translation>
+    </message>
+    <message>
+        <source>Step up to a whole tone: damping of the lip</source>
+        <translation>Schritt bis zum Ganzton: Dämpfung der Lippe</translation>
+    </message>
+    <message>
+        <source>Step up to a whole tone: time of the change</source>
+        <translation>Schritt bis zum Ganzton: Zeit des Wechsels</translation>
     </message>
     <message>
         <source>Stiffness of the contact</source>
@@ -15328,6 +15348,22 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Subtitle Small</source>
         <translation>Untertitel klein</translation>
+    </message>
+    <message>
+        <source>Subtone: blowing pressure</source>
+        <translation>Subtone: Blasdruck</translation>
+    </message>
+    <message>
+        <source>Subtone: breath noise</source>
+        <translation>Subtone: Atemgeräusch</translation>
+    </message>
+    <message>
+        <source>Subtone: opening of the reed</source>
+        <translation>Subtone: Öffnung des Blatts</translation>
+    </message>
+    <message>
+        <source>Subtone: part of the strength</source>
+        <translation>Subtone: Anteil der Stärke</translation>
     </message>
     <message>
         <source>Subtract</source>
@@ -15838,6 +15874,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Tonlöcher</translation>
     </message>
     <message>
+        <source>Tongue and sound</source>
+        <translation>Zunge und Klang</translation>
+    </message>
+    <message>
         <source>Top</source>
         <translation>Oben</translation>
     </message>
@@ -15908,6 +15948,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Trigger tolerance in divisions (0 = exact, higher = more lenient)</source>
         <translation>Trigger-Toleranz in Teilungen (0 = exakt, höher = großzügiger)</translation>
+    </message>
+    <message>
+        <source>Trill: the lip stays as for the note (0 = off, 1 = on)</source>
+        <translation>Triller: Lippe bleibt wie an der Note (0 = aus, 1 = an)</translation>
     </message>
     <message>
         <source>Triple chrome</source>
@@ -16650,6 +16694,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Zahl der affinen Abbildungen (2..4)</translation>
     </message>
     <message>
+        <source>after Li, Almeida, Inwood, Smith, Wolfe 2018 the tongue stops the reed while the player still blows and the sound dies in the bore; how long it takes, and that a short written note is halved, is assumed</source>
+        <translation>nach Li, Almeida, Inwood, Smith, Wolfe 2018 hält die Zunge das Blatt an, während weiter geblasen wird, und der Klang verklingt in der Bohrung; wie lange sie braucht und dass eine kurze notierte Note halbiert wird, ist angenommen</translation>
+    </message>
+    <message>
         <source>air drag (0 = none)</source>
         <translation>Luftwiderstand (0 = keiner)</translation>
     </message>
@@ -16720,6 +16768,42 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>assumed</source>
         <translation>angenommen</translation>
+    </message>
+    <message>
+        <source>assumed, as for the brass</source>
+        <translation>angenommen, wie beim Blech</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on 4668 pairs of bound notes at pp, mf and ff so that the second one sounds in its register (37-8a); a key takes longer to open, the change of the resonances is what counts here</source>
+        <translation>angenommen, an 4668 Paaren gebundener Noten im pp, mf und ff so gewählt, dass die zweite in ihrem Register klingt (37-8a); eine Klappe öffnet langsamer, hier zählt der Wechsel der Resonanzen</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on all pairs a semitone or a whole tone apart: at 20 ms they stay in their register and the level falls by 1 to 11 dB instead of 7 to 18 dB (37-8b)</source>
+        <translation>angenommen, an allen Paaren im Abstand eines Halb- oder Ganztons gewählt: mit 20 ms bleiben sie in ihrem Register, und der Pegel fällt um 1 bis 11 statt um 7 bis 18 dB (37-8b)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on slides of 3, 7 and 12 semitones: from 80 ms on the pitch follows on all instruments, faster ones leave the register more often (37-8b)</source>
+        <translation>angenommen, an Slides über 3, 7 und 12 Halbtöne gewählt: ab 80 ms folgt die Tonhöhe an allen Instrumenten, schnellere verlassen das Register öfter (37-8b)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen per instrument on slides and on trills with 4, 6 and 8 turns per second so that the notes stay in their register (37-8b)</source>
+        <translation>angenommen, je Instrument an Slides und an Trillern mit 4, 6 und 8 Wechseln pro Sekunde so gewählt, dass die Noten in ihrem Register bleiben (37-8b)</translation>
+    </message>
+    <message>
+        <source>assumed, no measurement at a reed instrument found; spoken trills of the tongue run at 26 to 33 Hz (secondary source); the depth is chosen so that all 564 notes stay in their register, the level then swings by 3 to 7 dB</source>
+        <translation>angenommen, keine Messung an einem Rohrblattinstrument gefunden; gesprochene Zungenschläge laufen mit 26 bis 33 Hz (Sekundärquelle); die Tiefe ist so gewählt, dass alle 564 Töne in ihrem Register bleiben, der Pegel schwankt dann um 3 bis 7 dB</translation>
+    </message>
+    <message>
+        <source>assumed, no measurement found: the singing voice an octave below modulates the pressure in the mouth; chosen so that 558 of 564 notes stay in their register</source>
+        <translation>angenommen, keine Messung gefunden: die Singstimme eine Oktave tiefer moduliert den Druck im Mund; so gewählt, dass 558 von 564 Tönen in ihrem Register bleiben</translation>
+    </message>
+    <message>
+        <source>assumed, no measurement found: the tongue holds the reed by suction and pulls it off until it snaps back; chosen so that all 564 notes (every key at pp, mf, ff) stay in their register</source>
+        <translation>angenommen, keine Messung gefunden: die Zunge hält das Blatt durch Sog und zieht es ab, bis es zurückschnellt; so gewählt, dass alle 564 Töne (jede Taste im pp, mf, ff) in ihrem Register bleiben</translation>
+    </message>
+    <message>
+        <source>assumed; soft and dark after Chen, Smith, Wolfe 2011 and near the edge of playability after Chatziioannou et al. 2024; chosen so that 561 of 564 notes stay in their register, at ff 8 to 10 dB quieter</source>
+        <translation>angenommen; leise und dunkel nach Chen, Smith, Wolfe 2011 und nahe am Rand der Spielbarkeit nach Chatziioannou u. a. 2024; so gewählt, dass 561 von 564 Tönen in ihrem Register bleiben, im ff 8 bis 10 dB leiser</translation>
     </message>
     <message>
         <source>assumed; with them 923 of 940 notes start in their register (37-7c)</source>
@@ -17080,6 +17164,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>clarinet after Chatziioannou et al. 2024, bassoon Grothe 2014 Tab. 3.2, oboe width from Almeida et al. 2007 Fig. 14; the area of the oboe and both values of the saxophones assumed</source>
         <translation>Klarinette nach Chatziioannou u. a. 2024, Fagott Grothe 2014 Tab. 3.2, Breite der Oboe aus Almeida u. a. 2007 Abb. 14; die Fläche der Oboe und beide Werte der Saxophone angenommen</translation>
+    </message>
+    <message>
+        <source>clarinet after Chen, Smith, Wolfe 2009: a sliding finger glides from written G3 to G4 and from D5 up, the pitch stays within about a semitone of the fingering; in between and on the saxophones assumed, oboe and bassoon assumed as a chromatic run</source>
+        <translation>Klarinette nach Chen, Smith, Wolfe 2009: Ein gleitender Finger zieht von notiert G3 bis G4 und ab D5 aufwärts, die Tonhöhe bleibt etwa einen Halbton um den Griff; dazwischen und an den Saxophonen angenommen, Oboe und Fagott als chromatischer Lauf angenommen</translation>
     </message>
     <message>
         <source>clarinet after Debut et al. 2005 Tab. 3, oboe after Nederveen &amp; de Bruijn 1967 Fig. 1, bassoon after Rachor 2024 (Heckel 1) with the crook after Grothe 2014, saxophones as cones after Chen et al. 2009 and Petersen et al. 2020 with the bell after Jensch &amp; Grothe 2021 (RO10 a)</source>
@@ -18476,6 +18564,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>measured iterations</source>
         <translation>gemessene Iterationen</translation>
+    </message>
+    <message>
+        <source>measured on 40 staccato notes of a tenor saxophone (VCSL): 148 to 210 ms down to -10 dB, over the whole range; transferred to the others</source>
+        <translation>gemessen an 40 Staccato-Noten eines Tenorsaxophons (VCSL): 148 bis 210 ms bis −10 dB, über den ganzen Umfang; auf die übrigen übertragen</translation>
     </message>
     <message>
         <source>melodica (F3-C6) as the accordion treble D3 (ZH2 a, assumption, unmeasured): chamber 1 cm3 at C4, exponent -0.9, derived with the pallet (S190 34j-5, docs/modellierung/zunge/2026-11-11_S190_vorgaben_je_taste.md)</source>
@@ -20384,6 +20476,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>tuned through the model: the lip resonance over the target of the key so that it plays the key at mf</source>
         <translation>durch das Modell gestimmt: die Lippenresonanz gegen den Zielwert der Taste, so dass sie bei mf die Taste spielt</translation>
+    </message>
+    <message>
+        <source>tuned through the model: the mean air through the slit of the held tone, for the lungs (not used for the sound); no flow of players per key was found, on the bassoon it lies in the range of Grothe 2014 Fig. 5.12, on the others below the greatest flow after Bouhuys (in Cugell 1986)</source>
+        <translation>durch das Modell gestimmt: die mittlere Luft durch den Spalt am gehaltenen Ton, für die Lunge (nicht für den Klang); ein Luftstrom von Spielern je Taste wurde nicht gefunden, am Fagott liegt er im Bereich von Grothe 2014 Bild 5.12, an den übrigen unter dem größten Luftstrom nach Bouhuys (in Cugell 1986)</translation>
     </message>
     <message>
         <source>tuned through the model: the partner raises the level by the target at its key</source>
@@ -26428,10 +26524,6 @@ der Bund an jeder Note. Eine Linie anklicken und einen Bund eintippen; eine Zahl
         <translation>Wo soll %1 aufbewahrt werden?</translation>
     </message>
     <message>
-        <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · ↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note</source>
-        <translation>Bogen = Legato, Bogen mit Strich (ST) = weiche Zunge, Linie mit Pfeil (SL) = Slide · Gr Growl · ↘ Fall · ↗ Doit · rotes ! = nicht gebunden, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / T / S drücken: an die vorige Note binden</translation>
-    </message>
-    <message>
         <source>for every chord of this pattern</source>
         <translation>für jeden Akkord dieses Musters</translation>
     </message>
@@ -27655,6 +27747,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation> (auf Saite %1 gesetzt, die sie hier nicht spielen kann)</translation>
     </message>
     <message>
+        <source> /s</source>
+        <translation> /s</translation>
+    </message>
+    <message>
         <source> ms</source>
         <translation> ms</translation>
     </message>
@@ -27685,6 +27781,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source> — the lip against its tuned frequency; the slide does not follow</source>
         <translation> — die Lippe gegen ihre gestimmte Frequenz; der Zug folgt nicht</translation>
+    </message>
+    <message>
+        <source> — the lip on the reed: loose −1 · as tuned 0 · firm +1</source>
+        <translation> — die Lippe am Blatt: locker −1 · wie gestimmt 0 · fest +1</translation>
     </message>
     <message>
         <source> — the lungs run empty here, the rest stays silent</source>
@@ -28045,6 +28145,14 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Bend bearbeiten...</translation>
     </message>
     <message>
+        <source>Edit trill</source>
+        <translation>Triller bearbeiten</translation>
+    </message>
+    <message>
+        <source>Edit trill...</source>
+        <translation>Triller bearbeiten...</translation>
+    </message>
+    <message>
         <source>Every string that plays this note is taken by another one — it sounds beside them</source>
         <translation>Jede Saite, die diese Note spielt, ist von einer anderen belegt — sie klingt daneben</translation>
     </message>
@@ -28061,6 +28169,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Fall</translation>
     </message>
     <message>
+        <source>Flutter tongue</source>
+        <translation>Flatterzunge</translation>
+    </message>
+    <message>
         <source>Follow hand</source>
         <translation>Der Hand folgen</translation>
     </message>
@@ -28075,6 +28187,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
     <message>
         <source>Growl</source>
         <translation>Growl</translation>
+    </message>
+    <message>
+        <source>Half step above</source>
+        <translation>Halbton darüber</translation>
     </message>
     <message>
         <source>Harmonic</source>
@@ -28185,6 +28301,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation>Keine Saite spielt diese Höhe — die Note bleibt still</translation>
     </message>
     <message>
+        <source>No trill</source>
+        <translation>Kein Triller</translation>
+    </message>
+    <message>
         <source>No voice</source>
         <translation>Keine Stimme</translation>
     </message>
@@ -28255,6 +28375,10 @@ lautst.</translation>
         <translation>Pre-bend und zurück</translation>
     </message>
     <message>
+        <source>Rate: both notes, times per second</source>
+        <translation>Tempo: beide Töne, Mal je Sekunde</translation>
+    </message>
+    <message>
         <source>Remove change</source>
         <translation>Wechsel entfernen</translation>
     </message>
@@ -28277,6 +28401,10 @@ lautst.</translation>
     <message>
         <source>Select all</source>
         <translation>Alles auswählen</translation>
+    </message>
+    <message>
+        <source>Slap</source>
+        <translation>Slap</translation>
     </message>
     <message>
         <source>Slide</source>
@@ -28331,6 +28459,14 @@ lautst.</translation>
         <translation>Abstand: wie das Muster</translation>
     </message>
     <message>
+        <source>Staccato</source>
+        <translation>Staccato</translation>
+    </message>
+    <message>
+        <source>Start: the note alone before the trill</source>
+        <translation>Beginn: die Note allein vor dem Triller</translation>
+    </message>
+    <message>
         <source>String</source>
         <translation>Saite</translation>
     </message>
@@ -28371,6 +28507,10 @@ lautst.</translation>
         <translation>Strum: %1 — Klick: der Reihe nach Der Hand folgen, Abwärts, Aufwärts, Zusammen; Rechtsklick auf eine Note: Strum, Abstand...</translation>
     </message>
     <message>
+        <source>Subtone</source>
+        <translation>Subtone</translation>
+    </message>
+    <message>
         <source>Suggest from notes</source>
         <translation>Aus Noten vorschlagen</translation>
     </message>
@@ -28399,12 +28539,20 @@ lautst.</translation>
         <translation>Der Kern spielt diese Taste nicht — diese Note bleibt stumm.</translation>
     </message>
     <message>
+        <source>The trill has no effect: the instrument does not play %1</source>
+        <translation>Der Triller wirkt nicht: Das Instrument spielt %1 nicht</translation>
+    </message>
+    <message>
         <source>This instrument plays only its natural tones — this note stays silent.</source>
         <translation>Dieses Instrument spielt nur seine Naturtöne — diese Note bleibt stumm.</translation>
     </message>
     <message>
         <source>Together</source>
         <translation>Zusammen</translation>
+    </message>
+    <message>
+        <source>Tongue and sound</source>
+        <translation>Zunge und Klang</translation>
     </message>
     <message>
         <source>Tongued</source>
@@ -28417,6 +28565,18 @@ lautst.</translation>
     <message>
         <source>Tremolo</source>
         <translation>Tremolo</translation>
+    </message>
+    <message>
+        <source>Trill</source>
+        <translation>Triller</translation>
+    </message>
+    <message>
+        <source>Trill: half step</source>
+        <translation>Triller: Halbton</translation>
+    </message>
+    <message>
+        <source>Trill: whole step</source>
+        <translation>Triller: Ganzton</translation>
     </message>
     <message>
         <source>Up</source>
@@ -28453,6 +28613,22 @@ lautst.</translation>
     <message>
         <source>Voice: %1</source>
         <translation>Stimme: %1</translation>
+    </message>
+    <message>
+        <source>Whole step above</source>
+        <translation>Ganzton darüber</translation>
+    </message>
+    <message>
+        <source>a slap always starts anew</source>
+        <translation>ein Slap setzt immer neu an</translation>
+    </message>
+    <message>
+        <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · ↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note</source>
+        <translation>Bogen = Legato, Bogen mit Strich (ST) = weiche Zunge, Linie mit Pfeil (SL) = Slide · Gr Growl · ↘ Fall · ↗ Doit · rotes ! = nicht gebunden, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / T / S drücken: an die vorige Note binden</translation>
+    </message>
+    <message>
+        <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · • staccato · Slp slap · Fl flutter tongue · Sub subtone · tr trill · Gr growl · ↘ fall · ↗ doit · red ! = not bound or no trill, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note · lane lip: loose −1 · as tuned 0 · firm +1</source>
+        <translation>Bogen = Legato, Bogen mit Strich (ST) = weiche Zunge, Linie mit Pfeil (SL) = Slide · • Staccato · Slp Slap · Fl Flatterzunge · Sub Subtone · tr Triller · Gr Growl · ↘ Fall · ↗ Doit · rotes ! = nicht gebunden oder kein Triller, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / T / S drücken: an die vorige Note binden · Spur lip: locker −1 · wie gestimmt 0 · fest +1</translation>
     </message>
     <message>
         <source>no string plays all of these notes</source>
@@ -28497,6 +28673,10 @@ lautst.</translation>
     <message>
         <source>the note before ends with a fall or doit</source>
         <translation>die Note davor endet mit einem Fall oder Doit</translation>
+    </message>
+    <message>
+        <source>the tongue ends the staccato note before</source>
+        <translation>die Zunge beendet die Staccato-Note davor</translation>
     </message>
     <message>
         <source>there is a breath mark before it</source>

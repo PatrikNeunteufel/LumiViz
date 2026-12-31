@@ -1,7 +1,7 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.152.0  
-> **Datum:** 2026-12-29 (Session 323)  
+> **Version:** 0.153.0  
+> **Datum:** 2026-12-31 (Session 326)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
 > Wiedergabe mit einem ersten Panel, das nur lädt und spielt (Stufen 2 bis
@@ -5004,6 +5004,9 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.153.0** (S326, 2026-12-31): `.lvloop` Fassung 28 (37-8e, RO24 a, RO25 a): an der Note Staccato 131072, Slap 262144, Flutter tongue 524288,
+  Subtone 1048576 und der Triller als elfter Wert der Notenzeile. Sie wirken nur an einem Rohrblatt; eine Note mit *Slap* bindet nicht, nach
+  *Staccato* auch nicht. Einzelheiten: [Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_app_spielweisen.md).
 - **0.152.0** (S323, 2026-12-29): §4r — String Ensemble 1 und 2 gehen im MIDI-Import an die Streichergruppen (36-10c).
 - **0.151.0** (S323, 2026-12-29): §4r — der MIDI-Import nimmt für Violin, Viola, Cello und Fiddle die gerechneten Instrumente (36-10b).
 - **0.150.0** (S323, 2026-12-29): `violin` heißt `synth_violin`, `strings` heißt `synth_strings` (36-10a, BO41 a, BO43 b); die Klänge sind gleich.

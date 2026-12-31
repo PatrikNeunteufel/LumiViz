@@ -824,7 +824,7 @@ TEST_SUITE("LoopArticulation")
     TEST_CASE("Loop articulation 25a: Legato; Slide and Bend — the model; the limits; .lvloop version 10")
     {
         // --- the bits: two new ones, an unknown one is dropped when sanitizing
-        CHECK(kAllArticulations == 131071);  // since 34m-8 also Fall, Doit, Growl (64, 128, 256), since 34m-10h-3 Soft
+        CHECK(kAllArticulations == 2097151);  // since 34m-8 also Fall, Doit, Growl (64, 128, 256), since 34m-10h-3 Soft
                                            // tongue (512), since S304 the upper manual (1024), since 36-8e the bow
                                              // (2048 to 65536)
         CHECK(kConnected == (kLegato | kSlide));

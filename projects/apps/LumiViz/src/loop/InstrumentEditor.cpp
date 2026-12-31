@@ -408,7 +408,8 @@ bool NoteGrid::toggleArticulation(int bit)
     // 34m-8 (sketch S271): Fall, Doit, Growl on a blown instrument, the others on one with strings
     // 34m-10h-4 (XB2 a): Legato and Slide on strings or on an instrument that slurs blown notes; Soft tongue only there
     if ((bit & kUpperManual) != 0) return false;  // S304: this is set by `setManual`
-    const bool allowed = (bit & kBlown) != 0  ? m_blown
+    const bool allowed = (bit & kReedArticulations) != 0 ? m_reed  // 37-8e
+                         : (bit & kBlown) != 0  ? m_blown
                          : (bit & kSoft) != 0   ? m_slurs
                          : (bit & kConnected) != 0 ? m_slurs || m_strings.isStringInstrument()
                                                    : m_strings.isStringInstrument();
@@ -451,6 +452,7 @@ Slurs NoteGrid::slurs() const
     loop.stepsPerBeat = m_perBeat;
     InstrumentInfo info;
     info.slurs = true;
+    info.reed = m_reed;  // 37-8e
     info.soundingKeys = m_soundingKeys;
     return slursWithReason(loop, m_pattern, info);
 }
@@ -474,6 +476,159 @@ QString NoteGrid::brassAbbreviation(int articulations, bool slurred)
     if ((articulations & kSlide) != 0) abbreviation << QStringLiteral("SL");
     if (const QString rest = articulationAbbreviation(articulations & kBlown); !rest.isEmpty()) abbreviation << rest;
     return abbreviation.join(QLatin1Char(' '));
+}
+
+// --- A reed instrument (37-8e, RO24 a, RO25 a; sketch approved, Patrik S326) --------------
+
+void NoteGrid::setReed(bool on)
+{
+    if (on == m_reed) return;
+    m_reed = on;
+    update();
+}
+
+bool NoteGrid::setTrill(int semitones)
+{
+    if (!m_reed) return false;
+    return changeMarkedNotes(
+        [semitones](Note& note) {
+            note.trill.semitones = semitones;
+            sanitizeTrill(note.trill);
+        },
+        semitones == 0 ? tr("No trill") : semitones == 1 ? tr("Trill: half step") : tr("Trill: whole step"));
+}
+
+bool NoteGrid::setTrillValues(double rate, double startS)
+{
+    if (!m_reed) return false;
+    return changeMarkedNotes(
+        [rate, startS](Note& note) {
+            if (note.trill.semitones == 0) return;
+            note.trill.rate = rate;
+            note.trill.startS = startS;
+            sanitizeTrill(note.trill);
+        },
+        tr("Edit trill"));
+}
+
+QString NoteGrid::trillAbbreviation(int semitones)
+{
+    if (semitones <= 0) return {};
+    const QString whole = semitones > 1 ? QString::number(semitones / 2) : QString();
+    return QStringLiteral("tr ") + whole + (semitones % 2 != 0 ? QString::fromUtf8("½") : QString());
+}
+
+QString NoteGrid::reedAbbreviation(const Note& note, bool slurred)
+{
+    QStringList abbreviation;
+    if (const QString slur = brassAbbreviation(note.articulations & kSlurred, slurred); !slur.isEmpty()) abbreviation << slur;
+    if ((note.articulations & kStaccato) != 0) abbreviation << QString::fromUtf8("•");
+    if ((note.articulations & kSlap) != 0) abbreviation << QStringLiteral("Slp");
+    if ((note.articulations & kFlutterTongue) != 0) abbreviation << QStringLiteral("Fl");
+    if ((note.articulations & kSubtone) != 0) abbreviation << QStringLiteral("Sub");
+    if (note.trill.semitones > 0) abbreviation << trillAbbreviation(note.trill.semitones);
+    if (const QString rest = articulationAbbreviation(note.articulations & kBlown); !rest.isEmpty()) abbreviation << rest;
+    return abbreviation.join(QLatin1Char(' '));
+}
+
+bool NoteGrid::trillSounds(const Note& note) const
+{
+    return note.trill.semitones == 0 || m_soundingKeys.empty() ||
+           std::binary_search(m_soundingKeys.begin(), m_soundingKeys.end(), note.height + note.trill.semitones);
+}
+
+QString NoteGrid::playingText(int slot) const
+{
+    QString text = slurText(slot);
+    if (!m_reed || slot < 0 || slot >= static_cast<int>(m_pattern.notes.size())) return text;
+    const Note& note = m_pattern.notes[static_cast<std::size_t>(slot)];
+    if (trillSounds(note)) return text;
+    if (!text.isEmpty()) text += QLatin1Char('\n');
+    return text + tr("The trill has no effect: the instrument does not play %1").arg(toneName(note.height + note.trill.semitones));
+}
+
+QString NoteGrid::hintOfBlown(bool reed)
+{
+    if (reed)  // 37-8e
+        return tr("arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · • staccato · Slp slap · Fl flutter "
+                  "tongue · Sub subtone · tr trill · Gr growl · ↘ fall · ↗ doit · red ! = not bound or no trill, hover says why · "
+                  "right-click a note, or select notes and press L / T / S: bind to the previous note · lane lip: loose −1 · as "
+                  "tuned 0 · firm +1");
+    return tr("arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · "
+              "↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes "
+              "and press L / T / S: bind to the previous note");
+}
+
+void NoteGrid::askTrill()
+{
+    const auto first = std::find_if(m_pattern.notes.begin(), m_pattern.notes.end(), [this](const Note& n) { return isMarked(n) && n.trill.semitones > 0; });
+    if (!m_reed || first == m_pattern.notes.end()) return;
+    QDialog prompt(this);
+    prompt.setObjectName(QStringLiteral("trillDialog"));
+    prompt.setWindowTitle(tr("Edit trill"));
+    auto* shape = new QVBoxLayout(&prompt);
+    const auto row = [&](const QString& text, const QString& name, double from, double to, double value, const QString& unit) {
+        auto* line = new QHBoxLayout;
+        line->addWidget(new QLabel(text, &prompt), 1);
+        auto* box = new QDoubleSpinBox(&prompt);
+        box->setObjectName(name);
+        box->setRange(from, to);
+        box->setDecimals(2);
+        box->setSingleStep(0.1);
+        box->setSuffix(unit);
+        box->setValue(value);
+        line->addWidget(box);
+        shape->addLayout(line);
+        return box;
+    };
+    auto* rate = row(tr("Rate: both notes, times per second"), QStringLiteral("trillRate"), core_models::kTrillRateMin, core_models::kTrillRateMax,
+                     first->trill.rate, tr(" /s"));
+    auto* start = row(tr("Start: the note alone before the trill"), QStringLiteral("trillStart"), 0.0, kTrillStartMaxS, first->trill.startS, tr(" s"));
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &prompt);
+    connect(buttons, &QDialogButtonBox::accepted, &prompt, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &prompt, &QDialog::reject);
+    shape->addWidget(buttons);
+    if (lumi::ui::executeDialog(prompt) != QDialog::Accepted) return;
+    (void)setTrillValues(rate->value(), start->value());
+}
+
+void NoteGrid::addReedMenu(QMenu& menu)
+{
+    if (!m_reed) return;
+    const bool anything = !m_markers.empty();
+    menu.addSeparator();
+    menu.addAction(tr("Tongue and sound"))->setEnabled(false);  // a heading
+    for (const int bit : {kStaccato, kSlap, kFlutterTongue, kSubtone})
+    {
+        bool allCarry = anything;
+        for (const Note& n : m_pattern.notes)
+            if (isMarked(n)) allCarry = allCarry && (n.articulations & bit) != 0;
+        QAction* checkBox = menu.addAction(articulationName(bit), this, [this, bit] { (void)toggleArticulation(bit); });
+        checkBox->setObjectName(QStringLiteral("instrumentReedArticulation%1").arg(bit));
+        checkBox->setCheckable(true);
+        checkBox->setChecked(allCarry);
+        checkBox->setEnabled(anything);
+    }
+    menu.addSeparator();
+    menu.addAction(tr("Trill"))->setEnabled(false);
+    auto* group = new QActionGroup(&menu);
+    const std::pair<int, QString> kinds[] = {{0, tr("None")}, {1, tr("Half step above")}, {2, tr("Whole step above")}};
+    bool any = false;
+    for (const auto& [semitones, name] : kinds)
+    {
+        bool all = anything;
+        for (const Note& n : m_pattern.notes)
+            if (isMarked(n)) all = all && n.trill.semitones == semitones, any = any || n.trill.semitones > 0;
+        QAction* choice = menu.addAction(name, this, [this, s = semitones] { (void)setTrill(s); });
+        choice->setObjectName(QStringLiteral("instrumentTrill%1").arg(semitones));
+        choice->setCheckable(true);
+        choice->setActionGroup(group);
+        choice->setChecked(all);
+        choice->setEnabled(anything);
+    }
+    QAction* edit = menu.addAction(tr("Edit trill..."), this, [this] { askTrill(); });
+    edit->setObjectName(QStringLiteral("instrumentTrillEdit"));
+    edit->setEnabled(any);
 }
 
 QString NoteGrid::slurText(int slot) const
@@ -500,6 +655,8 @@ QString NoteGrid::slurText(int slot) const
     case SlurObstacle::EndGesture: reason = tr("the note before ends with a fall or doit"); break;
     case SlurObstacle::Pause: reason = tr("there is a rest of 1 step or more before it"); break;
     case SlurObstacle::Breath: reason = tr("there is a breath mark before it"); break;
+    case SlurObstacle::Slap: reason = tr("a slap always starts anew"); break;
+    case SlurObstacle::Staccato: reason = tr("the tongue ends the staccato note before"); break;
     case SlurObstacle::Nothing: return {};
     }
     return tr("%1 has no effect: %2 — it starts with the tongue").arg(name, reason);
@@ -589,6 +746,10 @@ QString NoteGrid::articulationName(int bit)
     case kDoit: return tr("Doit");
     case kGrowl: return tr("Growl");
     case kSoft: return tr("Soft tongue");  // 34m-10h-4
+    case kStaccato: return tr("Staccato");  // 37-8e
+    case kSlap: return tr("Slap");
+    case kFlutterTongue: return tr("Flutter tongue");
+    case kSubtone: return tr("Subtone");
     default: return {};
     }
 }
@@ -859,7 +1020,12 @@ void NoteGrid::dropEvent(QDropEvent* event)
 
 bool NoteGrid::changeMarked(const std::function<void(Note&)>& change, const QString& what)
 {
-    if (!m_strings.isStringInstrument() || m_markers.empty()) return false;
+    return m_strings.isStringInstrument() && changeMarkedNotes(change, what);
+}
+
+bool NoteGrid::changeMarkedNotes(const std::function<void(Note&)>& change, const QString& what)
+{
+    if (m_markers.empty()) return false;
     Pattern fresh = m_pattern;
     for (Note& note : fresh.notes)
         if (isMarked(note)) change(note);
@@ -1206,7 +1372,7 @@ bool NoteGrid::event(QEvent* event)
     if (event->type() == QEvent::ToolTip && m_slurs)
     {
         const auto* help = static_cast<QHelpEvent*>(event);
-        if (const QString text = slurText(noteAt(help->pos())); !text.isEmpty())
+        if (const QString text = playingText(noteAt(help->pos())); !text.isEmpty())
         {
             QToolTip::showText(help->globalPos(), text, this);
             return true;
@@ -1771,7 +1937,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
             // "!" before them
             const auto slot = static_cast<std::size_t>(i);
             const bool notSlurred = slot < slurred.obstacle.size() && slurred.obstacle[slot] != SlurObstacle::Nothing;
-            if (notSlurred)
+            if (notSlurred || (m_reed && !trillSounds(note)))  // 37-8e: likewise a trill to a key that is not there
             {
                 p.setPen(QPen(QColor(226, 75, 74), 1.6));
                 p.setBrush(Qt::NoBrush);
@@ -1783,7 +1949,7 @@ void NoteGrid::paintEvent(QPaintEvent*)
                 p.drawText(QRect(r.left() - 12, r.top() - 4, 10, r.height() + 8), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("!"));
                 p.setFont(tiny);
             }
-            if (const QString abbreviation = brassAbbreviation(note.articulations, !notSlurred); !abbreviation.isEmpty())
+            if (const QString abbreviation = m_reed ? reedAbbreviation(note, !notSlurred) : brassAbbreviation(note.articulations, !notSlurred); !abbreviation.isEmpty())
             {
                 p.setPen(pal.color(QPalette::HighlightedText));
                 p.drawText(r.adjusted(!keySoundsHere(note.height) ? 10 : 5, -1, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, abbreviation);
@@ -2935,6 +3101,7 @@ void NoteGrid::contextMenuEvent(QContextMenuEvent* event)
             choice->setEnabled(anything);
         }
     }
+    addReedMenu(menu);  // 37-8e
     // 34m-8 (sketch approved, Patrik S271): Fall, Doit, Growl on an instrument whose core reads them
     if (m_blown)
     {
@@ -3354,10 +3521,7 @@ void InstrumentEditor::setupUI()
     m_stringHint->setWordWrap(true);
     outer->addWidget(m_stringHint);
     // 34m-10h-4 (XB2 a, E): the same for blown notes
-    m_slurHint = new QLabel(tr("arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · "
-                                      "↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes "
-                                      "and press L / T / S: bind to the previous note"),
-                                   this);
+    m_slurHint = new QLabel(this);  // its text comes with the instrument (`NoteGrid::hintOfBlown`)
     m_slurHint->setObjectName(QStringLiteral("instrumentBindHint"));
     m_slurHint->setEnabled(false);
     m_slurHint->setWordWrap(true);
@@ -3752,6 +3916,7 @@ void InstrumentEditor::showAll()
             const InstrumentInfo a = infoOf(instrument);
             m_grid->setCoreSwitches(a.switches, a.blown);
             m_grid->setSlurs(a.slurs && !a.bow, a.soundingKeys);  // 34m-10h-4
+            m_grid->setReed(a.reed);  // 37-8e
             m_grid->setBow(a.bow);  // 36-8f
             m_grid->setCoreLines(a.lines);  // 34m-10e (sketch S280): breath and lip for brass
             showBreathRow(*target, &a);            // 34m-10f-6a
@@ -3761,6 +3926,7 @@ void InstrumentEditor::showAll()
         {
             m_grid->setCoreSwitches({}, false);
             m_grid->setSlurs(false);
+            m_grid->setReed(false);
             m_grid->setBow(std::nullopt);
             m_grid->setCoreLines({});
             showBreathRow(*target, nullptr);
@@ -3771,6 +3937,7 @@ void InstrumentEditor::showAll()
         m_stringChoiceName->setVisible(withStrings);
         m_stringChoice->setVisible(withStrings);
         m_stringHint->setVisible(withStrings);
+        m_slurHint->setText(NoteGrid::hintOfBlown(m_grid->isReed()));
         m_slurHint->setVisible(m_grid->isSlurring());
         m_bowHint->setVisible(m_grid->isBowed());  // 36-8f
         m_bowCheckBox->setVisible(m_grid->isBowed());

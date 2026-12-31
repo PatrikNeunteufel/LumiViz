@@ -460,4 +460,142 @@ TEST_CASE("InstrumentModels 37-8b core reedPipe: slide, fall, doit, bend and tri
     CHECK_FALSE(checkJob(wrong).empty());
 }
 
+TEST_CASE("InstrumentModels 37-8d core reedPipe: the air flow follows the strength of the note, and the note does not read it")
+{
+    const CoreType& type = wood::coreType();
+    CHECK(type.info.breathLine == wood::kLaneBreath);
+    for (const std::string name : {"clarinet", "alto_saxophone", "oboe", "bassoon"})
+    {
+        CAPTURE(name);
+        const Values w = reedpipe::values(name);
+        const wood::ReedPipePerformance p = wood::performanceFrom(w);
+        const FlowLaw law = type.flowLawFrom(w);
+        REQUIRE(law);
+        const int key = p.instrument.fingerings[8].key;
+        const auto at = [&](const Curve& c) { return valueAtNote(c, key, Scale::Logarithmic); };
+        const double pp = at(p.airFlowPp), mf = at(p.airFlowMf), ff = at(p.airFlowFf);
+        CHECK(law(key, 0.0, 1.0, 1.0) == doctest::Approx(ff));
+        CHECK(law(key, 0.0, 2.0, 1.0) == doctest::Approx(ff));  // no louder than ff
+        CHECK(law(key, -90.0, 1.0, 1.0) == doctest::Approx(pp));
+        CHECK(law(key, 0.0, 0.0, 1.0) == doctest::Approx(pp));
+        CHECK(wood::airFlowAt(p, key, 0.5) == doctest::Approx(mf));
+        CHECK(wood::airFlowAt(p, key, 0.25) == doctest::Approx(std::sqrt(pp * mf)));
+        // factor and scale act on the level: half the line is 12 dB, and a level written at half scale means twice as much
+        CHECK(law(key, 0.0, 0.5, 1.0) == doctest::Approx(law(key, 40.0 * std::log10(0.5), 1.0, 1.0)));
+        CHECK(law(key, -5.0, 1.0, 0.5) == doctest::Approx(law(key, -10.0, 1.0, 1.0)));
+        CHECK(law(key, -10.0, 1.5, 1.0) == doctest::Approx(law(key, -10.0 + 40.0 * std::log10(1.5), 1.0, 1.0)));
+        CHECK(law(p.noteMin - 1, 0.0, 1.0, 1.0) == 0.0);
 
+        // the core hands out the flow, and its mean in the held note is what stands in the curve
+        ToneJob j = job(key, 0.9);
+        std::vector<float> tone, other;
+        InnerQuantities inner;
+        inner.requested = {std::string(wood::kInnerFlow)};
+        core(name).compute(j, tone, &inner);
+        REQUIRE(inner.result.size() == 1);
+        CHECK(inner.result.front().unit == "m³/s");
+        const std::vector<double>& flow = inner.result.front().values;
+        REQUIRE(flow.size() == tone.size());
+        double mean = 0.0;
+        const auto from = static_cast<std::size_t>(0.4 * kRate);
+        for (std::size_t i = from; i < flow.size(); ++i) mean += 1000.0 * flow[i] / static_cast<double>(flow.size() - from);
+        CHECK(mean == doctest::Approx(ff).epsilon(0.03));
+
+        // ten times the air sounds the same; without the curves there are no lungs
+        Values more = w;
+        Curve c = std::get<Curve>(*w.find("airFlowFf"));
+        for (auto& x : c.points) x.value *= 10.0;
+        more.set("airFlowFf", c);
+        wood::ReedPipeCore(wood::performanceFrom(more)).compute(j, other);
+        CHECK(tone == other);
+        more.set("airFlowFf", Curve{});
+        CHECK_FALSE(type.flowLawFrom(more));
+    }
+}
+
+TEST_CASE("InstrumentModels 37-8c core reedPipe: staccato, slap, flutter tongue, growl and subtone")
+{
+    const auto played = [](const std::string& name, ToneJob j, bool ChainNote::* way) {
+        j.notes.front().*way = true;
+        return play(name, j);
+    };
+    /// The amplitude of a component in the last 200 ms.
+    const auto component = [](const std::vector<float>& x, double hz) {
+        double re = 0.0, im = 0.0;
+        constexpr std::size_t kWindow = 9600;
+        for (std::size_t i = 0; i < kWindow; ++i)
+        {
+            const double t = static_cast<double>(i) / kWindow, v = x[x.size() - kWindow + i] * (0.5 - 0.5 * std::cos(6.283185307179586 * t));
+            re += v * std::cos(6.283185307179586 * hz * static_cast<double>(i) / kRate), im += v * std::sin(6.283185307179586 * hz * static_cast<double>(i) / kRate);
+        }
+        return std::hypot(re, im);
+    };
+    for (const std::string name : {"clarinet", "alto_saxophone", "oboe", "bassoon"})
+    {
+        CAPTURE(name);
+        const int key = name == "bassoon" ? 48 : 64;
+        const std::vector<float> plain = play(name, job(key, 0.8));
+
+        // staccato: the note itself, then the tongue stops it; a long note after 0.2 s, a short one at half its length
+        const std::vector<float> brief = played(name, job(key, 0.8), &ChainNote::staccato);
+        CHECK(std::equal(brief.begin(), brief.begin() + kRate / 5 - 200, plain.begin()));
+        CHECK(db(brief, 0.4, 0.5) < db(plain, 0.4, 0.5) - 30.0);
+        const std::vector<float> shorter = played(name, job(key, 0.24), &ChainNote::staccato);
+        CHECK(db(shorter, 0.18, 0.22) < db(shorter, 0.08, 0.12) - 6.0);
+
+        // the slap is there at once, then the note goes on as without it
+        const std::vector<float> slap = played(name, job(key, 0.8), &ChainNote::slap);
+        CHECK(db(slap, 0.0, 0.006) > db(plain, 0.0, 0.006) + 3.0);
+        CHECK(std::abs(db(slap, 0.6, 0.8) - db(plain, 0.6, 0.8)) < 0.2);
+
+        // flutter: within a turn (36 ms) the level swings, the pitch stays
+        const std::vector<float> flutter = played(name, job(key, 0.8), &ChainNote::flutter);
+        const auto swing = [&](const std::vector<float>& x) {
+            double low = 1e9, high = -1e9;
+            for (double t = 0.5; t < 0.7; t += 0.003) low = std::min(low, db(x, t, t + 2.0 / keyHz(key))), high = std::max(high, db(x, t, t + 2.0 / keyHz(key)));
+            return high - low;
+        };
+        CAPTURE(swing(flutter));
+        CHECK(swing(flutter) > 2.0);
+        CHECK(swing(plain) < 0.5);
+        CHECK(component(flutter, keyHz(key)) > 0.2 * component(plain, keyHz(key)));
+
+        // growl: the voice an octave below stands between the partials
+        const std::vector<float> growl = played(name, job(key, 0.8), &ChainNote::growl);
+        const double half = 0.5 * keyHz(key);
+        CHECK(component(growl, half) + component(growl, 3.0 * half) > 30.0 * (component(plain, half) + component(plain, 3.0 * half)));
+
+        // subtone: softer and darker
+        const std::vector<float> subtone = played(name, job(key, 0.8), &ChainNote::subtone);
+        CHECK(db(subtone, 0.6, 0.8) < db(plain, 0.6, 0.8) - 4.0);
+        CHECK(centroid(subtone, key) < 0.95 * centroid(plain, key));
+        CHECK(std::abs(cents(subtone, key)) < 25.0);
+    }
+
+    // only the slap: the reed snaps back, nobody blows
+    wood::ReedPipePerformance quiet = reedpipe::performance("clarinet");
+    quiet.slapBlowing = 0.0;
+    ToneJob j = job(64, 0.8);
+    j.notes.front().slap = true;
+    std::vector<float> only;
+    wood::ReedPipeCore(quiet).compute(j, only);
+    CHECK(db(only, 0.0, 0.01) > -40.0);
+    CHECK(db(only, 0.6, 0.8) < db(only, 0.0, 0.01) - 60.0);
+
+    // every note of a chain has its own way: the first one stays as it was, the second one growls, and the tongue stops it
+    ToneJob pair = job(62, 0.4);
+    ChainNote n = pair.notes.front();
+    n.start = n.end, n.end = 2 * n.start, n.note = 64, n.hz = keyHz(64), n.slur = Slur::Legato;
+    pair.notes.push_back(n), pair.frames = n.end;
+    const std::vector<float> without = play("alto_saxophone", pair);
+    pair.notes.back().growl = pair.notes.back().staccato = true;
+    const std::vector<float> with = play("alto_saxophone", pair);
+    CHECK(std::equal(with.begin(), with.begin() + n.start - 200, without.begin()));
+    CHECK(db(with, 0.75, 0.8) < db(without, 0.75, 0.8) - 30.0);
+
+    // the values are the player's: not in the fingerprint of the tuning, adjustable
+    int values = 0;
+    for (const ParameterSpec& a : wood::coreType().table.values)
+        if (a.group == "Tongue and sound") values += !a.inFingerprint && a.adjustable ? 1 : 100;
+    CHECK(values == 14);
+}

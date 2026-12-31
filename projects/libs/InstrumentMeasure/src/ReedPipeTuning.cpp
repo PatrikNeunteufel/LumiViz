@@ -14,6 +14,7 @@
 #include <complex>
 #include <cstddef>
 #include <numbers>
+#include <numeric>
 #include <string>
 #include <utility>
 
@@ -654,6 +655,18 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
     return tuned;
 }
 
+double measureAirFlow(const ReedPipePerformance& p, const PipeSet& pipes, int key, const PipePlay& play, const wood::ReedPipeStroke::Colour& colour)
+{
+    wood::ReedPipeStroke a;
+    a.rate = kRate, a.note = key, a.hz = keyHz(key), a.holdS = 1.0, a.strength.value = play.strength, a.lip.value = play.lip, a.seed = play.seed, a.colour = colour;
+    std::vector<float> tone;
+    wood::ReedPipeInner inner;
+    wood::computeReedPipe(p, pipes, a, static_cast<Frames>(0.9 * kRate), tone, &inner);
+    const auto from = inner.flowM3S.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(inner.flowM3S.size(), static_cast<std::size_t>(0.4 * kRate)));
+    if (from == inner.flowM3S.end()) return 0.0;
+    return 1000.0 * std::accumulate(from, inner.flowM3S.end(), 0.0) / static_cast<double>(inner.flowM3S.end() - from);
+}
+
 ReedPipePerformance settleReedPipe(const ReedPipePerformance& given, const PipeSet& pipes)
 {
     ReedPipePerformance p = given;
@@ -680,6 +693,12 @@ ReedPipePerformance settleReedPipe(const ReedPipePerformance& given, const PipeS
         });
         for (std::size_t j = 0; j < cent.size(); ++j) corrections[j % 3]->points[j / 3].value -= cent[j];
     }
+
+    Curve* const flows[] = {&p.airFlowPp, &p.airFlowMf, &p.airFlowFf};
+    std::vector<double> flow(3 * count, 0.0);
+    parallelCancellable(flow.size(), [&](std::size_t j) { flow[j] = measureAirFlow(p, pipes, all[j / 3], {0.5 * static_cast<double>(j % 3), 0.0, false, 0, 1.0}); });
+    for (Curve* c : flows) c->points.clear();
+    for (std::size_t j = 0; j < flow.size(); ++j) flows[j % 3]->points.push_back({all[j / 3], std::max(1e-4, flow[j])});
 
     std::vector<Dynamics> dynamics(count);
     constexpr double kHolds[] = {0.2, 0.6}, kStrengths[] = {0.0, 0.5, 1.0};

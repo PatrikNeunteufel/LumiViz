@@ -465,7 +465,7 @@ Teilplan 37-1 bis 37-11 im Konzept §6b. Wie bei Klasse 3 zieht die Vorlage nich
 
 | Nr. | Baustein | Quelle | Ziel | Übernommen | Verworfen / geändert, warum |
 |---|---|---|---|---|---|
-| J107 | Kern, Stimmer und Wächter der Klasse 8 (37-7a bis 37-7g, 37-8a, 37-8b, S326) | IC `klassen/08_rohrblatt_rohr` (unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/woodwind/` (`Bores`, `Pipe`, `Reed`, `ReedPipe`, `ReedPipeCore`, `ReedPipeGoals`), `InstrumentModels/common/StreamFir`, `InstrumentMeasure/ReedPipeTuning`; Teilplan `../rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md`; `instrumentcore` 0.35.0, `instrumentmodels` 0.90.0, `instrumentmeasure` 0.40.0 | nichts vom Rechenkern | **ersetzt:** Rohr ohne Löcher durch die Bohrung mit Griffen (RO10 a bis RO13 a), gemischtes Blatt durch Einzel- und Doppelrohrblatt unter der Lippe, Stärke über den Druck allein durch Druck und Lippe zugleich (RO14 a). Die Vorlage wird mit 37-11 archiviert |
+| J107 | Kern, Stimmer und Wächter der Klasse 8 (37-7a bis 37-7g, 37-8a bis 37-8e, S326) | IC `klassen/08_rohrblatt_rohr` (unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/woodwind/` (`Bores`, `Pipe`, `Reed`, `ReedPipe`, `ReedPipeCore`, `ReedPipeGoals`), `InstrumentModels/common/StreamFir`, `InstrumentMeasure/ReedPipeTuning`; Teilplan `../rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md`; `instrumentcore` 0.37.0, `instrumentmodels` 0.93.0, `instrumentmeasure` 0.41.0 | nichts vom Rechenkern | **ersetzt:** Rohr ohne Löcher durch die Bohrung mit Griffen (RO10 a bis RO13 a), gemischtes Blatt durch Einzel- und Doppelrohrblatt unter der Lippe, Stärke über den Druck allein durch Druck und Lippe zugleich (RO14 a). Die Vorlage wird mit 37-11 archiviert |
 
 ## 7. Changelog
 

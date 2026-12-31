@@ -42,9 +42,10 @@ inline constexpr std::string_view kLaneLip = "lip";
 /// Also the name of the value without a lane.
 inline constexpr std::string_view kLaneSoft = "softAttack";
 
-/// Inner quantities: pressure in the mouthpiece [Pa] and opening of the reed [m].
+/// Inner quantities: pressure in the mouthpiece [Pa], opening of the reed [m] and air through the slit [m³/s].
 inline constexpr std::string_view kInnerPressure = "mouthpiecePressure";
 inline constexpr std::string_view kInnerOpening = "reedOpening";
+inline constexpr std::string_view kInnerFlow = "airFlow";
 
 /// The kind of the core: table, info and `create`.
 [[nodiscard]] const CoreType& coreType();

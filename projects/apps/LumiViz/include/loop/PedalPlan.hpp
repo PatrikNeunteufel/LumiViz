@@ -190,12 +190,16 @@ enum class SlurObstacle : int
     EndGesture,     ///< the previous one ends with *Fall* or *Doit*
     Pause,        ///< there is a rest of at least one step before it
     Breath,         ///< there is a breath mark in between
+    Slap,           ///< it is a *Slap* itself, which always starts anew (37-8e)
+    Staccato,       ///< the previous one is *Staccato*: the tongue has ended it (37-8e)
 };
 struct Slurs
 {
     std::vector<int> previous;                     ///< per note like `slursInPattern`
     std::vector<SlurObstacle> obstacle;    ///< per note, why it does not slur despite its articulation
 };
+/// 37-8e: the trill of a note as it sounds — none if the instrument plays none or does not play the upper key.
+[[nodiscard]] core_models::Trill trillOfNote(const Note& note, const InstrumentInfo& info);
 /// `slursInPattern` with the reason per note; both empty if the instrument does not slur or no note wants to slur.
 [[nodiscard]] Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info);
 /// 34m-10h-3: the maximum length of a tone made of slurred notes (s) — longer chains start anew at the next note (a tone

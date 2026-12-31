@@ -84,6 +84,8 @@ void ReedRun::setReed(const Reed& reed)
 
 void ReedRun::close() { m_y = m_y1 = m_reed.openingM; }
 
+void ReedRun::pull(double depthM) { m_y = m_y1 = -depthM; }
+
 void ReedRun::beginChange(Pipe next)
 {
     m_next.emplace(std::move(next));
@@ -106,6 +108,8 @@ void ReedRun::endChange()
 
 double ReedRun::jetVelocity() const { return m_drop > 0.0 && opening() > 0.0 ? std::sqrt(2.0 * m_drop / m_air.density) : 0.0; }
 
+double ReedRun::slitFlow() const { return std::copysign(m_flowPerRoot * m_meanOpening * std::sqrt(std::abs(m_drop)), m_drop); }
+
 double ReedRun::step(double mouthPa, double tongueM, double jumpPa)
 {
     const Reed& r = m_reed;
@@ -120,7 +124,8 @@ double ReedRun::step(double mouthPa, double tongueM, double jumpPa)
     const double depth = std::max(0.0, m_y - begin);
     const double a = inertia + (r.resistance + r.contact * depth * depth * r.contactDamping) / h2;
     const double c = 2.0 * inertia * (m_y1 - m_y) + r.stiffness * m_y;
-    const double e = d * m_flowPerRoot * meanOpening(r.openingM - m_y, m_y1 - m_y), g = d * r.areaM2 / h2, x = mouthPa - b;
+    m_meanOpening = meanOpening(r.openingM - m_y, m_y1 - m_y);
+    const double e = d * m_flowPerRoot * m_meanOpening, g = d * r.areaM2 / h2, x = mouthPa - b;
     const double full = 1.0 + g / a, x0 = x + g * c / a;
     const double root0 = (-e + std::sqrt(e * e + 4.0 * full * std::abs(x0))) / (2.0 * full);
     double dp = std::copysign(root0 * root0, x0), s = (dp - c) / a;

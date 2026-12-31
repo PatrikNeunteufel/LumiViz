@@ -309,6 +309,8 @@ TEST_CASE("InstrumentMeasure 37-7f reedPipe: the same search gives the same way,
         for (const auto curve : {&wood::ReedPipePerformance::correctionPp, &wood::ReedPipePerformance::correctionMf, &wood::ReedPipePerformance::correctionFf})
             CHECK(std::abs(valueAtNote(again.*curve, f.key, Scale::Linear) - valueAtNote(whole.*curve, f.key, Scale::Linear)) < 1.0);
         CHECK(std::abs(valueAtNote(again.dynamicsDb, f.key, Scale::Linear) - valueAtNote(whole.dynamicsDb, f.key, Scale::Linear)) < 0.2);
+        for (const auto curve : {&wood::ReedPipePerformance::airFlowPp, &wood::ReedPipePerformance::airFlowMf, &wood::ReedPipePerformance::airFlowFf})
+            CHECK(valueAtNote(again.*curve, f.key, Scale::Logarithmic) == doctest::Approx(valueAtNote(whole.*curve, f.key, Scale::Logarithmic)).epsilon(0.02));
         for (std::size_t k = 0; k < again.strengthPerLevel.size(); ++k)
             CHECK(std::abs(valueAtNote(again.strengthPerLevel[k], f.key, Scale::Linear) - valueAtNote(whole.strengthPerLevel[k], f.key, Scale::Linear)) < 0.02);
     }
@@ -598,6 +600,151 @@ TEST_CASE("InstrumentMeasure 37-8a reedPipe guard: the second of two bound notes
             }
             std::fprintf(stderr, "%s %s: %d of %d;%s\n", p.name.c_str(), tongued ? "soft tongue" : "legato", good, static_cast<int>(r.size()), missed.c_str());
             CHECK_MESSAGE(100 * good >= 98 * static_cast<int>(r.size()), p.name << (tongued ? " soft tongue:" : " legato:") << missed);
+        }
+    }
+}
+
+namespace
+{
+
+/// How much of `x` lies on the partials of `hz`, and without every second or every third of them (what a jump to the next register would lose).
+struct OnPartials
+{
+    double share = 0.0, own = 0.0;
+};
+/// Frames of four periods, so that a sound that swings stays on them; `voice`: the components half way between belong to it.
+OnPartials onPartials(const std::vector<float>& x, double hz, bool voice)
+{
+    constexpr double kTurn = 6.283185307179586;
+    const std::size_t from = 14400, to = 40800, n = std::min(to - from, static_cast<std::size_t>(4.0 * 48000.0 / hz + 0.5));
+    double energy = 0.0;
+    for (std::size_t i = from; i < to; ++i) energy += static_cast<double>(x[i]) * x[i];
+    energy /= static_cast<double>(to - from);
+    const auto power = [&](double f) {
+        double sum = 0.0;
+        int frames = 0;
+        for (std::size_t start = from; start + n <= to; start += n / 2, ++frames)
+        {
+            double re = 0.0, im = 0.0, c = 1.0, s = 0.0;
+            const double cs = std::cos(kTurn * f / 48000.0), sn = std::sin(kTurn * f / 48000.0);
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                const double v = x[start + i] * (0.5 - 0.5 * std::cos(kTurn * static_cast<double>(i) / static_cast<double>(n)));
+                re += v * c, im += v * s;
+                const double next = c * cs - s * sn;
+                s = s * cs + c * sn, c = next;
+            }
+            sum += 8.0 * (re * re + im * im) / (static_cast<double>(n) * static_cast<double>(n));
+        }
+        return sum / frames;
+    };
+    double all = 0.0, odd = 0.0, third = 0.0, between = 0.0;
+    for (int h = 1; h <= 24 && h * hz < 16000.0; ++h)
+    {
+        const double p = power(h * hz);
+        all += p, odd += h % 2 != 0 ? p : 0.0, third += h % 3 != 0 ? p : 0.0;
+        if (voice && h <= 9) between += power((h - 0.5) * hz);
+    }
+    return {(all + between) / (energy + 1e-30), std::min(odd, third) / (energy + 1e-30)};
+}
+
+}  // namespace
+
+TEST_CASE("InstrumentMeasure 37-8c reedPipe guard: staccato, slap, flutter tongue, growl and subtone stay in the register")
+{
+    struct Way
+    {
+        const char* name;
+        bool ChainNote::* on;
+        int least;  // percent of the notes of an instrument
+    };
+    const Way ways[] = {{"slap", &ChainNote::slap, 98}, {"flutter", &ChainNote::flutter, 98}, {"growl", &ChainNote::growl, 90}, {"subtone", &ChainNote::subtone, 90}};
+    constexpr int kLevels[] = {-30, -10, 0};
+    for (const Player& p : players())
+    {
+        const wood::ReedPipeCore core(p.performance);
+        std::vector<int> keys;
+        for (const wood::Fingering& f : p.keys) if (f.key % 2 == 0) keys.push_back(f.key);
+        std::vector<std::array<char, std::size(ways) + 1>> good(3 * keys.size());
+        parallelPer(good.size(), [&](std::size_t i) {
+            const int key = keys[i / 3];
+            const double hz = 440.0 * std::exp2((key - 69) / 12.0);
+            ToneJob j = singleNote(key, hz, kLevels[i % 3], 43200, 43200, 48000);
+            std::vector<float> tone;
+            core.compute(j, tone);
+            const std::vector<float> held = tone;
+            const OnPartials plain = onPartials(tone, hz, false);
+            for (std::size_t w = 0; w < std::size(ways); ++w)
+            {
+                ToneJob k = j;
+                k.notes.front().*ways[w].on = true;
+                core.compute(k, tone);
+                const OnPartials o = onPartials(tone, hz, ways[w].on == &ChainNote::growl);
+                good[i][w] = o.share > 0.6 && o.own > 0.06 * plain.own;
+            }
+            // staccato: the note as it is, until the tongue ends it
+            j.notes.front().staccato = true;
+            core.compute(j, tone);
+            double left = 0.0, before = 1e-30;
+            for (std::size_t n = 24000; n < 26400; ++n) left += static_cast<double>(tone[n]) * tone[n], before += static_cast<double>(held[n]) * held[n];
+            good[i].back() = std::equal(tone.begin(), tone.begin() + 9000, held.begin()) && left < 1e-3 * before;
+        });
+        for (std::size_t w = 0; w <= std::size(ways); ++w)
+        {
+            int count = 0;
+            std::string missed;
+            for (std::size_t i = 0; i < good.size(); ++i)
+                if (good[i][w] != 0) ++count;
+                else missed += " " + std::to_string(keys[i / 3]) + "@" + std::to_string(kLevels[i % 3]);
+            const std::string name = w < std::size(ways) ? ways[w].name : "staccato";
+            const int least = w < std::size(ways) ? ways[w].least : 100;
+            std::fprintf(stderr, "%s %s: %d of %d;%s\n", p.name.c_str(), name.c_str(), count, static_cast<int>(good.size()), missed.c_str());
+            CHECK_MESSAGE(100 * count >= least * static_cast<int>(good.size()), p.name << " " << name << ":" << missed);
+        }
+    }
+}
+
+TEST_CASE("InstrumentMeasure 37-8d reedPipe guard: the air flow of every key against the core, and within what players blow")
+{
+    // the greatest flow after Bouhuys 1964 (table in Cugell 1986 p. 20); the saxophones are not in it
+    const std::map<std::string, double> most{{"bassoon", 0.70}, {"oboe", 0.15}, {"clarinet", 0.96}};
+    // on a real instrument the flow grows with the dynamics (Fuks 1998); here it is less at ff than at pp on so many keys at most
+    const std::map<std::string, int> falling{{"clarinet", 19}, {"alto_saxophone", 6}};
+    for (const Player& p : players())
+    {
+        CAPTURE(p.name);
+        std::vector<double> flow(p.keys.size() * 5);
+        parallelPer(flow.size(), [&](std::size_t i) {
+            flow[i] = measure::measureAirFlow(p.performance, *p.pipes, p.keys[i / 5].key, {0.25 * static_cast<double>(i % 5), 0.0, false, 0, 1.0});
+        });
+        int less = 0;
+        double between = 0.0, low = 0.0, middle = 0.0;
+        int lows = 0, middles = 0;
+        for (std::size_t k = 0; k < p.keys.size(); ++k)
+        {
+            const int key = p.keys[k].key;
+            CAPTURE(key);
+            for (std::size_t s = 0; s < 5; ++s)
+            {
+                const double law = wood::airFlowAt(p.performance, key, 0.25 * static_cast<double>(s));
+                if (s % 2 == 0) CHECK(law == doctest::Approx(flow[5 * k + s]).epsilon(0.01));
+                else between += std::abs(std::log(law / flow[5 * k + s])) / (2.0 * static_cast<double>(p.keys.size()));
+                if (const auto m = most.find(p.name); m != most.end()) CHECK(flow[5 * k + s] < m->second);
+            }
+            if (flow[5 * k + 4] < flow[5 * k]) ++less;
+            if (key <= 40) low += flow[5 * k + 2], ++lows;
+            else if (key >= 53) middle += flow[5 * k + 2], ++middles;
+        }
+        CHECK(between < 0.06);
+        const auto known = falling.find(p.name);
+        CHECK(less <= (known == falling.end() ? 0 : known->second));
+        std::fprintf(stderr, "%s air flow: %d keys with less at ff than at pp, off between the strengths %.1f %%\n", p.name.c_str(), less, 100.0 * between);
+        if (p.name == "bassoon")
+        {
+            // Grothe 2014 Fig. 5.12 b (artificial mouth, all dynamics): about 0.2 l/s from Bb1 to E2, 0.03 to 0.15 l/s from F3 on
+            CHECK(low / lows == doctest::Approx(0.2).epsilon(0.35));
+            CHECK(middle / middles > 0.03);
+            CHECK(middle / middles < 0.15);
         }
     }
 }

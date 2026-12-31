@@ -80,11 +80,14 @@ constexpr std::array<int, 7> kDiagramSequence = {1, 0, 6, 2, 3, 4, 5};
 constexpr std::array<const char*, 7> kPedalLetters = {"C", "D", "E", "F", "G", "A", "B"};
 
 /// 34m-10e (sketch S280): what a line of the brass means — for tooltip and hint line; empty = nothing on it.
-QString lineMeaning(const QString& line)
+QString lineMeaning(const QString& line, const CoreLineSpec* spec)
 {
     if (line == QLatin1String("breath"))
         return NoteGrid::tr(" — the breath: strength = velocity × Expression × breath; above 1 a push of 40 · lg (Expression × "
                                "breath) dB on the velocity, at most ff");
+    // 37-8e (RO24 a): on a reed instrument the lip is no pitch in cents but how firmly it closes the reed
+    if (line == QLatin1String("lip") && spec != nullptr && spec->unit.isEmpty())
+        return NoteGrid::tr(" — the lip on the reed: loose −1 · as tuned 0 · firm +1");
     if (line == QLatin1String("lip")) return NoteGrid::tr(" — the lip against its tuned frequency; the slide does not follow");
     return {};
 }
@@ -545,7 +548,7 @@ QString NoteGrid::laneGesture(QPoint place) const
                    : tr("Drag: move the point · Shift+click: make it a jump · Double-click: type the value · Right-click: delete");
     }
     if (jumpLineAt(nr, place) >= 0) return tr("Drag sideways: move the jump");
-    return tr("Click: add a point here (Alt: off the grid) · Right-click: Clear lane") + lineMeaning(lane.line);
+    return tr("Click: add a point here (Alt: off the grid) · Right-click: Clear lane") + lineMeaning(lane.line, coreLineOf(lane.line));
 }
 
 std::vector<lumi::loop::LanePoint>* NoteGrid::pointsOf(Pattern& pattern, const StripLane& lane)
@@ -1104,7 +1107,7 @@ bool NoteGrid::laneTooltip(const QHelpEvent& help)
     QString text;
     const bool carried = lane.pedals || (!lane.line.isEmpty() ? coreLineOf(lane.line) != nullptr : !lane.switchControl.isEmpty() || carries(lane.controller));
     if (place.x() < kKeyboardWidth)
-        text = laneName(lane) + lineMeaning(lane.line);  // SK2 a: the full name above the abbreviation; 34m-10e: what
+        text = laneName(lane) + lineMeaning(lane.line, coreLineOf(lane.line));  // SK2 a: the full name above the abbreviation; 34m-10e: what
                                                          // the line means
     else if (lane.pedals)
     {

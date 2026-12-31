@@ -22,6 +22,9 @@
  * would sound as noise between the partials) move the pitch in cents and the strength — a fluctuation of the pressure alone acts very unevenly over the keys; the noise is the turbulence of the jet, a jump of the pressure ε·½ρU²·ξ in the mouthpiece with the smoothed velocity U of the jet
  * and ξ through a band-pass centred at K·U, drawn at half the rate of the calculation. All between pp, mf and ff over the strength.
  *
+ * **Air (37-8d):** what the player breathes out is the mean flow through the slit. It follows from pressure and lip and is measured on the held
+ * tone at pp, mf and ff; the note does not read it, the lungs of the planning do (`airFlowAt`).
+ *
  * **Rate:** computed at 96 kHz (RO20 a), put out at the rate of the stroke; one band-limited filter reads the sound at the places of the output.
  *
  * Pure C++ without Qt, deterministic.
@@ -112,6 +115,22 @@ struct ReedPipePerformance
     int trillLipHeld = 0;          ///< 1 = in a trill the lip stays as for the note itself
     double vibratoHz = 5.0;
 
+    /// 37-8c, ways of tonguing and colours
+    double staccatoPart = 0.5;       ///< of the written length …
+    double staccatoLongestS = 0.2;   ///< … but no longer than this
+    double staccatoTongueS = 0.005;  ///< the tongue comes to the reed
+    double slapDepth = 2.0;          ///< the tongue pulls the reed off by this many times its opening, at strength 1; below it less with the level of the key
+    double slapBlowing = 1.0;        ///< this part of the blowing pressure follows the slap
+    double slapDamping = 2.0;        ///< the lip damps this many times more, gone after `slurDampingS`
+    double flutterHz = 28.0;
+    double flutterDepth = 0.75;      ///< pressure and lip swing over this much of the strength, downwards as far as there is room
+    double growlInterval = -12.0;    ///< sung relative to the note [semitones]
+    double growlDepth = 0.15;        ///< amplitude of the sung pressure against the blowing pressure
+    double subtoneStrength = 0.3;    ///< this part of the strength …
+    double subtoneOpening = 0.9;     ///< … through this part of the opening …
+    double subtonePressure = 1.05;   ///< … at this part of the pressure …
+    double subtoneNoise = 3.0;       ///< … and with this many times the breath noise
+
     /// 37-7e, at pp, mf (strength 0.5) and ff; they act only with a seed
     PerStrength pitchSpreadCent;       ///< standard deviation of the pitch
     PerStrength strengthSpread;        ///< standard deviation of the strength
@@ -127,6 +146,7 @@ struct ReedPipePerformance
     Curve dampingPp, dampingFf;    ///< `Lip::damping`
     Curve correctionPp, correctionMf, correctionFf;  ///< the fingering sounds this many cents too low
     Curve tail;                    ///< after the end of the note until −60 dB [s]
+    Curve airFlowPp, airFlowMf, airFlowFf;  ///< mean flow of the held tone [l/s]
     std::vector<Curve> strengthPerLevel = std::vector<Curve>(static_cast<std::size_t>(dynamics::kLevels));
     Curve dynamicsDb;
     double outputReference = 1.0;  ///< the sound outside [Pa at 1 m] is divided by it
@@ -146,6 +166,10 @@ struct Embouchure
 /// The correction of the pitch in cents, linear between pp, mf (strength 0.5) and ff.
 [[nodiscard]] double correctionAt(const ReedPipePerformance& p, int note, double strength);
 
+/// The mean air flow of a held note in l/s at a strength (0 … 1), geometric between pp, mf and ff; 0 for a key without a fingering or without
+/// tuned curves (37-8d).
+[[nodiscard]] double airFlowAt(const ReedPipePerformance& p, int note, double strength);
+
 /// One note. Values over time: a lane in frames at `rate` from the start of the note, without points the fixed value.
 struct ReedPipeStroke
 {
@@ -154,6 +178,11 @@ struct ReedPipeStroke
         double value = 0.0;
         Lane lane;
         [[nodiscard]] double at(Frames frame) const { return laneValue(lane, frame, value); }
+    };
+    /// How a note sounds (37-8c).
+    struct Colour
+    {
+        bool flutter = false, growl = false, subtone = false;
     };
     /// A further note, bound to the one before it (37-8a).
     struct Link
@@ -165,6 +194,7 @@ struct ReedPipeStroke
         bool gliding = false;  ///< a fingering on the way of a glide (37-8b)
         int lipNote = -1;      ///< the lip stays as for this key; -1 = that of the note
         Contour strength{1.0, {}}, level{1.0, {}};
+        Colour colour = {};
     };
     /// The pitch glides from one frequency to another, whatever the fingers do; a gesture at the end starts slowly and stays where it arrives (37-8b).
     struct Glide
@@ -181,6 +211,9 @@ struct ReedPipeStroke
     Contour strength{1.0, {}}, level{1.0, {}}, lip, pitchCent, vibratoCent;
     double vibratoHz = 5.0;
     double vibratoPhase = 0.0;
+    Colour colour;            ///< of the first note
+    bool slap = false;        ///< it begins with a slap
+    bool tongueEnds = false;  ///< *Staccato*: at `holdS` the tongue stops the reed
     std::vector<Link> chain;  ///< in the order of their starts; `holdS` runs to the end of the last one
     std::vector<Glide> glides;
     std::uint32_t seed = 0;  ///< of fluctuation and breath noise; 0 = without
@@ -191,6 +224,7 @@ struct ReedPipeInner
 {
     std::vector<double> mouthpiecePa;
     std::vector<double> openingM;
+    std::vector<double> flowM3S;  ///< through the slit
 };
 
 /// The note from its start, `frames` values at `stroke.rate`; silent if the instrument has no fingering for it or is not tuned.

@@ -86,6 +86,9 @@ struct CoreInfo
     /// Since 0.15.0 (34m-8, BW1 a, BW2 a): the core reads the articulation of a blown note (`ChainNote::endGesture`,
     /// `ChainNote::growl`) — the app then offers it on the note and puts it into the job
     bool blownArticulation = false;
+    /// Since 0.37.0 (37-8e, RO24 a, RO25 a): the core reads how a note of a reed instrument is tongued and coloured
+    /// (`ChainNote::staccato`, `slap`, `flutter`, `subtone`) and its `trill` — the app then offers them on the note
+    bool reedArticulation = false;
     /// Since 0.18.0 (34m-10e, AT3-1 a): the lines among `lanes` — lanes the core reads linearly between their points
     /// (e.g. *Breath* and *Lip* on brass); all other lanes except Expression, Pitch, Vibrato and Bend are switches
     std::vector<CoreLine> lines;
@@ -223,6 +226,14 @@ using FlowLaw = std::function<double(int note, double velocityLevelDb, double fa
 /// `CoreInfo::spreadLine`. A key the instrument does not play gives 0.
 using SpreadLaw = std::function<double(int note)>;
 
+/// Since 0.37.0 (37-8e): what the ways of playing of a reed instrument change about its breathing. An empty function
+/// changes nothing.
+struct ReedAirLaws
+{
+    FlowLaw subtone;                                  ///< the air flow of a note with *Subtone*
+    std::function<double(double lengthS)> staccatoS;  ///< how long the air flows in a *Staccato* note of this length
+};
+
 /// Since 0.26.0 (S306, HP7-3 a): this many steps the position of a damper counts — 0 rests fully on the string, this
 /// one is free.
 inline constexpr int kDamperSteps = 16;
@@ -268,6 +279,8 @@ struct CoreType
     /// Since 0.19.0 (34m-10f-1): the flow law of the instrument with these (sanitized) values; an empty law (or no
     /// function) = the instrument does not breathe (no lungs). Optional; cheap — without `create`
     std::function<FlowLaw(const Values& values)> flowLawFrom;
+    /// Since 0.37.0 (37-8e): how *Subtone* and *Staccato* breathe. Acts only with `flowLawFrom`. Optional; cheap
+    std::function<ReedAirLaws(const Values& values)> reedAirLawsFrom;
     /// Since 0.21.0 (34m-10f-5, ST1 a): the intonation spread of the instrument with these (sanitized) values; an empty
     /// law (or no function) = no spread. Acts only with `CoreInfo::spreadLine`. Optional; cheap — without
     /// `create`

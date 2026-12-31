@@ -153,13 +153,21 @@ enum Articulation : int
     kPizzicato = 16384,
     kDownBow = 32768,
     kUpBow = 65536,
+    // --- stage 37-8e (RO24 a): only on a reed instrument (`InstrumentInfo::reed`), freely combinable
+    kStaccato = 131072,       ///< *Staccato*: short, the tongue ends the note
+    kSlap = 262144,           ///< *Slap*: the tongue pulls the reed off and lets it snap back; starts anew
+    kFlutterTongue = 524288,  ///< *Flutter tongue*
+    kSubtone = 1048576,       ///< *Subtone*: soft and dark
 };
+/// The bits of tongue and sound on a reed instrument (37-8e).
+inline constexpr int kReedArticulations = kStaccato | kSlap | kFlutterTongue | kSubtone;
 /// The ways of bowing and the set stroke directions (36-8e); each group is mutually exclusive.
 inline constexpr int kBowStyles = kSpiccato | kTremolo | kColLegno | kPizzicato;
 inline constexpr int kBowDirections = kDownBow | kUpBow;
 /// All bits this program knows — others are dropped when reading.
 inline constexpr int kAllArticulations =
-    kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kSoft | kUpperManual | kBowStyles | kBowDirections;
+    kPalmMute | kLetRing | kTapping | kHarmonic | kLegato | kSlide | kFall | kDoit | kGrowl | kSoft | kUpperManual | kBowStyles | kBowDirections |
+    kReedArticulations;
 /// The bits of a blown note (34m-8); Fall and Doit are mutually exclusive.
 inline constexpr int kBlown = kFall | kDoit | kGrowl;
 /// The bits that connect a note to the previous one on its string.

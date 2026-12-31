@@ -127,6 +127,11 @@ struct ChainNote
     /// Since 0.28.0 (36-8b): the way of playing a bowed string. Notes of a chain are under one bow and all *Arco*
     BowStyle bowStyle = BowStyle::Arco;
     Trill trill = {};  ///< since 0.35.0 (37-8b)
+    /// Since 0.36.0 (37-8c, RO24 a): how a note of a reed instrument is tongued and coloured. Cores other than `reedPipe` do not read them.
+    bool staccato = false;  ///< short, the tongue ends it; read on the note that ends the chain
+    bool slap = false;      ///< *Slap*: the tongue pulls the reed off and lets it snap back; read on the first note
+    bool flutter = false;   ///< *Flutter tongue*
+    bool subtone = false;   ///< *Subtone*: soft and dark
 
     [[nodiscard]] bool operator==(const ChainNote&) const = default;
 };

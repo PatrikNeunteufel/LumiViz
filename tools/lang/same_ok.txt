@@ -1015,3 +1015,8 @@ Zoom
 # The core bowedString (36-7): the same word, or a decision by its number
 Finger
 BO9 a
+
+# The ways of playing a reed instrument (37-8e): the same words
+Slap
+Staccato
+Subtone

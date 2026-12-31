@@ -674,6 +674,13 @@ std::vector<int> slursInPattern(const Loop& loop, const Pattern& pattern, const 
     return previous;
 }
 
+core_models::Trill trillOfNote(const Note& note, const InstrumentInfo& info)
+{
+    if (!info.reed || note.trill.semitones <= 0) return {};
+    if (!info.soundingKeys.empty() && !std::binary_search(info.soundingKeys.begin(), info.soundingKeys.end(), note.height + note.trill.semitones)) return {};
+    return note.trill;
+}
+
 Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const InstrumentInfo& info)
 {
     const std::vector<Note>& notes = pattern.notes;
@@ -714,6 +721,11 @@ Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const Instrument
         if (!isPlaying(v)) continue;
         reason = SlurObstacle::EndGesture;
         if ((v.articulations & (kFall | kDoit)) != 0) continue;
+        // 37-8e: the core reads a slap on the first note of a chain and staccato on the last
+        reason = SlurObstacle::Slap;
+        if (info.reed && (n.articulations & kSlap) != 0) continue;
+        reason = SlurObstacle::Staccato;
+        if (info.reed && (v.articulations & kStaccato) != 0) continue;
         reason = SlurObstacle::Pause;
         if (start - (noteStart(v) + noteDuration(v)) >= 1.0 - 1e-9) continue;  // a rest
         const bool breathes = std::any_of(pattern.timeLanes.breath.begin(), pattern.timeLanes.breath.end(),
@@ -893,10 +905,15 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
             }
             const int velocityLevel = velocityLevelOfNote(note, true);
             double end = duration;
-            for (double t = 0.0; t < duration; t += kIntervalMs)
+            // 37-8e: a subtone has its own flow; in a staccato note the air flows only until the tongue shuts the reed
+            const core_models::ReedAirLaws* reed = info.reed ? info.flow->reed.get() : nullptr;
+            const core_models::FlowLaw& flow = reed != nullptr && reed->subtone && (note.articulations & kSubtone) != 0 ? reed->subtone : law;
+            const double blowing = reed != nullptr && reed->staccatoS && (note.articulations & kStaccato) != 0
+                                       ? std::min<double>(duration, 1000.0 * reed->staccatoS(duration / 1000.0)) : duration;
+            for (double t = 0.0; t < blowing; t += kIntervalMs)
             {
-                const double dt = std::min(kIntervalMs, duration - t);
-                const double q = law(note.height, static_cast<double>(velocityLevel), factorAt(time.stepAfter(position, t + 0.5 * dt)),
+                const double dt = std::min(kIntervalMs, blowing - t);
+                const double q = flow(note.height, static_cast<double>(velocityLevel), factorAt(time.stepAfter(position, t + 0.5 * dt)),
                                         pattern.lungs.scaleFactor);  // l/s; FS1-1 a: the level divided by the scale of
                                                                      // the pattern
                 const double consumed = q * dt / 1000.0;
@@ -1208,6 +1225,12 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             ToneChange w{g.ms, n.height, (n.articulations & kSlide) != 0, (n.articulations & kSlurred) == kSoft};
             w.velocityLevel = velocityLevelOfNote(n, info.velocityLevelInName);
             w.growl = (n.articulations & kGrowl) != 0;
+            if (info.reed)  // 37-8e
+            {
+                w.flutter = (n.articulations & kFlutterTongue) != 0;
+                w.subtone = (n.articulations & kSubtone) != 0;
+                w.trill = trillOfNote(n, info);
+            }
             tone.contour.push_back(w);
         }
     }
@@ -1234,6 +1257,14 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
     if (info.blown && note < pattern.notes.size()) tone.articulations |= pattern.notes[note].articulations & kBlown;
     if (info.blown && !members.empty())  // 34m-10h-3: fall and doit of the last note end the chain
         tone.articulations |= pattern.notes[members.back().note].articulations & (kFall | kDoit);
+    // 37-8e (RO24 a, RO25 a): tongue, sound and trill of a reed instrument; *Staccato* belongs to the last note of a chain
+    if (info.reed && note < pattern.notes.size())
+    {
+        const Note& n = pattern.notes[note];
+        tone.articulations |= n.articulations & (kReedArticulations & ~kStaccato);
+        tone.articulations |= (members.empty() ? n : pattern.notes[members.back().note]).articulations & kStaccato;
+        tone.trill = trillOfNote(n, info);
+    }
     // S304 (RG2 a): the upper manual, only on an instrument with two
     if (note < pattern.notes.size() && hasManuals(info.switches)) tone.articulations |= pattern.notes[note].articulations & kUpperManual;
     // 34m-8 (BW5 a): a core with sustained excitation gets the switch lanes over the whole duration of the tone

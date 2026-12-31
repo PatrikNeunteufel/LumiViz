@@ -243,6 +243,26 @@ public:
     [[nodiscard]] QString slurText(int slot) const;
     /// What is written in the bar of a blown note: ST, SL, Gr, ↘, ↗ — and L only if the legato has no effect.
     [[nodiscard]] static QString brassAbbreviation(int articulations, bool slurred);
+    // --- 37-8e (sketch approved, Patrik S326, RO24 a, RO25 a): a reed instrument ------------------------------------
+    // The context menu offers *Tongue and sound* (*Staccato*, *Slap*, *Flutter tongue*, *Subtone*) and *Trill* (*None*, *Half
+    // step above*, *Whole step above*, *Edit trill...*) between the binding and *Fall*, *Doit*, *Growl*. The note carries •, Slp,
+    // Fl, Sub, tr ½ / tr 1; a trill whose upper key the instrument does not play gets the red "!", the tooltip says why.
+    void setReed(bool on);
+    [[nodiscard]] bool isReed() const { return m_reed; }
+    /// The trill of all marked notes, `semitones` above them; 0 = none. Rate and start of a trill already there stay.
+    bool setTrill(int semitones);
+    /// Rate and start of the trills among the marked notes.
+    bool setTrillValues(double rate, double startS);
+    /// What is written in the bar of such a note.
+    [[nodiscard]] static QString reedAbbreviation(const Note& note, bool slurred);
+    /// `tr ½`, `tr 1`; empty = none.
+    [[nodiscard]] static QString trillAbbreviation(int semitones);
+    /// Does the instrument play the upper key of its trill? True without a trill.
+    [[nodiscard]] bool trillSounds(const Note& note) const;
+    /// The hint line under the notes of a blown instrument.
+    [[nodiscard]] static QString hintOfBlown(bool reed);
+    /// `slurText` and what stands in the way of the trill.
+    [[nodiscard]] QString playingText(int slot) const;
     /// The name of an articulation in the menu: Palm mute, Let ring, Tapping, Harmonic.
     [[nodiscard]] static QString articulationName(int bit);
     /// The step under the point in the Strum lane at which a note starts; -1 = none.
@@ -797,6 +817,11 @@ private:
     void askBend();
     /// The marked notes with this change, one step for Undo; false = it changes nothing.
     bool changeMarked(const std::function<void(Note&)>& change, const QString& what);
+    /// … on any instrument.
+    bool changeMarkedNotes(const std::function<void(Note&)>& change, const QString& what);
+    /// 37-8e: *Edit trill...* — the dialog `trillDialog` (via `executeDialog`).
+    void askTrill();
+    void addReedMenu(QMenu& menu);
     /// Draw the tab lines (from `paintEvent`).
     void drawTab(QPainter& p, const std::vector<Handle>& grips, const std::vector<StrokePlan>& strokes);
     /// The smaller font of the tab lines.
@@ -842,6 +867,7 @@ private:
     // --- 34m-8: the switches of the core, the blown articulation
     std::vector<CoreSwitch> m_coreSwitches;
     bool m_blown = false;
+    bool m_reed = false;  ///< 37-8e
     QString m_manualText;  ///< S304: most recently reported (`manualChanged`)
     // --- 34m-10h-4: slurred blown notes
     bool m_slurs = false;

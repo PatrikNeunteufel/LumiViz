@@ -98,8 +98,10 @@ struct FlowInfo
 {
     std::shared_ptr<const core_models::FlowLaw> law;
     QString breathLine;  ///< empty = none (the factor is then the expression alone)
+    /// Since 37-8e: how *Subtone* and *Staccato* breathe (`core::CoreType::reedAirLawsFrom`); empty = like any note.
+    std::shared_ptr<const core_models::ReedAirLaws> reed{};
 
-    [[nodiscard]] bool operator==(const FlowInfo& o) const { return law == o.law && breathLine == o.breathLine; }
+    [[nodiscard]] bool operator==(const FlowInfo& o) const { return law == o.law && breathLine == o.breathLine && reed == o.reed; }
 };
 
 /// Since 34m-10f-5 (ST1 a, ST1-1 a): how the intonation of an instrument spreads — per key the standard deviation in cents
@@ -185,6 +187,9 @@ struct InstrumentInfo
     /// Since 34m-8 (BW1 a, BW2 a): an enabled core layer reads Fall, Doit and Growl of the note
     /// (`core::CoreInfo::blownArticulation`) — the tones then carry these bits (`ToneSpec::articulations`).
     bool blown = false;
+    /// Since 37-8e (RO24 a, RO25 a): an enabled core layer reads tongue, sound and trill of a reed instrument
+    /// (`core::CoreInfo::reedArticulation`) — the tones then carry `kReedArticulations` and `ToneSpec::trill`.
+    bool reed = false;
     /// Since 34m-10h-3 (BH1 a): an enabled core layer plays slurred blown notes as one tone (`slursBlown`:
     /// computation path chain, continuous excitation, blown articulation) — *Legato*, *Slide* and *Soft tongue* then
     /// slur without a string set (`slursInPattern`).

@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-30.*
+*Stand 2026-12-31.*
 
-**Gesamt:** 509 Dateien, 1.5 GB.
+**Gesamt:** 510 Dateien, 1.5 GB.
 
 ### .
 
@@ -486,6 +486,7 @@
 - `Carral_Vergez_Nederveen_2011_Oboe_Einfachblatt.pdf` (2.9 MB)
 - `Chatziioannou_etal_2024_PlayabilityMapsSingleReed_JASAEL.pdf` (1.7 MB)
 - `Chen_Smith_Wolfe_2009_AcousticsAustralia_Saxophon.pdf` (329.6 KB)
+- `Chen_Smith_Wolfe_2009_Klarinette_Glissando.pdf` (793.7 KB)
 - `Chen_Smith_Wolfe_2011_Saxophon_Vokaltrakt.pdf` (1.7 MB)
 - `Colinot_2020_Altsaxophon_Zweistufig.pdf` (1.9 MB)
 - `Debut_Kergomard_Laloe_2005_Klarinette_Duodezimen.pdf` (511.4 KB)
@@ -499,7 +500,7 @@
 - `Gazengel_Dalmont_2019_Blatt_Charakterisierung.pdf` (1.4 MB)
 - `Grothe_2014_BassoonAcoustics_Diss_TUDresden.pdf` (3.8 MB)
 - `Guillemain_2010_Saxophonmundstueck_instrumentiert.pdf` (3.5 MB)
-- `HERKUNFT.md` (9.0 KB)
+- `HERKUNFT.md` (9.2 KB)
 - `HoudeTurcotte_2019_ISMA_Fagott_Messwerkzeuge.pdf` (1.3 MB)
 - `Hyronimus_Grothe_2019_DAGA_Fagott_Richtung.pdf` (3.7 MB)
 - `Jensch_Grothe_2021_DAGA_Holzsaxophon_Tonloecher.pdf` (364.2 KB)
@@ -522,7 +523,7 @@
 - `Rachor_2025_HeckelJA_Comparison_v2.pdf` (135.2 KB)
 - `reedsnstuff_chiarugi2plusM.html` (274.0 KB)
 - `Ryon_IDRS_Reed_Clinic.pdf` (56.9 KB)
-- `SHA256SUMS` (5.7 KB)
+- `SHA256SUMS` (5.8 KB)
 - `Silva_Kergomard_Vergez_Gilbert_2008_Blatt_Resonator.pdf` (618.8 KB)
 - `Tonetti_Piana_2025_ImagingSaxophoneReed_FA2025.pdf` (792.1 KB)
 - `Ukshini_Dirckx_2021_Blattschwingung_3D.pdf` (1.5 MB)
@@ -574,9 +575,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-30.*
+*Stand 2026-12-31.*
 
-**Gesamt:** 509 Dateien, 1.5 GB.
+**Gesamt:** 510 Dateien, 1.5 GB.
 
 ### .
 
@@ -1050,6 +1051,7 @@
 - `Carral_Vergez_Nederveen_2011_Oboe_Einfachblatt.pdf` (2.9 MB)
 - `Chatziioannou_etal_2024_PlayabilityMapsSingleReed_JASAEL.pdf` (1.7 MB)
 - `Chen_Smith_Wolfe_2009_AcousticsAustralia_Saxophon.pdf` (329.6 KB)
+- `Chen_Smith_Wolfe_2009_Klarinette_Glissando.pdf` (793.7 KB)
 - `Chen_Smith_Wolfe_2011_Saxophon_Vokaltrakt.pdf` (1.7 MB)
 - `Colinot_2020_Altsaxophon_Zweistufig.pdf` (1.9 MB)
 - `Debut_Kergomard_Laloe_2005_Klarinette_Duodezimen.pdf` (511.4 KB)
@@ -1063,7 +1065,7 @@
 - `Gazengel_Dalmont_2019_Blatt_Charakterisierung.pdf` (1.4 MB)
 - `Grothe_2014_BassoonAcoustics_Diss_TUDresden.pdf` (3.8 MB)
 - `Guillemain_2010_Saxophonmundstueck_instrumentiert.pdf` (3.5 MB)
-- `HERKUNFT.md` (9.0 KB)
+- `HERKUNFT.md` (9.2 KB)
 - `HoudeTurcotte_2019_ISMA_Fagott_Messwerkzeuge.pdf` (1.3 MB)
 - `Hyronimus_Grothe_2019_DAGA_Fagott_Richtung.pdf` (3.7 MB)
 - `Jensch_Grothe_2021_DAGA_Holzsaxophon_Tonloecher.pdf` (364.2 KB)
@@ -1086,7 +1088,7 @@
 - `Rachor_2025_HeckelJA_Comparison_v2.pdf` (135.2 KB)
 - `reedsnstuff_chiarugi2plusM.html` (274.0 KB)
 - `Ryon_IDRS_Reed_Clinic.pdf` (56.9 KB)
-- `SHA256SUMS` (5.7 KB)
+- `SHA256SUMS` (5.8 KB)
 - `Silva_Kergomard_Vergez_Gilbert_2008_Blatt_Resonator.pdf` (618.8 KB)
 - `Tonetti_Piana_2025_ImagingSaxophoneReed_FA2025.pdf` (792.1 KB)
 - `Ukshini_Dirckx_2021_Blattschwingung_3D.pdf` (1.5 MB)

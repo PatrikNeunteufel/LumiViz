@@ -20,7 +20,7 @@
  * sequence, the jobs independent of each other: the same result on any number of threads.
  *
  * **Then, on the finished way:** the correction of the pitch at pp, mf and ff, the strength per velocity level with the dynamic range
- * (`Dynamics.hpp`) and the release.
+ * (`Dynamics.hpp`), the release and the air flow at pp, mf and ff (37-8d).
  *
  * Without Qt.
  */
@@ -60,6 +60,10 @@ struct PipePlay
 /// Plays a key and measures it over its last 0.15 s.
 [[nodiscard]] PipeTone measurePipeTone(const core_models::woodwind::ReedPipePerformance& p, const core_models::woodwind::PipeSet& pipes, int key,
                                        const PipePlay& play);
+
+/// The mean air through the slit of a held key in l/s, over half a second (37-8d); of `play` only strength, lip and seed count.
+[[nodiscard]] double measureAirFlow(const core_models::woodwind::ReedPipePerformance& p, const core_models::woodwind::PipeSet& pipes, int key,
+                                    const PipePlay& play, const core_models::woodwind::ReedPipeStroke::Colour& colour = {});
 
 /// Two bound notes (37-8a): how the second one arrives.
 struct PipeSlur

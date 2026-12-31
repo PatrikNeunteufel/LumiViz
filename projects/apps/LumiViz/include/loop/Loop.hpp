@@ -43,11 +43,12 @@ namespace lumi::loop
 {
 
 /// The version of the file `.lvloop` the program writes (history in `Loop.cpp`); tests check against it, never
-/// against a number. 27 since S322 (36-9d: the lead of a wave pattern, BO38 a); 26 since S321 (36-8e: way of bowing and stroke at the note, BO26 a, BO27 a); 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
+/// against a number. 28 since S326 (37-8e: tongue, sound and trill of a reed instrument at the note, RO24 a, RO25 a);
+/// 27 since S322 (36-9d: the lead of a wave pattern, BO38 a); 26 since S321 (36-8e: way of bowing and stroke at the note, BO26 a, BO27 a); 25 since S304 (31g, RG2 a: the upper manual at the note); 23 since S284 (34m-10f-8: breath marks
 /// with an amount, EA1 a); 22 since S281 (34m-10f-2: the breath marks `breaths` at the pattern, AZ1 a); 21 since S280
 /// (34m-10e: the lines of the core `lines` at the pattern, AT3-1 a); 20 since S266 (SPT-3: the tempo lane `tempo`, TP1
 /// a, TP1-1 a).
-inline constexpr int kLoopFormatVersion = 27;
+inline constexpr int kLoopFormatVersion = 28;
 inline constexpr double kBpmMin = 20.0;
 inline constexpr double kBpmMax = 400.0;
 inline constexpr int kGridMax = 16;  ///< the maximum number of beats per bar and steps per beat
@@ -198,9 +199,17 @@ struct Note
     /// Offset of the end in fractions of a step (N1 a), > −1 … 0: the note sounds for `length + endOffset` steps — so
     /// it can also be shorter than a step (a grace note).
     double endOffset = 0.0;
+    /// The trill (37-8e, RO25 a): how far above the note, how fast, how long the note sounds before it; 0 semitones =
+    /// none. Only takes effect on a reed instrument (`InstrumentInfo::reed`).
+    core_models::Trill trill{};
 
     [[nodiscard]] bool operator==(const Note&) const = default;
 };
+
+/// The longest time the note itself sounds before its trill, s (37-8e, set by Claude).
+inline constexpr double kTrillStartMaxS = 10.0;
+/// Clamps a trill to its limits, the rate to hundredths, the start to whole ms; without semitones it is none.
+void sanitizeTrill(core_models::Trill& trill);
 
 /// The maximum number of voices in a pattern (HD2-1 a: the channels of MIDI).
 inline constexpr int kVoicesMax = 16;
@@ -245,7 +254,11 @@ struct ToneChange
     bool soft = false;            ///< *Soft tongue*
     std::optional<int> velocityLevel{};    ///< the velocity level of this note; empty = that of the tone (always on a
                                            ///< string)
-    bool growl = false;            ///< *Growl* dieser Note
+    bool growl = false;            ///< *Growl* of this note
+    // --- since 37-8e: likewise on a reed instrument
+    bool flutter = false;  ///< *Flutter tongue*
+    bool subtone = false;  ///< *Subtone*
+    core_models::Trill trill{};
 
     [[nodiscard]] bool operator==(const ToneChange&) const = default;
 };
@@ -320,7 +333,8 @@ struct ToneSpec
     // --- since stage 24b (S-W2 a, S-W6 a, S-W7 a): what changes the sound of the stroke ---
     Direction direction = Direction::Down;  ///< Up: struck from the other side
     /// Only the bits that change the sound: `kPalmMute`, `kTapping`, since 34m-8 `kFall`, `kDoit`, `kGrowl`, since S304
-    /// `kUpperManual`, since 36-8e the way of bowing (`kBowStyles`; the stroke is `direction`). *Let ring* is contained in
+    /// `kUpperManual`, since 36-8e the way of bowing (`kBowStyles`; the stroke is `direction`), since 37-8e
+    /// `kReedArticulations` (in a chain *Staccato* belongs to the last note, the others to the first). *Let ring* is contained in
     /// duration and end, *Harmonic* in `partial`.
     int articulations = 0;
     /// A flageolet: the partial that sounds (2 … 6); 1 = none. The pitch is the sounding one; the fretted one is lower
@@ -362,19 +376,22 @@ struct ToneSpec
     /// From the id of the channel, start of the clip, repeat and index of the note (`seedInClip`); 0 = none (every
     /// instrument whose core computes no randomness with its values — `InstrumentInfo::randomPerOccurrence`).
     std::uint32_t seed = 0;
+    /// Since 37-8e (RO25 a): the trill of the (first) note; that of a bound one is in its `ToneChange`.
+    core_models::Trill trill{};
 
     [[nodiscard]] bool operator==(const ToneSpec&) const = default;
 };
 /// The name: like `toneSound`, for a string followed by `:s<stringIndex>`, then (since stage 24b) `:h<partial>` for a
 /// flageolet, `:u` for Up, `:m` for palm mute, `:t` for tapping, (since stage 25b, S-L6 a) `:v<ms><l|g><height>,…` for a
 /// contour (since 34m-10h-3 on blown notes also `w` for soft tongue, and after the pitch `a<velocityLevel>` and `g` for
-/// growl) and `:b<ms>-<quarter>,…` for a bend, (since stage 28c-1b) `:q<ms>=<cent>,…` for the Pitch lane and
+/// growl, since 37-8e `f` for flutter tongue, `u` for subtone, `t<semitones>/<rate>/<ms>` for a trill) and `:b<ms>-<quarter>,…` for a bend, (since stage 28c-1b) `:q<ms>=<cent>,…` for the Pitch lane and
 /// `:w<ms>=<cent>,…` for the Vibrato lane, (since stage 28c-2b) `:x<ms>=<thousandths>,…` for the Expression lane and
 /// `:y<ms>=<thousandths>,…` for the curve of the clip, (since stage 25c) `:p1` only the string, `:p2` without the
 /// string, (since stage 34h-5, TM2 a) `:k<name>=<value>,…` for fixed values of the lanes of the core, (since stage
 /// 34m-8, BW5 a) `:z<name>@<ms>=<value>,…/<name>@…` for switch lanes over time, (since stage 34m-10d-1, SA1 a)
 /// `:r<seed>` for a seed, (since stage 31a, HK2 a) `:a<velocityLevel>` for a velocity level below 0, finally `:e<ms>`
-/// for an end — without any of these the same name as up to stage 22.
+/// for an end; since 37-8e `:c` with `k` staccato, `s` slap, `f` flutter tongue, `u` subtone and
+/// `:j<semitones>/<rate>/<ms>` for a trill — without any of these the same name as up to stage 22.
 [[nodiscard]] QString toneSound(const ToneSpec& tone);
 /// Split the name again. false = not a tone.
 bool parseTone(const QString& sound, ToneSpec& tone);

@@ -110,6 +110,9 @@ const QString kFormat = QStringLiteral("lumiviz-loop");
 // 26 (S321, 36-8e, BO26 a, BO27 a): the way of bowing (2048 spiccato, 4096 tremolo, 8192 col legno, 16384 pizzicato;
 // without one arco) and the set stroke (32768 down, 65536 up; without one alternating) at the note — an older program
 // dropped the bits and bowed every note arco.
+// 28 (S326, 37-8e, RO24 a, RO25 a): tongue and sound of a reed instrument (131072 staccato, 262144 slap, 524288 flutter
+// tongue, 1048576 subtone) at the note, and its trill as the eleventh value of the note's line ([semitones, pairs of notes per
+// second, seconds before it], only if set) — an older program dropped both.
 // The newest one is always written.
 constexpr int kVersion = kLoopFormatVersion;
 constexpr int kVersionOldest = 2;
@@ -645,6 +648,43 @@ bool isInstrumentFile(const QString& soundRef)
     return soundRef.endsWith(kInstrumentExtension, Qt::CaseInsensitive);
 }
 
+namespace
+{
+
+/// 37-8e: the letters of tongue and sound behind `:c`.
+constexpr std::pair<char, int> kReedLetters[] = {{'k', kStaccato}, {'s', kSlap}, {'f', kFlutterTongue}, {'u', kSubtone}};
+
+/// `1/5.5/100` — semitones, pairs of notes per second, ms before it.
+QString trillText(const core_models::Trill& trill)
+{
+    return QStringLiteral("%1/%2/%3").arg(trill.semitones).arg(QString::number(trill.rate, 'g', 12)).arg(std::lround(trill.startS * 1000.0));
+}
+bool parseTrill(QStringView text, core_models::Trill& trill)
+{
+    const auto parts = text.split(QLatin1Char('/'));
+    if (parts.size() != 3) return false;
+    bool semitonesOk = false, rateOk = false, msOk = false;
+    trill = {parts[0].toInt(&semitonesOk), parts[1].toDouble(&rateOk), parts[2].toInt(&msOk) / 1000.0};
+    return semitonesOk && rateOk && msOk && trill.semitones > 0 && trill.semitones <= core_models::kTrillSemitonesMax &&
+           trill.rate >= core_models::kTrillRateMin && trill.rate <= core_models::kTrillRateMax && trill.startS >= 0.0;
+}
+
+}  // namespace
+
+void sanitizeTrill(core_models::Trill& trill)
+{
+    trill.semitones = std::clamp(trill.semitones, 0, core_models::kTrillSemitonesMax);
+    if (trill.semitones == 0)
+    {
+        trill = {};
+        return;
+    }
+    // hundredths and whole ms: the name of the tone carries exactly these values
+    const core_models::Trill standard;
+    trill.rate = std::round(inLimits(trill.rate, core_models::kTrillRateMin, core_models::kTrillRateMax, standard.rate) * 100.0) / 100.0;
+    trill.startS = std::round(inLimits(trill.startS, 0.0, kTrillStartMaxS, standard.startS) * 1000.0) / 1000.0;
+}
+
 QString toneSound(const ToneSpec& tone)
 {
     QString name = toneSound(tone.instrument, tone.height, tone.durationMs);
@@ -661,6 +701,14 @@ QString toneSound(const ToneSpec& tone)
     // since stage 36-8e: the way of bowing (1 spiccato, 2 tremolo, 3 col legno, 4 pizzicato)
     for (int k = 0; k < 4; ++k)
         if ((tone.articulations & (kSpiccato << k)) != 0) name += QStringLiteral(":n%1").arg(k + 1);
+    // since 37-8e: tongue, sound and trill of a reed instrument
+    if ((tone.articulations & kReedArticulations) != 0)
+    {
+        name += QStringLiteral(":c");
+        for (const auto& [letter, bit] : kReedLetters)
+            if ((tone.articulations & bit) != 0) name += QLatin1Char(letter);
+    }
+    if (tone.trill.semitones > 0) name += QStringLiteral(":j") + trillText(tone.trill);
     // since stage 25b (S-L6 a): the contour and the bend, readable
     if (!tone.contour.empty())
     {
@@ -670,6 +718,9 @@ QString toneSound(const ToneSpec& tone)
             QString part = QStringLiteral("%1%2%3").arg(w.ms).arg(w.glides ? QLatin1Char('g') : w.soft ? QLatin1Char('w') : QLatin1Char('l')).arg(w.height);
             if (w.velocityLevel) part += QLatin1Char('a') + QString::number(*w.velocityLevel);  // since 34m-10h-3
             if (w.growl) part += QLatin1Char('g');
+            if (w.flutter) part += QLatin1Char('f');  // since 37-8e
+            if (w.subtone) part += QLatin1Char('u');
+            if (w.trill.semitones > 0) part += QLatin1Char('t') + trillText(w.trill);
             parts << part;
         }
         name += QStringLiteral(":v") + parts.join(QLatin1Char(','));
@@ -736,6 +787,17 @@ bool parseContour(QStringView text, std::vector<ToneChange>& contour)
         const int ms = part.left(kind).toInt(&msOk);
         ToneChange w{ms, 0, character == QLatin1Char('g'), character == QLatin1Char('w')};
         QStringView rest = part.mid(kind + 1);
+        if (const qsizetype t = rest.indexOf(QLatin1Char('t')); t >= 0)  // since 37-8e, from the back: trill, subtone, flutter
+        {
+            if (!parseTrill(rest.mid(t + 1), w.trill)) return false;
+            rest = rest.left(t);
+        }
+        for (const auto& [letter, field] : {std::pair{'u', &ToneChange::subtone}, std::pair{'f', &ToneChange::flutter}})
+            if (rest.endsWith(QLatin1Char(letter)))
+            {
+                w.*field = true;
+                rest.chop(1);
+            }
         if (rest.endsWith(QLatin1Char('g')))
         {
             w.growl = true;
@@ -837,7 +899,7 @@ bool parseCoreLanes(QStringView text, std::vector<CoreLaneValue>& values)
 bool parseToneRemainder(QString rest, ToneSpec& tone)
 {
     ToneSpec extra;
-    for (int round = 0; round < 20; ++round)
+    for (int round = 0; round < 24; ++round)
     {
         const qsizetype before = rest.lastIndexOf(QLatin1Char(':'));
         if (before < 0 || before + 2 > rest.size()) break;
@@ -862,6 +924,20 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
             extra.articulations |= kUpperManual;
         else if (piece.front() == QLatin1Char('n') && piece.size() == 2 && piece[1] >= QLatin1Char('1') && piece[1] <= QLatin1Char('4'))
             extra.articulations |= kSpiccato << (piece[1].digitValue() - 1);
+        else if (piece.front() == QLatin1Char('c') && piece.size() > 1)
+        {
+            // since 37-8e: tongue and sound; only these letters in their order, otherwise it belongs to the instrument
+            int bits = 0;
+            QString again;
+            for (const auto& [letter, bit] : kReedLetters)
+                if (piece.mid(1).contains(QLatin1Char(letter))) bits |= bit, again += QLatin1Char(letter);
+            if (piece.mid(1) != again) break;
+            extra.articulations |= bits;
+        }
+        else if (piece.front() == QLatin1Char('j') && piece.size() > 1 && piece[1].isDigit())
+        {
+            if (!parseTrill(piece.mid(1), extra.trill)) return false;
+        }
         else if (piece.front() == QLatin1Char('v') && piece.size() > 1 && piece[1].isDigit())
         {
             if (!parseContour(piece.mid(1), extra.contour)) return false;
@@ -1342,6 +1418,7 @@ void Loop::sanitize(QStringList* report)
                     if (const int bits = note.articulations & group; bits != 0)
                         note.articulations = (note.articulations & ~group) | (bits & -bits);
                 sanitizeBend(note.bend);
+                sanitizeTrill(note.trill);  // 37-8e
                 // 31d-9: voice 0 … 16 (HD2-1 a), offset of the start 0 … < 1, of the end > −1 … 0 (N1 a);
                 // the note does not end behind the pattern
                 note.voice = std::clamp(note.voice, 0, kVoicesMax);
@@ -1597,7 +1674,8 @@ QJsonObject asJson(const Loop& loop, const QString& baseFolder)
             for (const Note& note : m.notes)
             {
                 QJsonArray row{note.step, note.length, note.height, note.loudness};
-                const bool withVoice = note.voice != 0 || note.startOffset != 0.0 || note.endOffset != 0.0;
+                const bool withTrill = note.trill.semitones != 0;  // since version 28
+                const bool withVoice = note.voice != 0 || note.startOffset != 0.0 || note.endOffset != 0.0 || withTrill;
                 const bool withBend = !note.bend.empty() || withVoice;
                 if (note.stringIndex >= 0 || note.articulations != 0 || withBend) row.append(note.stringIndex);
                 if (note.articulations != 0 || withBend) row.append(note.articulations);
@@ -1608,6 +1686,7 @@ QJsonObject asJson(const Loop& loop, const QString& baseFolder)
                     row.append(note.startOffset);
                     row.append(note.endOffset);
                 }
+                if (withTrill) row.append(QJsonArray{note.trill.semitones, note.trill.rate, note.trill.startS});
                 notes.append(row);
             }
             o[QStringLiteral("notes")] = notes;
@@ -1789,6 +1868,12 @@ bool fromJson(const QJsonObject& root, Loop& loop, const QString& baseFolder, QS
                 note.voice = values.size() > 7 ? values[7].toInt(0) : 0;
                 note.startOffset = values.size() > 8 ? values[8].toDouble(0.0) : 0.0;
                 note.endOffset = values.size() > 9 ? values[9].toDouble(0.0) : 0.0;
+                if (values.size() > 10)  // since version 28
+                {
+                    const QJsonArray trill = values[10].toArray();
+                    const core_models::Trill standard;
+                    note.trill = {trill.at(0).toInt(0), trill.at(1).toDouble(standard.rate), trill.at(2).toDouble(standard.startS)};
+                }
                 m.notes.push_back(std::move(note));
             }
             for (const QJsonValue& name : o.value(QStringLiteral("voices")).toArray())  // since version 14

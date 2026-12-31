@@ -27,6 +27,9 @@
 - [Stimmer, Wächter, Abschluss des Kerns](2026-12-31_S326_stimmer.md) — jede Taste spielt ihr Register, die Schwellen aus 37-1, Gleiten im weichen Ansatz (37-7f und 37-7g, S326).
 - [Bindung im Kern](2026-12-31_S326_bindung.md) — Legato über Griffwechsel und *Soft tongue*, an Tonpaaren gemessen (37-8a, S326).
 - [Slide, Bend, Triller, Fall und Doit](2026-12-31_S326_glissando_triller.md) — die Tonhöhe gegen das Ziel, Grenzen je Lage, schnellere Faltung (37-8b, S326).
+- [Staccato, Slap, Flatterzunge, Growl und Subtone](2026-12-31_S326_zunge_klang.md) — Belege und Annahmen, Register und Klang gegen den einfachen Ton (37-8c, S326).
+- [Luftfluss und Atmung](2026-12-31_S326_luftfluss.md) — der Fluss je Taste und Stärke aus dem Modell, Vorrat und Atemzeichen, Klarinette und Altsaxophon gegen Fuks (37-8d, S326).
+- [Spielweisen in der App](2026-12-31_S326_app_spielweisen.md) — Note, Datei, Planung, Luftverbrauch von Subtone und Staccato, Editor (37-8e, S326).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

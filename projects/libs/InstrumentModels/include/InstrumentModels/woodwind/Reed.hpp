@@ -78,6 +78,8 @@ public:
     void setReed(const Reed& reed);
     /// The reed lies on the lay at rest (before the first sample of a tongued note).
     void close();
+    /// The tongue has pulled the reed this far beyond its rest and lets go (*Slap*).
+    void pull(double depthM);
     /// One sample with the pressure in the mouth; the tongue holds the reed at `tongueM` or further towards the lay (≤ 0: away);
     /// it is a stiff spring, held at the full opening it leaves some percent of the slit open.
     /// Returns the forward wave for `soundOutside`.
@@ -99,6 +101,8 @@ public:
     [[nodiscard]] double opening() const { return m_reed.openingM - m_y; }  ///< negative inside the lay
     /// The velocity of the jet through the slit in the last sample [m/s], 0 while it is closed or the air flows back.
     [[nodiscard]] double jetVelocity() const;
+    /// The air through the slit in the last sample [m³/s], negative while it flows back (37-8d).
+    [[nodiscard]] double slitFlow() const;
     /// The most Newton steps a sample has needed so far (for tests).
     [[nodiscard]] int mostSteps() const { return m_mostSteps; }
 
@@ -110,7 +114,7 @@ private:
     Air m_air;
     double m_step, m_volumeM3, m_flowPerRoot = 0.0, m_yVolume = 0.0;
     double m_y = 0.0, m_y1 = 0.0;              // position now and one sample ago
-    double m_p = 0.0, m_volumeFlow = 0.0, m_drop = 0.0;
+    double m_p = 0.0, m_volumeFlow = 0.0, m_drop = 0.0, m_meanOpening = 0.0;
     int m_mostSteps = 0;
 };
 

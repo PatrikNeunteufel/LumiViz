@@ -3422,6 +3422,12 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                              : (spec->articulations & kDoit) != 0 ? core_models::EndGesture::Doit
                                                                      : core_models::EndGesture::None;
                 n.growl = (spec->articulations & kGrowl) != 0;
+                // 37-8e: tongue, sound and trill (only a core with `reedArticulation` reads them)
+                n.staccato = (spec->articulations & kStaccato) != 0;
+                n.slap = (spec->articulations & kSlap) != 0;
+                n.flutter = (spec->articulations & kFlutterTongue) != 0;
+                n.subtone = (spec->articulations & kSubtone) != 0;
+                n.trill = spec->trill;
                 // 34m-10h-3 (BH1 a): the slurred notes as links of the same chain — the end gesture belongs to the last one
                 if (slursBlown(layer))
                     for (const ToneChange& w : spec->contour)
@@ -3438,6 +3444,10 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
                         link.slur = w.glides ? core_models::Slur::Slide : w.soft ? core_models::Slur::Soft : core_models::Slur::Legato;
                         link.velocityLevel = w.velocityLevel;
                         link.growl = w.growl;
+                        link.flutter = w.flutter;
+                        link.subtone = w.subtone;
+                        link.trill = w.trill;
+                        link.staccato = std::exchange(previous.staccato, false);  // like the end gesture
                         link.endGesture = std::exchange(previous.endGesture, core_models::EndGesture::None);
                         previous.end = start;
                         job.notes.push_back(link);
@@ -3871,6 +3881,11 @@ InstrumentInfo infoOf(const Instrument& instrument)
         const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
         return type != nullptr && type->info.blownArticulation;
     });  // 34m-8 (BW1 a, BW2 a)
+    info.reed = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
+        if (!s.on || !isCoreLayer(s)) return false;
+        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
+        return type != nullptr && type->info.reedArticulation;
+    });  // 37-8e
     // 34m-10h-3 (BH1 a): does a layer slur blown notes, which ones sound beside it, and which keys sound
     info.slurs = !instrument.strings.isStringInstrument() &&
                       std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && slursNotes(s); });
@@ -3910,6 +3925,7 @@ InstrumentInfo infoOf(const Instrument& instrument)
         if (!law) continue;
         info.flow = FlowInfo{std::make_shared<const core_models::FlowLaw>(std::move(law)),
                                        QString::fromStdString(type->info.breathLine)};
+        if (type->reedAirLawsFrom) info.flow->reed = std::make_shared<const core_models::ReedAirLaws>(type->reedAirLawsFrom(s.coreValues));  // 37-8e
         break;
     }
     // 34m-10f-5 (ST1 a): the spread of the intonation of the first enabled core layer that has one — only with a line

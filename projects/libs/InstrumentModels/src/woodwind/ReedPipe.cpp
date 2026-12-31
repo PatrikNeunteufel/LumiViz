@@ -133,6 +133,8 @@ struct Move
     double level = 1.0;
     double noise = 0.0;  ///< ε of the turbulence
     double speed = 1.0;  ///< time of the calculation per time of the note
+    double growl = 0.0;    ///< amplitude of the sung pressure
+    double sungHz = 0.0;
 };
 
 /// 0 before a motion of `lengthS` that begins at `fromS`, 1 behind it, smooth in between.
@@ -202,7 +204,7 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
         /// What note `n` of the chain wants (0 = the first).
         const auto strengthOf = [&](std::size_t n) {
             double strength = std::clamp((n == 0 ? a.strength : a.chain[n - 1].strength).at(frame), 0.0, 1.0);
-            if (n == 0 && a.soft && strength > p.softStrength)
+            if (n == 0 && a.soft && !a.slap && strength > p.softStrength)
             {
                 const double x = p.softS > 0.0 ? std::clamp((t - kSoftWaitS) / p.softS, 0.0, 1.0) : 1.0;
                 strength = p.softStrength + (strength - p.softStrength) * (0.5 - 0.5 * std::cos(kPi * x));
@@ -213,7 +215,16 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
             const int note = n == 0 ? a.note : a.chain[n - 1].note;
             const double hz = glidingHz(p, a, t, n == 0 ? a.hz : a.chain[n - 1].hz);
             Move m;
-            double cent = 0.0;
+            double cent = 0.0, rest = 1.0;
+            const ReedPipeStroke::Colour& colour = n == 0 ? a.colour : a.chain[n - 1].colour;
+            if (colour.subtone) strength *= p.subtoneStrength;
+            if (colour.flutter)
+            {
+                // a soft note takes more air than its level asks for
+                const double loud = std::max(strength, p.flutterDepth);
+                rest = std::pow(10.0, (strength - loud) * valueAtNote(p.dynamicsDb, note, Scale::Linear) / 20.0);
+                strength = loud - p.flutterDepth * (0.5 - 0.5 * std::cos(2.0 * kPi * p.flutterHz * t));
+            }
             if (a.seed != 0) m.noise = p.jetNoise.at(strength);
             if (drift)
             {
@@ -221,7 +232,11 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
                 strength += p.strengthSpread.at(strength) * drift->strength();  // beyond pp and ff the geometric way goes on
             }
             m.embouchure = embouchureAt(p, n > 0 && a.chain[n - 1].lipNote >= 0 ? a.chain[n - 1].lipNote : note, strength, a.lip.at(frame));
-            m.level = (n == 0 ? a.level : a.chain[n - 1].level).at(frame);
+            if (a.slap) m.embouchure.lip.damping *= std::pow(p.slapDamping, 1.0 - moved(t, 0.0, p.slurDampingS));
+            if (colour.subtone) m.embouchure.lip.openingM *= p.subtoneOpening, m.embouchure.pressurePa *= p.subtonePressure, m.noise *= p.subtoneNoise;
+            if (colour.growl) m.growl = p.growlDepth;
+            m.sungHz = hz * std::exp2(p.growlInterval / 12.0);
+            m.level = rest * (n == 0 ? a.level : a.chain[n - 1].level).at(frame);
             cent += a.pitchCent.at(frame) + a.vibratoCent.at(frame) * std::sin(2.0 * kPi * a.vibratoHz * t + a.vibratoPhase) + correctionAt(p, note, strength);
             m.speed = std::clamp(hz / (440.0 * std::exp2((note - 69) / 12.0)) * std::exp2(cent / 1200.0), 0.25, 4.0);
             return m;
@@ -245,6 +260,8 @@ std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a,
         m.embouchure.lip.damping = geometric(from.embouchure.lip.damping, m.embouchure.lip.damping, x);
         m.level = from.level + x * (m.level - from.level);
         m.noise = from.noise + x * (m.noise - from.noise);
+        m.growl = from.growl + x * (m.growl - from.growl);
+        m.sungHz = geometric(from.sungHz, m.sungHz, x);
         m.speed = geometric(from.speed, m.speed, x);
     }
     return moves;
@@ -296,6 +313,13 @@ double correctionAt(const ReedPipePerformance& p, int note, double strength)
     const double mf = valueAtNote(p.correctionMf, note, Scale::Linear);
     const double end = valueAtNote(strength < 0.5 ? p.correctionPp : p.correctionFf, note, Scale::Linear);
     return mf + (end - mf) * std::abs(2.0 * strength - 1.0);
+}
+
+double airFlowAt(const ReedPipePerformance& p, int note, double strength)
+{
+    if (p.airFlowPp.points.empty() || p.airFlowMf.points.empty() || p.airFlowFf.points.empty() || fingeringFor(p.instrument, note) == nullptr) return 0.0;
+    const double s = 2.0 * std::clamp(strength, 0.0, 1.0), mf = valueAtNote(p.airFlowMf, note, Scale::Logarithmic);
+    return s < 1.0 ? geometric(valueAtNote(p.airFlowPp, note, Scale::Logarithmic), mf, s) : geometric(mf, valueAtNote(p.airFlowFf, note, Scale::Logarithmic), s - 1.0);
 }
 
 void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const ReedPipeStroke& stroke, Frames frames, std::vector<float>& tone, ReedPipeInner* inner)
@@ -357,8 +381,8 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
     const auto due = [&](std::size_t k) { return k < a.chain.size() ? changeS(p, a, k) : std::numeric_limits<double>::infinity(); };
     double changeAt = due(0);  // … and its time
     const bool tongued = std::any_of(a.chain.begin(), a.chain.end(), [](const ReedPipeStroke::Link& l) { return l.tongued; });
-    std::vector<double> pressure, opening;
-    if (inner != nullptr) pressure.resize(lead + steps), opening.resize(lead + steps);
+    std::vector<double> pressure, opening, flow;
+    if (inner != nullptr) pressure.resize(lead + steps), opening.resize(lead + steps), flow.resize(lead + steps);
     std::size_t now0 = 0;  // the point of the grid before the start of the block
     /// The time of the note in milliseconds; before the note and after the grid at the speed of the calculation.
     const auto timeAt = [&](std::size_t i) {
@@ -371,6 +395,10 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
         return static_cast<double>(now0) + 2.0 * left / (v + std::sqrt(v * v + 2.0 * rise * left));
     };
     double t0 = timeAt(0), noise0 = moves.front().noise;
+    const bool growls = a.colour.growl || std::any_of(a.chain.begin(), a.chain.end(), [](const ReedPipeStroke::Link& l) { return l.colour.growl; });
+    double sung = 0.0;  // phase of the voice
+    // the suction breaks at once: until then nothing moves, afterwards the slit is open to the whole pressure
+    if (a.slap) run.pull(p.slapDepth * held * std::pow(10.0, (std::clamp(a.strength.at(0), 0.0, 1.0) - 1.0) * valueAtNote(p.dynamicsDb, a.note, Scale::Linear) / 20.0));
     for (std::size_t from = 0; from < steps; from += kGrid)
     {
         const double t1 = timeAt(from + kGrid);
@@ -384,9 +412,32 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
             double mouth = now.pressurePa + x * (next.pressurePa - now.pressurePa);
             mouth *= std::min(1.0, static_cast<double>(i) / (p.attackS * kPipeRate));
             if (t > a.holdS) mouth *= t < a.holdS + p.releaseS ? 0.5 + 0.5 * std::cos(kPi * (t - a.holdS) / p.releaseS) : 0.0;
+            if (a.slap) mouth *= p.slapBlowing;
+            if (growls)
+            {
+                const auto at = std::clamp(t0 + x * (t1 - t0), 0.0, static_cast<double>(moves.size() - 2));
+                const auto g = static_cast<std::size_t>(at);
+                const double w = at - static_cast<double>(g);
+                const Move &m0 = moves[g], &m1 = moves[g + 1];
+                sung = std::fmod(sung + 2.0 * kPi * m0.sungHz * 1e-3 * (t1 - t0) / kGrid, 2.0 * kPi);
+                mouth *= 1.0 + (m0.growl + w * (m1.growl - m0.growl)) * std::sin(sung);
+            }
+            if (a.slap && i < kHold)
+            {
+                sounding.back().forward.push_back(0.0);
+                if (inner != nullptr) pressure[lead + i] = 0.0, opening[lead + i] = run.opening();
+                continue;
+            }
             const double lift = i < kHold ? 0.0 : static_cast<double>(i - kHold) / (p.tongueS * kPipeRate);
             double tongue = lift < 1.0 ? held * (1.0 - lift) : 0.0;
-            if (tongued && lift >= 1.0) tongue = coveredAt(p, a, t) * now.lip.openingM;
+            if (a.slap) tongue = 0.0;
+            if (a.tongueEnds && t > a.holdS)
+            {
+                // the pressure falls behind the closed reed
+                const double shut = std::min(1.0, (t - a.holdS) / p.staccatoTongueS);
+                tongue = std::max(tongue, shut * now.lip.openingM);
+            }
+            if (tongued && lift >= 1.0 && !(a.tongueEnds && t > a.holdS)) tongue = coveredAt(p, a, t) * now.lip.openingM;
             if (t >= changeAt)
             {
                 if (!run.changing())
@@ -414,7 +465,7 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
                 fresh.forward.push_back(run.nextForward()), fresh.gain.push_back(run.nextGain());
             }
             else sounding.back().forward.push_back(wave);
-            if (inner != nullptr) pressure[lead + i] = run.mouthpiecePressure(), opening[lead + i] = run.opening();
+            if (inner != nullptr) pressure[lead + i] = run.mouthpiecePressure(), opening[lead + i] = run.opening(), flow[lead + i] = run.slitFlow();
         }
         now = next;
         t0 = t1;
@@ -433,7 +484,7 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
         }
     }
     outside.insert(outside.begin(), lead, 0.0);
-    if (inner != nullptr) inner->mouthpiecePa.resize(tone.size()), inner->openingM.resize(tone.size());
+    if (inner != nullptr) inner->mouthpiecePa.resize(tone.size()), inner->openingM.resize(tone.size()), inner->flowM3S.resize(tone.size());
     for (std::size_t i = 0; i < tone.size(); ++i)
     {
         const double t = 1000.0 * static_cast<double>(i) / a.rate;
@@ -442,7 +493,7 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
         const Move &from = moves[g], &to = moves[g + 1];
         const double place = static_cast<double>(lead) + clock[g] + kGrid * x * (from.speed + 0.5 * x * (to.speed - from.speed));
         tone[i] = static_cast<float>((from.level + x * (to.level - from.level)) * reader->read(outside, place) / p.outputReference);
-        if (inner != nullptr) inner->mouthpiecePa[i] = reader->read(pressure, place), inner->openingM[i] = reader->read(opening, place);
+        if (inner != nullptr) inner->mouthpiecePa[i] = reader->read(pressure, place), inner->openingM[i] = reader->read(opening, place), inner->flowM3S[i] = reader->read(flow, place);
     }
 }
 

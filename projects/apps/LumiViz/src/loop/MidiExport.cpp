@@ -366,7 +366,7 @@ MidiExport asMidi(const Loop& loop, const QString& title, std::optional<int> onl
                     const double endMs = startMs + axis.durationMs(step + note.startOffset, noteDuration(note));
                     b.notes.push_back({tickAtMs(startMs), tickAtMs(endMs), note.height, strengthOf(note.loudness * pattern->loudness)});
                     endSteps = std::max(endSteps, axis.stepAtMs(endMs));
-                    if (note.articulations != 0) ++m.articulations;
+                    if (note.articulations != 0 || note.trill.semitones != 0) ++m.articulations;
                     if (!note.bend.empty()) ++m.stringBend;
                 }
             }
