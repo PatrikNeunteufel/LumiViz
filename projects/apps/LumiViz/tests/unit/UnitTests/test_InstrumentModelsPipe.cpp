@@ -108,23 +108,24 @@ TEST_CASE("InstrumentModels 37-7a pipe: divided at the register hole the played 
     // the series term of the hole is left out and its resistance is that at 400 Hz: the damped first resonance lies up to 25 % lower,
     // the played second one keeps its place. Soprano 75 and alto 68 stood 15 % off in height before the ringing ahead of time zero
     // was kept (`causalFir`, 37-7c)
-    for (const auto& [w, key] : {std::pair{wood::clarinet(), 74}, std::pair{wood::sopranoSaxophone(), 75}, std::pair{wood::altoSaxophone(), 68},
+    for (const auto& [w, key] : {std::pair{wood::clarinet(), 74}, std::pair{wood::clarinet(), 83}, std::pair{wood::clarinet(), 84}, std::pair{wood::sopranoSaxophone(), 75}, std::pair{wood::altoSaxophone(), 68},
                                  std::pair{wood::tenorSaxophone(), 60}, std::pair{wood::oboe(), 80}, std::pair{wood::bassoon(), 55}, std::pair{wood::bassoon(), 60}})
     {
         const std::string name = w.name;
         CAPTURE(name);
         CAPTURE(key);
         const wood::Fingering& f = *wood::fingeringFor(w, key);
-        REQUIRE(f.resonance == 2);
+        const auto n = static_cast<std::size_t>(f.resonance);
+        REQUIRE(n == (w.name == "clarinet" && key > 82 ? 3U : 2U));
         const wood::PipeFilter p = wood::pipeFilter(w, f, air);
         REQUIRE(p.divided);
         const Bore b = wood::playedBore(w, f);
         CHECK(b.holes[wood::registerHole(b)].radiusM < 0.0016);
-        const auto want = peaks([&](double hz) { return inputImpedance(b, hz, air); }, 2);
-        const auto have = peaks([&](double hz) { return wood::pipeImpedance(p, hz); }, 2);
-        REQUIRE(have.size() == 2);
-        CHECK(std::abs(cents(have[1].hz, want[1].hz)) < 3.0);
-        CHECK(std::abs(have[1].peak / want[1].peak - 1.0) < 0.05);
+        const auto want = peaks([&](double hz) { return inputImpedance(b, hz, air); }, n);
+        const auto have = peaks([&](double hz) { return wood::pipeImpedance(p, hz); }, n);
+        REQUIRE(have.size() == n);
+        CHECK(std::abs(cents(have[n - 1].hz, want[n - 1].hz)) < 3.0);
+        CHECK(std::abs(have[n - 1].peak / want[n - 1].peak - 1.0) < 0.05);
     }
 }
 

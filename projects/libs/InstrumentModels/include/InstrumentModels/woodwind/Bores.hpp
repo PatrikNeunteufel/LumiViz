@@ -5,7 +5,7 @@
  * - **Clarinet:** Buffet Crampon in B flat, Debut, Kergomard & Laloë 2005 Tab. 3 (p. 22): profile and 24 holes. The
  *   mouthpiece is the cylinder of 77 mm the authors use for it, so everything behind it lies 12 mm nearer to the input than in
  *   the table ("a position correction of about −12 mm"). The fingerings are those of the standard Boehm fingering chart
- *   (Woodwind Fingering Guide, chalumeau register); which hole a key or a ring moves is a **conclusion** from the position, the
+ *   (Woodwind Fingering Guide, chalumeau register and, since RO32 a, the first two notes of the third register); which hole a key or a ring moves is a **conclusion** from the position, the
  *   chimney (finger holes 7.4–10.8 mm, pads 5.0–7.2 mm) and the tuning of the steps — no source lists it.
  * - **Oboe:** Mönnich 1055, Nederveen & de Bruijn 1967 Tab. III (holes with the notes they open) and Fig. 1 (bore). Both
  *   count from the tip of the reed; the bore here starts behind the reed (26 mm), which counts as a volume. The
@@ -94,7 +94,7 @@ struct Woodwind
 /// The fingering for a sounding key, or nullptr if the instrument has none.
 [[nodiscard]] const Fingering* fingeringFor(const Woodwind& w, int key);
 
-/// The B flat clarinet: 33 fingerings, sounding D3–G♯4 on the first resonance and A4–A♯5 on the second.
+/// The B flat clarinet: 35 fingerings, sounding D3–G♯4 on the first resonance, A4–A♯5 on the second, B5 and C6 on the third.
 [[nodiscard]] Woodwind clarinet();
 /// The equivalent volume of the reed on the oboe [m³]: **fitted** to the tuning — the first resonances lie at +12 ± 13 cents.
 /// The reed itself holds about 0.25 cm³ (Mamou-Mani et al.: 253 mm³); the rest stands for its compliance, as on the bassoon,

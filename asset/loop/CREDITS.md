@@ -108,6 +108,16 @@ steht unter CC BY-SA 4.0, und der Loop als ihre Bearbeitung unter derselben Lize
   LumiViz (2026). Welche das sind, steht in `mozart_kv525_1.py` bis `_4.py`, wie Dynamik, Bögen und Tempo umgesetzt sind, in der
   Beschreibung des Loops (`README.md`, beides im Quellbaum).
 
+## modelled_instruments/full/mozart_kv498_1_demo.lvloop bis mozart_kv498_3_demo.lvloop
+
+- **Werk:** Wolfgang Amadeus Mozart, Trio Es-Dur KV 498 „Kegelstatt“ (1786) für Klarinette, Viola und Klavier, alle drei Sätze.
+  Gemeinfrei.
+- **Vorlage:** Mutopia Project, Satz von Maurizio Tomasi (piece-info 250, nach Breitkopf & Härtel). Lizenz: Public Domain.
+- **Gegenprobe:** Breitkopf & Härtel 1879, Gesamtausgabe Serie 17 Nr. 7, Platte W.A.M. 498. Scan: IMSLP #65681. Gemeinfrei.
+- **Übertragung:** aus dem LilyPond-Satz gelesen und Takt für Takt am Scan geprüft, abweichende Takte berichtigt, LumiViz (2026).
+  Welche das sind, steht in `mozart_kv498_1.py` bis `_3.py`, wie Dynamik, Verzierungen und Tempo umgesetzt sind, in der Beschreibung
+  des Loops (`README.md`, beides im Quellbaum).
+
 ## modelled_instruments/full/capricho_arabe_demo.lvloop
 
 - **Werk:** Francisco Tárrega, *Capricho árabe*, Serenata para guitarra. Gemeinfrei.

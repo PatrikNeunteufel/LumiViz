@@ -1,8 +1,8 @@
 # 37-7f: the core reedPipe - instrument, key, sum over the bits of the tone, level per 100 ms in dB
 # written by test_InstrumentMeasureReedPipe.cpp with LUMIVIZ_REED_PIPE_FINGERPRINT_WRITE=1
-clarinet 55 54958b39be776742 -25.296 -20.333 -20.410 -20.437 -20.411 -20.424 -27.181 -117.561
-clarinet 66 5a42e5b631d76a31 -27.259 -23.252 -22.208 -21.249 -20.307 -19.837 -27.525 -125.890
-clarinet 77 b73aaf971e230097 -25.003 -19.549 -19.843 -20.059 -20.518 -21.146 -28.556 -118.127
+clarinet 55 06d0d9f9395d1a3a -25.626 -20.662 -20.739 -20.767 -20.741 -20.754 -27.510 -117.890
+clarinet 67 e0bc85f0f9749a59 -26.223 -23.023 -22.038 -21.077 -20.122 -19.667 -27.260 -126.215
+clarinet 79 edb3d5d7900c5dda -24.277 -19.596 -19.936 -20.159 -20.605 -21.293 -28.591 -120.724
 soprano_saxophone 61 f1cce8cde57f3ac0 -26.288 -13.276 -12.850 -12.737 -12.735 -12.725 -19.010 -94.004
 soprano_saxophone 72 f81ae5aab009d838 -36.968 -22.513 -19.775 -18.739 -17.716 -17.189 -23.184 -118.530
 soprano_saxophone 82 6dde702db61d5972 -22.853 -18.891 -19.258 -19.416 -19.887 -20.496 -28.999 -115.999

@@ -191,7 +191,8 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/kuehreihen_appenzeller_demo.lvloop")).absoluteFilePath()),
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
     for (const char* name : {"full/mozart_kv525_1_demo", "full/mozart_kv525_2_demo", "full/mozart_kv525_3_demo",
-                             "full/mozart_kv525_4_demo"})  // S323 (36-11, BO49 a)
+                             "full/mozart_kv525_4_demo",  // S323 (36-11, BO49 a)
+                             "full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo"})  // S326 (37-10, RO31 a)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
     // S283 added `full/kuehreihen_appenzeller_breath_demo`; since 6E-1 a (S284) the piece breathes by itself, the file
     // is dropped S281 (TE2 a): the loops by Patrik — the Kühreihen with several voices and an attempt with breath and lip
@@ -207,7 +208,7 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
     // S288: plus Patrik's second version on the alphorn (since 18 Dec)
     for (const char* name : {"piano_PN_edit", "Alphorn_PN_edit", "Alphorn_PN_edit_lip_F4", "Alphorn_PN_edit2"})
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
-    CHECK(here.size() == expected.size() + 26);
+    CHECK(here.size() == expected.size() + 29);
 
     std::map<QString, std::pair<int, int>> keyRange;
     for (const QString& name : kWithCore) keyRange[name] = keyRangeFrom(name);
@@ -631,4 +632,34 @@ TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants 
         }
     }
     CHECK(checked == 6 * (kWays - 1));
+}
+
+TEST_CASE("Modelled loops 37-10: the clarinet and the viola of K. 498 bind every note that wants to, no note is silent")
+{
+    const InstrumentLookup info = instrumentInfo();
+    for (const char* each : {"full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo"})
+    {
+        CAPTURE(std::string(each));
+        Loop loop;
+        REQUIRE(loadLoop(kFolder + QLatin1String(each) + QStringLiteral(".lvloop"), loop));
+        int wanting = 0;
+        for (const Pattern& m : loop.pattern)
+        {
+            if (m.instrument == QStringLiteral("grand_piano")) continue;
+            CAPTURE(m.name.toStdString());
+            const InstrumentInfo instrument = info(m.instrument);
+            const Slurs slurs = slursWithReason(loop, m, instrument);
+            for (std::size_t n = 0; n < slurs.obstacle.size(); ++n)
+            {
+                CHECK_MESSAGE(slurs.obstacle[n] == SlurObstacle::Nothing,
+                              "step " << m.notes[n].step << " key " << m.notes[n].height << " reason " << static_cast<int>(slurs.obstacle[n]));
+                wanting += slurs.previous[n] >= 0 ? 1 : 0;
+            }
+            if (instrument.soundingKeys.empty()) continue;
+            for (const Note& n : m.notes)
+                CHECK_MESSAGE(std::binary_search(instrument.soundingKeys.begin(), instrument.soundingKeys.end(), n.height), n.height);
+        }
+        MESSAGE(std::string(each) << ": " << wanting << " notes bound");
+        CHECK(wanting > 0);
+    }
 }

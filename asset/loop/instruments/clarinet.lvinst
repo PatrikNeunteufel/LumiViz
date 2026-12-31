@@ -5,7 +5,7 @@
     "category": "wind",
     "genres": ["Classical"],
     "description": "A single reed on the measured bore of a B-flat clarinet with its tone holes (Debut et al. 2005), one tube per fingering; tongue, slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured.",
-    "level": 0.7435,
+    "level": 0.686,
     "layers": [
         {
             "attack": 5,
@@ -48,7 +48,9 @@
                         [79, 0.346694],
                         [80, 0.231749],
                         [81, 0.361177],
-                        [82, 0.371511]
+                        [82, 0.371511],
+                        [83, 0.467395],
+                        [84, 0.403847]
                     ],
                     "source": "tuned through the model: the mean air through the slit of the held tone, for the lungs (not used for the sound); no flow of players per key was found, on the bassoon it lies in the range of Grothe 2014 Fig. 5.12, on the others below the greatest flow after Bouhuys (in Cugell 1986)",
                     "sources": ["lumiviz"]
@@ -89,7 +91,9 @@
                         [79, 0.234276],
                         [80, 0.196488],
                         [81, 0.245188],
-                        [82, 0.252051]
+                        [82, 0.252051],
+                        [83, 0.264298],
+                        [84, 0.278561]
                     ],
                     "source": "tuned through the model: the mean air through the slit of the held tone, for the lungs (not used for the sound); no flow of players per key was found, on the bassoon it lies in the range of Grothe 2014 Fig. 5.12, on the others below the greatest flow after Bouhuys (in Cugell 1986)",
                     "sources": ["lumiviz"]
@@ -130,7 +134,9 @@
                         [79, 0.167591],
                         [80, 0.163214],
                         [81, 0.156903],
-                        [82, 0.167336]
+                        [82, 0.167336],
+                        [83, 0.144704],
+                        [84, 0.18604]
                     ],
                     "source": "tuned through the model: the mean air through the slit of the held tone, for the lungs (not used for the sound); no flow of players per key was found, on the bassoon it lies in the range of Grothe 2014 Fig. 5.12, on the others below the greatest flow after Bouhuys (in Cugell 1986)",
                     "sources": ["lumiviz"]
@@ -173,7 +179,9 @@
                         [79, 5796.32],
                         [80, 5060.94],
                         [81, 4740.47],
-                        [82, 4745.3]
+                        [82, 4745.3],
+                        [83, 5300.51],
+                        [84, 5158.27]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -214,7 +222,9 @@
                         [79, 2215.42],
                         [80, 2200],
                         [81, 2246.98],
-                        [82, 2200]
+                        [82, 2200],
+                        [83, 2200],
+                        [84, 2200]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -302,7 +312,9 @@
                         [79, 10936.1],
                         [80, 8627.51],
                         [81, 12000],
-                        [82, 11616.2]
+                        [82, 11616.2],
+                        [83, 12000],
+                        [84, 12000]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -343,7 +355,9 @@
                         [79, 5731.61],
                         [80, 5742.92],
                         [81, 5716.6],
-                        [82, 5755.43]
+                        [82, 5755.43],
+                        [83, 5038.22],
+                        [84, 5928.72]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -386,7 +400,9 @@
                         [79, 18.2971],
                         [80, 19.953],
                         [81, 18.2688],
-                        [82, 21.7885]
+                        [82, 21.7885],
+                        [83, 21.0547],
+                        [84, 18.5132]
                     ],
                     "source": "tuned through the model: how much quieter the steady tone of the key sounds at strength 0 than at 1; below it the output is lowered",
                     "sources": ["lumiviz"]
@@ -593,6 +609,18 @@
                         "key": 82,
                         "open": 15574785,
                         "resonance": 2
+                    },
+                    {
+                        "half": -1,
+                        "key": 83,
+                        "open": 15204609,
+                        "resonance": 3
+                    },
+                    {
+                        "half": -1,
+                        "key": 84,
+                        "open": 16515329,
+                        "resonance": 3
                     }
                 ],
                 "flutterDepth": 0.75,
@@ -706,6 +734,51 @@
                         "partial9": -44.75,
                         "resonance": 2,
                         "strength": 1
+                    },
+                    {
+                        "centroid": 1.03,
+                        "partial1": -0.12,
+                        "partial10": -68.25,
+                        "partial2": -16.88,
+                        "partial3": -36.9,
+                        "partial4": -53.25,
+                        "partial5": -62.38,
+                        "partial6": -66.05,
+                        "partial7": -67.55,
+                        "partial8": -68.45,
+                        "partial9": -68.6,
+                        "resonance": 3,
+                        "strength": 0
+                    },
+                    {
+                        "centroid": 1.31,
+                        "partial1": -1.25,
+                        "partial10": -61.27,
+                        "partial2": -8.6,
+                        "partial3": -18.02,
+                        "partial4": -28.6,
+                        "partial5": -38.85,
+                        "partial6": -49.85,
+                        "partial7": -54.62,
+                        "partial8": -58.9,
+                        "partial9": -58.45,
+                        "resonance": 3,
+                        "strength": 0.5
+                    },
+                    {
+                        "centroid": 1.37,
+                        "partial1": -1.88,
+                        "partial10": -49.17,
+                        "partial2": -10.22,
+                        "partial3": -16.48,
+                        "partial4": -22.18,
+                        "partial5": -31.95,
+                        "partial6": -42.58,
+                        "partial7": -43.23,
+                        "partial8": -47.85,
+                        "partial9": -49.32,
+                        "resonance": 3,
+                        "strength": 1
                     }
                 ],
                 "goalTolerance": 1,
@@ -724,9 +797,9 @@
                 "layStiffness": 36511156186.61258,
                 "lipMoveTime": 0.02,
                 "lipReach": 1.25,
-                "noteMax": 82,
+                "noteMax": 84,
                 "noteMin": 50,
-                "outputReference": 3.92407,
+                "outputReference": 4.07581,
                 "pitchCorrectionFf": {
                     "evidence": "computed",
                     "overrides": [],
@@ -763,7 +836,9 @@
                         [79, 50.5152],
                         [80, 32.3626],
                         [81, 45.6384],
-                        [82, 54.876]
+                        [82, 54.876],
+                        [83, 34.162],
+                        [84, 7.21097]
                     ],
                     "source": "tuned through the model: what the steady tone of the key lacks to its pitch",
                     "sources": ["lumiviz"]
@@ -804,7 +879,9 @@
                         [79, 39.993],
                         [80, 27.2885],
                         [81, 38.6528],
-                        [82, 49.3655]
+                        [82, 49.3655],
+                        [83, 25.5293],
+                        [84, 3.17966]
                     ],
                     "source": "tuned through the model: what the steady tone of the key lacks to its pitch",
                     "sources": ["lumiviz"]
@@ -845,7 +922,9 @@
                         [79, 41.5452],
                         [80, 32.4184],
                         [81, 39.7682],
-                        [82, 53.7135]
+                        [82, 53.7135],
+                        [83, 22.604],
+                        [84, 1.73602]
                     ],
                     "source": "tuned through the model: what the steady tone of the key lacks to its pitch",
                     "sources": ["lumiviz"]
@@ -892,7 +971,9 @@
                         [79, 0.129015],
                         [80, 0.11865],
                         [81, 0.107035],
-                        [82, 0.110157]
+                        [82, 0.110157],
+                        [83, 0.155603],
+                        [84, 0.1]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -933,7 +1014,9 @@
                         [79, 0.247975],
                         [80, 0.240147],
                         [81, 0.234909],
-                        [82, 0.229808]
+                        [82, 0.229808],
+                        [83, 0.188823],
+                        [84, 0.115565]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -974,7 +1057,9 @@
                         [79, 0.00069555],
                         [80, 0.000530544],
                         [81, 0.000714782],
-                        [82, 0.000723548]
+                        [82, 0.000723548],
+                        [83, 0.0008],
+                        [84, 0.0008]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -1015,7 +1100,9 @@
                         [79, 0.000364538],
                         [80, 0.000353157],
                         [81, 0.00034051],
-                        [82, 0.000358495]
+                        [82, 0.000358495],
+                        [83, 0.000335881],
+                        [84, 0.000395248]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -1056,7 +1143,9 @@
                         [79, 1005.76],
                         [80, 1121.46],
                         [81, 1109.06],
-                        [82, 1150.04]
+                        [82, 1150.04],
+                        [83, 1154.8],
+                        [84, 1518]
                     ],
                     "source": "tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically",
                     "sources": ["lumiviz"]
@@ -1100,7 +1189,9 @@
                         [79, 0.06],
                         [80, 0.06],
                         [81, 0.055],
-                        [82, 0.06]
+                        [82, 0.06],
+                        [83, 0.06],
+                        [84, 0.055]
                     ],
                     "source": "tuned through the model: after the end of the note until the sound stays 60 dB below the held note",
                     "sources": ["lumiviz"]
@@ -1160,7 +1251,9 @@
                         [79, 0.30625],
                         [80, 0.36875],
                         [81, 0.34375],
-                        [82, 0.371875]
+                        [82, 0.371875],
+                        [83, 0.4375],
+                        [84, 0.3375]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1201,7 +1294,9 @@
                         [79, 0.23125],
                         [80, 0.2625],
                         [81, 0.26875],
-                        [82, 0.296875]
+                        [82, 0.296875],
+                        [83, 0.365625],
+                        [84, 0.24375]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1242,7 +1337,9 @@
                         [79, 0.15625],
                         [80, 0.16875],
                         [81, 0.1625],
-                        [82, 0.23125]
+                        [82, 0.23125],
+                        [83, 0.301562],
+                        [84, 0.1625]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1283,7 +1380,9 @@
                         [79, 0.06875],
                         [80, 0.096875],
                         [81, 0.071875],
-                        [82, 0.16875]
+                        [82, 0.16875],
+                        [83, 0.246875],
+                        [84, 0.096875]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1324,7 +1423,9 @@
                         [79, 0.0078125],
                         [80, 0.040625],
                         [81, 0.00625],
-                        [82, 0.090625]
+                        [82, 0.090625],
+                        [83, 0.153125],
+                        [84, 0.03125]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1365,7 +1466,9 @@
                         [79, 0.80625],
                         [80, 0.78125],
                         [81, 0.825],
-                        [82, 0.8125]
+                        [82, 0.8125],
+                        [83, 0.84375],
+                        [84, 0.846875]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1406,7 +1509,9 @@
                         [79, 0],
                         [80, 0],
                         [81, 0],
-                        [82, 0.0359375]
+                        [82, 0.0359375],
+                        [83, 0.046875],
+                        [84, 0]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1447,7 +1552,9 @@
                         [79, 0.63125],
                         [80, 0.64375],
                         [81, 0.68125],
-                        [82, 0.68125]
+                        [82, 0.68125],
+                        [83, 0.725],
+                        [84, 0.70625]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1488,7 +1595,9 @@
                         [79, 0.50625],
                         [80, 0.54375],
                         [81, 0.553125],
-                        [82, 0.5625]
+                        [82, 0.5625],
+                        [83, 0.615625],
+                        [84, 0.56875]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1529,7 +1638,9 @@
                         [79, 0.396875],
                         [80, 0.451562],
                         [81, 0.4375],
-                        [82, 0.4625]
+                        [82, 0.4625],
+                        [83, 0.521875],
+                        [84, 0.446875]
                     ],
                     "source": "tuned through the model: the strength at which the steady tone of the key sounds this many dB quieter than at strength 1",
                     "sources": ["lumiviz"]
@@ -1762,33 +1873,33 @@
                 "tongueTime": 0.002,
                 "trillLipHeld": 1,
                 "tuned": {
-                    "airFlowFf": "cb937e299433c073dbd5d1aebfb378a73454977c7afb5cff1fee34604496eb91",
-                    "airFlowMf": "66a3a094f0711db3af411932288ef8e65ea19c87fb4674ad16d4d17c50e50e14",
-                    "airFlowPp": "da4ec71e2ceae026b3817a5334ed1f4ca90376098d3a82a79cacc6022b12bd7a",
-                    "blowingPressureFf": "bfb100408260783f486c2a52f3eb1df80c03d372e991c041b6c9e596c22f88b6",
-                    "blowingPressurePp": "d64479047fb24a542a37c6106d1186c3b176d8004e56c1f0eec81c7a26fbcb6c",
-                    "closingPressureFf": "14eb17fef30db0c44c27f3fb85ce009b4fc93a263342a8dff3ebc688791faddb",
-                    "closingPressurePp": "ba2cc4118ae04d4d8701dd612ffc0a654b206817e9a6f2bbc1f539161654153a",
-                    "dynamicRange": "c8c4d61e5a679db24e1b871457e1fd9f58800cf8a6603c65caf333417e449be9",
-                    "pitchCorrectionFf": "313a2bf2194a5438d197557cfada7199b075ad0ae5021a6fed84051fb14988de",
-                    "pitchCorrectionMf": "39de72d51d55508d485758c2d0da6569942237d0b433af05d8c517776d7ce5e8",
-                    "pitchCorrectionPp": "e7b4dbf0e6a6ef0c8e50830a7bafa913af91365eba5bdf82b154680c83aad248",
-                    "reedDampingFf": "a70de1056c821c20b75c2a206516abc18df5c69ba89c040f9bbf7af454eaaab9",
-                    "reedDampingPp": "4ce6c4ebf953e6e3994c993d401b90b07e4d22d315c3a7bb6554611ed4837bed",
-                    "reedOpeningFf": "2c336ede53f7e0b979f7e98cdcb223216da8bc9ce029467fed34f766de62adfe",
-                    "reedOpeningPp": "6b002e51623545aa7c01b152eb8d71b4fafd816ee4e1a0e4168bab93b60bf2c8",
-                    "reedResonance": "ae506c1a034866cd81d74c892035038c500df4f12ffecee4d86adb078b421896",
-                    "releaseTime": "3db518524841326cc1f7a35503dbb38482ca474a8634fa96ff067b6cf4dc2f67",
-                    "strengthAtLevel10": "7e66a40603158521d2128f2052318ab0afc427768306a47ca1a6fa94addcb440",
-                    "strengthAtLevel12": "aba325fe7ad3ae12996016f3864d724084568d229a6d3516639ae07a1e4ac35e",
-                    "strengthAtLevel14": "74818bdd7d12ce1587a112468d89bd40cdb8e101b0719680ece25861a3ff6cb4",
-                    "strengthAtLevel16": "0683b1af1b4bdc30c8b8fbe3e0355b157c85555e0ce939ce179b69bde5bf3391",
-                    "strengthAtLevel18": "72208ddbeea27539841c426ac075d122675ced61d3cc6bf1644ad7c649855daf",
-                    "strengthAtLevel2": "16ed66650db5472e87c269433c823b543c7d635e3e59b7228c45fb6ea848cbc2",
-                    "strengthAtLevel20": "48a610f12ee169a2ec1d480f26a409bc7998ddb1834ecf0721d5e29a3957b54f",
-                    "strengthAtLevel4": "69cb93918b0d4b7d8964f17362e0e70d9cc97ec3334105705e167cf0c83bd4b0",
-                    "strengthAtLevel6": "d924b5e5342bf0de4c93d77aff6fd36f0e5b19dee13bb448ddad2db756082afd",
-                    "strengthAtLevel8": "10cdde98898805565a0c0520d49460f7c2b5d1253efc198e7c06e3b90ab9de87"
+                    "airFlowFf": "2092ecce0c884ff67657ccc9a8fd7c89b0c72a4a8b0dd1864d985cf55d25b251",
+                    "airFlowMf": "493bc20a505c8ad0c01aecc7dc7dd5912570d4c43c9315d5f10993137ab58f25",
+                    "airFlowPp": "f94c9c99c749f90420542862123708cf8e94e16247d9f992166d9847ff82c6df",
+                    "blowingPressureFf": "c1886f76e823969dbd8e266dcaf8417ace56a8692e8805202fa0e54a1ed21239",
+                    "blowingPressurePp": "7ccc7d4cccc0343c58c743a7db7b82bfc9afb1c8d19f490e9d85fe4e3b5635ad",
+                    "closingPressureFf": "3d7b64c9c30b4059156d4001b6157b56158e5ff18b755b485d29f92b91ca51de",
+                    "closingPressurePp": "3b40e7e417d06dfb238ab4c4cfc1d396e6e3d90824180ff0a9ddc3fd1b5c79b5",
+                    "dynamicRange": "752c41a65efe80a4a948707b6296a6c6c01c4b0bb68acd5be931a006fe64aeff",
+                    "pitchCorrectionFf": "82980775be41c4b310cf34342d606ec931959d9ae517327ad6b0e7426314ea0e",
+                    "pitchCorrectionMf": "5498429b95ac5662457252ccef273ae9f6cbb2c9d22987985d95193188c7ac0e",
+                    "pitchCorrectionPp": "59327c199fbd1729e93635494f7d44412eae5097e29e7ea0b4493e1009869682",
+                    "reedDampingFf": "c9e8d4deb4c05d9e85e97b1ca098378c5d2e15627f55d4fd1ab9dbb0b2fc5961",
+                    "reedDampingPp": "536caecf94ef78f658a73b0fb34a9d51db0803c641022e7e26c03f448359c1da",
+                    "reedOpeningFf": "1052bea7103640126c2699a95fa4609d10e727dc0a4c6a42b6f5add9b60cc584",
+                    "reedOpeningPp": "d9097439e23d749954f1786ee4c872cc53a0b2410deb0b4f5a9c58fcc3b81e18",
+                    "reedResonance": "32d33edcb4917359b89869d6140471670a032c0fecbf5ebd035793b158dc99f0",
+                    "releaseTime": "09d41d304a7bb2ce14ddac5ebf17b84e6656e75a83dc9a2f2c5b0748a1a9f60a",
+                    "strengthAtLevel10": "1177f869d29aaf051a6e1f5ab95c9cb6651529fdf94013e1c6bc2b2ec7360072",
+                    "strengthAtLevel12": "6da921541ffa90edf1874d476f671800c1356dc45ecd9891e7926d0fbf9491f1",
+                    "strengthAtLevel14": "920bccbba603426367638311098f2ea22da2a3006e367c91173f9e0ddbba00c9",
+                    "strengthAtLevel16": "0009685a939a21d143114a7a6918ca23da53d42abb8602299b15deda09a5ece5",
+                    "strengthAtLevel18": "d8226f6f6f37266ff1fea7a7a213010450f5ffc8589c560ea63d95d189f71c77",
+                    "strengthAtLevel2": "38caf025729ee1a4dd917de3254f277026f7e7eeefdcf5814b7e9cb34e6202fb",
+                    "strengthAtLevel20": "fb271fb9a86fdb270a396bc659b835a0acb22dca6518431da73bf13424f4f101",
+                    "strengthAtLevel4": "78c98f775896eeff6525637a2e204585987382d20ad8678dd8cb2a1648db26ed",
+                    "strengthAtLevel6": "53f91fae98501c6b5372dadae130020e6b9da64fe8d77fc44fcc1a771708ef43",
+                    "strengthAtLevel8": "e298089f804605c39db02bfff3c6eb015383bdaea62384e7cf15cf7e2012a050"
                 },
                 "twoBlades": false,
                 "vibratoRate": 5

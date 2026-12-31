@@ -181,6 +181,10 @@ Woodwind clarinet()
     for (std::size_t i = 0; i < low.size(); ++i) addFingering(w, kLowest + static_cast<int>(i), 1, low[i]);
     // the clarion a twelfth higher with the register hole, up to C6 (written)
     for (std::size_t i = 0; i < 14; ++i) addFingering(w, kLowest + 19 + static_cast<int>(i), 2, with(low[i], {"24"}));
+    // the third register (RO32 a), basic fingerings of the Woodwind Fingering Guide: the first finger of the left hand up is the second
+    // register hole. Written C#6 (`RT -23|12-`) is the fifth harmonic of A3, D6 (`RT -23|1--G#`) that of B flat 3
+    addFingering(w, 83, 3, with(low[5], {"16", "24"}));
+    addFingering(w, 84, 3, with(low[6], {"4", "16", "24"}));
     return w;
 }
 

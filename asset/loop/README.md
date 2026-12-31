@@ -862,6 +862,33 @@ Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −6,713 / −3,414 / −7,396 / �
 **Kontrabass:** `--local` schreibt dieselbe Musik mit Kontrabässen nach `asset/loop/local/loops/` (nicht im Repo, BO16 a):
 eine Oktave unter dem Cello, wo das unter E1 fiele in der Lage des Cellos.
 
+### modelled_instruments/full/mozart_kv498_1_demo.lvloop bis mozart_kv498_3_demo.lvloop
+
+Wolfgang Amadeus Mozart, Trio Es-Dur KV 498 „Kegelstatt“, alle drei Sätze, gemeinfrei; Nennung in `CREDITS.md`. Auf `clarinet`,
+`viola` und `grand_piano` (RO31 a, S326). Töne, Bögen und Dynamik aus dem LilyPond-Satz von Mutopia (`lily_score.py`), Takt für
+Takt an der Ausgabe Breitkopf & Härtel 1879 geprüft; die berichtigten Takte stehen im Kopf von `mozart_kv498_1.py` bis
+`mozart_kv498_3.py`. Geschrieben von `make_whole_pieces.py --only kv498`; ein Loop-Takt = ein Takt der Partitur.
+
+| Satz | Takte | Töne | im Loop mit Wiederholungen | Dauer | Lautstärke (LV1 a) |
+|---|---|---|---|---|---|
+| 1 Andante | 129 | 2682 | 129 | 5:52 | 0,9430 |
+| 2 Menuetto | 158 | 1947 | 252 | 5:36 | 0,5635 |
+| 3 Rondo | 223 | 4985 | 268 | 8:26 | 0,7799 |
+
+Beim Rondo zählen die Töne der Takte 132 bis 152 doppelt, weil sie wegen der zwei Klammern in zwei Mustern stehen.
+
+**Tempo** (RO33 offen): ♪ = 132, ♩ = 135, ♩ = 127, nach dem Median der Spieldauern von Aufnahmen; gedruckt sind nur Wörter. Die
+Fermate in Takt 54 des ersten Satzes ist 1,28-mal so lang (AG4 a).
+
+**Stärke.** Klarinette und Bratsche mit dem gemessenen Umfang von pp bis ff (21,3 LU und 17,3 dB), gleichmäßig in dB geteilt, das
+Klavier mit seiner Tafel (DY2 a). **Bögen** als *Legato*, auch an der Klarinette. **Staccato** klingt den halben Wert. Triller,
+Pralltriller, Doppelschläge und Vorschläge sind ausgeschrieben, die Regeln stehen in `lily_score.py`; Vorschläge und Triller beginnen
+auf dem Schlag, der Triller mit der oberen Note. Der halbe Wert und diese Regeln sind gesetzt, ohne Quelle.
+
+**Balance.** Fader +7 / +1 / 0 dB: Klarinette und Bratsche liegen im Mittel der Sätze 3 bis 4 dB über dem Klavier.
+
+**Nicht umgesetzt:** das gedruckte Wort *legato* im Klavier des Rondos.
+
 ## S178, Stufe 34g: die Stabspiele aus InstrumentsCalculation (Kern `bar`)
 
 ### instruments/ — neun Instrumente der Klasse 4

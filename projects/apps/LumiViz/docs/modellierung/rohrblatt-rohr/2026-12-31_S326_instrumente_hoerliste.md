@@ -11,7 +11,7 @@ Die Dateien entstehen aus den Vorlagen des Kerns `reedPipe` und den gestimmten K
 
 | Datei | Umfang | gemessen bei Pegel 1 (LUFS) | Pegel | Spanne der Lautheit über den Umfang (LU, Grenze 15) |
 |---|---|---|---|---|
-| `clarinet` | D3–A♯5 | −10,8 | 0,7435 | 11,0 |
+| `clarinet` | D3–C6 (seit 37-10; vorher D3–A♯5) | −10,8 (vor 37-10) | 0,686 (vorher 0,7435) | 11,0 (vor 37-10) |
 | `soprano_saxophone` | G♯3–D♯6 | −7,6 | 0,5117 | 4,3 |
 | `alto_saxophone` | C♯3–G♯5 | −9,3 | 0,6202 | 5,6 |
 | `tenor_saxophone` | G♯2–D♯5 | −9,3 | 0,6263 | 5,0 |

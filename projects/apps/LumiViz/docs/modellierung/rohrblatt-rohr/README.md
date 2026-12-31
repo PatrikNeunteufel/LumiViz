@@ -2,7 +2,7 @@
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 37,
 > in Arbeit seit 2026-12-30 (S324); Bohrungen und Griffe aller sechs Instrumente gebaut (37-2, 37-3), der Kern `reedPipe` steht
-> und ist gestimmt (37-7); die sechs Instrumente sind mitgeliefert (37-9), nicht gehört.
+> und ist gestimmt (37-7); die sechs Instrumente (37-9) und Mozarts KV 498 als ganzes Stück (37-10) sind mitgeliefert, nicht gehört.
 
 ## Stufe 37
 
@@ -31,6 +31,7 @@
 - [Luftfluss und Atmung](2026-12-31_S326_luftfluss.md) — der Fluss je Taste und Stärke aus dem Modell, Vorrat und Atemzeichen, Klarinette und Altsaxophon gegen Fuks (37-8d, S326).
 - [Spielweisen in der App](2026-12-31_S326_app_spielweisen.md) — Note, Datei, Planung, Luftverbrauch von Subtone und Staccato, Editor (37-8e, S326).
 - [Instrumente, Loops, Hörliste](2026-12-31_S326_instrumente_hoerliste.md) — die sechs `.lvinst` mit Pegel und Umfang, MIDI, `woodwinds_demo`, `rohrblatt_37`, Befund zur Dynamik der Oboe (37-9, S326; RO28 a bis RO30 a).
+- [Ganzes Stück](recherche/2026-12-31_S326_ganze_stuecke_rohrblatt.md) — Kandidaten für 37-10, Wahl, Tempo, Umsetzung und Balance von KV 498 (S326; RO31 a, RO32 a; offen RO33).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

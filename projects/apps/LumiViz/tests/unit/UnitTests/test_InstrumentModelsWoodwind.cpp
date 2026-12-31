@@ -286,7 +286,7 @@ TEST_CASE("InstrumentModels 37-2 bores: holes and fingerings are complete and in
         std::size_t holes, fingerings;
         int from, to;
     };
-    for (const Expected& e : {Expected{wood::clarinet(), 24, 33, 50, 82}, Expected{wood::oboe(), 22, 27, 58, 84},
+    for (const Expected& e : {Expected{wood::clarinet(), 24, 35, 50, 84}, Expected{wood::oboe(), 22, 27, 58, 84},
                               Expected{wood::bassoon(), 20, 32, 34, 65}, Expected{wood::sopranoSaxophone(), 22, 32, 56, 87},
                               Expected{wood::altoSaxophone(), 22, 32, 49, 80}, Expected{wood::tenorSaxophone(), 22, 32, 44, 75}})
     {
@@ -341,7 +341,7 @@ TEST_CASE("InstrumentModels 37-2 bores: the tuning of every fingering")
             CHECK(t[i] < high);
         }
     };
-    check(wood::clarinet(), 60.0, -36.0, 23.0);
+    check(wood::clarinet(), 60.0, -36.0, 24.5);
     // known deviation: the second register of the oboe rises to +103 cents at C6 (the reed as a volume, 37-6)
     check(wood::oboe(), 100.0, -23.0, 106.0);
     // known deviation: F4 of the bassoon lies 81 cents too high, 6 of them from the hole in the crook (RO16 a); the lip settles it

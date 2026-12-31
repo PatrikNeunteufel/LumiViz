@@ -320,7 +320,7 @@ const ReedPipeGoal::Timbre* timbreAt(const ReedPipeGoal& g, int resonance, doubl
 struct Weights
 {
     /// every partial and the centroid per register and strength (pp, mf, ff)
-    std::array<std::array<std::array<double, 11>, 3>, 2> timbre;
+    std::array<std::array<std::array<double, 11>, 3>, 3> timbre;
     std::array<double, 5> loudness;  ///< per strength
     Weights()
     {
@@ -387,7 +387,7 @@ Judged judge(const ReedPipePerformance& still, const PipeSet& pipes, const wood:
         const auto* goal = s % 2 == 0 ? timbreAt(g, f.resonance, strength) : nullptr;
         if (goal != nullptr)
         {
-            const auto& weight = weights.timbre[static_cast<std::size_t>(std::clamp(f.resonance, 1, 2) - 1)][s / 2];
+            const auto& weight = weights.timbre[static_cast<std::size_t>(std::clamp(f.resonance, 1, 3) - 1)][s / 2];
             double colour = 0.0;
             for (std::size_t h = 0; h < 10; ++h)
             {
@@ -464,6 +464,9 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
     core_models::RandomSequence random(search.seed);
     std::vector<Way> best(count);
     std::vector<Judged> of(count);
+    std::vector<char> kept(count, 0);  // plays as `p` has it
+    for (std::size_t i = 0; i < count; ++i)
+        kept[i] = !search.only.empty() && std::find(search.only.begin(), search.only.end(), keys[i].key) == search.only.end() && wayFrom(p, keys[i].key, bounds[i], best[i]);
     Weights weights;
     double level = 0.0;  // of the instrument at key 60 and ff; not known before the first generation
     const auto neighbours = [&](std::size_t i, auto&& visit) {
@@ -498,6 +501,11 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
             {
                 Way& x = ways[i * many + k];
                 const Bounds& b = bounds[i];
+                if (kept[i])
+                {
+                    x = best[i];
+                    continue;
+                }
                 if (start)
                 {
                     if (k == 0 && wayFrom(p, keys[i].key, b, x)) continue;
@@ -519,6 +527,11 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
         std::vector<Judged> judged(ways.size());
         std::vector<double> total(ways.size());
         const auto play = [&](std::size_t j, double limit) {
+            if (kept[j / many] && j % many != 0)
+            {
+                total[j] = 1e30;
+                return;
+            }
             const double unlike = start ? 0.0 : std::min(1.0, gen / 6.0) * rough(j / many, ways[j]);
             judged[j] = judge(still, pipes, keys[j / many], ways[j], weights, level, strict, limit - unlike);
             total[j] = judged[j].cost + unlike;
@@ -585,7 +598,7 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
             Weights::follow(weights.loudness[s], tilted || (flat && s != 2));
         }
         if (strict) continue;
-        for (std::size_t r = 0; r < 2; ++r)
+        for (std::size_t r = 0; r < 3; ++r)
             for (std::size_t s = 0; s < 3; ++s)
             {
                 const auto* goal = timbreAt(p.goal, static_cast<int>(r) + 1, 0.5 * static_cast<double>(s));
@@ -614,10 +627,12 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
         j = judge(still, pipes, keys[i], x, weights, level, true, limit - unlike, kSeeds, kMostCent);
         return j.cost + unlike;
     };
-    parallelCancellable(count, [&](std::size_t i) { cost[i] = check(i, best[i], 1e9, of[i]); });
+    parallelCancellable(count, [&](std::size_t i) {
+        if (!kept[i]) cost[i] = check(i, best[i], 1e9, of[i]);
+    });
     std::vector<std::size_t> open;
     for (std::size_t i = 0; i < count; ++i)
-        if (of[i].misses) open.push_back(i);
+        if (of[i].misses && !kept[i]) open.push_back(i);
     std::vector<double> width(count, 0.25);
     for (int round = 0; round < search.repair && !open.empty(); ++round)
     {
@@ -652,6 +667,13 @@ ReedPipePerformance searchReedPipe(const ReedPipePerformance& p, const PipeSet& 
     ReedPipePerformance tuned = p;
     for (Curve* c : wayCurves(tuned)) c->points.clear();
     for (std::size_t i = 0; i < count; ++i) write(tuned, keys[i].key, endsOf(best[i]));
+    for (std::size_t i = 0; i < count; ++i)
+        if (kept[i])  // to the last bit
+        {
+            ReedPipePerformance from = p;
+            const auto old = wayCurves(from), now = wayCurves(tuned);
+            for (std::size_t c = 0; c < now.size(); ++c) now[c]->points[i].value = valueAtNote(*old[c], keys[i].key, core_models::Scale::Linear);
+        }
     return tuned;
 }
 

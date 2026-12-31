@@ -1,6 +1,6 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.233.0  
+> **Version:** 1.234.0  
 > **Datum:** 2026-12-31  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
@@ -3638,7 +3638,8 @@ Honky-tonk-Klavier, Fauré (Impromptu op. 86) an der Harfe, Tárrega (*Capricho 
 in D, ein Nihâvend-Peşrev und eine *Touchia* an der Oud, Arban (*Fantaisie brillante*) an der
 Trompete, Guilmant (*Morceau symphonique*) an der Posaune, beide mit Klavier, ein Kühreihen der
 Appenzeller am Alphorn mit Gitarre und Klavier und Mozart (*Eine kleine Nachtmusik* KV 525,
-vier Sätze, je ein Loop) an den Gruppen der Streicher (NEU in 1.232.0). Sie rechnen beim Öffnen eine Weile (der Fauré am
+vier Sätze, je ein Loop) an den Gruppen der Streicher (NEU in 1.232.0) sowie das Trio KV 498
+(„Kegelstatt“, drei Sätze, je ein Loop) an Klarinette, Bratsche und Flügel (NEU in 1.234.0). Sie rechnen beim Öffnen eine Weile (der Fauré am
 längsten); danach spielen sie aus dem Speicher.
 
 **Rechenzeit.** Ein Ton mit Kern wird beim Öffnen des Loops einmal gerechnet und dann gespielt wie
@@ -4224,6 +4225,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.234.0 | 2026-12-31 | Session 326 (37-10). §16: Mozart KV 498 bei den ganzen Stücken; die Klarinette reicht bis C6. |
 | 1.233.0 | 2026-12-31 | Session 326 (37-9). §16: sechs **Rohrblattinstrumente** mit ihren Spielweisen und `woodwinds_demo`; „Sax“ und „Alto Sax“ heißen jetzt *Synth Sax* und *Sampled Alto Sax*. |
 | 1.232.0 | 2026-12-30 | Session 323 (36-12). §16: Mozart KV 525 bei den ganzen Stücken. |
 | 1.231.0 | 2026-12-29 | Session 323. §16: das *Tremolo* der Streicher stimmt, Ausnahme Cello um F3. |

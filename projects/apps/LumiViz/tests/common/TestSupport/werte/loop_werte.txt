@@ -61,8 +61,8 @@ inst:chord_stab:36:250	16758	0.341128707	1406.23397
 inst:chord_stab:60:500	27783	0.393575191	2862.67984
 inst:chord_stab:81:120	11025	0.672993422	1982.2543
 inst:clarinet:36:250	14113	0	0
-inst:clarinet:60:500	24476	0.296553046	2730.94939
-inst:clarinet:81:120	7718	0.305850863	1680.66536
+inst:clarinet:60:500	24476	0.263431877	2425.9375
+inst:clarinet:81:120	7718	0.271691233	1492.95667
 inst:classical_guitar:36:250	15524	0	0
 inst:classical_guitar:60:500	132300	0.469935894	3632.06076
 inst:classical_guitar:81:120	149940	0.343588382	1837.58857
@@ -518,7 +518,7 @@ loop:modelled_instruments/brass_demo.lvloop	882000	0.486611336	77905.3103
 loop:modelled_instruments/celesta.lvloop	705600	0.798027456	33873.6502
 loop:modelled_instruments/cello.lvloop	1176000	0.886163116	138876.324
 loop:modelled_instruments/cello_section.lvloop	1176000	0.685465693	138740.04
-loop:modelled_instruments/clarinet.lvloop	1411200	0.875771165	96551.3283
+loop:modelled_instruments/clarinet.lvloop	1411200	0.777958751	85767.7877
 loop:modelled_instruments/classical_guitar.lvloop	1058400	0.493327141	70811.6578
 loop:modelled_instruments/classical_guitar_melody_demo.lvloop	1058400	0.555233419	92925.3894
 loop:modelled_instruments/clavinet_modal.lvloop	823200	0.886012435	5251.02811
@@ -535,6 +535,9 @@ loop:modelled_instruments/full/guilmant_morceau_op88_demo.lvloop	17565581	0.8860
 loop:modelled_instruments/full/impromptu_op86_demo.lvloop	22755905	0.874428451	1614132.79
 loop:modelled_instruments/full/kuehreihen_appenzeller_demo.lvloop	10241413	0.885996342	2534627.92
 loop:modelled_instruments/full/maple_leaf_rag_demo.lvloop	6240824	0.866087198	461569.026
+loop:modelled_instruments/full/mozart_kv498_1_demo.lvloop	15520795	0.886244655	1090968.96
+loop:modelled_instruments/full/mozart_kv498_2_demo.lvloop	14817600	0.886208117	1354760.81
+loop:modelled_instruments/full/mozart_kv498_3_demo.lvloop	22334740	0.886216581	2334600.53
 loop:modelled_instruments/full/mozart_kv525_1_demo.lvloop	20139000	0.870967746	2155966.16
 loop:modelled_instruments/full/mozart_kv525_2_demo.lvloop	12965400	0.871059895	953584.093
 loop:modelled_instruments/full/mozart_kv525_3_demo.lvloop	5292000	0.853507698	645362.632
@@ -580,7 +583,7 @@ loop:modelled_instruments/viola.lvloop	1176000	0.589232683	116202.439
 loop:modelled_instruments/viola_section.lvloop	1176000	0.453095615	85990.0791
 loop:modelled_instruments/violin.lvloop	1176000	0.632322192	116152.672
 loop:modelled_instruments/violin_section.lvloop	1176000	0.362979382	73535.1182
-loop:modelled_instruments/woodwinds_demo.lvloop	962182	0.766398013	110563.612
+loop:modelled_instruments/woodwinds_demo.lvloop	962182	0.766398013	110338.555
 loop:modelled_instruments/xylophone.lvloop	705600	0.489203811	26589.2548
 loop:palm_mute_demo.lvloop	641455	0.566127896	125834.577
 loop:pizzicato_demo.lvloop	756000	0.252541184	15011.5761

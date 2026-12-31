@@ -231,7 +231,43 @@ TEST_CASE("InstrumentMeasure 37-7f reedPipe: write the tuned curves")
     const std::string wanted = env("LUMIVIZ_REED_PIPE_WRITE");
     if (wanted.empty())
     {
-        MESSAGE("LUMIVIZ_REED_PIPE_WRITE=<preset>,… or all tunes and writes werte/reed_pipe.txt (2 to 5 minutes per instrument)");
+        MESSAGE("LUMIVIZ_REED_PIPE_WRITE=<preset>,… or all tunes and writes werte/reed_pipe.txt (2 to 5 minutes per instrument); with "
+                "LUMIVIZ_REED_PIPE_KEYS=<key>,… only these keys of one instrument");
+        return;
+    }
+    if (const std::string only = env("LUMIVIZ_REED_PIPE_KEYS"); !only.empty())
+    {
+        // the other keys keep their lines
+        measure::ReedPipeSearch search;
+        std::istringstream in(only);
+        for (std::string k; std::getline(in, k, ',');) search.only.push_back(std::stoi(k));
+        const auto asked = [&](int key) { return std::find(search.only.begin(), search.only.end(), key) != search.only.end(); };
+        const wood::ReedPipePerformance p = reedpipe::performance(wanted);
+        wood::ReedPipePerformance found = measure::searchReedPipe(p, wood::PipeSet(p.instrument, airAt(p.airC)), search);
+        std::erase_if(found.instrument.fingerings, [&](const wood::Fingering& f) { return !asked(f.key); });
+        found = measure::settleReedPipe(found, wood::PipeSet(found.instrument, airAt(p.airC)));
+        const Values fresh = wood::valuesFrom(found);
+        Values w = reedpipe::values(wanted);
+        const std::vector<std::string> names = reedpipe::tunedNames();
+        for (const std::string& n : names)
+        {
+            Curve c = std::get<Curve>(*w.find(n));
+            std::erase_if(c.points, [&](const NoteValue& x) { return asked(x.note); });
+            for (const int key : search.only) c.points.push_back({key, valueAtNote(std::get<Curve>(*fresh.find(n)), key, Scale::Linear)});
+            std::sort(c.points.begin(), c.points.end(), [](const NoteValue& a, const NoteValue& b) { return a.note < b.note; });
+            w.set(n, c);
+        }
+        // nothing is stale now: only the reference is computed
+        for (const std::string& n : names) w.rememberFingerprint(n, inputsFingerprint(wood::coreType().table, w, n));
+        const measure::TuningReport r = measure::tuneAndNormalize(cores(), measure::tuners(), wood::kCoreName, w, false, true);
+        CHECK(r.tuned.empty());
+        for (const std::string& e : r.errorText) FAIL_CHECK(e);
+        std::vector<std::string> lines{"curves"};
+        for (const std::string& n : names) lines.front() += " " + n;
+        for (const char* each : reedpipe::kNames)
+            for (const std::string& l : each == wanted ? reedpipe::linesOf(wanted, w, w.fingerprintOf(names.front())) : readLines("reed_pipe.txt"))
+                if (l.rfind(std::string(each) + " ", 0) == 0) lines.push_back(l);
+        writeLines(reedpipe::file(), "# 37-7f: the tuned curves of the core reedPipe, written by test_InstrumentMeasureReedPipe.cpp with LUMIVIZ_REED_PIPE_WRITE\n", lines);
         return;
     }
     for (const char* name : reedpipe::kNames)
@@ -687,7 +723,11 @@ TEST_CASE("InstrumentMeasure 37-8c reedPipe guard: staccato, slap, flutter tongu
             core.compute(j, tone);
             double left = 0.0, before = 1e-30;
             for (std::size_t n = 24000; n < 26400; ++n) left += static_cast<double>(tone[n]) * tone[n], before += static_cast<double>(held[n]) * held[n];
-            good[i].back() = std::equal(tone.begin(), tone.begin() + 9000, held.begin()) && left < 1e-3 * before;
+            // the sound outside is a convolution over the whole note: up to there the same but for the rounding of its FFT
+            float most = 0.0f, off = 0.0f;
+            for (std::size_t n = 0; n < 9000; ++n) most = std::max(most, std::abs(held[n])), off = std::max(off, std::abs(tone[n] - held[n]));
+            if (off > 0.0f) std::fprintf(stderr, "%s staccato %d@%d: %.1e of the peak beside the held note\n", p.name.c_str(), key, kLevels[i % 3], static_cast<double>(off / most));
+            good[i].back() = off < 1e-6f * most && left < 1e-3 * before;
         });
         for (std::size_t w = 0; w <= std::size(ways); ++w)
         {

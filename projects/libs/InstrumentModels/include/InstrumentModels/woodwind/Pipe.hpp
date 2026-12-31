@@ -11,7 +11,7 @@
  * a mass in parallel at its input; the mass runs as a state of its own (trapezoidal rule) and the reflection is taken without it —
  * it becomes short. The real part of the impedance does not change, the tube stays passive.
  *
- * **Tube divided at the register hole (RO15 a)** for fingerings on the second resonance: above the open hole nearest to the input a
+ * **Tube divided at the register hole (RO15 a)** for fingerings on the second or third resonance: above the open hole nearest to the input a
  * two-port (four FIR of 512 samples), below it the reflection of the rest, between them the hole with mass, resistance and the loss
  * of the jet: M·dU/dt + R·U + k·ρ/S²·|U|·U = p, k = K_h/1.2004, K_h = 0.5 for sharp edges (Szwarcberg et al. 2024 eq. 11, after
  * Dalmont et al. 2002). One square root per sample, no iteration. Without this loss the second register of the clarinet stays
@@ -89,7 +89,7 @@ struct PipeFilter
     std::vector<Complex> outside;           ///< spectrum of `end.radiation` for `soundOutside`; empty: it is computed there
 };
 
-/// The filters for a fingering: divided if it plays on the second resonance and has an open hole.
+/// The filters for a fingering: divided if it plays above the first resonance and has an open hole.
 [[nodiscard]] PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& air = airAt(26.85), int rate = kPipeRate,
                                     const PipeTaps& taps = {});
 /// The hole at which `b` is divided: the open one nearest to the input; `b.holes.size()` without one.

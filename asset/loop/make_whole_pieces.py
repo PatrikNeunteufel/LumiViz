@@ -55,6 +55,12 @@ import faure_impromptu_op86
 import guilmant_morceau_op88
 import kuehreihen_appenzeller
 import maple_leaf_rag
+import mozart_kv498_1
+import mozart_kv498_2
+import mozart_kv498_3
+import mozart_kv498_1
+import mozart_kv498_2
+import mozart_kv498_3
 import mozart_kv525_1
 import mozart_kv525_2
 import mozart_kv525_3
@@ -913,9 +919,94 @@ def kv525_bass(nr):
     return mozart_kv525(data, title, bpm, volume, [*KV525_PARTS, KV525_BASS])
 
 
+# 37-10 (S326, RO31 a, RO32 a): Mozart, Trio in E flat K. 498 ("Kegelstatt"), clarinet in B flat, viola and piano, three
+# movements - data `mozart_kv498_1.py` to `_3.py` (Mutopia 250, checked against Breitkopf & Haertel 1879, plate W.A.M. 498).
+# All printed repeats, one pattern per section and part (a pattern carries at most 64 bars). Dynamics: the clarinet with the
+# measured range pp to ff of its keys in the tuned instrument (21.3 LU, report 2026-12-31_S326_stimmer.md), the viola as in K. 525
+# (17.3), both in even steps; the piano with its table (DY2 a). No pedal is printed, none is added. Staccato half of the value as in
+# K. 525 (set, no source). Tempo: only words are printed; the numbers are the median of recordings (report
+# 2026-12-31_S326_ganze_stuecke_rohrblatt.md section 6).
+KV498_RANGE = {"clarinet": 21.3, "viola": 17.3}
+KV498_STACCATO = 0.5
+KV498_TRANSPOSE = -2  # the clarinet in B flat sounds a tone below its notes
+# Factor on the tables of all three and on the accent. Computed for 1 and 0.5: with the full tables the loudness range is 10.0 /
+# 14.6 / 14.7 LU, below the 14.9 LU of GL1 a, so nothing is halved here.
+KV498_DYNAMICS = 1.0
+# Gain of the channels in dB. Without it the clarinet lies 2.7 / 0.8 / 4.7 dB below the piano where both sound (median of the
+# momentary loudness, 1st to 3rd movement), the viola 3.3 / 3.2 dB above and 0.3 dB below. Now both lie on average over the
+# movements 3 to 4 dB above the piano, as the solo in GL1 a.
+KV498_GAIN = {"Clarinet": 7.0, "Viola": 1.0, "Piano": 0.0}
+KV498_FERMATA = 1.28  # AG4 a: how much longer a note or rest under a fermata lasts
+
+
+def kv498_level(bars, first, before):
+    """The letter that applies at the beginning of a section: the last one printed before it, "f" at the very start."""
+    t = before.get(first, first - 1)
+    while t in bars:
+        for _, z in reversed(bars[t]["dyn"]):
+            if z in ("pp", "p", "mp", "mf", "f", "ff", "sfp"):
+                return "p" if z == "sfp" else z
+        t = before.get(t, t - 1)
+    return "f"
+
+
+def kv498_demo(nr):
+    data, title, bpm, volume, fermatas = KV498[nr]
+    before = getattr(data, "BEFORE", {})
+    bar = data.BAR
+    levels = {who: {z: -range_ * KV498_DYNAMICS * (4 - i) / 4 for i, z in ((0, "pp"), (1, "p"), (1.5, "mp"), (2, "mf"), (3, "f"), (4, "ff"))}
+              for who, range_ in KV498_RANGE.items()}
+    levels["piano"] = {z: v * KV498_DYNAMICS for z, v in NOCTURNE_STEPS.items()}
+    parts = [("Clarinet", "CLARINET", "clarinet", levels["clarinet"], {"v1": 1, "v2": 2}, ["Clarinet", "Clarinet (lower)"], -0.25),
+             ("Viola", "VIOLA", "viola", levels["viola"], {"v1": 1, "v2": 2}, ["Viola", "Viola (lower)"], 0.25),
+             ("Piano", "PIANO", "grand_piano", levels["piano"], {"rh": 1, "rh2": 2, "lh": 3, "lh2": 4},
+              ["Right hand", "Right hand 2", "Left hand", "Left hand 2"], 0.0)]
+    patterns, channels, beginnings = [], [], []
+    for name, field_, instrument, table, voices, voice_names, pan in parts:
+        bars = getattr(data, field_)
+        for section, numbers in data.SECTIONS:
+            piece = Piece({k: bars[t] for k, t in enumerate(numbers)},
+                          PieceSet(bar=bar, pickup_bar=0, levels=table, default_value=kv498_level(bars, numbers[0], before), voices=voices,
+                                   accent_db=NOCTURNE_ACCENT_DB * KV498_DYNAMICS, staccato=KV498_STACCATO, long_hairpins=True))
+            notes = piece.notes()
+            if name == "Clarinet":
+                notes = [[*n[:2], n[2] + KV498_TRANSPOSE, *n[3:]] for n in notes]
+            patterns.append({"name": f"{name} {section}", "kind": "instrument", "bars": len(numbers), "instrument": instrument, "volume": 0.8,
+                             "pan": pan, "mute": False, "notes": notes, "voices": voice_names, "lanes": lane_list()})
+        clips, at = [], 0
+        for section in data.FORM:
+            clips.append({"pattern": f"{name} {section}", "start": at, "repeat": 1})
+            at += len(dict(data.SECTIONS)[section])
+        beginnings = [c["start"] for c in clips]
+        channels.append({"name": name, "enabled": True, "clips": clips, "gain": KV498_GAIN[name]})
+    # a fermata as a slower tempo over the note or rest under it (bar, start, duration in sixteenths)
+    tempo = []
+    for t, start, duration in fermatas:
+        for at, section in zip(beginnings, data.FORM):
+            numbers = list(dict(data.SECTIONS)[section])
+            if t in numbers:
+                from_ = (at + numbers.index(t)) * bar + start
+                tempo += [{"position": p, "bpm": b, "q": 3} for p, b in ((from_, bpm), (from_, round(bpm / KV498_FERMATA, 4)),
+                                                                        (from_ + duration, round(bpm / KV498_FERMATA, 4)), (from_ + duration, bpm))]
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": bpm, "beatsPerBar": bar // 4, "stepsPerBeat": 4, "swing": 0.0, "volume": volume,
+        "limiter": True, **({"tempo": tempo} if tempo else {}), "tags": {"title": title, "artist": "Wolfgang Amadeus Mozart", "genre": "Classical"},
+        "patterns": patterns, "channels": channels,
+    }
+
+
+# data, title, tempo in quarters, volume (LV1 a, S326: the peaks were -6.560 dBFS at 0.5, -2.088 at 0.5 and -0.464 at 0.8343, now -1.05), fermatas
+# (bar, start, duration)
+KV498 = {1: (mozart_kv498_1, "Trio in E flat K. 498 (Kegelstatt), 1. Andante", 66, 0.943, [(54, 10, 2)]),
+         2: (mozart_kv498_2, "Trio in E flat K. 498 (Kegelstatt), 2. Menuetto", 135, 0.5635, []),
+         3: (mozart_kv498_3, "Trio in E flat K. 498 (Kegelstatt), 3. Rondeaux", 127, 0.7799, [])}
+
+
 LOCAL_LOOPS = {f"local/loops/mozart_kv525_{nr}_bass": partial(kv525_bass, nr) for nr in KV525}  # only with --local, not in the repo
 
 LOOPS = {**{f"modelled_instruments/full/mozart_kv525_{nr}_demo": partial(kv525_demo, nr) for nr in KV525},
+         **{f"modelled_instruments/full/mozart_kv498_{nr}_demo": partial(kv498_demo, nr) for nr in KV498},
+         **{f"modelled_instruments/full/mozart_kv498_{nr}_demo": partial(kv498_demo, nr) for nr in KV498},
          "modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,

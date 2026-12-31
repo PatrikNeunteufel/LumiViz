@@ -4,7 +4,7 @@
  *
  * Timbre: per register and strength the mean of the collections' medians, our own evaluation of the recordings of Iowa MIS, TinySOL
  * and, for the tenor saxophone, VCSL (37-1 §5; `proben/2026-12-30_S325_ansatz_ziele.py targets`). The tenor has two layers without a name,
- * they stand for mf and ff. Breath: Fuks & Sundberg 1996, oboe and bassoon per key, 10 % beyond the two players. Lip: the ranges
+ * they stand for mf and ff. The third register of the clarinet: B5 to D6 (`proben/2026-12-31_S326_drittes_register_ziele.py`). Breath: Fuks & Sundberg 1996, oboe and bassoon per key, 10 % beyond the two players. Lip: the ranges
  * searched in 37-5 and 37-6 with their sources; soprano and alto saxophone wider, below the tenor: with 0.7 mm and with 0.9 mm and 700 Hz
  * their two lowest keys found no way that is safe in every attack (37-7f). Tilt and dynamics: the middle of the thresholds of the class (RO6 a, RO8 a).
  */
@@ -28,6 +28,9 @@ ReedPipeGoal goalOf(std::string_view instrument)
             {2, 0.0, {-0.03, -21.17, -37.32, -49.92, -53.93, -58.52, -61.38, -63.05, -64.30, -65.25}, 1.01},
             {2, 0.5, {-0.70, -12.18, -17.70, -26.60, -31.90, -40.15, -48.98, -50.12, -55.38, -60.65}, 1.19},
             {2, 1.0, {-1.17, -12.78, -15.08, -21.95, -25.05, -28.80, -36.32, -39.52, -44.75, -48.45}, 1.38},
+            {3, 0.0, {-0.12, -16.88, -36.90, -53.25, -62.38, -66.05, -67.55, -68.45, -68.60, -68.25}, 1.03},
+            {3, 0.5, {-1.25, -8.60, -18.02, -28.60, -38.85, -49.85, -54.62, -58.90, -58.45, -61.27}, 1.31},
+            {3, 1.0, {-1.88, -10.22, -16.48, -22.18, -31.95, -42.58, -43.23, -47.85, -49.32, -49.17}, 1.37},
         };
     }
     else if (instrument == "soprano_saxophone")

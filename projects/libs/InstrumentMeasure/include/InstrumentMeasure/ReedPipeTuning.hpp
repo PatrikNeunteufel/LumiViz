@@ -85,6 +85,7 @@ struct ReedPipeSearch
     int strict = 8;       ///< the last ones, with every way of playing
     std::uint64_t seed = 1;
     int repair = 14;      ///< rounds for the keys whose way is not safe with more seeds
+    std::vector<int> only{};  ///< search these keys; the others play as `p` has them and only set level and weights. Empty = all
 };
 /// The curves of pressure and lip; those of `p` take part in the search if they are there. The rest of `p` stays.
 [[nodiscard]] core_models::woodwind::ReedPipePerformance searchReedPipe(const core_models::woodwind::ReedPipePerformance& p,

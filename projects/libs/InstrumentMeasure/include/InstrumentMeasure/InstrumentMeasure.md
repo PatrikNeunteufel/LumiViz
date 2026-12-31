@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.41.1  
+> **Version:** 0.42.0  
 > **Datum:** 2026-12-31  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7; 36 der Stimmer der Klasse 3; 37 der Stimmer der Klasse 8)  
@@ -104,6 +104,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 | Version | Datum | Änderung |
 |---|---|---|
 | 0.41.1 | 2026-12-31 | Session 326 (37-8f, nur Doku). §4: die Wächter 37-8b bis 37-8d. |
+| 0.42.0 | 2026-12-31 | Session 326 (37-10). `ReedPipeTuning`: `searchReedPipe` stimmt auf Wunsch nur einzelne Tasten (`only`). |
 | 0.41.0 | 2026-12-31 | Session 326 (37-8d). `ReedPipeTuning`: `measureAirFlow`; `settleReedPipe` misst die drei Kurven des Luftflusses. |
 | 0.40.0 | 2026-12-31 | Session 326 (37-8a). `ReedPipeTuning`: `measurePipeSlur`, `PipeSlur`. |
 | 0.39.0 | 2026-12-31 | Session 326 (37-7f). `ReedPipeTuning` neu, eingetragen in `tuners()`. Die übrigen Stimmer unverändert. |

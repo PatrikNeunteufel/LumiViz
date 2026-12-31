@@ -207,7 +207,7 @@ PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& 
     PipeFilter f;
     f.rate = rate;
     f.density = air.density;
-    const std::size_t hole = fingering.resonance == 2 ? registerHole(b) : b.holes.size();
+    const std::size_t hole = fingering.resonance >= 2 ? registerHole(b) : b.holes.size();
     if (hole < b.holes.size())
     {
         const double x = b.holes[hole].positionM;

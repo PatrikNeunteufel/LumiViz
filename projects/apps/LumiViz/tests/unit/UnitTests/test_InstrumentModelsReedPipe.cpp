@@ -328,7 +328,8 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the end of a note, silent keys"
 
     const auto silent = [](const std::vector<float>& x) { return std::all_of(x.begin(), x.end(), [](float v) { return v == 0.0f; }); };
     CHECK(silent(play("clarinet", job(49, 0.05))));
-    CHECK(silent(play("clarinet", job(83, 0.05))));
+    CHECK_FALSE(silent(play("clarinet", job(84, 0.05))));  // the third register (RO32 a)
+    CHECK(silent(play("clarinet", job(85, 0.05))));
     std::vector<float> untuned;
     wood::ReedPipeCore(wood::presets().front().performance).compute(job(60, 0.05), untuned);
     CHECK(untuned.size() == 2400);

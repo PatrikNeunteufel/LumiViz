@@ -213,7 +213,7 @@ LEVELS = {
     "viola": (1.5997, 1.5997),  # S323 (36-10b): new, -17.481 LUFS at 1.0 -> 1.5997 (old = new)
     "viola_section": (1.1529, 1.1529),  # S323 (36-10c): new, -14.636 LUFS at 1.0 -> 1.1529 (old = new)
     # S326 (37-9): the core `reedPipe`, new (old = new)
-    "clarinet": (0.7435, 0.7435),  # -10.826 LUFS at 1.0 -> 0.7435
+    "clarinet": (0.686, 0.686),  # -12.701 LUFS at 0.7435 -> 0.686 (S326, 37-10: with the third register)
     "soprano_saxophone": (0.5117, 0.5117),  # -7.581 LUFS at 1.0 -> 0.5117
     "alto_saxophone": (0.6202, 0.6202),  # -9.250 LUFS at 1.0 -> 0.6202
     "tenor_saxophone": (0.6263, 0.6263),  # -9.336 LUFS at 1.0 -> 0.6263

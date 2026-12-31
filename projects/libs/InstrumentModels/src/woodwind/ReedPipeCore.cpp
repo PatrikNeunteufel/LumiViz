@@ -157,7 +157,7 @@ const std::vector<Field<FingeringRow>>& fingeringFields()
 {
     static const std::vector<Field<FingeringRow>> f = {
         integer<FingeringRow>("key", "Key", "", "MIDI", kKeyRangeMin, kKeyRangeMax, &FingeringRow::key),
-        integer<FingeringRow>("resonance", "Resonance that carries the note", "", "", 1, 2, &FingeringRow::resonance),
+        integer<FingeringRow>("resonance", "Resonance that carries the note", "", "", 1, 3, &FingeringRow::resonance),
         integer<FingeringRow>("open", "Open holes (bit k = hole k)", "", "", 0, 2147483647.0, &FingeringRow::open),
         integer<FingeringRow>("half", "Half open hole (-1 = none)", "", "", -1, 30, &FingeringRow::half),
     };
@@ -198,7 +198,7 @@ const std::vector<Field<ReedPipeGoal::Timbre>>& timbreFields()
     using T = ReedPipeGoal::Timbre;
     static const std::vector<Field<T>> f = [] {
         std::vector<Field<T>> v = {
-            integer<T>("resonance", "Resonance that carries the note", "", "", 1, 2, &T::resonance),
+            integer<T>("resonance", "Resonance that carries the note", "", "", 1, 3, &T::resonance),
             number<T>("strength", "Strength (0 = pp, 1 = ff)", "", "", 0.0, 1.0, &T::strength),
             number<T>("centroid", "Centroid of the partials", "", "", 1.0, 40.0, &T::centroid),
         };
@@ -529,7 +529,7 @@ std::vector<ParameterSpec> listsOf(std::string_view group, const ReedPipePerform
                 list<Section>(kChannel, "Channel of the double reed", group, sectionFields(), 0, 64, s.instrument.channel)};
     if (group == kGoals)
         return {list<ReedPipeGoal::Pressure>(kGoalPressure, "Blowing pressure of players", group, pressureFields(), 0, 88, s.goal.pressure),
-                list<ReedPipeGoal::Timbre>(kGoalTimbre, "Partials of the recordings", group, timbreFields(), 0, 6, s.goal.timbre)};
+                list<ReedPipeGoal::Timbre>(kGoalTimbre, "Partials of the recordings", group, timbreFields(), 0, 9, s.goal.timbre)};
     return {};
 }
 
