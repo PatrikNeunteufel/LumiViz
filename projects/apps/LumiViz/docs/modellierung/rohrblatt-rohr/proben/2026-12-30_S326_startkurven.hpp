@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
- * @file   ReedPipeStart.hpp
- * @brief  The instruments of the core `reedPipe` with the lips of the test bench as start curves (`werte/reed_start.txt`), until the
+ * @file   2026-12-30_S326_startkurven.hpp
+ * @brief  The instruments of the core `reedPipe` with the lips of the test bench as start curves (`2026-12-30_S326_startkurven.txt`), until the
  *         tuner of 37-7f sets them
  *
  * @author Patrik Neunteufel
@@ -42,7 +42,7 @@ inline lumi::core_models::woodwind::ReedPipePerformance performance(const std::s
     Curve* const curves[] = {&p.pressurePp, &p.pressureFf, &p.closingPp, &p.closingFf, &p.openingPp, &p.openingFf, &p.resonance, &p.dampingPp, &p.dampingFf};
     constexpr double kUnit[] = {1.0, 1.0, 1e3, 1e3, 1e-3, 1e-3, 1.0, 1.0, 1.0};
 
-    std::ifstream file(std::filesystem::path(__FILE__).parent_path() / "werte" / "reed_start.txt");
+    std::ifstream file(std::filesystem::path(__FILE__).parent_path() / "2026-12-30_S326_startkurven.txt");
     const std::string shortName = name.substr(0, name.find('_'));
     for (std::string line; std::getline(file, line);)
     {

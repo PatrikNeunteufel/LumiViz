@@ -1091,6 +1091,14 @@
       "note": "eingetragen 37-7d (S326): Kanal und Breite des Oboenrohrs"
     },
     {
+      "key": "fuks1996",
+      "credit": "Fuks & Sundberg, Blowing pressures in reed woodwind instruments, KTH TMH-QPSR 3/1996, p. 41-57",
+      "license": "all rights reserved - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-7f (S326): Bereich des Blasdrucks fuer den Stimmer der Rohrblaetter"
+    },
+    {
       "key": "grothe2014",
       "credit": "Grothe, Experimental Investigation of Bassoon Acoustics, dissertation, TU Dresden (2014), p. 34, 62, 85, Tab. 3.2",
       "license": "all rights reserved - numbers used, no text",
@@ -1105,6 +1113,14 @@
       "creditRequired": true,
       "shippable": true,
       "note": "eingetragen 37-7d (S326): Bohrung und elf Tonloecher des Fagotts"
+    },
+    {
+      "key": "chen2009gliss",
+      "credit": "Chen, Smith, Wolfe, Pitch bending and glissandi on the clarinet: Roles of the vocal tract and partial tone hole closure, J. Acoust. Soc. Am. 126 (2009), pp. 1511-1520",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 37-8b (S326): wo ein Finger auf dem Tonloch gleitet; keine Messwerte der UNSW-Datenbank"
     },
     {
       "key": "chen2009",

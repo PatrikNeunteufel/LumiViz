@@ -4,8 +4,11 @@
  */
 #include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 
+#include "ReedPipeGoals.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -26,13 +29,18 @@ constexpr std::string_view kFingerings = "fingerings";
 constexpr std::string_view kSections = "boreSections";
 constexpr std::string_view kHoles = "toneHoles";
 constexpr std::string_view kChannel = "reedChannel";
-constexpr std::string_view kGroups[] = {"Keys", "Bore", "Reed", "Blowing", "Breath", "Tunable", "Output"};
+constexpr std::string_view kTrillLipHeld = "trillLipHeld";
+constexpr std::string_view kBoundNotes = "Bound notes";  // 37-8a, as for the brass
+constexpr std::string_view kGroups[] = {"Keys", "Bore", "Reed", "Blowing", kBoundNotes, "Breath", "Goals", "Tunable", "Output"};
 /// The tuner computes neither with a soft attack nor with the lines and the vibrato.
 constexpr std::string_view kPlayerOnly[] = {kLaneSoft, "softStrength", "softTime", "lipReach", "vibratoRate"};
 /// With one of these above 0 every occurrence of a note sounds different (SA1 a).
 constexpr std::string_view kRandomOn[] = {"pitchSpreadPp", "pitchSpreadMf", "pitchSpreadFf", "strengthSpreadPp", "strengthSpreadMf", "strengthSpreadFf",
                                           "jetNoisePp",    "jetNoiseMf",    "jetNoiseFf"};
 constexpr std::string_view kBreathGroup = "Breath";
+constexpr std::string_view kGoals = "Goals";
+constexpr std::string_view kGoalTimbre = "goalTimbre";
+constexpr std::string_view kGoalPressure = "goalPressure";
 
 ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {}, double from = 0.0,
                    double to = 1.0)
@@ -97,6 +105,14 @@ Field<ReedPipePerformance> ofBreath(std::string_view name, std::string_view titl
 {
     return field<ReedPipePerformance, double>(spec(name, title, kBreathGroup, ValueKind::Number, unit, from, to),
                                               [m, at](ReedPipePerformance& s) -> double& { return s.*m.*at; });
+}
+
+/// A value that acts only between two bound notes: adjustable, and nothing is tuned with it.
+Field<ReedPipePerformance> ofBoundNotes(std::string_view name, std::string_view title, std::string_view unit, double from, double to, double ReedPipePerformance::* m)
+{
+    Field<ReedPipePerformance> f = number<ReedPipePerformance>(name, title, kBoundNotes, unit, from, to, m);
+    f.spec.adjustable = true;
+    return f;
 }
 
 const std::vector<Field<Section>>& sectionFields()
@@ -169,6 +185,51 @@ std::vector<Fingering> fingeringsOf(const std::vector<FingeringRow>& rows, int h
     return all;
 }
 
+const std::vector<Field<ReedPipeGoal::Timbre>>& timbreFields()
+{
+    using T = ReedPipeGoal::Timbre;
+    static const std::vector<Field<T>> f = [] {
+        std::vector<Field<T>> v = {
+            integer<T>("resonance", "Resonance that carries the note", "", "", 1, 2, &T::resonance),
+            number<T>("strength", "Strength (0 = pp, 1 = ff)", "", "", 0.0, 1.0, &T::strength),
+            number<T>("centroid", "Centroid of the partials", "", "", 1.0, 40.0, &T::centroid),
+        };
+        const char* const titles[] = {
+            "Partial 1 of the whole tone", "Partial 2 of the whole tone", "Partial 3 of the whole tone", "Partial 4 of the whole tone", "Partial 5 of the whole tone",
+            "Partial 6 of the whole tone", "Partial 7 of the whole tone", "Partial 8 of the whole tone", "Partial 9 of the whole tone", "Partial 10 of the whole tone"};
+        for (std::size_t h = 0; h < 10; ++h)
+            v.push_back(field<T, double>(spec("partial" + std::to_string(h + 1), titles[h], "", ValueKind::Number, "dB", -120.0, 0.0),
+                                         [h](T& t) -> double& { return t.partialDb[h]; }));
+        return v;
+    }();
+    return f;
+}
+
+const std::vector<Field<ReedPipeGoal::Pressure>>& pressureFields()
+{
+    using T = ReedPipeGoal::Pressure;
+    static const std::vector<Field<T>> f = {
+        integer<T>("key", "Key", "", "MIDI", kKeyRangeMin, kKeyRangeMax, &T::key),
+        number<T>("ppFrom", "Least pressure, pp", "", "Pa", 1.0, 1e5, &T::ppFrom),
+        number<T>("ppTo", "Greatest pressure, pp", "", "Pa", 1.0, 1e5, &T::ppTo),
+        number<T>("ffFrom", "Least pressure, ff", "", "Pa", 1.0, 1e5, &T::ffFrom),
+        number<T>("ffTo", "Greatest pressure, ff", "", "Pa", 1.0, 1e5, &T::ffTo),
+    };
+    return f;
+}
+
+/// A value of the group *Goals*.
+Field<ReedPipePerformance> ofGoal(std::string_view name, std::string_view title, std::string_view unit, double from, double to, double ReedPipeGoal::* m)
+{
+    return field<ReedPipePerformance, double>(spec(name, title, kGoals, ValueKind::Number, unit, from, to), [m](ReedPipePerformance& s) -> double& { return s.goal.*m; });
+}
+Field<ReedPipePerformance> ofGoal(std::string_view name, std::string_view title, std::string_view unit, double from, double to,
+                                  ReedPipeGoal::Range ReedPipeGoal::* m, double ReedPipeGoal::Range::* end)
+{
+    return field<ReedPipePerformance, double>(spec(name, title, kGoals, ValueKind::Number, unit, from, to),
+                                              [m, end](ReedPipePerformance& s) -> double& { return s.goal.*m.*end; });
+}
+
 /// The values except the lists and the tuned ones, in the order of the table.
 const std::vector<Field<ReedPipePerformance>>& fields()
 {
@@ -204,6 +265,24 @@ const std::vector<Field<ReedPipePerformance>>& fields()
         number<P>("softTime", "Soft attack: growing time", "Blowing", "s", 0.0, 2.0, &P::softS),
         number<P>("lipReach", "Lip lane: opening at the end of the lane", "Blowing", "", 1.0, 3.0, &P::lipReach),
         number<P>("vibratoRate", "Vibrato rate", "Blowing", "Hz", 0.1, 20.0, &P::vibratoHz),
+        ofBoundNotes("fingerTime", "Fingers: time of the change", "s", 1e-3, 0.2, &P::fingerS),
+        ofBoundNotes("stepTime", "Step up to a whole tone: time of the change", "s", 1e-3, 0.2, &P::stepS),
+        ofBoundNotes("stepDamping", "Step up to a whole tone: damping of the lip", "", 1.0, 10.0, &P::stepDamping),
+        ofBoundNotes("lipMoveTime", "Lip: time of the change", "s", 1e-3, 0.5, &P::lipMoveS),
+        ofBoundNotes("slurDamping", "Legato: damping of the lip at the change", "", 1.0, 10.0, &P::slurDamping),
+        ofBoundNotes("slurDampingTime", "Legato: time of that damping", "s", 1e-3, 0.5, &P::slurDampingS),
+        ofBoundNotes("softTongueDepth", "Soft tongue depth", "", 0.0, 1.0, &P::softTongueDepth),
+        ofBoundNotes("softTongueWidth", "Soft tongue width", "s", 0.005, 0.3, &P::softTongueS),
+        ofBoundNotes("glissandoTime", "Slide time per semitone", "s", 0.025, 1.0, &P::slideS),
+        ofBoundNotes("slideSmooth", "Slide: gliding pitch (0 = chromatic run)", "", 0.0, 1.0, &P::slideSmooth),
+        ofBoundNotes("endDepth", "Fall / doit: depth", "semitones", 0.0, 12.0, &P::endDepth),
+        ofBoundNotes("endLength", "Fall / doit: length", "s", 0.01, 2.0, &P::endLengthS),
+        []
+        {
+            Field<P> f = integer<P>(kTrillLipHeld, "Trill: the lip stays as for the note (0 = off, 1 = on)", kBoundNotes, "", 0, 1, &P::trillLipHeld);
+            f.spec.adjustable = true;
+            return f;
+        }(),
         ofBreath("pitchSpreadPp", "Pitch: natural spread, pp", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::pp),
         ofBreath("pitchSpreadMf", "Pitch: natural spread, mf", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::mf),
         ofBreath("pitchSpreadFf", "Pitch: natural spread, ff", "cent", 0.0, 50.0, &P::pitchSpreadCent, &PerStrength::ff),
@@ -218,6 +297,16 @@ const std::vector<Field<ReedPipePerformance>>& fields()
         ofBreath("jetNoiseFf", "Breath noise: turbulence of the jet, ff", "", 0.0, 1.0, &P::jetNoise, &PerStrength::ff),
         number<P>("jetNoiseQ", "Breath noise: quality factor of the band", kBreathGroup, "", 0.1, 20.0, &P::jetNoiseQ),
         number<P>("jetNoisePerVelocity", "Breath noise: band centre per jet velocity", kBreathGroup, "Hz/(m/s)", 0.0, 1000.0, &P::jetNoisePerU),
+        ofGoal("goalTilt", "Loudness over the keys", "dB/octave", -20.0, 20.0, &ReedPipeGoal::tiltDbPerOctave),
+        ofGoal("goalDynamics", "Loudness from pp to ff", "dB", 0.0, 60.0, &ReedPipeGoal::dynamicsDb),
+        ofGoal("goalTolerance", "Tolerance of the timbre (1 = 3 and 5 dB)", "", 0.1, 10.0, &ReedPipeGoal::timbreTolerance),
+        ofGoal("goalClosingFrom", "Least closing pressure, ff", "Pa", 1.0, 1e6, &ReedPipeGoal::closingPa, &ReedPipeGoal::Range::from),
+        ofGoal("goalClosingTo", "Greatest closing pressure, ff", "Pa", 1.0, 1e6, &ReedPipeGoal::closingPa, &ReedPipeGoal::Range::to),
+        ofGoal("goalOpeningFrom", "Least opening, ff", "m", 1e-6, 1e-2, &ReedPipeGoal::openingM, &ReedPipeGoal::Range::from),
+        ofGoal("goalOpeningTo", "Greatest opening, ff", "m", 1e-6, 1e-2, &ReedPipeGoal::openingM, &ReedPipeGoal::Range::to),
+        ofGoal("goalResonanceFrom", "Least resonance of the reed", "Hz", 50.0, 20000.0, &ReedPipeGoal::resonanceHz, &ReedPipeGoal::Range::from),
+        ofGoal("goalResonanceTo", "Greatest resonance of the reed", "Hz", 50.0, 20000.0, &ReedPipeGoal::resonanceHz, &ReedPipeGoal::Range::to),
+        ofGoal("goalLeastOpening", "Least opening at pp relative to ff", "", 0.05, 1.0, &ReedPipeGoal::leastOpening),
     };
     return f;
 }
@@ -307,11 +396,34 @@ void addOrigin(ParameterSpec& a)
     else if (n == "softStrength" || n == "softTime" || n == kLaneSoft)
         set(EvidenceLevel::Calculation, "RO21 a: tongued at p, grown in 60 ms; 909 of 940 notes stay in their register, with a slow rise of the pressure alone 807");
     else if (n == "attackTime" || n == "tongueTime") set(EvidenceLevel::Open, "assumed; with them 923 of 940 notes start in their register (37-7c)");
+    else if (n == "stepTime")
+        set(EvidenceLevel::Open, "assumed, chosen on all pairs a semitone or a whole tone apart: at 20 ms they stay in their register and the level falls by 1 to 11 dB "
+                                 "instead of 7 to 18 dB (37-8b)");
+    else if (n == "stepDamping" || n == kTrillLipHeld)
+        set(EvidenceLevel::Open, "assumed, chosen per instrument on slides and on trills with 4, 6 and 8 turns per second so that the notes stay in their register (37-8b)");
+    else if (n == "slideSmooth")
+        set(EvidenceLevel::Open, "clarinet after Chen, Smith, Wolfe 2009: a sliding finger glides from written G3 to G4 and from D5 up, the pitch stays within about a semitone of "
+                                 "the fingering; in between and on the saxophones assumed, oboe and bassoon assumed as a chromatic run");
+    else if (n == "glissandoTime")
+        set(EvidenceLevel::Open, "assumed, chosen on slides of 3, 7 and 12 semitones: from 80 ms on the pitch follows on all instruments, faster ones leave the "
+                                 "register more often (37-8b)");
+    else if (n == "endDepth" || n == "endLength") set(EvidenceLevel::Open, "assumed, as for the brass");
+    else if (a.group == kBoundNotes)
+        set(EvidenceLevel::Open, "assumed, chosen on 4668 pairs of bound notes at pp, mf and ff so that the second one sounds in its register (37-8a); a key takes longer "
+                                 "to open, the change of the resonances is what counts here");
     else if (n == "lipReach") set(EvidenceLevel::Calculation, "at 1.25 both ends keep 97 of 100 notes in their register, the centroid of the partials moves by -14 and +16 % (37-7d)");
     else if (a.group == kBreathGroup)
         set(EvidenceLevel::Measured, "37-7e: natural fluctuation of pitch and level in the held note and the noise of the jet, measured on 1058 recorded notes (Iowa MIS, "
                                      "TinySOL, VCSL) and on the core with the same chain and set through the model; pitch of the tenor saxophone "
                                      "taken from the alto, its pp assumed (no recording); act only with a seed per occurrence");
+    else if (n == kGoalTimbre)
+        set(EvidenceLevel::Measured, "our own evaluation of recordings (37-1): per register and strength the median over the notes, the collections averaged");
+    else if (n == "goalTilt" || n == "goalDynamics" || n == "goalTolerance")
+        set(EvidenceLevel::Calculation, "the middle of the thresholds of the class after recordings (RO6 a to RO8 a, 37-1 §8)");
+    else if (n == kGoalPressure) set(EvidenceLevel::Source, "breath of players after Fuks & Sundberg 1996; oboe and bassoon per key, 10 % beyond the two players");
+    else if (a.group == kGoals)
+        set(EvidenceLevel::Source, "range of the search: bassoon after Grothe 2014, oboe after Almeida et al. 2007 (resonance assumed), single reeds chosen around "
+                                   "published values (37-5, 37-6)");
     else set(EvidenceLevel::Open, "assumed");
 }
 
@@ -375,6 +487,9 @@ std::vector<ParameterSpec> listsOf(std::string_view group, const ReedPipePerform
         return {list<Section>(kSections, "Bore", group, sectionFields(), 1, 512, s.instrument.bore.sections),
                 list<ToneHole>(kHoles, "Tone holes", group, holeFields(), 0, 31, s.instrument.bore.holes),
                 list<Section>(kChannel, "Channel of the double reed", group, sectionFields(), 0, 64, s.instrument.channel)};
+    if (group == kGoals)
+        return {list<ReedPipeGoal::Pressure>(kGoalPressure, "Blowing pressure of players", group, pressureFields(), 0, 88, s.goal.pressure),
+                list<ReedPipeGoal::Timbre>(kGoalTimbre, "Partials of the recordings", group, timbreFields(), 0, 6, s.goal.timbre)};
     return {};
 }
 
@@ -393,8 +508,8 @@ ParameterTable buildTable(const Preset& preset)
     const auto add = [&](ParameterSpec a) {
         addOrigin(a);
         a.sources = sourcesIn(preset, a.name);
-        a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax;
-        a.inFingerprint = !isPlayerOnly(a.name) && a.group != kBreathGroup;  // the tuner tunes without randomness
+        a.definesSound = a.name != kNameNoteMin && a.name != kNameNoteMax && a.group != kGoals;
+        a.inFingerprint = !isPlayerOnly(a.name) && a.group != kBreathGroup && a.group != kBoundNotes;  // the tuner tunes single notes without randomness
         t.values.push_back(std::move(a));
     };
     for (const std::string_view group : kGroups)
@@ -448,6 +563,9 @@ Preset preset(std::string name, std::string title, Woodwind instrument, Breath b
     v.performance.instrument = std::move(instrument);
     v.sources.emplace_back("airTemperature", Keys{"harrisonharsley2018"});
     v.sources.emplace_back("jetLoss", Keys{"szwarcberg2024"});
+    v.performance.goal = goalOf(v.name);
+    v.sources.emplace_back(std::string(kGoalTimbre), breath.recordings);
+    v.sources.emplace_back(std::string(kGoalPressure), Keys{"fuks1996"});
     v.performance.pitchSpreadCent = breath.pitchCent;
     v.performance.strengthSpread = breath.strength;
     v.performance.spreadCornerHz = breath.cornerHz;
@@ -456,6 +574,12 @@ Preset preset(std::string name, std::string title, Woodwind instrument, Breath b
     v.performance.jetNoisePerU = breath.perVelocity;
     for (const Field<ReedPipePerformance>& f : fields())
         if (f.spec.group == kBreathGroup) v.sources.emplace_back(f.spec.name, breath.recordings);
+    if (v.name == "tenor_saxophone") v.performance.slurDamping = 1.5, v.performance.slurDampingS = 0.04;  // more throws its low notes into the octave (37-8a)
+    if (v.name == "bassoon") v.performance.slurDamping = 2.0;
+    if (v.name == "soprano_saxophone" || v.name == "alto_saxophone" || v.name == "oboe") v.performance.stepDamping = 1.5;
+    if (v.name == "oboe" || v.name == "bassoon") v.performance.slideSmooth = 0.0;
+    if (v.name == "clarinet" || v.name == "tenor_saxophone") v.performance.trillLipHeld = 1;
+    if (v.name == "clarinet") v.sources.emplace_back("slideSmooth", Keys{"chen2009gliss"});
     return v;
 }
 
@@ -485,7 +609,7 @@ const std::vector<Preset>& presets()
         preset("alto_saxophone", "Alto saxophone", altoSaxophone(),
                {{1.9, 2.2, 2.2}, {0.063, 0.058, 0.061}, {0.2, 0.2, 0.4}, {0.0025, 0.0114, 0.0149}, 0.7, 3.0, both}, saxophoneSources("petersen2020")),
         preset("tenor_saxophone", "Tenor saxophone", tenorSaxophone(),
-               {{1.9, 2.2, 2.2}, {0.063, 0.055, 0.051}, {0.5, 0.5, 0.5}, {0.0100, 0.0146, 0.0142}, 3.0, 4.0,
+               {{1.9, 2.2, 2.2}, {0.063, 0.055, 0.051}, {0.5, 0.5, 0.5}, {0.0100, 0.0346, 0.0230}, 3.0, 4.0,
                 {"vcsl-tenorsaxophon", "iowa-mis-holzblaeser", "tinysol"}},
                saxophoneSources("chen2009")),
         preset("oboe", "Oboe", oboe(),
@@ -522,7 +646,7 @@ const CoreType& coreType()
     static const CoreType type = [] {
         CoreType t;
         t.table = buildTable(presets().front());
-        t.info.computePath = ComputePath::Note;
+        t.info.computePath = ComputePath::Chain;  // 37-8a: bound notes are one tone
         t.info.velocityLevelInName = true;
         t.info.lanes = {std::string(lane::kExpression), std::string(lane::kPitch), std::string(lane::kVibrato),
                         std::string(kLaneBreath),       std::string(kLaneLip),     std::string(kLaneSoft)};
@@ -574,6 +698,8 @@ ReedPipePerformance performanceFrom(const Values& values)
     if (const Value* w = values.find(kChannel)) s.instrument.channel = entriesFrom(*w, sectionFields());
     if (const Value* w = values.find(kFingerings))
         s.instrument.fingerings = fingeringsOf(entriesFrom(*w, fingeringFields()), static_cast<int>(s.instrument.bore.holes.size()));
+    if (const Value* w = values.find(kGoalPressure)) s.goal.pressure = entriesFrom(*w, pressureFields());
+    if (const Value* w = values.find(kGoalTimbre)) s.goal.timbre = entriesFrom(*w, timbreFields());
     for (const TunedField& g : tunedFields())
         if (const Value* w = values.find(g.name))
             if (const Curve* k = std::get_if<Curve>(w)) g.at(s) = *k;
@@ -610,6 +736,71 @@ ReedPipeStroke strokeFrom(const ToneJob& job, const ReedPipePerformance& perform
     a.strength = {v.start.strength, std::move(v.strength)};
     a.level = {v.start.level, std::move(v.rest)};
     a.lip = {0.0, laneOf(kLaneLip, -1.0, 1.0)};
+    /// The fingers go on to `note`, played like `n`.
+    const auto finger = [&](const ChainNote& n, double startS, int note, double hz, bool tongued) {
+        const int level = n.velocityLevel.value_or(job.velocityLevel);
+        dynamics::LevelContour c = dynamics::levelContour(laneOf(lane::kExpression, 0.0, 1.0), laneOf(kLaneBreath, 0.0, kBreathMax), job.rate, [&](double f) {
+            return dynamics::atLevelWithFactor(performance.strengthPerLevel, performance.dynamicsDb, note, level, f);
+        });
+        ReedPipeStroke::Link l;
+        l.startS = startS, l.note = note, l.hz = hz, l.tongued = tongued;
+        l.strength = {c.start.strength, std::move(c.strength)};
+        l.level = {c.start.level, std::move(c.rest)};
+        a.chain.push_back(std::move(l));
+    };
+    /// The fingers follow a pitch that moves by `semitones` from `from`; `when(s)`: the time at which it has moved by s. Keys without a fingering are left out.
+    const auto run = [&](const ChainNote& n, int from, double hz, int semitones, bool withLast, const auto& when) {
+        const int way = semitones < 0 ? -1 : 1, count = std::abs(semitones);
+        for (int j = 1; j <= count; ++j)
+        {
+            const int note = from + way * j;
+            if ((j < count || !withLast) && fingeringFor(performance.instrument, note) == nullptr) continue;
+            const double early = a.chain.empty() ? 1e-3 : a.chain.back().startS + 1e-3;
+            finger(n, std::max(early, when(j - 0.5) - 0.5 * glideFingerS(performance)), note, hz * std::exp2(way * j / 12.0), false);
+            a.chain.back().gliding = true;
+        }
+    };
+    double free = 0.0;  // no glide begins before this time
+    for (std::size_t k = 0; k < job.notes.size(); ++k)
+    {
+        const ChainNote& n = job.notes[k];
+        const double startS = static_cast<double>(n.start - first.start) / job.rate;
+        const int semitones = k > 0 ? n.note - job.notes[k - 1].note : 0;
+        if (k > 0 && n.slur == Slur::Slide && semitones != 0)
+        {
+            // it arrives at the start of the note
+            const double time = std::min(performance.slideS * std::abs(semitones), startS - free), from = startS - time;
+            a.glides.push_back({from, startS, job.notes[k - 1].hz, n.hz, false});
+            run(n, job.notes[k - 1].note, job.notes[k - 1].hz, semitones, true,
+                [&](double s) { return from + time * std::acos(1.0 - 2.0 * s / std::abs(semitones)) / std::numbers::pi; });
+            a.chain.back().hz = n.hz;
+        }
+        else if (k > 0) finger(n, startS, n.note, n.hz, n.slur == Slur::Soft || n.slur == Slur::New);
+        free = startS;
+        // a trill ends on the note itself, before a slide to the next one
+        double endS = k + 1 < job.notes.size() ? static_cast<double>(job.notes[k + 1].start - first.start) / job.rate : a.holdS;
+        if (k + 1 < job.notes.size() && job.notes[k + 1].slur == Slur::Slide) endS -= std::min(0.5 * (endS - startS), performance.slideS * std::abs(job.notes[k + 1].note - n.note));
+        if (k + 1 == job.notes.size() && n.endGesture != EndGesture::None) endS -= std::min(0.5 * (endS - startS), performance.endLengthS);
+        if (n.trill.semitones > 0 && fingeringFor(performance.instrument, n.note + n.trill.semitones) != nullptr)
+        {
+            const double half = 0.5 / n.trill.rate, from = startS + std::max(n.trill.startS, k == 0 ? 0.03 : performance.stepS);
+            const int turns = static_cast<int>(std::floor((endS - from) / half + 1e-6)) / 2;
+            for (int j = 0; j < 2 * turns; ++j)
+            {
+                const bool upper = j % 2 == 0;
+                finger(n, from + j * half, n.note + (upper ? n.trill.semitones : 0), upper ? n.hz * std::exp2(n.trill.semitones / 12.0) : n.hz, false);
+                if (performance.trillLipHeld != 0) a.chain.back().lipNote = n.note;
+                free = from + j * half;
+            }
+        }
+    }
+    if (const ChainNote& last = job.notes.back(); last.endGesture != EndGesture::None && performance.endDepth > 0.0)
+    {
+        const double time = std::min(performance.endLengthS, a.holdS - free), from = a.holdS - time, way = last.endGesture == EndGesture::Fall ? -1.0 : 1.0;
+        a.glides.push_back({from, a.holdS, last.hz, last.hz * std::exp2(way * performance.endDepth / 12.0), true});
+        run(last, last.note, last.hz, static_cast<int>(way) * static_cast<int>(std::floor(performance.endDepth + 0.5)), false,
+            [&](double s) { return from + time * std::sqrt(std::min(1.0, s / performance.endDepth)); });
+    }
     a.pitchCent = {0.0, laneOf(lane::kPitch, -4800.0, 4800.0)};
     a.vibratoCent = {0.0, laneOf(lane::kVibrato, -1200.0, 1200.0)};
     // a switch holds from its first point on (BW5 a)
@@ -625,7 +816,7 @@ ReedPipeCore::ReedPipeCore(ReedPipePerformance performance)
 Frames ReedPipeCore::tail(const ToneJob& job, Frames maximum) const
 {
     if (job.notes.empty()) return std::min<Frames>(maximum, 1);
-    const double tuned = valueAtNote(m_performance.tail, job.notes.front().note, Scale::Logarithmic);
+    const double tuned = valueAtNote(m_performance.tail, job.notes.back().note, Scale::Logarithmic);
     const auto f = static_cast<Frames>(std::ceil((tuned > 0.0 ? tuned : 1.0) * job.rate));
     return std::clamp<Frames>(f, 1, std::max<Frames>(1, maximum));
 }

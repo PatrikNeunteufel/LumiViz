@@ -51,13 +51,26 @@ enum class Slur : int
 };
 
 /// Since 0.15.0 (34m-8, BW1 a): a gesture at the end of a blown note — the lip glides off (*Fall*) or up (*Doit*).
-/// Cores other than brass do not read it.
+/// Cores other than `lipReed` and (since 0.35.0) `reedPipe` do not read it.
 enum class EndGesture : int
 {
     None = 0,
     Fall = 1,
     Doit = 2,
 };
+
+/// Since 0.35.0 (37-8b, RO25 a): a trill, a property of the note. Cores other than `reedPipe` do not read it.
+struct Trill
+{
+    int semitones = 0;    ///< the upper note lies this much higher, 1 … `kTrillSemitonesMax`; 0 = none
+    double rate = 5.0;    ///< both notes this many times per second, `kTrillRateMin` … `kTrillRateMax`
+    double startS = 0.0;  ///< the note itself sounds this long before the upper one comes
+
+    [[nodiscard]] bool operator==(const Trill&) const = default;
+};
+inline constexpr int kTrillSemitonesMax = 4;
+inline constexpr double kTrillRateMin = 0.5;
+inline constexpr double kTrillRateMax = 12.0;
 
 /// S304 (RG2 a, F-5 a): on which manual a note is played. Cores with one manual do not read it.
 enum class Manual : int
@@ -113,6 +126,7 @@ struct ChainNote
     Manual manual = Manual::Bottom;
     /// Since 0.28.0 (36-8b): the way of playing a bowed string. Notes of a chain are under one bow and all *Arco*
     BowStyle bowStyle = BowStyle::Arco;
+    Trill trill = {};  ///< since 0.35.0 (37-8b)
 
     [[nodiscard]] bool operator==(const ChainNote&) const = default;
 };

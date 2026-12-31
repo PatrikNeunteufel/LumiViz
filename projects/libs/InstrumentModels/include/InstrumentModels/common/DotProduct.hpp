@@ -37,4 +37,7 @@ namespace lumi::core_models
 /// and AVX equal bit for bit (each term on its own, without FMA). `out` must not be `x` or `y`.
 void mixLinear(const double* x, const double* y, double a, double* out, std::size_t n);
 
+/// (re + i·im)[j] += (a + i·b)[j] · (c + i·d)[j] for n terms; the same bits with and without AVX.
+void addComplexProduct(const double* a, const double* b, const double* c, const double* d, double* re, double* im, std::size_t n);
+
 }  // namespace lumi::core_models

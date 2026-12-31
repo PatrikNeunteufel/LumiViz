@@ -74,6 +74,9 @@ std::vector<std::string> checkJob(const ToneJob& job)
         else if (i == 0 && n.slur != Slur::New) errorText.push_back(where + ": the first note cannot be bound");
         if (n.endGesture != EndGesture::None && n.endGesture != EndGesture::Fall && n.endGesture != EndGesture::Doit)
             errorText.push_back(where + ": unknown end gesture");
+        if (n.trill.semitones < 0 || n.trill.semitones > kTrillSemitonesMax) errorText.push_back(where + ": trill outside 0 ... " + std::to_string(kTrillSemitonesMax));
+        if (!(n.trill.rate >= kTrillRateMin && n.trill.rate <= kTrillRateMax) || !(n.trill.startS >= 0.0) || !std::isfinite(n.trill.startS))
+            errorText.push_back(where + ": rate or start of the trill outside its limits");
         if (n.velocityLevel && (*n.velocityLevel < kVelocityLevelMin || *n.velocityLevel > 0)) errorText.push_back(where + ": velocityLevel outside -40 ... 0");
     }
     if (job.bridge)

@@ -1,7 +1,7 @@
 # Klasse 8, Rohrblatt: der Kern `reedPipe` (37-7d)
 
 > **Sitzung:** S326 (2026-12-30), Opus 5.6; vierter Schritt des [Teilplans des Kerns](2026-12-30_S326_teilplan_kern.md).  
-> **Stand:** erledigt; der Kern ist ungestimmt, bis 37-7f die Kurven je Taste sucht.  
+> **Stand:** erledigt; die Zahlen hier gelten für die Startkurven, gestimmt seit 37-7f ([Stimmer](2026-12-31_S326_stimmer.md)).  
 > **Code:** `woodwind/ReedPipe`, `woodwind/ReedPipeCore`, eingetragen in `Cores.cpp`; Tests `*37-7d*`.  
 > **Proben:** lokal unter `.claude/handover/s326/pipe/` (`core`, `core.py`, `lip.py`, `zeit`).
 
@@ -68,7 +68,6 @@ Schwankung und Atemgeräusch blieben am Fagott 0,3 Prozentpunkte; gebraucht habe
 
 ## 4. Offen
 
-- **37-7f:** die 20 Töne außerhalb ihres Registers; dazu, ob die Tonhöhe beim weichen Ansatz hörbar gleitet (Kipppunkt von RO21 a). Das lässt sich erst messen, wenn pp und ff
-  gestimmt sind.
+- **37-7f, erledigt:** Töne außerhalb ihres Registers und das Gleiten im weichen Ansatz, siehe [Stimmer](2026-12-31_S326_stimmer.md) §3 (RO22).
 - **37-8:** Der Hinweis zur Linie *lip* im Instrument-Editor (`InstrumentEditorLanes.cpp`) beschreibt nur das Blech.
 - Die Fläche der Oboe, Fläche und Breite der Saxophone, Kontakt und Zeiten der Zunge sind angenommen und in der Tafel so gekennzeichnet.

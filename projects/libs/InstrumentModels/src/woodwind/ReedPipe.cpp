@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -134,40 +135,146 @@ struct Move
     double speed = 1.0;  ///< time of the calculation per time of the note
 };
 
+/// 0 before a motion of `lengthS` that begins at `fromS`, 1 behind it, smooth in between.
+double moved(double t, double fromS, double lengthS)
+{
+    if (t <= fromS) return 0.0;
+    return t >= fromS + lengthS ? 1.0 : 0.5 - 0.5 * std::cos(kPi * (t - fromS) / lengthS);
+}
+
+/// The tongue touches the reed for a bound note `k` from here on.
+double touchS(const ReedPipePerformance& p, const ReedPipeStroke& a, std::size_t k)
+{
+    const double before = k > 0 ? a.chain[k - 1].startS : 0.0;
+    return a.chain[k].startS - std::min(p.softTongueS, 0.5 * (a.chain[k].startS - before));
+}
+
+/// Fingers and lip move from here on: at the start of a bound note, for a tongued one while the tongue is on the reed.
+double changeS(const ReedPipePerformance& p, const ReedPipeStroke& a, std::size_t k)
+{
+    constexpr double kTouchS = 0.004;
+    return a.chain[k].tongued ? std::min(a.chain[k].startS, touchS(p, a, k) + kTouchS) : a.chain[k].startS;
+}
+
+/// The time a motion at the start of link `k` may take: what it wants, but done well before the next note.
+double motionS(const ReedPipePerformance& p, const ReedPipeStroke& a, std::size_t k, double wanted)
+{
+    if (a.chain[k].tongued) return std::max(1e-3, std::min(wanted, a.chain[k].startS - changeS(p, a, k)));
+    const double end = k + 1 < a.chain.size() ? a.chain[k + 1].startS : a.holdS;
+    return std::max(1e-3, std::min(wanted, 0.8 * (end - a.chain[k].startS)));
+}
+
+/// Fingers, lip and damping of the change to link `k`: a step of up to a whole tone is slow and needs no help, a leap is quick.
+struct Change
+{
+    double fingerS, lipS, damping;
+};
+Change changeOf(const ReedPipePerformance& p, const ReedPipeStroke& a, std::size_t k)
+{
+    const int step = std::abs(a.chain[k].note - (k > 0 ? a.chain[k - 1].note : a.note));
+    if (a.chain[k].tongued || step > 2) return {p.fingerS, p.lipMoveS, p.slurDamping};
+    const double time = a.chain[k].gliding ? glideFingerS(p) : p.stepS;
+    return {time, time, p.stepDamping};
+}
+
+/// The pitch a glide wants at `t`; `hz` without one.
+double glidingHz(const ReedPipePerformance& p, const ReedPipeStroke& a, double t, double hz)
+{
+    for (const ReedPipeStroke::Glide& g : a.glides)
+    {
+        if (t < g.fromS || (t >= g.toS && !g.end)) continue;
+        const double x = std::min(1.0, (t - g.fromS) / std::max(1e-3, g.toS - g.fromS)), way = g.end ? x * x : 0.5 - 0.5 * std::cos(kPi * x);
+        return geometric(hz, geometric(g.fromHz, g.toHz, way), p.slideSmooth);
+    }
+    return hz;
+}
+
 std::vector<Move> movesOf(const ReedPipePerformance& p, const ReedPipeStroke& a, std::size_t count)
 {
     std::vector<Move> moves(count);
-    const double keyHz = 440.0 * std::exp2((a.note - 69) / 12.0);
     std::optional<Drift> drift;
     if (a.seed != 0 && (p.pitchSpreadCent.any() || p.strengthSpread.any())) drift.emplace(a.seed, p.spreadCornerHz.at(std::clamp(a.strength.at(0), 0.0, 1.0)));
+    std::size_t links = 0;  // that have begun
     for (std::size_t g = 0; g < count; ++g)
     {
         const double t = static_cast<double>(g) * 1e-3;
         const auto frame = static_cast<Frames>(std::llround(t * a.rate));
-        double strength = std::clamp(a.strength.at(frame), 0.0, 1.0);
-        if (a.soft && strength > p.softStrength)
-        {
-            const double x = p.softS > 0.0 ? std::clamp((t - kSoftWaitS) / p.softS, 0.0, 1.0) : 1.0;
-            strength = p.softStrength + (strength - p.softStrength) * (0.5 - 0.5 * std::cos(kPi * x));
-        }
+        /// What note `n` of the chain wants (0 = the first).
+        const auto strengthOf = [&](std::size_t n) {
+            double strength = std::clamp((n == 0 ? a.strength : a.chain[n - 1].strength).at(frame), 0.0, 1.0);
+            if (n == 0 && a.soft && strength > p.softStrength)
+            {
+                const double x = p.softS > 0.0 ? std::clamp((t - kSoftWaitS) / p.softS, 0.0, 1.0) : 1.0;
+                strength = p.softStrength + (strength - p.softStrength) * (0.5 - 0.5 * std::cos(kPi * x));
+            }
+            return strength;
+        };
+        const auto moveOf = [&](std::size_t n, double strength) {
+            const int note = n == 0 ? a.note : a.chain[n - 1].note;
+            const double hz = glidingHz(p, a, t, n == 0 ? a.hz : a.chain[n - 1].hz);
+            Move m;
+            double cent = 0.0;
+            if (a.seed != 0) m.noise = p.jetNoise.at(strength);
+            if (drift)
+            {
+                cent = p.pitchSpreadCent.at(strength) * drift->pitch();
+                strength += p.strengthSpread.at(strength) * drift->strength();  // beyond pp and ff the geometric way goes on
+            }
+            m.embouchure = embouchureAt(p, n > 0 && a.chain[n - 1].lipNote >= 0 ? a.chain[n - 1].lipNote : note, strength, a.lip.at(frame));
+            m.level = (n == 0 ? a.level : a.chain[n - 1].level).at(frame);
+            cent += a.pitchCent.at(frame) + a.vibratoCent.at(frame) * std::sin(2.0 * kPi * a.vibratoHz * t + a.vibratoPhase) + correctionAt(p, note, strength);
+            m.speed = std::clamp(hz / (440.0 * std::exp2((note - 69) / 12.0)) * std::exp2(cent / 1200.0), 0.25, 4.0);
+            return m;
+        };
+        while (links < a.chain.size() && t > changeS(p, a, links)) ++links;
+        const double strength = strengthOf(links);
+        if (drift && g > 0) drift->step(p.spreadCornerHz.at(strength));
+        moves[g] = moveOf(links, strength);
+        if (links == 0) continue;
+        const Change change = changeOf(p, a, links - 1);
+        const double began = changeS(p, a, links - 1), x = moved(t, began, motionS(p, a, links - 1, change.lipS));
+        if (!a.chain[links - 1].tongued)
+            moves[g].embouchure.lip.damping *= std::pow(change.damping, 1.0 - moved(t, began, motionS(p, a, links - 1, p.slurDampingS)));
+        if (x >= 1.0) continue;
+        const Move from = moveOf(links - 1, strengthOf(links - 1));
         Move& m = moves[g];
-        double cent = 0.0;
-        if (a.seed != 0) m.noise = p.jetNoise.at(strength);
-        if (drift)
-        {
-            if (g > 0) drift->step(p.spreadCornerHz.at(strength));
-            cent = p.pitchSpreadCent.at(strength) * drift->pitch();
-            strength += p.strengthSpread.at(strength) * drift->strength();  // beyond pp and ff the geometric way goes on
-        }
-        m.embouchure = embouchureAt(p, a.note, strength, a.lip.at(frame));
-        m.level = a.level.at(frame);
-        cent += a.pitchCent.at(frame) + a.vibratoCent.at(frame) * std::sin(2.0 * kPi * a.vibratoHz * t + a.vibratoPhase) + correctionAt(p, a.note, strength);
-        m.speed = std::clamp(a.hz / keyHz * std::exp2(cent / 1200.0), 0.25, 4.0);
+        m.embouchure.pressurePa = geometric(from.embouchure.pressurePa, m.embouchure.pressurePa, x);
+        m.embouchure.lip.closingPressurePa = geometric(from.embouchure.lip.closingPressurePa, m.embouchure.lip.closingPressurePa, x);
+        m.embouchure.lip.openingM = geometric(from.embouchure.lip.openingM, m.embouchure.lip.openingM, x);
+        m.embouchure.lip.resonanceHz = geometric(from.embouchure.lip.resonanceHz, m.embouchure.lip.resonanceHz, x);
+        m.embouchure.lip.damping = geometric(from.embouchure.lip.damping, m.embouchure.lip.damping, x);
+        m.level = from.level + x * (m.level - from.level);
+        m.noise = from.noise + x * (m.noise - from.noise);
+        m.speed = geometric(from.speed, m.speed, x);
     }
     return moves;
 }
 
+/// What one tube sends out: its forward wave from sample `from` on, and its gain (empty = 1).
+struct Sounding
+{
+    std::shared_ptr<const PipeFilter> filter;
+    std::size_t from = 0;
+    std::vector<double> forward, gain;
+};
+
+/// The reed is covered this much by the tongue of a bound note [0 … 1] at `t`; it leaves the reed when the note begins.
+double coveredAt(const ReedPipePerformance& p, const ReedPipeStroke& a, double t)
+{
+    constexpr double kTouchS = 0.004;
+    for (std::size_t k = 0; k < a.chain.size(); ++k)
+    {
+        if (!a.chain[k].tongued) continue;
+        const double start = a.chain[k].startS, touch = touchS(p, a, k);
+        if (t < touch) return 0.0;
+        if (t < start + p.tongueS) return p.softTongueDepth * std::min(1.0, (t - touch) / kTouchS) * std::min(1.0, (start + p.tongueS - t) / p.tongueS);
+    }
+    return 0.0;
+}
+
 }  // namespace
+
+double glideFingerS(const ReedPipePerformance& p) { return 0.6 * p.slideS; }
 
 Embouchure embouchureAt(const ReedPipePerformance& p, int note, double strength, double lip)
 {
@@ -191,8 +298,17 @@ double correctionAt(const ReedPipePerformance& p, int note, double strength)
     return mf + (end - mf) * std::abs(2.0 * strength - 1.0);
 }
 
-void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const ReedPipeStroke& a, Frames frames, std::vector<float>& tone, ReedPipeInner* inner)
+void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const ReedPipeStroke& stroke, Frames frames, std::vector<float>& tone, ReedPipeInner* inner)
 {
+    std::optional<ReedPipeStroke> shorter;  // the chain up to the first note without a fingering
+    for (std::size_t k = 0; k < stroke.chain.size() && !shorter; ++k)
+        if (pipes.at(stroke.chain[k].note) == nullptr)
+        {
+            shorter = stroke;
+            shorter->holdS = std::min(stroke.holdS, stroke.chain[k].startS);
+            shorter->chain.resize(k);
+        }
+    const ReedPipeStroke& a = shorter ? *shorter : stroke;
     tone.assign(static_cast<std::size_t>(std::max<Frames>(0, frames)), 0.0f);
     const std::shared_ptr<const PipeFilter> filter = pipes.at(a.note);
     const Curve* needed[] = {&p.pressurePp, &p.pressureFf, &p.closingPp, &p.closingFf, &p.openingPp, &p.openingFf, &p.resonance, &p.dampingPp, &p.dampingFf};
@@ -235,7 +351,13 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
     if (a.seed != 0 && p.jetNoise.any()) random.emplace(std::uint64_t{a.seed} | std::uint64_t{1} << 32), jet.emplace(kPipeRate / 2, p.jetNoiseQ, p.jetNoisePerU);
     const double density = airAt(p.airC).density;
     double jump0 = 0.0, jump1 = 0.0;  // drawn every other sample, in between their mean
-    std::vector<double> forward(steps), pressure, opening;
+    std::vector<Sounding> sounding{{filter, 0, {}, {}}};
+    sounding.front().forward.reserve(steps);
+    std::size_t link = 0;  // the next change of the fingering …
+    const auto due = [&](std::size_t k) { return k < a.chain.size() ? changeS(p, a, k) : std::numeric_limits<double>::infinity(); };
+    double changeAt = due(0);  // … and its time
+    const bool tongued = std::any_of(a.chain.begin(), a.chain.end(), [](const ReedPipeStroke::Link& l) { return l.tongued; });
+    std::vector<double> pressure, opening;
     if (inner != nullptr) pressure.resize(lead + steps), opening.resize(lead + steps);
     std::size_t now0 = 0;  // the point of the grid before the start of the block
     /// The time of the note in milliseconds; before the note and after the grid at the speed of the calculation.
@@ -263,13 +385,35 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
             mouth *= std::min(1.0, static_cast<double>(i) / (p.attackS * kPipeRate));
             if (t > a.holdS) mouth *= t < a.holdS + p.releaseS ? 0.5 + 0.5 * std::cos(kPi * (t - a.holdS) / p.releaseS) : 0.0;
             const double lift = i < kHold ? 0.0 : static_cast<double>(i - kHold) / (p.tongueS * kPipeRate);
+            double tongue = lift < 1.0 ? held * (1.0 - lift) : 0.0;
+            if (tongued && lift >= 1.0) tongue = coveredAt(p, a, t) * now.lip.openingM;
+            if (t >= changeAt)
+            {
+                if (!run.changing())
+                {
+                    const std::shared_ptr<const PipeFilter> next = pipes.at(a.chain[link].note);
+                    run.beginChange(Pipe(next, p.jetLoss));
+                    sounding.back().gain.resize(sounding.back().forward.size(), 1.0);
+                    sounding.push_back({next, i, {}, {}});
+                }
+                const double part = (t - changeAt) / motionS(p, a, link, changeOf(p, a, link).fingerS);
+                if (part < 1.0) run.turn(part);
+                else run.endChange(), changeAt = due(++link);
+            }
             if (jet && i % 2 == 0)
             {
                 jet->setVelocity(run.jetVelocity());
                 jump0 = jump1;
                 jump1 = (noise0 + x * (noise1 - noise0)) * 0.5 * density * jet->smoothed() * jet->smoothed() * jet->step(*random);
             }
-            forward[i] = run.step(mouth, lift < 1.0 ? held * (1.0 - lift) : 0.0, i % 2 == 0 ? 0.5 * (jump0 + jump1) : jump1);
+            const double wave = run.step(mouth, tongue, i % 2 == 0 ? 0.5 * (jump0 + jump1) : jump1);
+            if (run.changing())
+            {
+                Sounding &old = sounding[sounding.size() - 2], &fresh = sounding.back();
+                old.forward.push_back(wave), old.gain.push_back(run.oldGain());
+                fresh.forward.push_back(run.nextForward()), fresh.gain.push_back(run.nextGain());
+            }
+            else sounding.back().forward.push_back(wave);
             if (inner != nullptr) pressure[lead + i] = run.mouthpiecePressure(), opening[lead + i] = run.opening();
         }
         now = next;
@@ -277,7 +421,17 @@ void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const R
         noise0 = noise1;
     }
 
-    std::vector<double> outside = soundOutside(*filter, forward);
+    std::vector<double> outside;
+    if (sounding.size() == 1) outside = soundOutside(*filter, sounding.front().forward);
+    else
+    {
+        outside.assign(steps, 0.0);
+        for (const Sounding& s : sounding)
+        {
+            const std::vector<double> x = soundOutside(*s.filter, s.forward);
+            for (std::size_t i = 0; i < x.size(); ++i) outside[s.from + i] += (i < s.gain.size() ? s.gain[i] : 1.0) * x[i];
+        }
+    }
     outside.insert(outside.begin(), lead, 0.0);
     if (inner != nullptr) inner->mouthpiecePa.resize(tone.size()), inner->openingM.resize(tone.size());
     for (std::size_t i = 0; i < tone.size(); ++i)

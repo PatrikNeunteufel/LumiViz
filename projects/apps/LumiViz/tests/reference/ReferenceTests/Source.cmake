@@ -21,6 +21,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsFamily1.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsReed.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsReedBreath.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentMeasureReedPipe.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBrass.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBrassParts.cpp"

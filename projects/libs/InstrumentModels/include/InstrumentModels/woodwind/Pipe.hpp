@@ -86,6 +86,7 @@ struct PipeFilter
     double density = 1.2;
     ReflectionFilter end;                   ///< of the whole tube, or of the part below the register hole
     std::optional<RegisterFilter> divided;  ///< set for a tube divided at the register hole
+    std::vector<Complex> outside;           ///< spectrum of `end.radiation` for `soundOutside`; empty: it is computed there
 };
 
 /// The filters for a fingering: divided if it plays on the second resonance and has an open hole.

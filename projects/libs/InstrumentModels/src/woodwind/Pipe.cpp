@@ -174,6 +174,26 @@ std::size_t registerHole(const Bore& b)
     return best;
 }
 
+namespace
+{
+/// The FFT length of `soundOutside` for a filter of `taps` samples.
+std::size_t outsideLength(std::size_t taps)
+{
+    std::size_t n = 2;
+    while (n < 4 * taps) n *= 2;
+    return n;
+}
+
+std::vector<Complex> outsideSpectrum(const std::vector<double>& radiation)
+{
+    std::vector<double> x(outsideLength(radiation.size()), 0.0);
+    std::copy(radiation.begin(), radiation.end(), x.begin());
+    std::vector<Complex> spectrum(x.size() / 2 + 1);
+    fft().forward(x, spectrum);
+    return spectrum;
+}
+}  // namespace
+
 PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& air, int rate, const PipeTaps& tapsAt48)
 {
     Bore b = playedBore(w, fingering);
@@ -195,6 +215,7 @@ PipeFilter pipeFilter(const Woodwind& w, const Fingering& fingering, const Air& 
         f.end = reflectionFilter(part(b, x, 1e9), w.coneFactor, w.coneTipM > 0.0 ? w.coneTipM + x : 0.0, air, rate, reflectionTaps, taps);
     }
     else f.end = reflectionFilter(b, w.coneFactor, w.coneTipM, air, rate, reflectionTaps, taps);
+    f.outside = outsideSpectrum(f.end.radiation);
     return f;
 }
 
@@ -279,13 +300,11 @@ double Pipe::after(double flow)
 std::vector<double> soundOutside(const PipeFilter& f, std::span<const double> forward)
 {
     const std::vector<double>& h = f.end.radiation;
-    std::size_t n = 2;
-    while (n < 4 * h.size()) n *= 2;
-    const std::size_t block = n - h.size();
+    const std::size_t n = outsideLength(h.size()), block = n - h.size();
     std::vector<double> x(n, 0.0), out(forward.size());
-    std::vector<Complex> filter(n / 2 + 1), spectrum(n / 2 + 1);
-    std::copy(h.begin(), h.end(), x.begin());
-    fft().forward(x, filter);
+    const std::vector<Complex> own = f.outside.empty() ? outsideSpectrum(h) : std::vector<Complex>{};
+    const std::vector<Complex>& filter = f.outside.empty() ? own : f.outside;
+    std::vector<Complex> spectrum(n / 2 + 1);
     for (std::size_t at = 0; at < forward.size(); at += block)
     {
         // overlap-save: the last values before the block in front, silence before the note and behind it

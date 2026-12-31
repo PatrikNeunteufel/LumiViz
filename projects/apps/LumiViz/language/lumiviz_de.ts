@@ -8636,6 +8636,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Blasdruck bei pp (mal die Schwelle)</translation>
     </message>
     <message>
+        <source>Blowing pressure of players</source>
+        <translation>Blasdruck von Spielern</translation>
+    </message>
+    <message>
         <source>Blowing pressure per key, ff</source>
         <translation>Blasdruck je Taste, ff</translation>
     </message>
@@ -9042,6 +9046,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Center</source>
         <translation>Mitte</translation>
+    </message>
+    <message>
+        <source>Centroid of the partials</source>
+        <translation>Schwerpunkt der Teiltöne</translation>
     </message>
     <message>
         <source>Chabassier &amp; Durufle, INRIA RT-0425 (2012), appendix A (HT1 a)</source>
@@ -10880,6 +10888,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Leuchtende Kugeln im 3D-Raum.</translation>
     </message>
     <message>
+        <source>Goals</source>
+        <translation>Ziele</translation>
+    </message>
+    <message>
         <source>Gold Tone</source>
         <translation>Goldton</translation>
     </message>
@@ -10932,8 +10944,28 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Reaktions-Diffusions-Simulation nach Gray-Scott.</translation>
     </message>
     <message>
+        <source>Greatest closing pressure, ff</source>
+        <translation>Größter Schließdruck, ff</translation>
+    </message>
+    <message>
         <source>Greatest force</source>
         <translation>Größte Kraft</translation>
+    </message>
+    <message>
+        <source>Greatest opening, ff</source>
+        <translation>Größte Öffnung, ff</translation>
+    </message>
+    <message>
+        <source>Greatest pressure, ff</source>
+        <translation>Größter Druck, ff</translation>
+    </message>
+    <message>
+        <source>Greatest pressure, pp</source>
+        <translation>Größter Druck, pp</translation>
+    </message>
+    <message>
+        <source>Greatest resonance of the reed</source>
+        <translation>Höchste Resonanz des Blatts</translation>
     </message>
     <message>
         <source>Greatest speed</source>
@@ -11736,6 +11768,30 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Lead 8 (Bass + Lead)</translation>
     </message>
     <message>
+        <source>Least closing pressure, ff</source>
+        <translation>Kleinster Schließdruck, ff</translation>
+    </message>
+    <message>
+        <source>Least opening at pp relative to ff</source>
+        <translation>Kleinste Öffnung im pp gegen ff</translation>
+    </message>
+    <message>
+        <source>Least opening, ff</source>
+        <translation>Kleinste Öffnung, ff</translation>
+    </message>
+    <message>
+        <source>Least pressure, ff</source>
+        <translation>Kleinster Druck, ff</translation>
+    </message>
+    <message>
+        <source>Least pressure, pp</source>
+        <translation>Kleinster Druck, pp</translation>
+    </message>
+    <message>
+        <source>Least resonance of the reed</source>
+        <translation>Tiefste Resonanz des Blatts</translation>
+    </message>
+    <message>
         <source>Left</source>
         <translation>Links</translation>
     </message>
@@ -12106,6 +12162,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Loss, friction</source>
         <translation>Verlust, Reibung</translation>
+    </message>
+    <message>
+        <source>Loudness from pp to ff</source>
+        <translation>Lautheit von pp bis ff</translation>
+    </message>
+    <message>
+        <source>Loudness over the keys</source>
+        <translation>Lautheit über den Umfang</translation>
     </message>
     <message>
         <source>Low Tom</source>
@@ -13274,6 +13338,50 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Parameter script (Strang D, Block E S79): only `outadjustalpha` (+ `b`/`w`/`h` + audio set) — the crossfade duration stays a slider because it applies to all groups in sync (Entwurf §2.4). Runs after the children in the group&apos;s own ScriptContext (sees their reg/gmegabuf of this frame). Empty = no script.</source>
         <translation>Parameter-Skript (Strang D, Block E S79): nur `outadjustalpha` (+ `b`/`w`/`h` + Audio-Satz) — die Dauer der Überblendung bleibt ein Regler, weil sie für alle Gruppen gemeinsam gilt (Entwurf §2.4). Läuft nach den Kindern im eigenen ScriptContext der Gruppe (sieht deren reg/gmegabuf dieses Frames). Leer = kein Skript.</translation>
+    </message>
+    <message>
+        <source>Partial 1 of the whole tone</source>
+        <translation>Teilton 1 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 10 of the whole tone</source>
+        <translation>Teilton 10 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 2 of the whole tone</source>
+        <translation>Teilton 2 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 3 of the whole tone</source>
+        <translation>Teilton 3 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 4 of the whole tone</source>
+        <translation>Teilton 4 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 5 of the whole tone</source>
+        <translation>Teilton 5 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 6 of the whole tone</source>
+        <translation>Teilton 6 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 7 of the whole tone</source>
+        <translation>Teilton 7 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 8 of the whole tone</source>
+        <translation>Teilton 8 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partial 9 of the whole tone</source>
+        <translation>Teilton 9 gegen den ganzen Ton</translation>
+    </message>
+    <message>
+        <source>Partials of the recordings</source>
+        <translation>Teiltöne der Aufnahmen</translation>
     </message>
     <message>
         <source>Particle</source>
@@ -14690,6 +14798,62 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Weiche Sprites</translation>
     </message>
     <message>
+        <source>Fingers: time of the change</source>
+        <translation>Finger: Zeit des Wechsels</translation>
+    </message>
+    <message>
+        <source>Lip: time of the change</source>
+        <translation>Lippe: Zeit des Wechsels</translation>
+    </message>
+    <message>
+        <source>Legato: damping of the lip at the change</source>
+        <translation>Legato: Dämpfung der Lippe beim Wechsel</translation>
+    </message>
+    <message>
+        <source>Legato: time of that damping</source>
+        <translation>Legato: Dauer dieser Dämpfung</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on 4668 pairs of bound notes at pp, mf and ff so that the second one sounds in its register (37-8a); a key takes longer to open, the change of the resonances is what counts here</source>
+        <translation>angenommen, an 4668 Paaren gebundener Noten im pp, mf und ff so gewählt, dass die zweite in ihrem Register klingt (37-8a); eine Klappe öffnet langsamer, hier zählt der Wechsel der Resonanzen</translation>
+    </message>
+    <message>
+        <source>Step up to a whole tone: time of the change</source>
+        <translation>Schritt bis zum Ganzton: Zeit des Wechsels</translation>
+    </message>
+    <message>
+        <source>Slide: gliding pitch (0 = chromatic run)</source>
+        <translation>Slide: gleitende Tonhöhe (0 = chromatischer Lauf)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on all pairs a semitone or a whole tone apart: at 20 ms they stay in their register and the level falls by 1 to 11 dB instead of 7 to 18 dB (37-8b)</source>
+        <translation>angenommen, an allen Paaren im Abstand eines Halb- oder Ganztons gewählt: mit 20 ms bleiben sie in ihrem Register, und der Pegel fällt um 1 bis 11 statt um 7 bis 18 dB (37-8b)</translation>
+    </message>
+    <message>
+        <source>clarinet after Chen, Smith, Wolfe 2009: a sliding finger glides from written G3 to G4 and from D5 up, the pitch stays within about a semitone of the fingering; in between and on the saxophones assumed, oboe and bassoon assumed as a chromatic run</source>
+        <translation>Klarinette nach Chen, Smith, Wolfe 2009: Ein gleitender Finger zieht von notiert G3 bis G4 und ab D5 aufwärts, die Tonhöhe bleibt etwa einen Halbton um den Griff; dazwischen und an den Saxophonen angenommen, Oboe und Fagott als chromatischer Lauf angenommen</translation>
+    </message>
+    <message>
+        <source>assumed, as for the brass</source>
+        <translation>angenommen, wie beim Blech</translation>
+    </message>
+    <message>
+        <source>Step up to a whole tone: damping of the lip</source>
+        <translation>Schritt bis zum Ganzton: Dämpfung der Lippe</translation>
+    </message>
+    <message>
+        <source>Trill: the lip stays as for the note (0 = off, 1 = on)</source>
+        <translation>Triller: Lippe bleibt wie an der Note (0 = aus, 1 = an)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen per instrument on slides and on trills with 4, 6 and 8 turns per second so that the notes stay in their register (37-8b)</source>
+        <translation>angenommen, je Instrument an Slides und an Trillern mit 4, 6 und 8 Wechseln pro Sekunde so gewählt, dass die Noten in ihrem Register bleiben (37-8b)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on slides of 3, 7 and 12 semitones: from 80 ms on the pitch follows on all instruments, faster ones leave the register more often (37-8b)</source>
+        <translation>angenommen, an Slides über 3, 7 und 12 Halbtöne gewählt: ab 80 ms folgt die Tonhöhe an allen Instrumenten, schnellere verlassen das Register öfter (37-8b)</translation>
+    </message>
+    <message>
         <source>Soft tongue depth</source>
         <translation>Tiefe des weichen Zungenstoßes</translation>
     </message>
@@ -14988,6 +15152,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Strange</source>
         <translation>Seltsam</translation>
+    </message>
+    <message>
+        <source>Strength (0 = pp, 1 = ff)</source>
+        <translation>Stärke (0 = pp, 1 = ff)</translation>
     </message>
     <message>
         <source>Strength at </source>
@@ -15660,6 +15828,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Tolerance</source>
         <translation>Toleranz</translation>
+    </message>
+    <message>
+        <source>Tolerance of the timbre (1 = 3 and 5 dB)</source>
+        <translation>Toleranz der Klangfarbe (1 = 3 und 5 dB)</translation>
     </message>
     <message>
         <source>Tone holes</source>
@@ -16784,6 +16956,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>breath</source>
         <translation>Atem</translation>
+    </message>
+    <message>
+        <source>breath of players after Fuks &amp; Sundberg 1996; oboe and bassoon per key, 10 % beyond the two players</source>
+        <translation>Blasdruck von Spielern nach Fuks &amp; Sundberg 1996; Oboe und Fagott je Taste, 10 % über die beiden Spieler hinaus</translation>
     </message>
     <message>
         <source>bridge</source>
@@ -18770,6 +18946,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>ursprünglicher AVS-Dateiname (nur zur Auskunft)</translation>
     </message>
     <message>
+        <source>our own evaluation of recordings (37-1): per register and strength the median over the notes, the collections averaged</source>
+        <translation>eigene Auswertung von Aufnahmen (37-1): je Register und Stärke der Median über die Töne, über die Sammlungen gemittelt</translation>
+    </message>
+    <message>
         <source>outer / inner border</source>
         <translation>äußerer / innerer Rand</translation>
     </message>
@@ -19188,6 +19368,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>randomize active edges on beat</source>
         <translation>aktive Kanten bei Beat zufällig wählen</translation>
+    </message>
+    <message>
+        <source>range of the search: bassoon after Grothe 2014, oboe after Almeida et al. 2007 (resonance assumed), single reeds chosen around published values (37-5, 37-6)</source>
+        <translation>Bereich der Suche: Fagott nach Grothe 2014, Oboe nach Almeida u. a. 2007 (Resonanz angenommen), Einzelrohrblätter um veröffentlichte Werte gewählt (37-5, 37-6)</translation>
     </message>
     <message>
         <source>ratio</source>
@@ -19860,6 +20044,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>the lowest open string</source>
         <translation>die tiefste leere Saite</translation>
+    </message>
+    <message>
+        <source>the middle of the thresholds of the class after recordings (RO6 a to RO8 a, 37-1 §8)</source>
+        <translation>die Mitte der Schwellen der Klasse nach Aufnahmen (RO6 a bis RO8 a, 37-1 §8)</translation>
     </message>
     <message>
         <source>the modes up to this frequency per instrument (IC Vorgaben.cpp), above it the statistical part</source>

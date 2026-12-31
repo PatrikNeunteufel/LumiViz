@@ -84,6 +84,26 @@ void ReedRun::setReed(const Reed& reed)
 
 void ReedRun::close() { m_y = m_y1 = m_reed.openingM; }
 
+void ReedRun::beginChange(Pipe next)
+{
+    m_next.emplace(std::move(next));
+    turn(0.0);
+}
+
+void ReedRun::turn(double part)
+{
+    m_gain = std::cos(0.5 * std::numbers::pi * part);
+    m_nextGain = std::sin(0.5 * std::numbers::pi * part);
+}
+
+void ReedRun::endChange()
+{
+    if (!m_next) return;
+    m_pipe = std::move(*m_next);
+    m_next.reset();
+    m_gain = 1.0, m_nextGain = 0.0, m_nextForward = 0.0;
+}
+
 double ReedRun::jetVelocity() const { return m_drop > 0.0 && opening() > 0.0 ? std::sqrt(2.0 * m_drop / m_air.density) : 0.0; }
 
 double ReedRun::step(double mouthPa, double tongueM, double jumpPa)
@@ -91,9 +111,10 @@ double ReedRun::step(double mouthPa, double tongueM, double jumpPa)
     const Reed& r = m_reed;
     const double h2 = 2.0 * m_step, inertia = r.mass / (m_step * m_step), begin = r.openingM - r.contactGapM;
     // the tube with the volume in parallel (trapezoidal rule): p = b + d·u
-    const double yPipe = 1.0 / m_pipe.passThrough();
+    const double pass = m_next ? m_gain * m_gain * m_pipe.passThrough() + m_nextGain * m_nextGain * m_next->passThrough() : m_pipe.passThrough();
+    const double yPipe = 1.0 / pass;
     const double d = 1.0 / (yPipe + m_yVolume);
-    const double past = m_pipe.previous() - jumpPa;
+    const double past = (m_next ? m_gain * m_pipe.previous() + m_nextGain * m_next->previous() : m_pipe.previous()) - jumpPa;
     const double b = d * (past * yPipe + m_yVolume * m_p + m_volumeFlow);
     // s = y⁺ − y⁻:  a·s + c + contact − tongue = Δp,  Δp + e·√|Δp|·sign = x − g·s
     const double depth = std::max(0.0, m_y - begin);
@@ -130,7 +151,9 @@ double ReedRun::step(double mouthPa, double tongueM, double jumpPa)
     m_volumeFlow = m_yVolume * (p - m_p) - m_volumeFlow;
     m_p = p;
     m_drop = dp;
-    const double forward = m_pipe.after((p - past) * yPipe);
+    const double flow = (p - past) * yPipe;
+    const double forward = m_pipe.after(m_next ? m_gain * flow : flow);
+    if (m_next) m_nextForward = m_next->after(m_nextGain * flow);
     m_y1 += s;
     std::swap(m_y, m_y1);
     return forward;

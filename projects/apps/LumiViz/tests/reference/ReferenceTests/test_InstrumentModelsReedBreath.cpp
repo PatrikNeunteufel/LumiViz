@@ -9,9 +9,8 @@
  *
  * @details
  * The targets are medians over the notes of a collection (Iowa MIS, TinySOL, VCSL), the collections averaged; the core is measured with the
- * same chain (`InstrumentMeasure/SustainedTone`). The instruments play with the lips of the test bench until the tuner of 37-7f; some keys are
- * restless with them even without randomness (another period, noise between the partials). The guard measures what 37-7e adds, so it takes keys
- * that are calm without a seed, and wants enough of them. After 37-7f all keys should be calm.
+ * same chain (`InstrumentMeasure/SustainedTone`), over the whole range of every instrument. Without a seed most tuned tones are calm: a
+ * steady pitch and level, nothing between the partials (37-7f).
  ****************************************************************************************
  */
 
@@ -19,10 +18,11 @@
 
 #include "InstrumentCore/Pool.hpp"
 #include "InstrumentMeasure/SustainedTone.hpp"
-#include "ReedPipeStart.hpp"
+#include "ReedPipeTuned.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <memory>
 #include <string>
@@ -63,8 +63,7 @@ const Target kTargets[] = {
     {"bassoon", 0.5, {1.21, 1.16}, {0.42, 0.14}, {-50, -56}},
     {"bassoon", 1.0, {1.44, 0.71}, {0.29, 0.09}, {-46, -53}},
 };
-constexpr int kKeys = 4, kSeeds = 4;
-constexpr std::size_t kCandidates = 12;  ///< of them `kKeys` calm ones
+constexpr int kKeys = 12, kSeeds = 2;
 constexpr double kFactor = 2.0, kNoiseDb = 8.0;  // as on brass (34m-10d-3)
 
 double median(std::vector<double> x)
@@ -101,12 +100,12 @@ TEST_CASE("InstrumentModels 37-7e guard: fluctuation and noise of the reeds agai
         const std::string name = t.instrument;
         if (play.count(name) == 0)
         {
-            play[name] = reedstart::performance(name);
+            play[name] = reedpipe::performance(name);
             pipes[name] = std::make_unique<wood::PipeSet>(play[name].instrument, airAt(play[name].airC));
         }
         const auto& all = play[name].instrument.fingerings;
         std::vector<int> keys;
-        for (std::size_t k = 0; k < kCandidates; ++k) keys.push_back(all[(2 * k + 1) * all.size() / (2 * kCandidates)].key);
+        for (std::size_t k = 0; k < kKeys; ++k) keys.push_back(all[(2 * k + 1) * all.size() / (2 * kKeys)].key);
         pipes[name]->prepare(keys);
         for (const int key : keys) still.push_back({&t, key, 0, {}});
     }
@@ -121,20 +120,20 @@ TEST_CASE("InstrumentModels 37-7e guard: fluctuation and noise of the reeds agai
         x.m = lumi::measure::measureSustainedTone(channel, power, static_cast<std::size_t>(0.5 * kRate), static_cast<std::size_t>(2.7 * kRate), kRate, a.hz);
     };
     parallelPer(still.size(), [&](std::size_t i) { measure(still[i]); });
+    int calm = 0;
+    std::string restless;
     for (const Target& t : kTargets)
     {
-        CAPTURE(std::string(t.instrument));
-        CAPTURE(t.strength);
-        std::vector<int> calm;
         for (const Tone& x : still)
-            if (x.target == &t && x.calm()) calm.push_back(x.key);
-        REQUIRE(calm.size() >= kKeys);
-        for (std::size_t k = 0; k < kKeys; ++k)
-        {
-            const int key = calm[(2 * k + 1) * calm.size() / (2 * kKeys)];
-            for (std::uint32_t seed = 1; seed <= kSeeds; ++seed) tones.push_back({&t, key, seed * 7919 + static_cast<std::uint32_t>(key), {}});
-        }
+            if (x.target == &t)
+            {
+                calm += x.calm();
+                if (!x.calm()) restless += " " + std::string(t.instrument).substr(0, 3) + std::to_string(x.key) + "@" + std::to_string(t.strength).substr(0, 3);
+                for (std::uint32_t seed = 1; seed <= kSeeds; ++seed) tones.push_back({&t, x.key, seed * 7919 + static_cast<std::uint32_t>(x.key), {}});
+            }
     }
+    std::fprintf(stderr, "calm without a seed %d of %d; not:%s\n", calm, static_cast<int>(still.size()), restless.c_str());
+    CHECK(calm * 100 >= 85 * static_cast<int>(still.size()));
     parallelPer(tones.size(), [&](std::size_t i) { measure(tones[i]); });
     for (const Target& t : kTargets)
     {
@@ -152,6 +151,8 @@ TEST_CASE("InstrumentModels 37-7e guard: fluctuation and noise of the reeds agai
             CAPTURE(b);
             const double cent = of([&](const auto& m) { return m.centBand[b]; }), level = of([&](const auto& m) { return m.dbBand[b]; }),
                          noise = of([&](const auto& m) { return m.octaves.againstToneDb[3 + b]; });
+            std::fprintf(stderr, "%-18s %.1f band %d: %5.2f (%5.2f) cent  %5.2f (%5.2f) dB  noise %6.1f (%5.1f) dB\n", t.instrument, t.strength, static_cast<int>(b), cent,
+                         t.cent[b], level, t.db[b], noise, t.noise[b]);
             if (t.cent[b] > 0.0) CHECK_MESSAGE(std::abs(std::log(cent / t.cent[b])) < std::log(kFactor), cent << " cent against " << t.cent[b]);
             CHECK_MESSAGE(std::abs(std::log(level / t.db[b])) < std::log(kFactor), level << " dB against " << t.db[b]);
             if (t.noise[b] < 0.0) CHECK_MESSAGE(std::abs(noise - t.noise[b]) < kNoiseDb, noise << " dB noise against " << t.noise[b]);

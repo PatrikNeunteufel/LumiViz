@@ -8,8 +8,8 @@
  * @date   December 2026
  *
  * @details
- * Without a Qt application, without sound. The instruments play with the lips of the test bench (`ReedPipeStart.hpp`) until the tuner of
- * 37-7f; all 940 tones and the ways of the lip were measured once with the probe of the report.
+ * Without a Qt application, without sound. The instruments play with their tuned curves (`ReedPipeTuned.hpp`, 37-7f); every key at every
+ * strength is measured by `test_InstrumentMeasureReedPipe.cpp`, the ways of the lip once with the probe of the report.
  ****************************************************************************************
  */
 
@@ -18,7 +18,7 @@
 #include "InstrumentModels/Cores.hpp"
 #include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 #include "PeriodicTone.hpp"
-#include "ReedPipeStart.hpp"
+#include "ReedPipeTuned.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -40,7 +40,7 @@ const wood::ReedPipeCore& core(const std::string& name)
 {
     static std::map<std::string, std::unique_ptr<const wood::ReedPipeCore>> all;
     std::unique_ptr<const wood::ReedPipeCore>& c = all[name];
-    if (c == nullptr) c = std::make_unique<const wood::ReedPipeCore>(reedstart::performance(name));
+    if (c == nullptr) c = std::make_unique<const wood::ReedPipeCore>(reedpipe::performance(name));
     return *c;
 }
 
@@ -123,7 +123,7 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: table, factory, presets, values
         const auto tuned = std::count_if(t.table.values.begin(), t.table.values.end(), [](const ParameterSpec& a) { return a.tuned; });
         CHECK(static_cast<std::ptrdiff_t>(sanitizeValues(t.table, untuned).size()) == tuned);
 
-        Values w = wood::valuesFrom(reedstart::performance(p.name));
+        Values w = wood::valuesFrom(reedpipe::performance(p.name));
         const Values before = w;
         const std::vector<std::string> wrong = sanitizeValues(t.table, w);
         CHECK_MESSAGE(wrong.empty(), (wrong.empty() ? std::string() : wrong.front()));
@@ -144,7 +144,7 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the values carry everything the
     for (const auto& [name, key] : {std::pair{"oboe", 60}, std::pair{"bassoon", 55}})
     {
         CAPTURE(name);
-        const std::shared_ptr<const ToneCore> fromValues = wood::coreType().create(wood::valuesFrom(reedstart::performance(name)));
+        const std::shared_ptr<const ToneCore> fromValues = wood::coreType().create(wood::valuesFrom(reedpipe::performance(name)));
         std::vector<float> tone;
         fromValues->compute(job(key, 0.2), tone);
         CHECK(tone == play(name, job(key, 0.2)));
@@ -160,10 +160,12 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: every instrument plays both reg
             const std::string name = kNames[i];
             CAPTURE(name);
             CAPTURE(key);
-            const std::vector<float> at48 = play(name, job(key)), at44 = play(name, job(key, 0.5, 0, 44100));
-            CHECK(std::abs(cents(at48, key)) < 60.0);  // not tuned yet
+            const std::vector<float> at48 = play(name, job(key)), at44 = play(name, job(key, 0.5, 0, 44100)), at96 = play(name, job(key, 0.5, 0, 96000));
+            CHECK(std::abs(cents(at48, key)) < 3.0);
             CHECK(std::abs(cents(at44, key, 44100) - cents(at48, key)) < 0.5);
             CHECK(std::abs(db(at44, 0.3, 0.5, 44100) - db(at48, 0.3, 0.5)) < 0.05);
+            CHECK(std::abs(cents(at96, key, 96000) - cents(at48, key)) < 0.5);
+            CHECK(std::abs(db(at96, 0.3, 0.5, 96000) - db(at48, 0.3, 0.5)) < 0.05);
         }
 }
 
@@ -179,8 +181,9 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: pitch and vibrato in cents")
     low.notes.front().hz *= 415.0 / 440.0;
     CHECK(std::abs(cents(play("clarinet", low), 60) - plain - 1200.0 * std::log2(415.0 / 440.0)) < 0.5);
     // the tuned correction adds to it, at mf that of mf
-    wood::ReedPipePerformance p = reedstart::performance("clarinet");
+    wood::ReedPipePerformance p = reedpipe::performance("clarinet");
     p.correctionMf.points = {{50, 30.0}, {82, 30.0}};
+    p.correctionFf.points = {{50, 0.0}, {82, 0.0}};
     CHECK(wood::correctionAt(p, 60, 0.5) == doctest::Approx(30.0));
     CHECK(wood::correctionAt(p, 60, 0.75) == doctest::Approx(15.0));
 
@@ -207,9 +210,10 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: level, expression and breath ar
     CHECK(same(play(name, with(job(51), wood::kLaneBreath, {{0, half}}))) < 1e-6);
     // breath above 1 pushes up to ff, not further
     CHECK(play(name, with(job(51, 0.5, -10), wood::kLaneBreath, {{0, 2.0}})) == ff);
-    // below pp the level alone: the same tone, 6 dB softer
-    const std::vector<float> pp = play(name, job(51, 0.5, -14)), below = play(name, job(51, 0.5, -20));
-    CHECK(db(below, 0.3, 0.5) - db(pp, 0.3, 0.5) == doctest::Approx(-6.0).epsilon(1e-4));
+    // below pp the level alone: the same tone, 2 dB softer
+    REQUIRE(valueAtNote(reedpipe::performance(name).dynamicsDb, 51, Scale::Linear) < 18.0);
+    const std::vector<float> pp = play(name, job(51, 0.5, -18)), below = play(name, job(51, 0.5, -20));
+    CHECK(db(below, 0.3, 0.5) - db(pp, 0.3, 0.5) == doctest::Approx(-2.0).epsilon(1e-4));
 
     // a crescendo: pressure and opening of the reed grow with it, and it ends where ff is
     ToneJob crescendo = with(job(51, 0.8), lane::kExpression, {{0, std::pow(10.0, -14.0 / 40.0)}, {24000, 1.0}});
@@ -239,7 +243,7 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: a firmer lip is darker and soft
         const std::vector<float> plain = play(name, job(key, 0.5, -7)), firm = play(name, with(job(key, 0.5, -7), wood::kLaneLip, {{0, 1.0}})),
                                  loose = play(name, with(job(key, 0.5, -7), wood::kLaneLip, {{0, -1.0}}));
         CHECK(centroid(firm, key) < 0.97 * centroid(plain, key));
-        CHECK(centroid(loose, key) > 1.03 * centroid(plain, key));
+        CHECK(centroid(loose, key) > 1.02 * centroid(plain, key));
         CHECK(db(firm, 0.3, 0.5) < db(plain, 0.3, 0.5));
         CHECK(db(loose, 0.3, 0.5) > db(plain, 0.3, 0.5));
         CHECK(std::abs(cents(firm, key) - cents(plain, key)) < 30.0);
@@ -255,9 +259,9 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the soft attack starts at p and
     CHECK(std::abs(db(soft, 0.3, 0.5) - db(hard, 0.3, 0.5)) < 0.1);
     CHECK(std::abs(cents(soft, 60) - cents(hard, 60)) < 1.0);
     // at pp there is nothing to grow
-    CHECK(play(name, with(job(60, 0.2, -14), wood::kLaneSoft, {{0, 1.0}})) == play(name, job(60, 0.2, -14)));
+    CHECK(play(name, with(job(60, 0.2, -20), wood::kLaneSoft, {{0, 1.0}})) == play(name, job(60, 0.2, -20)));
 
-    wood::ReedPipePerformance p = reedstart::performance(name);
+    wood::ReedPipePerformance p = reedpipe::performance(name);
     CHECK_FALSE(wood::strokeFrom(job(60), p).soft);
     p.soft = 1;
     CHECK(wood::strokeFrom(job(60), p).soft);
@@ -269,7 +273,7 @@ TEST_CASE("InstrumentModels 37-7e core reedPipe: fluctuation and breath noise on
 {
     const std::string name = "clarinet";
     const CoreType& t = wood::coreType();
-    const wood::ReedPipePerformance p = reedstart::performance(name);
+    const wood::ReedPipePerformance p = reedpipe::performance(name);
     REQUIRE(t.randomPerOccurrenceFrom);
     CHECK(t.randomPerOccurrenceFrom(wood::valuesFrom(p)));
     int breath = 0;
@@ -316,10 +320,11 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the end of a note, silent keys"
 {
     ToneJob j = job(60, 0.3);
     const Frames tail = core("clarinet").tail(j, 10 * kRate);
-    CHECK(std::abs(static_cast<double>(tail) - 0.4 * kRate) <= 1.0);
+    const double release = valueAtNote(reedpipe::performance("clarinet").tail, 60, Scale::Linear);
+    CHECK(std::abs(static_cast<double>(tail) - release * kRate) <= 1.0);
     j.frames += tail;
     const std::vector<float> tone = play("clarinet", j);
-    CHECK(db(tone, 0.65, 0.7) < db(tone, 0.2, 0.3) - 60.0);
+    CHECK(db(tone, 0.3 + release - 0.01, 0.3 + release) < db(tone, 0.2, 0.3) - 50.0);
 
     const auto silent = [](const std::vector<float>& x) { return std::all_of(x.begin(), x.end(), [](float v) { return v == 0.0f; }); };
     CHECK(silent(play("clarinet", job(49, 0.05))));
@@ -329,3 +334,130 @@ TEST_CASE("InstrumentModels 37-7d core reedPipe: the end of a note, silent keys"
     CHECK(untuned.size() == 2400);
     CHECK(silent(untuned));
 }
+
+TEST_CASE("InstrumentModels 37-8a core reedPipe: bound notes are one tone, legato and soft tongue")
+{
+    /// Keys one after the other, half a second each, the later ones bound by `slur`.
+    const auto chain = [](std::vector<int> keys, Slur slur) {
+        const Frames length = kRate / 2;
+        ToneJob j = job(keys.front());
+        for (std::size_t k = 1; k < keys.size(); ++k)
+        {
+            ChainNote n = j.notes.front();
+            n.start = j.notes.front().start + static_cast<Frames>(k) * length, n.end = n.start + length;
+            n.note = keys[k], n.hz = keyHz(keys[k]), n.slur = slur;
+            j.notes.push_back(n);
+        }
+        j.frames = static_cast<Frames>(keys.size()) * length;
+        return j;
+    };
+    CHECK(wood::coreType().info.computePath == ComputePath::Chain);
+    for (const char* name : kNames)
+    {
+        CAPTURE(std::string(name));
+        const int key = std::string(name) == "bassoon" ? 48 : 62;
+        const std::vector<float> plain = play(name, job(key)), legato = play(name, chain({key, key + 2}, Slur::Legato)), soft = play(name, chain({key, key + 2}, Slur::Soft));
+        CHECK(std::abs(cents(legato, key + 2)) < 6.0);
+        CHECK(std::abs(cents(soft, key + 2)) < 6.0);
+        // the first note does not know of the second one until it comes
+        bool same = true;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(0.45 * kRate); ++i) same = same && std::abs(legato[i] - plain[i]) < 1e-9 && std::abs(soft[i] - plain[i]) < 1e-9;
+        CHECK(same);
+        // the change adds nothing on top of the louder note, and the tongue interrupts more than the fingers
+        const auto extreme = [&](const std::vector<float>& x, bool least) {
+            double e = least ? 1e9 : -1e9;
+            for (double t = 0.46; t < 0.56; t += 0.002) e = least ? std::min(e, db(x, t, t + 0.012)) : std::max(e, db(x, t, t + 0.012));
+            return e;
+        };
+        const double louder = std::max(db(legato, 0.3, 0.45), db(legato, 0.8, 0.95));
+        CHECK(extreme(legato, false) < louder + 3.0);
+        CHECK(extreme(soft, true) < extreme(legato, true) - 3.0);
+    }
+    // four notes, the last one back at the first: same pitch and level
+    const std::vector<float> round = play("clarinet", chain({60, 64, 67, 60}, Slur::Legato));
+    CHECK(std::abs(cents(round, 60)) < 6.0);
+    CHECK(std::abs(db(round, 1.8, 1.98) - db(round, 0.3, 0.48)) < 0.3);
+    // the note without a fingering ends the chain
+    const std::vector<float> ends = play("clarinet", chain({60, 30}, Slur::Legato));
+    CHECK(db(ends, 0.8, 0.98) < db(ends, 0.3, 0.48) - 60.0);
+    // a note bound at another level sounds at its own
+    ToneJob quieter = chain({60, 62}, Slur::Legato);
+    quieter.notes.back().velocityLevel = -14;
+    CHECK(db(play("clarinet", quieter), 0.8, 0.98) < db(play("clarinet", chain({60, 62}, Slur::Legato)), 0.8, 0.98) - 7.0);
+}
+
+TEST_CASE("InstrumentModels 37-8b core reedPipe: slide, fall, doit, bend and trill reach their pitch")
+{
+    const auto after = [](ToneJob j, int key, double seconds, Slur slur) {
+        ChainNote n = j.notes.front();
+        n.start = j.notes.back().end, n.end = n.start + static_cast<Frames>(seconds * kRate);
+        n.note = key, n.hz = keyHz(key), n.slur = slur, n.endGesture = EndGesture::None, n.trill = {};
+        j.notes.push_back(n), j.frames = n.end;
+        return j;
+    };
+    /// The first `seconds` of a tone, so that its end can be measured.
+    const auto until = [](std::vector<float> x, double seconds) {
+        x.resize(static_cast<std::size_t>(seconds * kRate));
+        return x;
+    };
+    // the slide arrives at the start of the note: half of the way is gone in the middle of its time
+    const std::vector<float> slide = play("clarinet", after(job(60, 1.0), 67, 0.5, Slur::Slide));
+    CHECK(std::abs(cents(slide, 67)) < 6.0);
+    CHECK(std::abs(cents(until(slide, 0.4), 60)) < 6.0);
+    // the oboe runs through the keys, the clarinet glides between them
+    CHECK(reedpipe::performance("clarinet").slideSmooth == 1.0);
+    CHECK(reedpipe::performance("oboe").slideSmooth == 0.0);
+    CHECK(std::abs(cents(play("oboe", after(job(62, 1.0), 69, 0.5, Slur::Slide)), 69)) < 6.0);
+
+    // the gesture belongs to the end of the note: before it nothing changes
+    const std::vector<float> plain = play("alto_saxophone", job(62, 0.8));
+    for (const EndGesture e : {EndGesture::Fall, EndGesture::Doit})
+    {
+        ToneJob j = job(62, 0.8);
+        j.notes.front().endGesture = e;
+        const std::vector<float> x = play("alto_saxophone", j);
+        bool same = true;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(0.5 * kRate); ++i) same = same && std::abs(x[i] - plain[i]) < 1e-3;  // a faster note reads through another filter
+        CHECK(same);
+        // close to the end the pitch is on its way to five semitones: the lag at which the last 12 ms look most like those before
+        const std::size_t n = kRate * 12 / 1000, from = static_cast<std::size_t>(0.8 * kRate) - n;
+        double best = -1.0, lag = 1.0;
+        for (std::size_t d = static_cast<std::size_t>(kRate / keyHz(69)); d <= static_cast<std::size_t>(kRate / keyHz(55)); ++d)
+        {
+            double both = 0.0, one = 1e-30, other = 1e-30;
+            for (std::size_t i = from; i < from + n; ++i) both += static_cast<double>(x[i]) * x[i - d], one += static_cast<double>(x[i]) * x[i], other += static_cast<double>(x[i - d]) * x[i - d];
+            if (const double r = both / std::sqrt(one * other); r > best) best = r, lag = static_cast<double>(d);
+        }
+        const double cent = 1200.0 * std::log2(kRate / lag / keyHz(62));
+        CAPTURE(cent);
+        CHECK((e == EndGesture::Fall ? cent < -200.0 && cent > -600.0 : cent > 200.0 && cent < 600.0));
+    }
+    for (const double cent : {-400.0, 300.0})
+        CHECK(std::abs(cents(play("tenor_saxophone", with(job(56, 0.8), lane::kPitch, {{kRate / 5, 0.0}, {2 * kRate / 5, cent}})), 56) - cent) < 6.0);
+
+    // a trill of two turns per second: main note, upper note, back at the end
+    ToneJob j = job(65, 2.2);
+    j.notes.front().trill = {2, 2.0, 0.4};
+    const std::vector<float> trill = play("clarinet", j);
+    CHECK(std::abs(cents(until(trill, 0.39), 65)) < 6.0);
+    CHECK(std::abs(cents(until(trill, 0.64), 67)) < 10.0);
+    CHECK(std::abs(cents(until(trill, 0.89), 65)) < 10.0);
+    CHECK(std::abs(cents(trill, 65)) < 6.0);
+    // no room for a turn, no fingering for the upper note: the note itself
+    ToneJob brief = job(65, 0.3);
+    brief.notes.front().trill = {2, 2.0, 0.0};
+    CHECK(play("clarinet", brief) == play("clarinet", job(65, 0.3)));
+    const int top = reedpipe::performance("clarinet").noteMax;
+    ToneJob high = job(top);
+    high.notes.front().trill = {1, 5.0, 0.0};
+    CHECK(play("clarinet", high) == play("clarinet", job(top)));
+
+    ToneJob wrong = job(65);
+    CHECK(checkJob(wrong).empty());
+    wrong.notes.front().trill = {5, 5.0, 0.0};
+    CHECK_FALSE(checkJob(wrong).empty());
+    wrong.notes.front().trill = {1, 0.0, 0.0};
+    CHECK_FALSE(checkJob(wrong).empty());
+}
+
+

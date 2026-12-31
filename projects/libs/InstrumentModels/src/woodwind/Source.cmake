@@ -16,6 +16,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Reed.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ReedPipe.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/ReedPipeCore.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ReedPipeGoals.cpp"
 )
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/Bores.hpp"
@@ -23,6 +24,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/Reed.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/ReedPipe.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/../../include/InstrumentModels/woodwind/ReedPipeCore.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ReedPipeGoals.hpp"
 )
 set(_local_templates
     # (templates - *.t; *.tpp)

@@ -1,8 +1,8 @@
 # Rohrblatt und Rohr (Klasse 8)
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 37,
-> in Arbeit seit 2026-12-30 (S324); Bohrungen und Griffe aller sechs Instrumente gebaut (37-2, 37-3), der Kern `reedPipe` steht,
-> noch ungestimmt (37-7e).
+> in Arbeit seit 2026-12-30 (S324); Bohrungen und Griffe aller sechs Instrumente gebaut (37-2, 37-3), der Kern `reedPipe` steht
+> und ist gestimmt (37-7).
 
 ## Stufe 37
 
@@ -24,6 +24,9 @@
 - [Klangfarbe, Ansatz, zweite Resonanz](2026-12-30_S326_klangfarbe_ansatz.md) — zwei Fehler des Rohrs behoben, das Fagott gegen Grothes Messung im Blatt, Arten des weichen Ansatzes (37-7c, S326).
 - [Kern `reedPipe`](2026-12-30_S326_kern_reedpipe.md) — Tafel und Vorlagen, Wirkung der Linien, der Weg der Lippe, Rechenzeit (37-7d, S326; RO21 a).
 - [Schwankung und Atemgeräusch](2026-12-30_S326_schwankung_atem.md) — an 1058 Tönen gemessen, die Werte je Instrument, Berichtigung zu 37-1 (37-7e, S326).
+- [Stimmer, Wächter, Abschluss des Kerns](2026-12-31_S326_stimmer.md) — jede Taste spielt ihr Register, die Schwellen aus 37-1, Gleiten im weichen Ansatz (37-7f und 37-7g, S326).
+- [Bindung im Kern](2026-12-31_S326_bindung.md) — Legato über Griffwechsel und *Soft tongue*, an Tonpaaren gemessen (37-8a, S326).
+- [Slide, Bend, Triller, Fall und Doit](2026-12-31_S326_glissando_triller.md) — die Tonhöhe gegen das Ziel, Grenzen je Lage, schnellere Faltung (37-8b, S326).
 - [recherche/](recherche/) — die Berichte der Werkbank
   [rb01](recherche/2026-12-30_S324_quellen_werkbank_rb01.md) (Quellen),
   [rb11](recherche/2026-12-30_S324_grundlagen_werkbank_rb11.md) (Rechnung),

@@ -144,6 +144,7 @@ gewöhnliche Ansatz schon langsam. Nicht gemessen ist, ob die Tonhöhe beim Wach
 
 ✅ **RO21 a** (Patrik S326): Der weiche Ansatz stößt den Ton mit der Zunge in der Stärke p an. Druck und Lippe wachsen danach in 60 ms zur Zielstärke. Im pp und p gleicht er dem
 gewöhnlichen Ansatz. Kippt auf b, wenn die Tonhöhe beim Wachsen hörbar gleitet oder nach dem Stimmen weiter Töne aus dem Register springen.
+Nachgemessen in 37-7f: nur an der Oboe gleitet es häufiger als beim harten Ansatz; bestätigt mit RO22 a ([Bericht §3](2026-12-31_S326_stimmer.md)).
 Verworfen: b (Zunge löst bei 90 % des Drucks), c (nur Atem, 50 ms).
 
 ## 6. Was das für den Plan heißt

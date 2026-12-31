@@ -33,6 +33,7 @@
 #include "InstrumentModels/common/Dynamics.hpp"
 #include "InstrumentModels/woodwind/Reed.hpp"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -46,6 +47,36 @@ struct PerStrength
     /// Linear in between.
     [[nodiscard]] double at(double strength) const { return strength < 0.5 ? pp + 2.0 * strength * (mf - pp) : mf + (2.0 * strength - 1.0) * (ff - mf); }
     [[nodiscard]] bool any() const { return pp > 0.0 || mf > 0.0 || ff > 0.0; }
+};
+
+/// What the tuner aims for and where it searches (37-7f); the note itself does not read it.
+struct ReedPipeGoal
+{
+    /// The sound outside in one register at one strength (0 = pp, 0.5 = mf, 1 = ff).
+    struct Timbre
+    {
+        int resonance = 1;
+        double strength = 0.5;
+        std::array<double, 10> partialDb{};  ///< of the whole tone
+        double centroid = 1.0;               ///< of the partials, weighted by their power
+    };
+    /// What players blow at a key [Pa]; between two entries linear, outside them held.
+    struct Pressure
+    {
+        int key = 60;
+        double ppFrom = 1500.0, ppTo = 3000.0, ffFrom = 3000.0, ffTo = 6000.0;
+    };
+    struct Range
+    {
+        double from = 0.0, to = 0.0;
+    };
+    double tiltDbPerOctave = 1.0;  ///< loudness over the keys
+    double dynamicsDb = 14.0;      ///< from pp to ff
+    double timbreTolerance = 1.0;  ///< 1 = 3 dB up to the fourth partial, 5 dB above
+    Range closingPa{3000.0, 12000.0}, openingM{0.25e-3, 1.0e-3}, resonanceHz{500.0, 3000.0};
+    double leastOpening = 0.35;    ///< at pp relative to ff
+    std::vector<Pressure> pressure;
+    std::vector<Timbre> timbre;
 };
 
 /// An instrument with everything the player does; the curves are tuned (per key, at pp and ff).
@@ -64,6 +95,21 @@ struct ReedPipePerformance
     double softStrength = 0.25;    ///< RO21 a: p
     double softS = 0.06;
     double lipReach = 1.25;
+    /// 37-8a, at the change between two bound notes
+    double fingerS = 0.002;        ///< a leap: from the old tube to the new one
+    double stepS = 0.02;           ///< 37-8b, a step of up to a whole tone: fingers and lip …
+    double stepDamping = 1.0;      ///< … and the lip damps this many times more, for `slurDampingS` as well
+    double lipMoveS = 0.02;        ///< lip, pressure and pitch to those of the new note
+    double slurDamping = 4.0;      ///< legato: the lip damps this many times more at the change, so that no higher resonance catches the reed …
+    double slurDampingS = 0.06;    ///< … and is back after this long
+    double softTongueDepth = 0.9;  ///< *Soft tongue*: this part of the slit is covered
+    double softTongueS = 0.03;     ///< … for this long before the new note
+    /// 37-8b: *Slide*, *Fall* and *Doit* run over the fingerings in between
+    double slideS = 0.08;          ///< per semitone
+    double slideSmooth = 1.0;      ///< 1 = the pitch glides between the fingerings, 0 = a chromatic run
+    double endDepth = 5.0;         ///< *Fall*, *Doit* [semitones]
+    double endLengthS = 0.25;
+    int trillLipHeld = 0;          ///< 1 = in a trill the lip stays as for the note itself
     double vibratoHz = 5.0;
 
     /// 37-7e, at pp, mf (strength 0.5) and ff; they act only with a seed
@@ -84,7 +130,11 @@ struct ReedPipePerformance
     std::vector<Curve> strengthPerLevel = std::vector<Curve>(static_cast<std::size_t>(dynamics::kLevels));
     Curve dynamicsDb;
     double outputReference = 1.0;  ///< the sound outside [Pa at 1 m] is divided by it
+    ReedPipeGoal goal;
 };
+
+/// How long the fingers take from one key to the next within a glide; `ReedPipeStroke::Glide` meets the middle of it.
+[[nodiscard]] double glideFingerS(const ReedPipePerformance& p);
 
 /// Pressure and lip of a key at a strength (0 … 1) and a position of the line *lip* (−1 … 1).
 struct Embouchure
@@ -105,6 +155,24 @@ struct ReedPipeStroke
         Lane lane;
         [[nodiscard]] double at(Frames frame) const { return laneValue(lane, frame, value); }
     };
+    /// A further note, bound to the one before it (37-8a).
+    struct Link
+    {
+        double startS = 0.0;  ///< from the start of the first note
+        int note = 60;
+        double hz = 261.6255653005986;
+        bool tongued = false;  ///< *Soft tongue*
+        bool gliding = false;  ///< a fingering on the way of a glide (37-8b)
+        int lipNote = -1;      ///< the lip stays as for this key; -1 = that of the note
+        Contour strength{1.0, {}}, level{1.0, {}};
+    };
+    /// The pitch glides from one frequency to another, whatever the fingers do; a gesture at the end starts slowly and stays where it arrives (37-8b).
+    struct Glide
+    {
+        double fromS = 0.0, toS = 0.0;
+        double fromHz = 440.0, toHz = 440.0;
+        bool end = false;
+    };
     int rate = 48000;
     int note = 60;
     double hz = 261.6255653005986;
@@ -113,6 +181,8 @@ struct ReedPipeStroke
     Contour strength{1.0, {}}, level{1.0, {}}, lip, pitchCent, vibratoCent;
     double vibratoHz = 5.0;
     double vibratoPhase = 0.0;
+    std::vector<Link> chain;  ///< in the order of their starts; `holdS` runs to the end of the last one
+    std::vector<Glide> glides;
     std::uint32_t seed = 0;  ///< of fluctuation and breath noise; 0 = without
 };
 
@@ -124,6 +194,7 @@ struct ReedPipeInner
 };
 
 /// The note from its start, `frames` values at `stroke.rate`; silent if the instrument has no fingering for it or is not tuned.
+/// A chain ends before the first note without a fingering.
 void computeReedPipe(const ReedPipePerformance& p, const PipeSet& pipes, const ReedPipeStroke& stroke, Frames frames, std::vector<float>& tone,
                      ReedPipeInner* inner = nullptr);
 

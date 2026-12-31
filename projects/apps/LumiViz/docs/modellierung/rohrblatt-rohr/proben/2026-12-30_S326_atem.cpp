@@ -14,7 +14,7 @@
 #include "2026-12-30_S325_ziele_messung.cpp"
 #undef main
 
-#include "../../../../tests/common/TestSupport/ReedPipeStart.hpp"
+#include "2026-12-30_S326_startkurven.hpp"
 
 #include <map>
 #include <memory>

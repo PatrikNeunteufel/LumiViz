@@ -1,7 +1,7 @@
 # Klasse 8, Rohrblatt: Schwankung und Atemgeräusch (37-7e)
 
 > **Sitzung:** S326 (2026-12-30), Opus 5.6; fünfter Schritt des [Teilplans des Kerns](2026-12-30_S326_teilplan_kern.md).  
-> **Stand:** erledigt am ungestimmten Kern; nach dem Stimmen (37-7f) nachmessen.  
+> **Stand:** erledigt; mit den gestimmten Kurven nachgemessen, dabei der Tenor nachgestellt ([37-7f §4](2026-12-31_S326_stimmer.md)).  
 > **Code:** `woodwind/ReedPipe`, `woodwind/Reed`, Gruppe *Breath* in `woodwind/ReedPipeCore` (`InstrumentModels` 0.87.0); Tests `*37-7e*`.  
 > **Proben:** `proben/2026-12-30_S326_atem.cpp` (messen, `…_bau.bat`), `…_atem_ziele.py`, `…_atem_schwankung.py`, `…_atem_anpassen.py`.
 
@@ -59,7 +59,7 @@ Die Werte je Instrument (pp / mf / ff):
 | Klarinette | 2,5 / 3,0 / 3,3 | 0,024 / 0,047 / 0,069 | 0,2 | 0,0012 / 0,0055 / 0,0148 | 4 | 3 |
 | Sopran | 1,9 / 3,9 / 3,8 | 0,054 / 0,047 / 0,065 | 0,5 / 0,2 / 0,2 | 0,0030 / 0,0082 / 0,0129 | 9 | 3 |
 | Alt | 1,9 / 2,2 / 2,2 | 0,063 / 0,058 / 0,061 | 0,2 / 0,2 / 0,4 | 0,0025 / 0,0114 / 0,0149 | 3 | 0,7 |
-| Tenor | 1,9 / 2,2 / 2,2 | 0,063 / 0,055 / 0,051 | 0,5 | 0,0100 / 0,0146 / 0,0142 | 4 | 3 |
+| Tenor | 1,9 / 2,2 / 2,2 | 0,063 / 0,055 / 0,051 | 0,5 | 0,0100 / 0,0346 / 0,0230 (seit 37-7f; davor 0,0100 / 0,0146 / 0,0142) | 4 | 3 |
 | Oboe | 2,3 / 1,9 / 2,1 | 0,046 / 0,033 / 0,031 | 1 | 0,0097 / 0,0113 / 0,0241 | 14 | 1,4 |
 | Fagott | 3,0 / 1,9 / 2,0 | 0,049 / 0,037 / 0,032 | 1 / 1 / 0,5 | 0,0180 / 0,0320 / 0,0339 | 18 | 4 |
 

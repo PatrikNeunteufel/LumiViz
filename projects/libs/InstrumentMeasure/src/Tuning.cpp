@@ -8,6 +8,7 @@
 #include "InstrumentMeasure/BowTuning.hpp"
 #include "InstrumentMeasure/BrassTuning.hpp"
 #include "InstrumentMeasure/ToneBarTuning.hpp"
+#include "InstrumentMeasure/ReedPipeTuning.hpp"
 #include "InstrumentMeasure/ReedTuning.hpp"
 #include "InstrumentMeasure/PluckTuning.hpp"
 
@@ -20,9 +21,9 @@ namespace lumi::measure
 const std::vector<Tuner>& tuners()
 {
     // the families bring their own: family 4 in 34g (KS2 a, KS3 a), family 10 in 34j, family 2 in 34k
-    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner(), bowTuner()};  // 34j-3: family 10, 34k-3:
+    static const std::vector<Tuner> list{toneBarTuner(), reedTuner(), pluckTuner(), brassTuner(), bowTuner(), reedPipeTuner()};  // 34j-3: family 10, 34k-3:
                                                                                                                 // family 2, 34m-3: family 7,
-                                                                                                                // 36-7: family 3
+                                                                                                                // 36-7: family 3, 37-7f: family 8
     return list;
 }
 

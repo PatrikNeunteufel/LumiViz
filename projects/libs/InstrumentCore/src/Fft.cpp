@@ -8,14 +8,40 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <numbers>
 #include <stdexcept>
+#include <vector>
 
 namespace lumi::core_models
 {
 
 namespace
 {
+
+/// Up to this length the management of pocketfft (plan from a list behind a lock, views, memory) costs more than the
+/// calculation (256 points: 1.9 µs instead of 0.4 µs); a filter in blocks (`common/StreamFir`) calls it for every block.
+constexpr std::size_t kShort = 4096;
+
+/// The plan of the last short length of this thread, and its working memory.
+struct ShortPlan
+{
+    std::size_t n = 0;
+    std::shared_ptr<pocketfft::detail::pocketfft_r<double>> plan;
+    std::vector<double> x;
+};
+
+ShortPlan& shortPlan(std::size_t n)
+{
+    thread_local ShortPlan p;
+    if (p.n != n)
+    {
+        p.plan = pocketfft::detail::get_plan<pocketfft::detail::pocketfft_r<double>>(n);
+        p.x.assign(n, 0.0);
+        p.n = n;
+    }
+    return p;
+}
 
 /// pocketfft (externals/pocketfft, FF1 a): r2c and c2r in double, one thread (`POCKETFFT_NO_MULTITHREADING`, plus
 /// `nthreads` = 1 explicitly as in IC: the same order of calculation on every call, E1 a).
@@ -29,6 +55,18 @@ public:
         const std::size_t n = time.size();
         if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::forward: spectrum too short");
         if (n == 0) return;
+        if (n <= kShort)
+        {
+            // the way of `general_r2c` for one line: the same bits
+            ShortPlan& p = shortPlan(n);
+            std::copy(time.begin(), time.end(), p.x.begin());
+            p.plan->exec(p.x.data(), 1.0, true);
+            spectrum[0] = p.x[0];
+            std::size_t i = 1, k = 1;
+            for (; i + 1 < n; i += 2, ++k) spectrum[k] = {p.x[i], p.x[i + 1]};
+            if (i < n) spectrum[k] = p.x[i];
+            return;
+        }
         pocketfft::r2c<double>({n}, {static_cast<std::ptrdiff_t>(sizeof(double))},
                                {static_cast<std::ptrdiff_t>(sizeof(std::complex<double>))}, 0, pocketfft::FORWARD,
                                time.data(), spectrum.data(), 1.0, 1);
@@ -39,6 +77,17 @@ public:
         const std::size_t n = time.size();
         if (spectrum.size() < n / 2 + 1) throw std::invalid_argument("Fft::backward: spectrum too short");
         if (n == 0) return;
+        if (n <= kShort)
+        {
+            ShortPlan& p = shortPlan(n);
+            p.x[0] = spectrum[0].real();
+            std::size_t i = 1, k = 1;
+            for (; i + 1 < n; i += 2, ++k) p.x[i] = spectrum[k].real(), p.x[i + 1] = spectrum[k].imag();
+            if (i < n) p.x[i] = spectrum[k].real();
+            p.plan->exec(p.x.data(), 1.0 / static_cast<double>(n), false);
+            std::copy(p.x.begin(), p.x.end(), time.begin());
+            return;
+        }
         pocketfft::c2r<double>({n}, {static_cast<std::ptrdiff_t>(sizeof(std::complex<double>))},
                                {static_cast<std::ptrdiff_t>(sizeof(double))}, 0, pocketfft::BACKWARD, spectrum.data(),
                                time.data(), 1.0 / static_cast<double>(n), 1);

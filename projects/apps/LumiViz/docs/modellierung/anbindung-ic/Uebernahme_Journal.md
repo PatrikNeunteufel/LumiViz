@@ -1,7 +1,7 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.45.0  
-> **Datum:** 2026-12-30 (Sessions 175–323)  
+> **Version:** 0.46.0  
+> **Datum:** 2026-12-31 (Sessions 175–326)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
 > **Bezug:** [../../audio/Instrumente_IC_Konzept.md](../../audio/Instrumente_IC_Konzept.md) §5 (IK2-2 a, IK2-2-1 a), §6 (34c,
@@ -459,10 +459,19 @@ mit einer Gleitphase je Periode, ein Umzug hätte ein falsches Verhalten festgeh
 |---|---|---|---|---|---|
 | J105 | Klasse 3 neu gebaut und abgeschlossen (36-1 bis 36-12, S311–S323) | IC `klassen/03_bogen_saite`, `werkzeuge/stimme_bogen.cpp`, `gemeinsam/Reibung` (Vorlage seit S182 unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/bow/`, `InstrumentMeasure/BowTuning`; Bericht der Klasse `../bogen-saite/README.md`; Modul-Doku `InstrumentModels.md` §3.7; Quellpakete `instrumentcore` 0.34.0, `instrumentmodels` 0.81.0, `audiocore` 0.2.0, `instrumentmeasure` 0.38.0 | nichts vom Rechenkern; aus IC stammen nur die Recherchen unter `../bogen-saite/ic/` | **ersetzt:** Reibungskurve durch thermische Reibung (BO6 a), Schleife durch die Summe der Moden (BO10 a), geschätzte Körper durch gemessene (BO11 a bis BO16 a), Stärke über Geschwindigkeit und Kraft durch den Weg über den Abstand (BO18 a). **Archiviert, nicht gelöscht:** `E:\archive\LumiViz\entfernt\S323_36-12_harvest_klasse3` (8 Dateien, `SHA256SUMS` gegen den Arbeitsbaum geprüft), im Git-Verlauf zuletzt `5a5fa21b` |
 
+## 6i. Stufe 37 — Klasse 8, der Kern `reedPipe` (S324 ff.)
+
+Teilplan 37-1 bis 37-11 im Konzept §6b. Wie bei Klasse 3 zieht die Vorlage nicht um (RO4 a): Sie kennt weder Tonlöcher noch Griffe, Oboe und Fagott spielen nicht.
+
+| Nr. | Baustein | Quelle | Ziel | Übernommen | Verworfen / geändert, warum |
+|---|---|---|---|---|---|
+| J107 | Kern, Stimmer und Wächter der Klasse 8 (37-7a bis 37-7g, 37-8a, 37-8b, S326) | IC `klassen/08_rohrblatt_rohr` (unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/woodwind/` (`Bores`, `Pipe`, `Reed`, `ReedPipe`, `ReedPipeCore`, `ReedPipeGoals`), `InstrumentModels/common/StreamFir`, `InstrumentMeasure/ReedPipeTuning`; Teilplan `../rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md`; `instrumentcore` 0.35.0, `instrumentmodels` 0.90.0, `instrumentmeasure` 0.40.0 | nichts vom Rechenkern | **ersetzt:** Rohr ohne Löcher durch die Bohrung mit Griffen (RO10 a bis RO13 a), gemischtes Blatt durch Einzel- und Doppelrohrblatt unter der Lippe, Stärke über den Druck allein durch Druck und Lippe zugleich (RO14 a). Die Vorlage wird mit 37-11 archiviert |
+
 ## 7. Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.46.0 | 2026-12-31 | Session 326. §6i neu: Stufe 37, der Kern `reedPipe`, keine Übernahme (J107). |
 | 0.45.0 | 2026-12-30 | Session 323. §6h neu: Stufe 36, keine Übernahme, Abschluss der Klasse 3 (J105). |
 | 0.44.0 | 2026-12-23 | Session 306. §6d: halbes Pedal (J106). |
 | 0.43.0 | 2026-12-22 | Session 304. §6f: Register des Cembalos (J105). |

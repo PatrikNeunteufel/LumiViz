@@ -23,12 +23,18 @@
  * **Turbulence (37-7e):** the jet breaks up in the mouthpiece; that is a jump of the pressure between the volume behind the reed and the tube,
  * `step` takes it as `jumpPa`. With 0 no sample changes.
  *
+ * **Another fingering (37-8a):** two tubes at the same reed, each behind an ideal transformer: tube i gets the flow g_i·u, the mouthpiece the
+ * pressure Σ g_i·p_i, with g₁² + g₂² = 1. The reed sees the impedance g₁²·Z₁ + g₂²·Z₂, the linear cross-fade of Maestre et al. (DAFx-18); and
+ * because Σ p_i·g_i·u = p·u at every moment, the change itself neither gives nor takes energy, however fast it is.
+ *
  * Pure C++ without Qt, deterministic.
  */
 #pragma once
 
 #include "InstrumentModels/common/Tube.hpp"
 #include "InstrumentModels/woodwind/Pipe.hpp"
+
+#include <optional>
 
 namespace lumi::core_models::woodwind
 {
@@ -77,6 +83,18 @@ public:
     /// Returns the forward wave for `soundOutside`.
     double step(double mouthPa, double tongueM = 0.0, double jumpPa = 0.0);
 
+    /// The tube of the next fingering joins, silent and with the gain 0.
+    void beginChange(Pipe next);
+    /// Turns from the old tube (0) to the new one (1): the gains are cosine and sine of a quarter turn.
+    void turn(double part);
+    /// The old tube leaves.
+    void endChange();
+    [[nodiscard]] bool changing() const { return m_next.has_value(); }
+    /// During a change: the forward wave of the new tube in the last sample, and the gains of both.
+    [[nodiscard]] double nextForward() const { return m_nextForward; }
+    [[nodiscard]] double oldGain() const { return m_gain; }
+    [[nodiscard]] double nextGain() const { return m_nextGain; }
+
     [[nodiscard]] double mouthpiecePressure() const { return m_p; }
     [[nodiscard]] double opening() const { return m_reed.openingM - m_y; }  ///< negative inside the lay
     /// The velocity of the jet through the slit in the last sample [m/s], 0 while it is closed or the air flows back.
@@ -87,6 +105,8 @@ public:
 private:
     Reed m_reed;
     Pipe m_pipe;
+    std::optional<Pipe> m_next;
+    double m_gain = 1.0, m_nextGain = 0.0, m_nextForward = 0.0;
     Air m_air;
     double m_step, m_volumeM3, m_flowPerRoot = 0.0, m_yVolume = 0.0;
     double m_y = 0.0, m_y1 = 0.0;              // position now and one sample ago

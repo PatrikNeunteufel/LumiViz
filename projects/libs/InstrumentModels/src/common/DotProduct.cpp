@@ -46,6 +46,13 @@ LUMI_AVX double avx(const double* a, const double* b, std::size_t n)
         s2 = _mm256_add_pd(s2, _mm256_mul_pd(_mm256_loadu_pd(a + j + 8), _mm256_loadu_pd(b + j + 8)));
         s3 = _mm256_add_pd(s3, _mm256_mul_pd(_mm256_loadu_pd(a + j + 12), _mm256_loadu_pd(b + j + 12)));
     }
+    if (j == n)
+    {
+        // `horizontalSum` in registers, the same sums in the same order
+        alignas(32) double t[4];
+        _mm256_store_pd(t, _mm256_add_pd(_mm256_add_pd(s0, s1), _mm256_add_pd(s2, s3)));
+        return (t[0] + t[1]) + (t[2] + t[3]);
+    }
     alignas(32) double s[16];
     _mm256_store_pd(s, s0);
     _mm256_store_pd(s + 4, s1);
@@ -75,7 +82,46 @@ LUMI_AVX void mixAvx(const double* x, const double* y, double a, double* out, st
 }
 #endif
 
+void addComplexScalar(const double* a, const double* b, const double* c, const double* d, double* re, double* im, std::size_t n)
+{
+    for (std::size_t j = 0; j < n; ++j)
+    {
+        re[j] += a[j] * c[j] - b[j] * d[j];
+        im[j] += a[j] * d[j] + b[j] * c[j];
+    }
+}
+
+#if defined(LUMI_X64)
+LUMI_AVX void addComplexAvx(const double* a, const double* b, const double* c, const double* d, double* re, double* im, std::size_t n)
+{
+    std::size_t j = 0;
+    for (; j + 4 <= n; j += 4)
+    {
+        const __m256d av = _mm256_loadu_pd(a + j), bv = _mm256_loadu_pd(b + j), cv = _mm256_loadu_pd(c + j), dv = _mm256_loadu_pd(d + j);
+        _mm256_storeu_pd(re + j, _mm256_add_pd(_mm256_loadu_pd(re + j), _mm256_sub_pd(_mm256_mul_pd(av, cv), _mm256_mul_pd(bv, dv))));
+        _mm256_storeu_pd(im + j, _mm256_add_pd(_mm256_loadu_pd(im + j), _mm256_add_pd(_mm256_mul_pd(av, dv), _mm256_mul_pd(bv, cv))));
+    }
+    for (; j < n; ++j)
+    {
+        re[j] += a[j] * c[j] - b[j] * d[j];
+        im[j] += a[j] * d[j] + b[j] * c[j];
+    }
+}
+#endif
+
 }  // namespace
+
+void addComplexProduct(const double* a, const double* b, const double* c, const double* d, double* re, double* im, std::size_t n)
+{
+#if defined(LUMI_X64)
+    if (tickWithAvx())
+    {
+        addComplexAvx(a, b, c, d, re, im, n);
+        return;
+    }
+#endif
+    addComplexScalar(a, b, c, d, re, im, n);
+}
 
 void mixLinear(const double* x, const double* y, double a, double* out, std::size_t n)
 {

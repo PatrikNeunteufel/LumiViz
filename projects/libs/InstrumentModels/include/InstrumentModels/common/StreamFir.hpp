@@ -35,7 +35,7 @@ struct StreamFilter
     explicit StreamFilter(const std::vector<const std::vector<double>*>& h, std::size_t inputs = 1);
 
     std::size_t inputs = 1, outputs = 1;
-    std::vector<double> head;    ///< per response the first kBlock coefficients (filled up with 0)
+    std::vector<double> head;    ///< per response the coefficients 1 … kBlock − 1 and a 0: a whole number of the 16 partial sums of `dotProduct`
     std::size_t partitions = 0;  ///< blocks behind the head
     std::vector<double> re, im;  ///< per response and partition the kBlock + 1 bins of its spectrum
 };

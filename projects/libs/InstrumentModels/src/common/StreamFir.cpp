@@ -31,7 +31,7 @@ StreamFilter::StreamFilter(const std::vector<const std::vector<double>*>& h, std
     for (std::size_t i = 0; i < h.size(); ++i)
     {
         const double* from = h[i]->data();
-        std::copy_n(from, std::min(B, length), head.data() + i * B);
+        std::copy_n(from + 1, std::min(B, length) - 1, head.data() + i * B);
         for (std::size_t p = 0; p < partitions; ++p)
         {
             const std::size_t at = (p + 1) * B;
@@ -67,7 +67,7 @@ void StreamFir::push(std::initializer_list<double> x)
     for (std::size_t o = 0; o < m_filter->outputs; ++o)
     {
         m_next[o] = m_tail[o * B + m_at];
-        for (i = 0; i < inputs; ++i) m_next[o] += dotProduct(m_filter->head.data() + (o * inputs + i) * B + 1, m_history[i].data(), B - 1);
+        for (i = 0; i < inputs; ++i) m_next[o] += dotProduct(m_filter->head.data() + (o * inputs + i) * B, m_history[i].data(), B);
     }
 }
 
@@ -95,13 +95,8 @@ void StreamFir::block()
             for (std::size_t p = 0; p < parts; ++p)
             {
                 const std::size_t slot = i * parts + (m_newest + p < parts ? m_newest + p : m_newest + p - parts), from = (o * inputs + i) * parts + p;
-                const double *a = m_re.data() + slot * kBins, *b = m_im.data() + slot * kBins;
-                const double *c = m_filter->re.data() + from * kBins, *d = m_filter->im.data() + from * kBins;
-                for (std::size_t k = 0; k < kBins; ++k)
-                {
-                    sumRe[k] += a[k] * c[k] - b[k] * d[k];
-                    sumIm[k] += a[k] * d[k] + b[k] * c[k];
-                }
+                addComplexProduct(m_re.data() + slot * kBins, m_im.data() + slot * kBins, m_filter->re.data() + from * kBins, m_filter->im.data() + from * kBins, sumRe, sumIm,
+                                  kBins);
             }
         for (std::size_t k = 0; k < kBins; ++k) m_spectrum[k] = {sumRe[k], sumIm[k]};
         fft().backward(m_spectrum, m_time);
