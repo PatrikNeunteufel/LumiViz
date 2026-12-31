@@ -1,0 +1,44 @@
+# Querflöte Pearl PF-661 mit C-Fuß: Maße in mm. Quelle: P. A. Dickens, „Flute acoustics: measurement, modelling and design“,
+# Dissertation UNSW 2007, Eingabedatei ModernFlute.xml (github.com/buha/flute-thesis); Orte und Durchmesser der Löcher auch in
+# Wolfe & Smith 2003, JASA 114, Table I. Mit Quellenangabe übernommen nach FL2 a (Patrik S327).
+# ort: Abstand von der Mitte des Mundlochs, aufwärts negativ (Kork, geschlossen). Klappe: Radius, Loch in der Klappe (Radius), Höhe offen.
+teil	name	ort_von	ort_bis	radius_von	radius_bis	lochlaenge	klappe_radius	klappe_loch	klappe_hoehe
+mundloch	Mundloch	0	0	6.4	5.7	4.4			
+rohr	Kork	0	-17.5	8.53	8.4				
+rohr		0.0	113.5	8.53	9.4				
+rohr		113.5	150.5	9.4	9.4				
+rohr		150.5	154.5	9.9	9.9				
+rohr		154.5	200.7	9.5	9.5				
+loch	Tr1	200.7	200.7	3.7	3.7	1.9	6.5	0.0	1.6
+rohr		200.7	218.0	9.5	9.5				
+loch	Tr2	218.0	218.0	3.9	3.9	1.9	6.5	0.0	1.6
+rohr		218.0	234.4	9.5	9.5				
+loch	C#	234.4	234.4	3.5	3.5	1.9	6.5	0.0	1.9
+rohr		234.4	266.9	9.5	9.5				
+loch	C	266.9	266.9	6.6	6.6	1.9	9.5	0.0	2.6
+rohr		266.9	286.1	9.5	9.5				
+loch	B	286.1	286.1	6.6	6.6	1.9	9.5	0.0	2.2
+rohr		286.1	307.1	9.5	9.5				
+loch	A#	307.1	307.1	6.6	6.6	1.9	9.5	3.4	2.5
+rohr		307.1	330.3	9.5	9.5				
+loch	A	330.3	330.3	6.6	6.6	1.9	9.5	3.4	2.4
+rohr		330.3	352.0	9.5	9.5				
+loch	G#	352.0	352.0	6.7	6.7	1.9	9.5	0.0	2.4
+rohr		352.0	352.5	9.5	9.5				
+loch	G# dup.	352.5	352.5	6.7	6.7	1.9	9.5	0.0	2.5
+rohr		352.5	376.9	9.5	9.5				
+loch	G	376.9	376.9	7.1	7.1	1.9	9.5	0.0	2.1
+rohr		376.9	402.6	9.5	9.5				
+loch	F#	402.6	402.6	7.1	7.1	1.9	9.5	3.4	2.3
+rohr		402.6	429.9	9.5	9.5				
+loch	F	429.9	429.9	7.1	7.1	1.9	9.5	3.4	2.5
+rohr		429.9	458.7	9.5	9.5				
+loch	E	458.7	458.7	7.1	7.1	1.9	9.5	3.4	2.4
+rohr		458.7	479.4	9.5	9.5				
+rohr		479.4	490.3	9.5	9.5				
+loch	D#	490.3	490.3	7.7	7.7	1.9	10.3	0.0	2.8
+rohr		490.3	524.3	9.5	9.5				
+loch	D	524.3	524.3	7.7	7.7	1.9	10.3	0.0	2.8
+rohr		524.3	557.3	9.5	9.5				
+loch	C#	557.3	557.3	7.7	7.7	1.9	10.3	0.0	2.8
+rohr		557.3	600.4	9.5	9.5				

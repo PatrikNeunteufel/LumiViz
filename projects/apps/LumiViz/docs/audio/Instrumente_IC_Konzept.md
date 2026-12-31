@@ -1,7 +1,7 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.262.0  
-> **Datum:** 2026-12-31 (Session 326)  
+> **Version:** 0.264.0  
+> **Datum:** 2026-12-31 (Session 327)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
 > der Code als Vorlage unter `harvest/instruments-calculation/rechnung/` (Plan
@@ -3515,10 +3515,14 @@ Fagott, Querflöte und Altflöte nichts findet.
 | Stufe | Klasse | Stand |
 |---|---|---|
 | 36 | 3 Bogen und Saite | erledigt 2026-12-30 (S323) |
-| 37 | 8 Rohrblatt | in Arbeit seit 2026-12-30 (S324): [Quellen gegengelesen, Lücken benannt](../modellierung/rohrblatt-rohr/2026-12-30_S324_quellen_und_luecken.md) |
-| 38 | 9 Luftstrahl | offen; danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322) |
+| 37 | 8 Rohrblatt | erledigt 2026-12-31 (S326, [Bericht der Klasse](../modellierung/rohrblatt-rohr/README.md)) |
+| 38 | 9 Luftstrahl | in Arbeit seit 2026-12-31 (S327): [Quellen gegengelesen, Lücken benannt](../modellierung/luftstrahl-rohr/2026-12-31_S327_quellen_und_luecken.md); danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322) |
 | 39 | 11 Tonrad | offen |
 | 40 | 6 Becken und Gong | offen; danach als ganzes Stück Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323; braucht dazu die Holzbläser aus 37 und 38, Hörner und Triangel) |
+
+✅ **FL1 a** (Patrik S327, 2026-12-31), Lücken der Klasse 9: zuerst fünf freie Quellen laden und lesen, dann die Werkbank nur für den Rest. Gelesen: Bastien 2025 druckt keine Maße, Ernoult & Fabre 2017 schließt das Fenster, Dickens 2007 die Querflöte.
+
+✅ **FL2 a** (Patrik S327, 2026-12-31), Rechte: Die veröffentlichten Maße der Pearl PF-661 (Wolfe & Smith 2003, Dickens 2007) stehen mit Quelle im Repo; die gemessenen Impedanzen der UNSW bleiben lokal und werden nicht ausgeliefert.
 
 **Teilplan 37** (gebilligt mit RO4 a, Patrik S325; Nummern fest). Gefunden — [Quellen und Lücken](../modellierung/rohrblatt-rohr/2026-12-30_S324_quellen_und_luecken.md),
 [Befund am Ton](../modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md), [Bestandsaufnahme](../modellierung/rohrblatt-rohr/2026-12-14_S274_bestandsaufnahme.md):
@@ -3982,6 +3986,8 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.256.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8c erledigt. |
 | 0.257.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8d erledigt; offen RO26 (Luftfluss von Klarinette und Altsaxophon). |
 | 0.258.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8e erledigt; offen RO27 (*Spread* an den Rohrblättern). |
+| 0.264.0 | 2026-12-31 | Session 327 (Opus 5.6). §6b: FL1 a, FL2 a; Querflöte baubar belegt, Fenster der Blockflöte berechenbar. |
+| 0.263.0 | 2026-12-31 | Session 327 (Opus 5.6). §6b: Stufe 38 begonnen, Berichte ls01 und ls11 abgeholt und gegengelesen; Zeile der Stufe 37 auf erledigt. |
 | 0.262.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-11 und damit Stufe 37 erledigt; RO26 a, RO27 a, RO33 a; nächster Schritt Stufe 38. |
 | 0.261.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: RO31 a, RO32 a, 37-10 erledigt. |
 | 0.260.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: RO28 a bis RO30 a, 37-9 erledigt. |

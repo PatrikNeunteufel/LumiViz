@@ -1,0 +1,28 @@
+# Rucz & Kégl-Tourneix 2026, "Acoustical analysis of a Hungarian folk flute", Forum Acusticum 2026, Table 1 (CC BY 3.0), mm, +-0,05
+# Text der Quelle: Laenge 386,5 mm; Tabelle: 368,20 mm (Widerspruch in der Quelle)
+# loch: abstand ab Unterlippe
+teil	groesse	wert_mm
+rohr	laenge	368.20
+rohr	fuss	18.30
+rohr	innen_d_oben	14.70
+rohr	innen_d_unten	12.65
+rohr	wand_oben	3.25
+rohr	wand_unten	2.40
+kanal	breite	8.30
+kanal	hoehe	1.80
+mund	breite	6.40
+mund	hoehe	6.40
+mund	ohren	2.50
+mund	oberlippe	24.10
+loch1	abstand	168.75
+loch1	d	6.80
+loch2	abstand	198.80
+loch2	d	7.90
+loch3	abstand	224.00
+loch3	d	7.90
+loch4	abstand	257.80
+loch4	d	6.85
+loch5	abstand	276.70
+loch5	d	8.85
+loch6	abstand	309.10
+loch6	d	6.85

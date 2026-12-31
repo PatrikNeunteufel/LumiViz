@@ -12,7 +12,7 @@
 
 *Stand 2026-12-31.*
 
-**Gesamt:** 515 Dateien, 1.5 GB.
+**Gesamt:** 539 Dateien, 1.5 GB.
 
 ### .
 
@@ -432,6 +432,33 @@
 - `Wolfe_etal_ScienceOfArticulation_UNSW.pdf` (568.6 KB)
 - `Wolfe_Fletcher_Smith_2015_InteractionsWindInstrumentsPlayers_ActaAcustica101.pdf` (24.8 MB)
 - `Ziegenhals_2010_Vuvuzela_DAGA2010.pdf` (370.4 KB)
+
+### luftstrahl-rohr
+
+- `Abel_etal_2006_SynchronizationOrganPipes_arXiv0506094.pdf` (683.7 KB)
+- `Auvray_etal_2015_VocalTractRecorder_arXiv1601.05545.pdf` (1.7 MB)
+- `Bak_1976_BlowingTechniqueRecorder_ARIPUC10.pdf` (28.8 MB)
+- `Bastien_etal_2025_IntonationProfileRecorder_POMA58.pdf` (3.0 MB)
+- `Blanc_etal_2010_ScalingFluteLike_ActaAcust96.pdf` (1.2 MB)
+- `Botros_Smith_Wolfe_2003_VirtualFlute_SMAC03.pdf` (74.9 KB)
+- `Castellengo_1999_FluteTransients_Acustica85.pdf` (2.0 MB)
+- `DelaCuadra_Vergez_2008_JetVisualization_arXiv0811.0333.pdf` (2.1 MB)
+- `Dickens_2007_flute-thesis_main.zip` (53.1 KB)
+- `Edskes_etal_2022_OpenEndOrganPipe_arXiv2203.15042.pdf` (509.8 KB)
+- `Ernoult_Fabre_2017_WindowImpedanceRecorder_Acustica103.pdf` (714.2 KB)
+- `Fletcher_1975_AcousticalCorrelatesFlutePerformance_JASA.pdf` (426.6 KB)
+- `HERKUNFT.md` (4.7 KB)
+- `Hurtado_etal_2023_FlutistRobot_FA2023.pdf` (7.0 MB)
+- `Nordblom_Bader_2025_VocalTractRecorderCFD_FA2025.pdf` (7.5 MB)
+- `Rucz_KeglTourneix_2026_HungarianFolkFlute_FA2026.pdf` (865.7 KB)
+- `Segoufin_2000_These_LAM.pdf` (3.7 MB)
+- `SHA256SUMS` (2.6 KB)
+- `Terrien_etal_2014_FlautasDeChinos_arXiv1402.3143.pdf` (800.7 KB)
+- `Terrien_etal_2014_RegimeChangeMouthPressure_arXiv1403.7487.pdf` (520.1 KB)
+- `Terrien_Vergez_Fabre_2013_ToyModel_arXiv1207.7136.pdf` (2.2 MB)
+- `Wolfe_etal_2001_ImpedanceSpectraFlutes_JSV.pdf` (575.4 KB)
+- `Wolfe_Smith_2003_CrossFingering_JASA.pdf` (1.0 MB)
+- `Yoshikawa_Kajiwara_2015_CrossFingeringsShakuhachi_AST.pdf` (1.2 MB)
 
 ### messung
 
@@ -582,7 +609,7 @@
 
 *Stand 2026-12-31.*
 
-**Gesamt:** 515 Dateien, 1.5 GB.
+**Gesamt:** 539 Dateien, 1.5 GB.
 
 ### .
 
@@ -1002,6 +1029,33 @@
 - `Wolfe_etal_ScienceOfArticulation_UNSW.pdf` (568.6 KB)
 - `Wolfe_Fletcher_Smith_2015_InteractionsWindInstrumentsPlayers_ActaAcustica101.pdf` (24.8 MB)
 - `Ziegenhals_2010_Vuvuzela_DAGA2010.pdf` (370.4 KB)
+
+### luftstrahl-rohr
+
+- `Abel_etal_2006_SynchronizationOrganPipes_arXiv0506094.pdf` (683.7 KB)
+- `Auvray_etal_2015_VocalTractRecorder_arXiv1601.05545.pdf` (1.7 MB)
+- `Bak_1976_BlowingTechniqueRecorder_ARIPUC10.pdf` (28.8 MB)
+- `Bastien_etal_2025_IntonationProfileRecorder_POMA58.pdf` (3.0 MB)
+- `Blanc_etal_2010_ScalingFluteLike_ActaAcust96.pdf` (1.2 MB)
+- `Botros_Smith_Wolfe_2003_VirtualFlute_SMAC03.pdf` (74.9 KB)
+- `Castellengo_1999_FluteTransients_Acustica85.pdf` (2.0 MB)
+- `DelaCuadra_Vergez_2008_JetVisualization_arXiv0811.0333.pdf` (2.1 MB)
+- `Dickens_2007_flute-thesis_main.zip` (53.1 KB)
+- `Edskes_etal_2022_OpenEndOrganPipe_arXiv2203.15042.pdf` (509.8 KB)
+- `Ernoult_Fabre_2017_WindowImpedanceRecorder_Acustica103.pdf` (714.2 KB)
+- `Fletcher_1975_AcousticalCorrelatesFlutePerformance_JASA.pdf` (426.6 KB)
+- `HERKUNFT.md` (4.7 KB)
+- `Hurtado_etal_2023_FlutistRobot_FA2023.pdf` (7.0 MB)
+- `Nordblom_Bader_2025_VocalTractRecorderCFD_FA2025.pdf` (7.5 MB)
+- `Rucz_KeglTourneix_2026_HungarianFolkFlute_FA2026.pdf` (865.7 KB)
+- `Segoufin_2000_These_LAM.pdf` (3.7 MB)
+- `SHA256SUMS` (2.6 KB)
+- `Terrien_etal_2014_FlautasDeChinos_arXiv1402.3143.pdf` (800.7 KB)
+- `Terrien_etal_2014_RegimeChangeMouthPressure_arXiv1403.7487.pdf` (520.1 KB)
+- `Terrien_Vergez_Fabre_2013_ToyModel_arXiv1207.7136.pdf` (2.2 MB)
+- `Wolfe_etal_2001_ImpedanceSpectraFlutes_JSV.pdf` (575.4 KB)
+- `Wolfe_Smith_2003_CrossFingering_JASA.pdf` (1.0 MB)
+- `Yoshikawa_Kajiwara_2015_CrossFingeringsShakuhachi_AST.pdf` (1.2 MB)
 
 ### messung
 

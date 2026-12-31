@@ -1,0 +1,18 @@
+# Blasdruck je Note, bei dem eine Altblockflöte in F rein spielt (A4 = 440 Hz), künstlich angeblasen: abgelesen aus Bak 1976
+# Fig. 20 (ARIPUC 10, S. 269); Ablesefehler rund 2 %. Kein Druck eines Spielers und keine Stärke.
+taste	note	druck_pa
+65	F4	55
+67	G4	54
+69	A4	82
+70	Bb4	85
+72	C5	124
+74	D5	126
+76	E5	118
+77	F5	120
+79	G5	135
+81	A5	130
+82	Bb5	133
+84	C6	178
+86	D6	210
+88	E6	249
+89	F6	328

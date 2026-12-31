@@ -1,7 +1,16 @@
 # Luftstrahl und Rohr (Klasse 9)
 
-> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** ohne Stufe —
-> noch kein Kern gebaut.
+> **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 38 in
+> Arbeit seit S327, noch kein Kern gebaut.
+
+## Stufe 38
+
+- [Quellen und Lücken je Instrument](2026-12-31_S327_quellen_und_luecken.md) (S327) — **hier anfangen**.
+- `recherche/`: Berichte der Werkbank [ls01](recherche/2026-12-31_S327_quellen_werkbank_ls01.md) und
+  [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) mit Befunden im Kopf, dazu Maße (Querflöte, Volksflöte)
+  und abgelesene Drücke als Tabellen. `proben/`: Resonanzen der Querflöte gegen die Messung, Fenster, Drücke.
+- [Bestandsaufnahme der Vorlage](2026-12-14_S274_bestandsaufnahme.md) (S274) und
+  [Befund am Ton](../anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md) (S311).
 
 ## Aus InstrumentsCalculation
 

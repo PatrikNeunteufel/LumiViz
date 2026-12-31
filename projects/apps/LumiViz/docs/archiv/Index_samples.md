@@ -12,7 +12,7 @@
 
 *Stand 2026-12-31.*
 
-**Gesamt:** 746 Dateien, 8.7 GB.
+**Gesamt:** 749 Dateien, 8.7 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .tsv 1, (ohne) 1, .gz 1 |
 | `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 7 | 22.3 MB | .npz 2, .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
 
 ### Klasse 3 - Bogen-Saite/PamiesVila_Zenodo17207713
 
@@ -102,6 +103,12 @@
 - Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Reed Aerophones/Tenor Saxophone`;
 - Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
 - Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
+
+### Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz
+
+- HERKUNFT.md: Herkunft — Eingangsimpedanz der Querflöte Pearl PF-661 mit C-Fuß, 45 Griffe
+- Quelle:** https://www.phys.unsw.edu.au/music/flute/Cfoot.xlsx (UNSW, Music Acoustics), abgerufen 2026-12-31, LumiViz S327 (FL1 a).
+- Lizenz:** keine angegeben. **Nur lokal**, nicht ins Repo und nicht ausliefern (FL2 a).
 <!-- SYSTEM:ENDE -->
 
 <!-- WECHSEL:ANFANG -->
@@ -109,7 +116,7 @@
 
 *Stand 2026-12-31.*
 
-**Gesamt:** 45515 Dateien, 50.6 GB.
+**Gesamt:** 45518 Dateien, 50.6 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -140,6 +147,7 @@
 | `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .csv 1, .gz 1, .tsv 1 |
 | `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 5 | 17.3 MB | .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .tsv 1, .md 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
 | `loops` | 540 | 89.3 MB | .wav 537, .zip 3 |
 | `OLPC` | 40 | 5.2 MB | .wav 40 |
 | `Salamander` | 647 | 1.8 GB | .wav 641, .py 2, .sfz 2, .md 1, (ohne) 1 |
@@ -363,6 +371,12 @@
 - Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Reed Aerophones/Tenor Saxophone`;
 - Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
 - Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
+
+### Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz
+
+- HERKUNFT.md: Herkunft — Eingangsimpedanz der Querflöte Pearl PF-661 mit C-Fuß, 45 Griffe
+- Quelle:** https://www.phys.unsw.edu.au/music/flute/Cfoot.xlsx (UNSW, Music Acoustics), abgerufen 2026-12-31, LumiViz S327 (FL1 a).
+- Lizenz:** keine angegeben. **Nur lokal**, nicht ins Repo und nicht ausliefern (FL2 a).
 
 ### loops
 
