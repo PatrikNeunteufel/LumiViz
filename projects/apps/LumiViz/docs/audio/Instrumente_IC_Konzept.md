@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.258.0  
+> **Version:** 0.259.0  
 > **Datum:** 2026-12-31 (Session 326)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3541,7 +3541,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 | 37-5 | **erledigt 2026-12-30 (S325, RO14 a, RO15 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S325_weg_der_staerke.md)), als Probe:** Weg der Stärke und Verlauf über die Lage: Blasdruck nach Fuks & Sundberg, Lippe (Resonanz, Dämpfung, Öffnung) je Note gestimmt, Ansatz. Alle vier Einzelrohrblätter | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 37-1; **Haltepunkt** Weg der Stärke |
 | 37-6 | **erledigt 2026-12-30 (S326, RO16 a, [Bericht](../modellierung/rohrblatt-rohr/2026-12-30_S326_doppelrohrblatt.md)), als Probe:** Doppelrohrblatt: Kennlinie nach Almeida 2007, Rohr und Hülse als Teil der Bohrung, Satz des Fagotts nach Grothe 2014, für die Oboe übertragen | wie 37-5 für Oboe und Fagott |
 | 37-7 | **erledigt 2026-12-31 (S326, RO17 a bis RO21 a, [Teilplan](../modellierung/rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md), [Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_stimmer.md)):** Kern `reedPipe` unter `InstrumentModels/woodwind/`: Tafel mit Quellen, laufende Anregung (*expression*, *pitch*, *vibrato*, Lippe), Zufall und Atemgeräusch, Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
-| 37-8 | **in Arbeit seit 2026-12-31 (S326, RO22 a bis RO25 a, Schnittfolge 37-8a bis 37-8f unten); 37-8a erledigt ([Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_bindung.md)), 37-8b erledigt ([Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_glissando_triller.md)), 37-8c erledigt ([Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_zunge_klang.md)), 37-8d erledigt ([Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_luftfluss.md), offen RO26), 37-8e erledigt ([Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_app_spielweisen.md), offen RO27):** App und Spielweisen: Legato über Griffwechsel, *Soft tongue*, Staccato, Bend, Glissando der Klarinette, Triller, Flatterzunge, Growl, Subtone, Slap; Atmung (*Lungs*) wie am Blech | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
+| 37-8 | **erledigt 2026-12-31 (S326, RO22 a bis RO25 a; Berichte [Bindung](../modellierung/rohrblatt-rohr/2026-12-31_S326_bindung.md), [Glissando und Triller](../modellierung/rohrblatt-rohr/2026-12-31_S326_glissando_triller.md), [Zunge und Klang](../modellierung/rohrblatt-rohr/2026-12-31_S326_zunge_klang.md), [Luftfluss](../modellierung/rohrblatt-rohr/2026-12-31_S326_luftfluss.md), [App](../modellierung/rohrblatt-rohr/2026-12-31_S326_app_spielweisen.md); offen RO26, RO27):** App und Spielweisen: Legato über Griffwechsel, *Soft tongue*, Staccato, Bend, Glissando der Klarinette, Triller, Flatterzunge, Growl, Subtone, Slap; Atmung (*Lungs*) wie am Blech | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
 | 37-9 | `.lvinst` der sechs Instrumente (Namen vorlegen), Pegel, Katalog, MIDI-Tabelle, Quellen, Loops der Nuancen, Hörliste `rohrblatt_37` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
 | 37-10 | Ein ganzes Stück mit Begleitung für Rohrblätter (Kandidaten mit Ausgabe vorlegen); KV 550 und *Carmen* bleiben bei den Stufen 38 und 40 | alle Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
 | 37-11 | Abschluss: Bericht der Klasse, Modul-Doku, Handbuch, Sichttest, Journal, Quellpakete; Vorlage `08_rohrblatt_rohr` archivieren | Lauf nach GS19-2 a |
@@ -3961,6 +3961,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.256.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8c erledigt. |
 | 0.257.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8d erledigt; offen RO26 (Luftfluss von Klarinette und Altsaxophon). |
 | 0.258.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8e erledigt; offen RO27 (*Spread* an den Rohrblättern). |
+| 0.259.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8f und damit 37-8 erledigt. |
 | 0.255.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8b erledigt, RO25 a gemessen. |
 | 0.254.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: RO22 a bis RO25 a, Schnittfolge 37-8, 37-8a erledigt. |
 | 0.253.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-7f und 37-7g und damit 37-7 erledigt. |

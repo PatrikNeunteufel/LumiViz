@@ -9,11 +9,13 @@
  * the time step and are not in the table.
  *
  * **Tuned** (37-7f): pressure, closing pressure, opening, resonance and damping per key at pp and ff, the correction of the pitch at pp, mf
- * and ff, `strengthAtLevel2` … `20` with `dynamicRange` (`common/Dynamics.hpp`) and `releaseTime`.
+ * and ff, `strengthAtLevel2` … `20` with `dynamicRange` (`common/Dynamics.hpp`), `releaseTime` and the air flow at pp, mf and ff (37-8d; the
+ * sound does not read it).
  *
- * **Adapter** (note path; bound notes come with 37-8): held from the start of the first note to the end of the last. *Expression* times
+ * **Adapter** (chain path): held from the start of the first note to the end of the last. *Expression* times
  * *breath* (0 … 2) acts on the velocity level in dB, at most ff (as on brass, XB1 a, SB1-1 a). *Pitch* and *vibrato* in cents. *Lip* −1 … 1.
  * The switch lane *softAttack* starts the note softly (RO21 a); without the lane the value of the table holds.
+ * *Slap* is read at the first note of a chain, *Staccato* at the last; flutter tongue, growl, subtone and trill at each note (37-8b, 37-8c).
  *
  * The rate of the calculation (96 kHz) stays inside: the core puts the note out at the rate of the job, so tails, lanes and inner
  * quantities of the app need no conversion and `CoreInfo::fixedRate` stays 0.

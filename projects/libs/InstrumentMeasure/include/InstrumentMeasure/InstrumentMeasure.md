@@ -1,6 +1,6 @@
 # InstrumentMeasure — Messkette und Setzen
 
-> **Version:** 0.41.0  
+> **Version:** 0.41.1  
 > **Datum:** 2026-12-31  
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34e; 34f Stimmen; 34g der Stimmer der Klasse 4; 34j der Stimmer der Klasse 10; 34k der Stimmer der Klasse 2, Rechenfassung 2; 34m das Messen, der Stimmer und der Prüfstand Anblasschwelle der Klasse 7; 36 der Stimmer der Klasse 3; 37 der Stimmer der Klasse 8)  
@@ -95,7 +95,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 - `test_InstrumentMeasureRoundTrip.cpp` — `*34k-7c*`: der Entwurf des Umlauf-Filters (`RoundTripDesign`), Rechenaufwand und Schalter Rangverlust (RZ2 a); Messfall `LUMIVIZ_34K7C_MEASUREMENT`.
 - `test_InstrumentModelsPluck.cpp` (der Grundton aus den Teiltönen), `test_InstrumentModelsPluckReference.cpp` (`PluckTuning`, Schreiber der Tafel `LUMIVIZ_PLUCK_ROUND_TRIP_WRITE`), `test_InstrumentModelsReed.cpp` (`ReedTuning`, alle vier mit `LUMIVIZ_34J_TUNE=1`), `test_InstrumentModelsBrassSlur.cpp` (`Slur`), in `test_InstrumentModelsBrass.cpp` der Wächter `*34m-10d-3*` (`SustainedTone`).
 - `test_InstrumentModelsBow.cpp` — `*36-7*the tuner*`: `BowTuning` stimmt eine Taste wie in `werte/bow_path.json` und hält auf das Signal an.
-- `test_InstrumentMeasureReedPipe.cpp` — `*37-7f*`, `*37-7g*`, `*37-8a*` (Wächter der gebundenen Paare): `ReedPipeTuning` zweimal gleich, Abbruch auf das Signal, das Nachstellen gegen `werte/reed_pipe.txt`; Wächter „jede Taste spielt ihr Register“; die Schwellen aus 37-1 mit bekannten Abweichungen; Ausgabe je Rate; Abdrücke. Schreiber `LUMIVIZ_REED_PIPE_WRITE=<name>,…|all`, `LUMIVIZ_REED_PIPE_KNOWN_WRITE=1`, `LUMIVIZ_REED_PIPE_FINGERPRINT_WRITE=1`, Messfall `LUMIVIZ_37_7F_MEASUREMENT=<datei.md>`.
+- `test_InstrumentMeasureReedPipe.cpp` — `*37-7f*`, `*37-7g*`, die Wächter der Spielweisen `*37-8a*` (gebundene Paare), `*37-8b*` (nach *Slide* und Triller), `*37-8c*` (Zunge und Klang) und `*37-8d*` (Luftfluss je Taste): `ReedPipeTuning` zweimal gleich, Abbruch auf das Signal, das Nachstellen gegen `werte/reed_pipe.txt`; Wächter „jede Taste spielt ihr Register“; die Schwellen aus 37-1 mit bekannten Abweichungen; Ausgabe je Rate; Abdrücke. Schreiber `LUMIVIZ_REED_PIPE_WRITE=<name>,…|all`, `LUMIVIZ_REED_PIPE_KNOWN_WRITE=1`, `LUMIVIZ_REED_PIPE_FINGERPRINT_WRITE=1`, Messfall `LUMIVIZ_37_7F_MEASUREMENT=<datei.md>`.
 - `test_LoopSalamanderSearch.cpp` — LM einfach und je Block (7.5.10, 7.5.12); die Flügel-Suche über `fitting`
   (`LUMIVIZ_75_SEARCH2`, mit `…_ITERATIONEN` für eine kurze Probe).
 
@@ -103,6 +103,7 @@ Das Ergebnis ist ein Vorschlag (L18).
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.41.1 | 2026-12-31 | Session 326 (37-8f, nur Doku). §4: die Wächter 37-8b bis 37-8d. |
 | 0.41.0 | 2026-12-31 | Session 326 (37-8d). `ReedPipeTuning`: `measureAirFlow`; `settleReedPipe` misst die drei Kurven des Luftflusses. |
 | 0.40.0 | 2026-12-31 | Session 326 (37-8a). `ReedPipeTuning`: `measurePipeSlur`, `PipeSlur`. |
 | 0.39.0 | 2026-12-31 | Session 326 (37-7f). `ReedPipeTuning` neu, eingetragen in `tuners()`. Die übrigen Stimmer unverändert. |

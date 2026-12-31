@@ -22,6 +22,12 @@
  * would sound as noise between the partials) move the pitch in cents and the strength — a fluctuation of the pressure alone acts very unevenly over the keys; the noise is the turbulence of the jet, a jump of the pressure ε·½ρU²·ξ in the mouthpiece with the smoothed velocity U of the jet
  * and ξ through a band-pass centred at K·U, drawn at half the rate of the calculation. All between pp, mf and ff over the strength.
  *
+ * **Bound notes (37-8a):** a chain is one tone: at a change the tube of the next fingering joins at the same reed and the wave turns from one to
+ * the other, while lip, pressure and pitch move. *Slide*, *Fall* and *Doit* run over the fingerings in between, a trill alternates between two (37-8b).
+ *
+ * **Tongue and sound (37-8c):** *Staccato* stops the reed with the tongue, *Slap* pulls it off and lets it go, flutter tongue swings pressure and
+ * lip, growl adds a sung pressure, *Subtone* blows at a part of the strength through a smaller slit with more breath noise.
+ *
  * **Air (37-8d):** what the player breathes out is the mean flow through the slit. It follows from pressure and lip and is measured on the held
  * tone at pp, mf and ff; the note does not read it, the lungs of the planning do (`airFlowAt`).
  *
