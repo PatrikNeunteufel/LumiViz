@@ -1,7 +1,7 @@
 # Klasse 8, Rohrblatt: Spielweisen in der App (37-8e)
 
 > **Sitzung:** S326 (2026-12-31), Opus 5.6; fünfter Schritt der Schnittfolge 37-8 (RO23 a, [Konzept §6b](../../audio/Instrumente_IC_Konzept.md)).  
-> **Stand:** gebaut nach der gebilligten Skizze (RO24 a, RO25 a). Offen: *Spread* an den Rohrblättern (§5, RO27).  
+> **Stand:** gebaut nach der gebilligten Skizze (RO24 a, RO25 a). *Spread* bleibt an den Rohrblättern aus (§5, RO27 a).  
 > **Code:** `loop/Articulation`, `loop/Loop`, `loop/PedalPlan`, `loop/Instrument`, `loop/InstrumentEditor`; `CoreInfo::reedArticulation`, `CoreType::reedAirLawsFrom` (`InstrumentCore` 0.37.0,
 > `InstrumentModels` 0.93.0); Tests `*37-8e*`.
 
@@ -48,7 +48,9 @@ bleiben Tempo und Beginn. Der Hinweis zur Linie *lip* heißt am Rohrblatt „loo
 
 Nicht dabei, weil die Skizze es nicht enthält: ein eigenes Menü *Bend* (der Bend läuft über die Spur *Pitch*) und *Play as* im Creator. Größere Triller als ein Ganzton kennt die Datei, das Menü nicht.
 
-## 5. *Spread* fehlt an den Rohrblättern (RO27)
+## 5. *Spread* fehlt an den Rohrblättern (RO27 a)
+
+✅ **RO27 a** (Patrik S326): *Spread* bleibt aus, bis eine gemessene Streuung vorliegt.
 
 *Spread* gibt am Blech jedem Vorkommen einer Note einen festen kleinen Versatz auf der Lippe, nach der Streuung von Trompetern (Bertsch 1998). An den Rohrblättern ist der Schalter ausgeblendet:
 

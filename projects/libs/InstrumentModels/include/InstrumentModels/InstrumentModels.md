@@ -5,7 +5,7 @@
 > **Typ:** CppModuleDoc  
 > **Status:** gebaut (Stufe 34d: der Flügel; 34g: Klasse 4, der Kern `bar`; 34h: Klasse 5, der Kern `membrane`; 34i: Klasse 1 ohne Flügel — Upright, Honky-tonk, CP-70 auf `hammerString`, der Kern `struckString`; 34j: Klasse 10, der Kern `freeReed`; 34k: Klasse 2, der Kern `pluckedString` Rechenfassung 2; 34m: Klasse 7, der Kern `lipReed` Rechenfassung 4 (Lippe mit zwei Schwingungen, 34m-10g-3), Rechenzeit mit AVX seit 34m-7c, laufende Anregung und Spielweisen seit 34m-8, Filter je Rate und spielbare Tasten seit 34m-9; 36: Klasse 3, der Kern `bowedString`, solo und als Gruppe; 37: Klasse 8, der Kern `reedPipe`, gestimmt seit 37-7f)  
 > **Modul:** InstrumentModels (STATIC, `projects/libs/InstrumentModels`)  
-> **Namespace:** `lumi::core_models` (Fabrik, geteilte Bausteine), je Klasse `lumi::core_models::<klasse>` (`lumi::core_models::hammer`, `lumi::core_models::stringIndex`, `lumi::core_models::tonebar`, `lumi::core_models::drum`, `lumi::core_models::reed`, `lumi::core_models::pluck`, `lumi::core_models::brass`, `lumi::core_models::bow`), dazu `lumi::core_models::umlauf` (`gemeinsam/Umlauf`) und `lumi::core_models::dynamics` (`gemeinsam/Dynamik`)  
+> **Namespace:** `lumi::core_models` (Fabrik, geteilte Bausteine), je Klasse `lumi::core_models::<klasse>` (`lumi::core_models::hammer`, `lumi::core_models::stringIndex`, `lumi::core_models::tonebar`, `lumi::core_models::drum`, `lumi::core_models::reed`, `lumi::core_models::pluck`, `lumi::core_models::brass`, `lumi::core_models::bow`, `lumi::core_models::woodwind`), dazu `lumi::core_models::umlauf` (`gemeinsam/Umlauf`) und `lumi::core_models::dynamics` (`gemeinsam/Dynamik`)  
 > **Abhängigkeiten:** InstrumentCore (PUBLIC), Standardbibliothek; kein Qt, kein `windows.h`  
 > **Zielgruppe:** Entwickler  
 > **Sprache:** Deutsch
@@ -203,6 +203,18 @@ dieser einen Bibliothek. Jede Übernahme steht im
   ist nichts übernommen (BO1 a, Journal J105).
 - Übersicht, Zielgrößen, bekannte Abweichungen: `apps/LumiViz/docs/modellierung/bogen-saite/README.md`.
 
+### 3.8 Rohrblatt und Rohr — Kern `reedPipe` (37)
+
+- **Ein Kern, sechs Instrumente:** Klarinette (Tasten 50–84), Sopran- (56–87), Alt- (49–80) und Tenorsaxophon (44–75), Oboe (58–84), Fagott (34–65). Einstimmig; andere Tasten bleiben stumm.
+- **Das Rohr** ist je Griff die Reflexion der ganzen Bohrung mit ihren Löchern (`Pipe`, RO13 a); mit offenem Registerloch ist es dort geteilt (RO15 a). **Das Blatt** hat einen Freiheitsgrad unter der
+  Lippe, einzeln oder doppelt (`Reed`). Gerechnet wird fest bei 96 kHz (RO20 a), der Kern setzt den Ton selbst auf die Rate der Ausgabe um.
+- **Stärke:** Stufe, *expression* und *breath* führen Blasdruck und Lippe zugleich (RO14 a). *pitch* und *vibrato* ändern den Takt der Rechnung, *lip* die Öffnung.
+- **Gebundene Noten** (`ToneJob`-Kette): *Legato*, *Soft tongue*, *Slide*; dazu je Note *Staccato*, *Slap*, *Flutter tongue*, *Growl*, *Subtone*, *Fall*, *Doit*, Triller.
+- **Mit einer Saat** schwankt der Ton und trägt ein Atemgeräusch; ohne Saat ist er jedes Mal Bit für Bit gleich. Der Luftfluss folgt aus dem Modell (`airFlowAt`).
+- **Gestimmt** in `InstrumentMeasure/ReedPipeTuning`; Bezug `werte/reed_pipe.txt`, `reed_pipe_core.txt`, `reed_pipe_known.txt`, vom Kern selbst geschrieben. Aus IC ist nichts übernommen (RO4 a, Journal
+  J107, J108).
+- Übersicht, Zielgrößen, bekannte Abweichungen: `apps/LumiViz/docs/modellierung/rohrblatt-rohr/README.md`.
+
 ## 4. Tests
 
 - `tests/unit/UnitTests/test_InstrumentModelsBowedString.cpp` — `*36-4 bowed string*`: Tonhöhe und Abklingen je Teilton aller 16 Saiten, Vibrato und
@@ -254,6 +266,7 @@ dieser einen Bibliothek. Jede Übernahme steht im
 | Version | Datum | Änderung |
 |---|---|---|
 | — | 2026-12-30 | Session 323 (36-12), nur Doku: §3.7 der Kern `bowedString`; Kopf mit Klasse 3. |
+| — | 2026-12-31 | Session 326 (37-11), nur Doku: §3.8 der Kern `reedPipe`. |
 | 0.94.0 | 2026-12-31 | Session 326 (Bibliothek 0.94.0). 37-10 (RO32 a): die Klarinette mit B5 und C6 im dritten Register — `Fingering::resonance` bis 3, zwei Griffe in `Bores`, Ziele der Klangfarbe für Register 3. Die übrigen Instrumente klingen gleich. |
 | 0.93.1 | 2026-12-31 | Session 326 (37-8f, nur Doku; Bibliothek 0.93.0). §3 `woodwind/` und `common/DotProduct` mit den Schnittstellen aus 37-7f bis 37-8e, §4 die Tests der Klasse 8. |
 | 0.93.0 | 2026-12-31 | Session 326 (Bibliothek 0.93.0). 37-8e: `reedPipe` meldet `blownArticulation` und `reedArticulation`, dazu `reedAirLawsFrom` (Subtone am kleineren Spalt, Staccato bis zum Schluss des Blatts). Der Klang ist unverändert. |

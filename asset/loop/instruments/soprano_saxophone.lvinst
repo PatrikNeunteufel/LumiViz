@@ -697,7 +697,7 @@
                 "lipReach": 1.25,
                 "noteMax": 87,
                 "noteMin": 56,
-                "outputReference": 3.34576,
+                "outputReference": 3.34578013420105,
                 "pitchCorrectionFf": {
                     "evidence": "computed",
                     "overrides": [],

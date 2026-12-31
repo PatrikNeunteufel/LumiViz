@@ -68,9 +68,10 @@ TEST_CASE("Listening lists AU3-1 a: the list in the repo and the one at the list
     // S182: three from LumiViz (stab_34g, membran_34h, klasse1_34i), eleven from IC; S186 (LG1 a): IC 01, 04, 05
     // replaced by the three from LumiViz, removed from the repo (at the listening place with `abgeloest.txt`) — eight
     // from IC remain; S192 (34j-9): IC 10 replaced by `zunge_34j` — four from LumiViz, seven from IC; S299 (34l-3): IC
-    // 02 replaced by `zupf_34k`, IC 07 by `blech_34m` — nine from LumiViz, five from IC; S323 (36-12): IC 03 replaced by the list of 36-10f — four from IC
+    // 02 replaced by `zupf_34k`, IC 07 by `blech_34m` — nine from LumiViz, five from IC; S323 (36-12): IC 03 replaced by the list of 36-10f — four from IC;
+    // S326 (37-11): IC 08 replaced by the list of 37-9 — three from IC
     CHECK(lists >= 11);
-    for (const char* replaced : {"01_hammer_saite", "02_zupf_saite", "03_bogen_saite", "04_platte_stab", "05_membran", "07_lippe_rohr", "10_zunge"})
+    for (const char* replaced : {"01_hammer_saite", "02_zupf_saite", "03_bogen_saite", "04_platte_stab", "05_membran", "07_lippe_rohr", "08_rohrblatt_rohr", "10_zunge"})
         CHECK_MESSAGE(!QDir(hoerliste::repo().absoluteFilePath(QStringLiteral("hoertest/listen/ic/") + QLatin1String(replaced))).exists(),
                       replaced << " is replaced (LG1 a) — do not put it back into the repo");
 }

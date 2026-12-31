@@ -1,7 +1,7 @@
 # Ganze Stücke für die Rohrblätter — Kandidaten (37-10)
 
 > **Sitzung:** S326 (2026-12-31), Opus 5.6; Stufe 37-10 ([Konzept §6b](../../../audio/Instrumente_IC_Konzept.md)).  
-> **Stand:** RO31 a und RO32 a entschieden; KV 498 übertragen und gebaut (§7), nicht gehört. Offen: RO33 (Tempo, §6).  
+> **Stand:** RO31 a bis RO33 a entschieden; KV 498 übertragen und gebaut (§7), nicht gehört.  
 > **Belegkraft:** Ausgaben und Lizenzen als Feldinhalt der IMSLP- und Mutopia-Seiten gelesen, nicht am Scan. Umfänge nur dort, wo „gezählt“ steht.
 
 ## 1. Bedingungen
@@ -50,7 +50,9 @@ Die Bratsche hat Triller und einzelne Mehrklänge. Triller kennt die Note nur am
 Mutopia: die Listen *Clarinet*, *Oboe*, *Bassoon*, *Saxophone* ganz gelesen (29, 40, 37 und 2 Einträge). IMSLP: nur die Seiten der genannten Werke. Brahms op. 114, 115, 120, Beethoven op. 11, Mozart KV 370
 und Schumann op. 73 sind nicht weiter verfolgt. Kein Treffer ist kein Beweis.
 
-## 6. Tempo (RO33 offen)
+## 6. Tempo
+
+✅ **RO33 a** (Patrik S326): ♪ = 132, ♩ = 135, ♩ = 127, nach dem Median der Aufnahmen. Kipppunkte im [Konzept §6b](../../../audio/Instrumente_IC_Konzept.md).
 
 Gedruckt sind nur Wörter: *Andante* (6/8), *Menuetto* (3/4), *Rondo. Allegretto* (4/4). Breidenstein, *Mozart's Tempo-System* (2019), nennt für den ersten Satz ♪ = 132 (nach Benary 1989) und
 begrenzt das Tempo durch die Vierundsechzigstel (S. 202 f.); das Menuett ohne Tempowort zählt er vorsichtig zu *Menuetto Allegretto* (S. 236).

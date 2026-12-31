@@ -14,6 +14,7 @@
  */
 #include <doctest.h>
 
+#include "InstrumentModels/Cores.hpp"
 #include "LoopWithoutEngine.hpp"
 #include "ReedPipeTuned.hpp"
 #include "UI/widgets/OperationHelp.hpp"
@@ -616,7 +617,7 @@ TEST_CASE("Loop reed pipe 37-8e: every way of playing through the instrument edi
 namespace
 {
 
-/// The instrument as the program writes it: the preset with its sources, the tuned curves and the reference of `werte/reed_pipe.txt`,
+/// The instrument as the program writes it: the preset with its sources, the tuned curves of `werte/reed_pipe.txt`, the reference computed,
 /// no pedals (a reed instrument has no damper; the table carries the key range, KL4 a).
 Instrument bundledReed(const std::string& name)
 {
@@ -635,6 +636,8 @@ Instrument bundledReed(const std::string& name)
     for (const core_models::ParameterSpec& a : table.values)
         if (a.tuned) values.rememberFingerprint(a.name, core_models::inputsFingerprint(table, values, a.name));
     std::sort(values.tunedFrom.begin(), values.tunedFrom.end());  // as a file gives them back
+    // `werte/reed_pipe.txt` carries six digits; the file gets the reference its own values give, as the guard 34f recomputes it
+    values.set(std::string(wood::kReference), core_models::normalizeByTable(core_models::cores(), wood::kCoreName, values));
 
     Instrument i;
     i.title = QString::fromStdString(reedpipe::preset(name).title);

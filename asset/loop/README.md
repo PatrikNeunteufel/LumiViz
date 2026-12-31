@@ -877,7 +877,7 @@ Takt an der Ausgabe Breitkopf & Härtel 1879 geprüft; die berichtigten Takte st
 
 Beim Rondo zählen die Töne der Takte 132 bis 152 doppelt, weil sie wegen der zwei Klammern in zwei Mustern stehen.
 
-**Tempo** (RO33 offen): ♪ = 132, ♩ = 135, ♩ = 127, nach dem Median der Spieldauern von Aufnahmen; gedruckt sind nur Wörter. Die
+**Tempo** (RO33 a): ♪ = 132, ♩ = 135, ♩ = 127, nach dem Median der Spieldauern von Aufnahmen; gedruckt sind nur Wörter. Die
 Fermate in Takt 54 des ersten Satzes ist 1,28-mal so lang (AG4 a).
 
 **Stärke.** Klarinette und Bratsche mit dem gemessenen Umfang von pp bis ff (21,3 LU und 17,3 dB), gleichmäßig in dB geteilt, das

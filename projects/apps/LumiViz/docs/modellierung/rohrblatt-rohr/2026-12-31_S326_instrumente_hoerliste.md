@@ -11,14 +11,16 @@ Die Dateien entstehen aus den Vorlagen des Kerns `reedPipe` und den gestimmten K
 
 | Datei | Umfang | gemessen bei Pegel 1 (LUFS) | Pegel | Spanne der Lautheit über den Umfang (LU, Grenze 15) |
 |---|---|---|---|---|
-| `clarinet` | D3–C6 (seit 37-10; vorher D3–A♯5) | −10,8 (vor 37-10) | 0,686 (vorher 0,7435) | 11,0 (vor 37-10) |
+| `clarinet` | D3–C6 (seit 37-10; vorher D3–A♯5) | −10,1 (vorher −10,8) | 0,686 (vorher 0,7435) | 11,0 |
 | `soprano_saxophone` | G♯3–D♯6 | −7,6 | 0,5117 | 4,3 |
 | `alto_saxophone` | C♯3–G♯5 | −9,3 | 0,6202 | 5,6 |
 | `tenor_saxophone` | G♯2–D♯5 | −9,3 | 0,6263 | 5,0 |
 | `oboe` | A♯3–C6 | −6,5 | 0,4540 | 2,0 |
 | `bassoon` | A♯1–F4 | −13,0 | 0,9539 | 4,6 |
 
-*Spread* ist aus (RO27 offen). Der bisherige Klang „Sax“ heißt `synth_sax`, die Aufnahme „Alto Sax“ `sampled_alto_sax`; beide klingen Wert für Wert wie vorher (`loop_werte.txt`).
+*Spread* ist aus (RO27 a). Der bisherige Klang „Sax“ heißt `synth_sax`, die Aufnahme „Alto Sax“ `sampled_alto_sax`; beide klingen Wert für Wert wie vorher (`loop_werte.txt`).
+
+**Bezug der Lautheit** (berichtigt 2026-12-31, 37-11): Die Dateien trugen ihn auf sechs Stellen gerundet. Der Schreiber rechnet ihn jetzt aus den Werten der Datei, wie der Wächter „Instrument tuning 34f“.
 
 ## 2. MIDI
 

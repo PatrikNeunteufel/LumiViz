@@ -1,6 +1,6 @@
 # Übernahme-Journal — Bausteine aus IC und LumiViz in die Bibliotheken
 
-> **Version:** 0.46.0  
+> **Version:** 0.47.0  
 > **Datum:** 2026-12-31 (Sessions 175–326)  
 > **Typ:** Journal (Instrumente_IC_Konzept.md IK2-2 a: „jede Übernahme steht in `Uebernahme_Journal.md`“)  
 > **Status:** wird je Teilschritt fortgeschrieben  
@@ -465,12 +465,14 @@ Teilplan 37-1 bis 37-11 im Konzept §6b. Wie bei Klasse 3 zieht die Vorlage nich
 
 | Nr. | Baustein | Quelle | Ziel | Übernommen | Verworfen / geändert, warum |
 |---|---|---|---|---|---|
-| J107 | Kern, Stimmer und Wächter der Klasse 8 (37-7a bis 37-7g, 37-8a bis 37-8e, S326) | IC `klassen/08_rohrblatt_rohr` (unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/woodwind/` (`Bores`, `Pipe`, `Reed`, `ReedPipe`, `ReedPipeCore`, `ReedPipeGoals`), `InstrumentModels/common/StreamFir`, `InstrumentMeasure/ReedPipeTuning`; Teilplan `../rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md`; `instrumentcore` 0.37.0, `instrumentmodels` 0.93.0, `instrumentmeasure` 0.41.0 | nichts vom Rechenkern | **ersetzt:** Rohr ohne Löcher durch die Bohrung mit Griffen (RO10 a bis RO13 a), gemischtes Blatt durch Einzel- und Doppelrohrblatt unter der Lippe, Stärke über den Druck allein durch Druck und Lippe zugleich (RO14 a). Die Vorlage wird mit 37-11 archiviert |
+| J107 | Kern, Stimmer und Wächter der Klasse 8 (37-7a bis 37-7g, 37-8a bis 37-8e, S326) | IC `klassen/08_rohrblatt_rohr` (unter `harvest/`), nur gelesen und gemessen | `InstrumentModels/woodwind/` (`Bores`, `Pipe`, `Reed`, `ReedPipe`, `ReedPipeCore`, `ReedPipeGoals`), `InstrumentModels/common/StreamFir`, `InstrumentMeasure/ReedPipeTuning`; Teilplan `../rohrblatt-rohr/2026-12-30_S326_teilplan_kern.md`; `instrumentcore` 0.37.0, `instrumentmodels` 0.93.0, `instrumentmeasure` 0.41.0 | nichts vom Rechenkern | **ersetzt:** Rohr ohne Löcher durch die Bohrung mit Griffen (RO10 a bis RO13 a), gemischtes Blatt durch Einzel- und Doppelrohrblatt unter der Lippe, Stärke über den Druck allein durch Druck und Lippe zugleich (RO14 a) |
+| J108 | Abschluss der Klasse 8 (37-9 bis 37-11, S326) | IC `klassen/08_rohrblatt_rohr`, `werkzeuge/stimme_rohrblatt.cpp` (Vorlage seit S182 unter `harvest/`) | Bericht der Klasse `../rohrblatt-rohr/README.md`; Modul-Doku `InstrumentModels.md` §3.8; Quellpakete `instrumentcore` 0.37.0, `instrumentmodels` 0.94.0, `audiocore` 0.2.0, `instrumentmeasure` 0.42.0 | nichts; aus IC stammen nur die Recherchen unter `../rohrblatt-rohr/ic/` | **Archiviert, nicht gelöscht:** `E:\archive\LumiViz\entfernt\S326_37-11_harvest_klasse8` (6 Dateien, `SHA256SUMS` gegen den Arbeitsbaum geprüft), im Git-Verlauf zuletzt `8d0550b5` |
 
 ## 7. Changelog
 
 | Version | Datum | Änderung |
 |---|---|---|
+| 0.47.0 | 2026-12-31 | Session 326. §6i: Abschluss der Klasse 8 (J108). |
 | 0.46.0 | 2026-12-31 | Session 326. §6i neu: Stufe 37, der Kern `reedPipe`, keine Übernahme (J107). |
 | 0.45.0 | 2026-12-30 | Session 323. §6h neu: Stufe 36, keine Übernahme, Abschluss der Klasse 3 (J105). |
 | 0.44.0 | 2026-12-23 | Session 306. §6d: halbes Pedal (J106). |
