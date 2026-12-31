@@ -10,7 +10,7 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2026-12-31.*
+*Stand 2027-01-01.*
 
 **Gesamt:** 882 Dateien, 1.8 GB.
 
@@ -46,7 +46,7 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2026-12-31.*
+*Stand 2027-01-01.*
 
 **Gesamt:** 3214 Dateien, 4.0 GB.
 

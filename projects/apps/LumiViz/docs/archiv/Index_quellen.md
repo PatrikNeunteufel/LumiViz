@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2026-12-31.*
+*Stand 2027-01-01.*
 
-**Gesamt:** 539 Dateien, 1.5 GB.
+**Gesamt:** 562 Dateien, 1.6 GB.
 
 ### .
 
@@ -438,24 +438,47 @@
 - `Abel_etal_2006_SynchronizationOrganPipes_arXiv0506094.pdf` (683.7 KB)
 - `Auvray_etal_2015_VocalTractRecorder_arXiv1601.05545.pdf` (1.7 MB)
 - `Bak_1976_BlowingTechniqueRecorder_ARIPUC10.pdf` (28.8 MB)
+- `Bak_BlowingTechniquePitchTone_ARIPUC6.pdf` (3.8 MB)
 - `Bastien_etal_2025_IntonationProfileRecorder_POMA58.pdf` (3.0 MB)
+- `Bate_recorders.pdf` (136.9 KB)
 - `Blanc_etal_2010_ScalingFluteLike_ActaAcust96.pdf` (1.2 MB)
+- `Boehm_1871_bsb10990017_bild36.jpg` (191.1 KB)
+- `Boehm_1871_bsb10990017_bild37.jpg` (215.9 KB)
+- `Boehm_Miller_1908_FluteAndFlutePlaying.pdf` (5.5 MB)
+- `Bolton_tablaturgb.pdf` (161.3 KB)
 - `Botros_Smith_Wolfe_2003_VirtualFlute_SMAC03.pdf` (74.9 KB)
 - `Castellengo_1999_FluteTransients_Acustica85.pdf` (2.0 MB)
+- `Chin_Xia_2021_SixHoleRecorderBreathPressure_arXiv2107.08727.pdf` (3.3 MB)
 - `DelaCuadra_Vergez_2008_JetVisualization_arXiv0811.0333.pdf` (2.1 MB)
 - `Dickens_2007_flute-thesis_main.zip` (53.1 KB)
+- `Dickens_France_2007_AcousticsAustralia35.pdf` (825.0 KB)
 - `Edskes_etal_2022_OpenEndOrganPipe_arXiv2203.15042.pdf` (509.8 KB)
+- `Ernoult_2016_These_RegimesNonStationnaires.pdf` (9.1 MB)
 - `Ernoult_Fabre_2017_WindowImpedanceRecorder_Acustica103.pdf` (714.2 KB)
 - `Fletcher_1975_AcousticalCorrelatesFlutePerformance_JASA.pdf` (426.6 KB)
-- `HERKUNFT.md` (4.7 KB)
+- `Fletcher_Thwaites_1979_JetWaveAmplification_Acustica42.pdf` (1.2 MB)
+- `Garcia_etal_2011_RecorderPressureDatabase_NIME.pdf` (1.1 MB)
+- `HERKUNFT.md` (9.5 KB)
 - `Hurtado_etal_2023_FlutistRobot_FA2023.pdf` (7.0 MB)
+- `McKinnon_Colorado_HonorsThesis_recorder.pdf` (1.8 MB)
+- `Musikmuseet_Bergstroem_2013_tegning.pdf` (99.3 KB)
+- `Musikmuseet_Denner_alt_E33_Morgan1980.pdf` (2.9 MB)
+- `Musikmuseet_Denner_maal.pdf` (18.8 KB)
+- `Musikmuseet_Poerschmann_alt_CL417.pdf` (76.1 KB)
+- `Musikmuseet_sopranino_2009-3.pdf` (39.2 KB)
 - `Nordblom_Bader_2025_VocalTractRecorderCFD_FA2025.pdf` (7.5 MB)
+- `Price_etal_2015_RecorderJetAmplifier_arXiv1502.02170.pdf` (931.2 KB)
+- `Redcay_UNT_Boehm_AltoFlute.pdf` (5.4 MB)
+- `Rucz_etal_2023_ScalingWoodenFluePipes_FA2023.pdf` (2.5 MB)
 - `Rucz_KeglTourneix_2026_HungarianFolkFlute_FA2026.pdf` (865.7 KB)
+- `Scavone_daSilva_2005_BreathPressureFrequency_NIME.pdf` (653.3 KB)
 - `Segoufin_2000_These_LAM.pdf` (3.7 MB)
-- `SHA256SUMS` (2.6 KB)
+- `SHA256SUMS` (5.0 KB)
 - `Terrien_etal_2014_FlautasDeChinos_arXiv1402.3143.pdf` (800.7 KB)
 - `Terrien_etal_2014_RegimeChangeMouthPressure_arXiv1403.7487.pdf` (520.1 KB)
 - `Terrien_Vergez_Fabre_2013_ToyModel_arXiv1207.7136.pdf` (2.2 MB)
+- `Thwaites_Fletcher_1982_TurbulentJetsGrowth_Acustica51.pdf` (622.8 KB)
+- `Verge_Hirschberg_1995_TurbulenceNoiseFlue_hal-01157132.pdf` (191.0 KB)
 - `Wolfe_etal_2001_ImpedanceSpectraFlutes_JSV.pdf` (575.4 KB)
 - `Wolfe_Smith_2003_CrossFingering_JASA.pdf` (1.0 MB)
 - `Yoshikawa_Kajiwara_2015_CrossFingeringsShakuhachi_AST.pdf` (1.2 MB)
@@ -607,9 +630,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2026-12-31.*
+*Stand 2027-01-01.*
 
-**Gesamt:** 539 Dateien, 1.5 GB.
+**Gesamt:** 562 Dateien, 1.6 GB.
 
 ### .
 
@@ -1035,24 +1058,47 @@
 - `Abel_etal_2006_SynchronizationOrganPipes_arXiv0506094.pdf` (683.7 KB)
 - `Auvray_etal_2015_VocalTractRecorder_arXiv1601.05545.pdf` (1.7 MB)
 - `Bak_1976_BlowingTechniqueRecorder_ARIPUC10.pdf` (28.8 MB)
+- `Bak_BlowingTechniquePitchTone_ARIPUC6.pdf` (3.8 MB)
 - `Bastien_etal_2025_IntonationProfileRecorder_POMA58.pdf` (3.0 MB)
+- `Bate_recorders.pdf` (136.9 KB)
 - `Blanc_etal_2010_ScalingFluteLike_ActaAcust96.pdf` (1.2 MB)
+- `Boehm_1871_bsb10990017_bild36.jpg` (191.1 KB)
+- `Boehm_1871_bsb10990017_bild37.jpg` (215.9 KB)
+- `Boehm_Miller_1908_FluteAndFlutePlaying.pdf` (5.5 MB)
+- `Bolton_tablaturgb.pdf` (161.3 KB)
 - `Botros_Smith_Wolfe_2003_VirtualFlute_SMAC03.pdf` (74.9 KB)
 - `Castellengo_1999_FluteTransients_Acustica85.pdf` (2.0 MB)
+- `Chin_Xia_2021_SixHoleRecorderBreathPressure_arXiv2107.08727.pdf` (3.3 MB)
 - `DelaCuadra_Vergez_2008_JetVisualization_arXiv0811.0333.pdf` (2.1 MB)
 - `Dickens_2007_flute-thesis_main.zip` (53.1 KB)
+- `Dickens_France_2007_AcousticsAustralia35.pdf` (825.0 KB)
 - `Edskes_etal_2022_OpenEndOrganPipe_arXiv2203.15042.pdf` (509.8 KB)
+- `Ernoult_2016_These_RegimesNonStationnaires.pdf` (9.1 MB)
 - `Ernoult_Fabre_2017_WindowImpedanceRecorder_Acustica103.pdf` (714.2 KB)
 - `Fletcher_1975_AcousticalCorrelatesFlutePerformance_JASA.pdf` (426.6 KB)
-- `HERKUNFT.md` (4.7 KB)
+- `Fletcher_Thwaites_1979_JetWaveAmplification_Acustica42.pdf` (1.2 MB)
+- `Garcia_etal_2011_RecorderPressureDatabase_NIME.pdf` (1.1 MB)
+- `HERKUNFT.md` (9.5 KB)
 - `Hurtado_etal_2023_FlutistRobot_FA2023.pdf` (7.0 MB)
+- `McKinnon_Colorado_HonorsThesis_recorder.pdf` (1.8 MB)
+- `Musikmuseet_Bergstroem_2013_tegning.pdf` (99.3 KB)
+- `Musikmuseet_Denner_alt_E33_Morgan1980.pdf` (2.9 MB)
+- `Musikmuseet_Denner_maal.pdf` (18.8 KB)
+- `Musikmuseet_Poerschmann_alt_CL417.pdf` (76.1 KB)
+- `Musikmuseet_sopranino_2009-3.pdf` (39.2 KB)
 - `Nordblom_Bader_2025_VocalTractRecorderCFD_FA2025.pdf` (7.5 MB)
+- `Price_etal_2015_RecorderJetAmplifier_arXiv1502.02170.pdf` (931.2 KB)
+- `Redcay_UNT_Boehm_AltoFlute.pdf` (5.4 MB)
+- `Rucz_etal_2023_ScalingWoodenFluePipes_FA2023.pdf` (2.5 MB)
 - `Rucz_KeglTourneix_2026_HungarianFolkFlute_FA2026.pdf` (865.7 KB)
+- `Scavone_daSilva_2005_BreathPressureFrequency_NIME.pdf` (653.3 KB)
 - `Segoufin_2000_These_LAM.pdf` (3.7 MB)
-- `SHA256SUMS` (2.6 KB)
+- `SHA256SUMS` (5.0 KB)
 - `Terrien_etal_2014_FlautasDeChinos_arXiv1402.3143.pdf` (800.7 KB)
 - `Terrien_etal_2014_RegimeChangeMouthPressure_arXiv1403.7487.pdf` (520.1 KB)
 - `Terrien_Vergez_Fabre_2013_ToyModel_arXiv1207.7136.pdf` (2.2 MB)
+- `Thwaites_Fletcher_1982_TurbulentJetsGrowth_Acustica51.pdf` (622.8 KB)
+- `Verge_Hirschberg_1995_TurbulenceNoiseFlue_hal-01157132.pdf` (191.0 KB)
 - `Wolfe_etal_2001_ImpedanceSpectraFlutes_JSV.pdf` (575.4 KB)
 - `Wolfe_Smith_2003_CrossFingering_JASA.pdf` (1.0 MB)
 - `Yoshikawa_Kajiwara_2015_CrossFingeringsShakuhachi_AST.pdf` (1.2 MB)

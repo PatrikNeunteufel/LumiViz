@@ -1,0 +1,20 @@
+# García, Vinceslas, Tubau & Maestre 2011, NIME Oslo, S. 124-127: Fig. 5 oben links "Full Legato", mittlerer Blasdruck im stabilen Abschnitt je Note
+# Altblockflöte (umgebaut von J. Tubau; Hersteller und Stimmton im Aufsatz nicht genannt), ein Berufsspieler, Mittel über alle Noten der Datenbank
+# Seitenbild: seiten/Garcia2011_Fig5_FullLegato_400dpi_x1640_y40-4.png (pdftoppm -r 400, Ausschnitt ab x=1640, y=40 der PDF-Seite 4)
+# Achse (Pixel im Ausschnitt): 0 Pa bei y=705, 3000 Pa bei y=359 -> 0,1153 px/Pa; Ablesefehler ±3 px = ±26 Pa
+# Notennamen wie in der Abbildung (F4sh = F#4, A4sh = A#4, A5sh = A#5); Marke: abgelesen
+note	x_px	ff_y_px	ff_Pa	mf_y_px	mf_Pa	pp_y_px	pp_Pa	ff_durch_pp
+F#4	228	676	251	682	199	692	113	2.2
+G4	264	670	303	682	199	691	121	2.5
+A#4	299	661	382	677	243	691	121	3.2
+C5	337	641	555	675	260	687	156	3.6
+D5	375	642	546	670	303	685	173	3.2
+E5	411	643	538	667	330	683	191	2.8
+F5	447	634	616	664	356	680	217	2.8
+G5	484	617	763	656	425	676	251	3.0
+A5	521	629	659	656	425	670	303	2.2
+A#5	557	616	772	639	572	671	295	2.6
+C6	593	606	858	644	529	668	321	2.7
+D6	629	617	763	638	581	660	390	2.0
+F6	666	535	1474	612	806	630	650	2.3
+A6	703	382	2800	572	1153	601	902	3.1

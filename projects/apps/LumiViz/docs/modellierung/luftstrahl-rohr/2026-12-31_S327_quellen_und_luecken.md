@@ -5,18 +5,19 @@
 > [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) (Rechnung), die tragenden Seiten am Bild; Befunde in deren Kopf.  
 > **Nichts geändert** an Vorlage und Programmcode. Gerechnet sind Drücke aus Abbildungen, das
 > Fenster und die Resonanzen der Querflöte, kein Ton.  
-> **Entschieden:** FL1 a, FL2 a (Patrik S327); die fünf freien Quellen sind gelesen. Offen ist FL3, der Start zweier Aufträge.
+> **Entschieden:** FL1 a, FL2 a (Patrik S327); die fünf freien Quellen sind gelesen. FL3 a: ls21 und ls22 sind gelaufen und
+> gegengelesen. Offen sind FL4 (Rechte der Blockflöte) und FL5 (Altflöte).
 
 ## Ergebnis
 
 - **Shakuhachi:** am besten belegt. Bohrung und alle fünf Tonlöcher sind vermessen. Die Anblaskante fehlt, dafür gibt es eine Korrektur je Griff.
-- **Blockflöte:** Kopf und Munddruck je Note sind für Sopran und Alt belegt. Bohrungsverlauf und Tonlöcher fehlen. Zum Prüfen des Modells
-  gibt es eine andere Flöte, die vollständig vermessen ist. Der Aufsatz über eine Altblockflöte (Bastien 2025) druckt keine Maße.
+- **Blockflöte:** baubar als Alt. Eine barocke Altflöte ist mit Bohrung, Löchern, Kopf, Druck und Tonhöhe je Griff vermessen (ls21); die
+  Rechte an der Zeichnung sind offen (FL4). Für den Sopran gibt es nur Kopf und Munddruck.
 - **Querflöte:** baubar. Bohrung, Löcher, Klappen und Mundloch liegen im Repo (Dickens 2007) und treffen die gemessenen Resonanzen auf
   9 Cent Streuung. Blasdruck und Strahllänge sind belegt.
 - **Labialpfeife:** Mensur und Mund sind an zwei Orgeln vermessen, die Rechte an den Daten sind aber unklar. Kernspalt und Wind gibt es nur als
   übliche Werte.
-- **Altflöte:** nichts außer dem Blasdruck. Kein Maß der Bohrung gefunden.
+- **Altflöte:** kein vermessenes Instrument. Boehms Entwurf stützt die im Verhältnis 4 : 3 gestreckte Querflöte auf 3,8 mm (FL5).
 
 ## Stand je Instrument
 
@@ -153,9 +154,65 @@ Bak 1976 Fig. 20 gibt den Druck, bei dem eine Altblockflöte rein spielt, künst
 - **Drei Angaben der IC-Doku sind überholt** (`ic/` bleibt im Wortlaut): δ_d stammt von Verge u. a. **1994**, nicht 1997. Zenodo 13919050 ist
   von Lasickas & Caridi. Fletcher 1975 ist frei lesbar.
 
+## Was die Aufträge ls21 und ls22 gebracht haben
+
+Bericht [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) mit Befunden im Kopf. **Der Bericht ls21 liegt nur in der
+Werkbank**, weil er die Maße einer Museumszeichnung enthält, deren Veröffentlichung eine Erlaubnis verlangt (FL4).
+
+### Blockflöte: ein vollständig vermessenes Instrument
+
+Alt in f′ von Johann Pörschmann, Leipzig, Musikmuseet Kopenhagen CL 417, Zeichnung T. Bergstrøm 1997: Bohrung an 44 Stellen, acht Löcher,
+Kernspalt, Fenster, dazu eine Stimmtabelle mit Blasdruck, Griff und Cent für 24 Noten von f′ bis g‴ (a′ = 415 Hz). Loch- und
+Stimmtabelle, Bohrung und Fenster sind am Bild gegengelesen und stimmen.
+
+- **Gegenprobe ohne angepassten Wert**, unabhängig von der Werkbank gerechnet ([Probe](proben/2026-12-31_S327_blockfloete_gegenprobe.py)), 20 °C:
+
+  | Griffe | Zahl | Mittel | Streuung (1 σ) | größte |
+  |---|---|---|---|---|
+  | Daumen zu oder offen (f′ bis g♯″) | 16 | −61 Cent | 15 Cent | −84 |
+  | Daumen halb offen (a″ bis g‴) | 11 | −12 Cent | 19 Cent | −34 |
+
+  Die Werkbank kommt mit eigenem Programm auf −59 / 15 und −10 / 19 Cent.
+- **Offen:** der Versatz von 61 Cent und der Abstand von 49 Cent zwischen den Registern. Temperatur und Strahl gehen in diese Richtung,
+  geklärt ist es nicht. Erst am Modell mit Strahl prüfen, dann stimmen.
+- **Der Druck passt zum Instrument:** 118 Pa (f′) bis 530 Pa (g‴). Daraus θ = 10,0 an f′, 9,6 an c″, 5,6 an c‴, 4,8 an g‴. Auch hier fällt θ nach
+  oben, wie bei Blancs Sopran, und in der Tiefe liegt es bei den 11 von Bastien.
+- **Fehlt:** Durchmesser der Unterschneidung („slightly undercut“), Winkel der Kante, Höhe der Fensterwände, Stufe am Labium. Die Länge von
+  Loch 7 ist gerechnet. In der Tabelle der Werkbank ist `bohrung_unter_fenster_x57` (12,5 mm) falsch benannt: das ist die äußere Breite des Fensters.
+- **Stimmung:** für a′ = 440 Hz muss die Flöte um rund einen Halbton kürzer werden. Das gehört in den Teilplan.
+
+### Altflöte: die gestreckte Querflöte trifft Boehms Entwurf
+
+Ein vermessenes Instrument gibt es weiter nicht. Boehms Lochorte für die Flöte in G (Miller 1922, nach Redcay S. 59, am Bild gelesen) liegen
+aber fast genau auf der Pearl PF-661, im Verhältnis 4 : 3 gestreckt ([Probe](proben/2026-12-31_S327_altfloete_streckung.py)):
+
+| Größe | Boehm | gestreckte Querflöte |
+|---|---|---|
+| zwölf Lochorte G4 bis G♯3 ab Mundloch | 354,0 bis 746,8 mm | höchstens 3,8 mm daneben (G♯3), im Mittel der Beträge 1,6 mm |
+| Bohrung | 26 mm | 25,3 mm (Haynes 1930: 25,27 mm, Redcay S. 29, nicht am Bild) |
+| Löcher | 19,3 mm | 17,6 bis 20,5 mm |
+| Kork ab Mundlochmitte | 20,5 mm | 23,3 mm |
+
+- **Grenze:** Der Bezugspunkt von Boehms Längen ist von der C-Flöte übernommen. Kopfstück, Mundloch und Lochlängen sind bei Boehm nicht
+  beziffert; dort bleibt die Streckung eine Annahme. Klappenhub 6 mm gegen gestreckt 2,8 bis 3,7 mm. Ob die Altflöte gebaut wird: FL5.
+
+### Strahl: der Tiefpass lässt sich durch eine Quelle ersetzen
+
+- **Vorlage:** der Strahl folgt der Schnelle, Verstärkung fest, dazu ein Tiefpass ohne Quelle, dessen Ecke auf dem Grundton liegt.
+- **Quellen:** der Strahl folgt der **Auslenkung** a = v/(iω) (Fletcher & Thwaites 1979 Gl. 37, Price u. a. 2015 Gl. 7 bis 10). Der Faktor 1/ω gibt
+  dieselbe Steigung wie der Tiefpass, −6 dB je Oktave. Wachstum und Laufzeit hängen an der Frequenz (Gl. 14 bis 16).
+- **Scharfe Grenze:** über kb ≈ 1,2 bis 2,5 wächst der Strahl gar nicht mehr. Gemessen sind 2,1 bis 3,1 kHz bei 40 bis 100 Pa. An einer Blockflöte liegt
+  sie je nach Breite des Strahls zwischen rund 4 und über 10 kHz; diese Breite ist nicht gemessen.
+- **Nicht gezeigt:** ob damit die falschen Moden bei 2,4 bis 4,3 kHz verschwinden. Das ist der erste Versuch am Prüfstand.
+
+### Blasdruck der Blockflöte in drei Stärken
+
+García u. a. 2011 Fig. 5, eine Altflöte, ein Berufsspieler ([Tabelle](recherche/2026-12-31_S327_blasdruck_garcia_2011.tsv)): C5 156 / 260 / 555 Pa,
+C6 321 / 529 / 858 Pa in pp / mf / ff. Das Verhältnis ff zu pp liegt zwischen 2,0 und 3,6. Pegel dazu fehlen.
+
 ## Was an der Vorlage offen ist, unabhängig von Quellen
 
-- **Der Tiefpass des Strahls hat keine Quelle.** Ohne ihn spielt die Vorlage auf Moden bei 2,4 bis 4,3 kHz. Die Aufsätze vermeiden das, indem
+- **Der Tiefpass des Strahls hat keine Quelle** (Ersatz siehe oben, noch nicht gerechnet). Ohne ihn spielt die Vorlage auf Moden bei 2,4 bis 4,3 kHz. Die Aufsätze vermeiden das, indem
   sie nur drei bis fünf Moden rechnen. Physikalisch begründet ist keiner der beiden Wege. Es fehlt außerdem die Impedanz des Fensters.
 - **Kein Mund, keine Löcher:** jede Note ist ein eigener Zylinder. Die Bausteine für Löcher und Griffe gibt es seit Stufe 37
   (`common/Tube`, `woodwind/Bores`), den Mund als zweites offenes Ende noch nicht.
@@ -166,15 +223,15 @@ Bak 1976 Fig. 20 gibt den Druck, bei dem eine Altblockflöte rein spielt, künst
 
 | Nr. | Lücke | Betrifft | Beste Spur |
 |---|---|---|---|
-| L1 | Bohrung und Löcher | Altflöte | Auftrag ls21. Notbehelf: Maße der Querflöte im Verhältnis 4 : 3 gestreckt, eine Annahme ohne Quelle |
-| L2 | Bohrungsverlauf und Tonlöcher | Blockflöte | Bastien u. a. 2025 gelesen: keine Maße. Nagy, Rucz & Szabó 2022 (JSV 527, Tenor), Lyons 1981 (JASA 70); Auftrag ls21 |
+| L1 | Bohrung und Löcher | Altflöte | kein Instrument gefunden; gestreckte Querflöte, an Boehms Lochorten auf 3,8 mm bestätigt; FL5 |
+| L2 | Bohrungsverlauf und Tonlöcher | Blockflöte | **geschlossen für den Alt** (Pörschmann CL 417); Rechte offen, FL4. Sopran fehlt |
 | L3 | Rechte an den Maßen | Querflöte | **geschlossen** (FL2 a): Maße mit Quelle im Repo, Impedanz nur lokal |
 | L4 | Impedanz des Fensters und des Mundlochs | alle | **Fenster geschlossen** (Ernoult & Fabre 2017). Mundloch: Formeln in Dickens' Programmen, der Einfluss der Lippe ist noch offen |
-| L5 | Ursache oder Quelle für den Tiefpass des Strahls | alle | Auftrag ls22: de la Cuadra 2005 (Dissertation Stanford), Verge 1994 und 1997; sonst am Modell mit Fenster klären |
-| L6 | Anblaskante, Lippenabstand, Blasdruck | Shakuhachi | im Netz nichts gefunden (S327 noch einmal gesucht); Ersatz: Endkorrektur je Griff, Druck wie an der Querflöte |
-| L7 | Kernspalt und Wind je Pfeife; Rechte der VAO-Daten | Labialpfeife | Rucz u. a. 2025 (Acta Acustica); Töpfer 1855 für die Mensur, gemeinfrei |
-| L8 | Druck im pp und ff | Blockflöte | Bak 1976 gelesen: Druck für reine Stimmung und im Stück, keine Stärken; Auftrag ls22 |
-| L9 | Pegel des Anblasgeräuschs, Flatterzunge | alle | keine Zahl gefunden; an den Aufnahmen messen, wie am Blech |
+| L5 | Ursache oder Quelle für den Tiefpass des Strahls | alle | Ersatz belegt (Fletcher & Thwaites 1979, Price 2015); Wirkung und Strahlbreite am Prüfstand klären |
+| L6 | Anblaskante, Lippenabstand, Blasdruck | Shakuhachi | nichts gefunden, auch nicht mit ls22; Ersatz: Endkorrektur je Griff, Druck wie an der Querflöte |
+| L7 | Kernspalt und Wind je Pfeife; Rechte der VAO-Daten | Labialpfeife | kein Prinzipal 8′ gefunden (ls22); fünf Holzpfeifen eines Tons mit 700 Pa (Rucz 2023). Töpfer 1855 für die Mensur, gemeinfrei |
+| L8 | Druck im pp und ff | Blockflöte | **geschlossen** (García 2011, pp / mf / ff); Pegel dazu fehlen |
+| L9 | Pegel des Anblasgeräuschs, Flatterzunge | alle | Gesetz des Geräuschs belegt (Hirschberg & Verge 1995), Pegel nicht; Flatterzunge nur geschätzt. An den Aufnahmen messen, wie am Blech |
 | L10 | Bezugsaufnahmen aller fünf | alle | Iowa (Quer- und Altflöte), VCSL (Blockflöten, Orgel, CC0), VSCO 2 CE (Flöte, CC0); Shakuhachi nicht gesucht |
 
 ## Was für den Teilplan schon feststeht
