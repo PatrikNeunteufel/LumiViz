@@ -161,7 +161,7 @@ TEST_SUITE("LoopInstrumentTones")
         // S178 (34g, KS4 a): nine from the core `bar`; the replicas marimba, vibraphone, kalimba are called synth_<name>
         // S179 (34h, TM4 a): seven from the core `membrane`; the replica conga is called synth_conga
         // with LUMIVIZ_LOCAL_INSTRUMENTS=1 those that are only on this computer come on top (36-10d)
-        REQUIRE(std::count_if(all.begin(), all.end(), [](const Instrument& i) { return !isLocalInstrument(i.name); }) == 149);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
+        REQUIRE(std::count_if(all.begin(), all.end(), [](const Instrument& i) { return !isLocalInstrument(i.name); }) == 155);  // S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
                                      // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9):
                                      // harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion,
                                      // harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano,
@@ -178,13 +178,13 @@ TEST_SUITE("LoopInstrumentTones")
                                  "growl_bass", "reverse_swell",
                                  "trance_lead", "trance_pluck", "rolling_bass", "hoover", "clavinet", "slap_bass",
                                  "clean_guitar", "muted_guitar", "round_bass", "bass_808", "reese_bass", "upright_bass",
-                                 "nylon_guitar", "sax", "synth_vibraphone", "steel_drum", "cowbell", "synth_conga", "clave",
+                                 "nylon_guitar", "synth_sax", "synth_vibraphone", "steel_drum", "cowbell", "synth_conga", "clave",
                                  "drum_kick", "drum_tom", "drum_snare", "drum_clap", "drum_hat_closed", "drum_hat_open",
                                  "shape_heart_pad", "shape_rings_choir", "shape_infinity_drone", "shape_gear_bass",
                                  "shape_moon_bass", "shape_star_lead", "shape_bolt_pluck", "shape_flower_flute",
                                  "shape_smiley_keys", "shape_atom_bell", "shape_cat",
                                  "female_choir", "hum_pad", "vocal_lead", "vocal_chop", "harp", "koto",
-                                 "dulcimer", "thumb_piano", "shakuhachi", "alto_sax", "alto_flute", "angel_harp",
+                                 "dulcimer", "thumb_piano", "shakuhachi", "sampled_alto_sax", "alto_flute", "angel_harp",
                                  "wind_voices", "drum_kick_808", "drum_tom_low", "drum_tom_high", "drum_shaker",
                                  "drum_ride", "drum_crash", "drum_kick_punch", "drum_snare_fat", "drum_clap_stack",
                                  "drum_hat_shake", "drum_beatbox_kick", "drum_brush_tap", "drum_brush_slap",
@@ -233,7 +233,8 @@ TEST_SUITE("LoopInstrumentTones")
             looptest::rememberSamplesWithoutEngine(instrument);
             // S274 (NT1 a): if A4 does not sound on the instrument (the alphorn plays only its natural tones), the key
             // is silent, and the next playable one is computed; its pitch (n · F♯1) is checked by
-            // test_InstrumentModelsBrass
+            // test_InstrumentModelsBrass; S326 (37-9): the same for the bassoon, whose fingerings end at F4 (pitch:
+            // test_InstrumentModelsReedPipe)
             const auto playable = corePlayableKeys(instrument);
             const bool naturalTonesOnly = !keyIsSounding(playable, 69);
             int probe = 69;
@@ -336,9 +337,21 @@ TEST_SUITE("LoopInstrumentTones")
                 CHECK(p <= std::ceil(100.2 * fluctuation) + 1);
                 // an octave lower, twice the period
                 const Sound low = renderTone(instrument, 57, 500.0, kRate);
-                const int pLow = period(low, 6000 + static_cast<int>(low.lead), 4000, 160, 250);
-                CHECK(pLow >= std::floor(200.5 / fluctuation) - 1);
-                CHECK(pLow <= std::ceil(200.5 * fluctuation) + 1);
+                if (keyIsSounding(playable, 57))
+                {
+                    const int pLow = period(low, 6000 + static_cast<int>(low.lead), 4000, 160, 250);
+                    CHECK(pLow >= std::floor(200.5 / fluctuation) - 1);
+                    CHECK(pLow <= std::ceil(200.5 * fluctuation) + 1);
+                }
+                else
+                {
+                    // S326 (37-9): the oboe begins at A#3 — A3 is silent, the octave above has half the period
+                    CHECK(peak(low.data) == 0.0f);
+                    const Sound high = renderTone(instrument, 81, 500.0, kRate);
+                    const int pHigh = period(high, 6000 + static_cast<int>(high.lead), 4000, 40, 62);
+                    CHECK(pHigh >= std::floor(50.1 / fluctuation) - 1);
+                    CHECK(pHigh <= std::ceil(50.1 * fluctuation) + 1);
+                }
             }
             // the same call gives the same values
             CHECK(renderTone(instrument, probe, 500.0, kRate).data == tone.data);

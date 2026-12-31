@@ -15,6 +15,7 @@ list(APPEND ${TARGET_NAME}_HEADERS
     "${CMAKE_CURRENT_LIST_DIR}/CorpusFolder.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/GrandPianoLayer.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ListeningListStore.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ListeningListWriter.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/ListeningListLevel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/LangSnapshot.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/LoopWithoutEngine.hpp"

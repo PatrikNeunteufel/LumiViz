@@ -88,8 +88,8 @@ INSTRUMENTS = {
         "Nylon Guitar", 0.75,
         layer("String", "string", damping=0.994, attack=3, release=110),
         layer("Warmth", "triangle", attack=3, decay=300, sustain=0.1, release=110, filterCutoff=3, level=0.4)),
-    "sax": instrument(
-        "Sax", 0.65,
+    "synth_sax": instrument(
+        "Synth Sax", 0.65,
         layer("Reed", "square", drive=0.25, attack=35, decay=200, sustain=0.85, release=110, filterCutoff=3,
                 filterEnvelope=3, vibratoRate=5.5, vibratoDepth=14, vibratoDelay=250),
         layer("Breath", "saw", attack=50, decay=200, sustain=0.7, release=110, filterCutoff=5, level=0.35,
@@ -324,7 +324,7 @@ def ska():
     piano = b.notes("Piano", "piano", b.bars(akk, lambda t, a: strike((2, 6, 10, 14), 1, a, 0.6)), 0.5, -0.3)
     horns = b.notes("Horns", "brass", [(0, 2, 72, 0.9), (2, 2, 76, 0.8), (4, 4, 79, 0.9), (10, 2, 76, 0.8), (12, 4, 72, 0.9), (16, 2, 69, 0.9), (18, 2, 72, 0.8), (20, 4, 76, 0.9), (28, 4, 72, 0.8),
                                        (32, 2, 77, 0.9), (34, 2, 76, 0.8), (36, 4, 72, 0.9), (42, 2, 69, 0.8), (44, 4, 72, 0.9), (48, 2, 74, 0.9), (50, 2, 79, 0.8), (52, 4, 83, 0.9), (58, 6, 79, 0.9)], 0.6, 0.1)
-    sax = b.notes("Sax", "sax", [(0, 8, 64, 0.7), (8, 8, 67, 0.7), (16, 8, 64, 0.7), (24, 8, 60, 0.7), (32, 8, 65, 0.7), (40, 8, 69, 0.7), (48, 8, 67, 0.7), (56, 8, 71, 0.7)], 0.5, -0.1)
+    sax = b.notes("Sax", "synth_sax", [(0, 8, 64, 0.7), (8, 8, 67, 0.7), (16, 8, 64, 0.7), (24, 8, 60, 0.7), (32, 8, 65, 0.7), (40, 8, 69, 0.7), (48, 8, 67, 0.7), (56, 8, 71, 0.7)], 0.5, -0.1)
     b.channel("Drums", (beat, 0, 4))
     b.channel("Bass", (bass, 0, 4))
     b.channel("Guitar", (skank, 0, 4))
@@ -462,7 +462,7 @@ def blues():
         b.channels.append(("Guitar" if i == 0 else None, guitar, i))
         b.channels.append(("Organ" if i == 0 else None, organ, i))
     # A minor pentatonic fits all three degrees
-    sax = b.notes("Sax", "sax", [(0, 5, 69, 0.9), (5, 1, 72, 0.7), (6, 6, 74, 0.9), (12, 3, 76, 0.9), (15, 2, 74, 0.8), (17, 1, 72, 0.7), (18, 6, 69, 0.9),
+    sax = b.notes("Sax", "synth_sax", [(0, 5, 69, 0.9), (5, 1, 72, 0.7), (6, 6, 74, 0.9), (12, 3, 76, 0.9), (15, 2, 74, 0.8), (17, 1, 72, 0.7), (18, 6, 69, 0.9),
                                  (24, 2, 72, 0.8), (26, 1, 74, 0.7), (27, 3, 76, 0.9), (30, 6, 79, 0.9), (36, 3, 76, 0.9), (39, 3, 74, 0.8), (42, 6, 69, 0.9)], 0.7, -0.1)
     # put the channels together from the three sections
     series = {}

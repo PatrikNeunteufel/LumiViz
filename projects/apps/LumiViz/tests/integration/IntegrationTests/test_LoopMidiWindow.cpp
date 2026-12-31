@@ -290,7 +290,7 @@ TEST_CASE("Loop MIDI 35e: the bundled example band_demo.mid")
     CHECK(midi::gridShare(*file, 4) < 0.5);  // played, not notated
     CHECK(o.voices[0].instrument == QStringLiteral("tine_electric_piano"));
     CHECK(o.voices[1].instrument == QStringLiteral("finger_bass"));
-    CHECK(o.voices[2].instrument == QStringLiteral("sax"));
+    CHECK(o.voices[2].instrument == QStringLiteral("synth_sax"));  // 37-9: Tenor Sax, but up to G5, above the tenor saxophone
     CHECK(o.voices[3].instrument == QStringLiteral("violin_section"));  // 36-10c: every note from G3 on
 
     // what the import does not take over as it is: the last bar in 2/4 and two beats of the triplet, nothing else

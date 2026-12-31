@@ -508,7 +508,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(perKind[QStringLiteral("plucked")] == 27);  // S262 (GS-4): classical_guitar_6d; S243 (34k-9): concert_harp,
                                                         // classical_guitar, lute, oud; S133: five guitars *_old, five
                                                         // new ones
-        CHECK(perKind[QStringLiteral("wind")] == 12);  // S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
+        CHECK(perKind[QStringLiteral("wind")] == 18);  // S326 (37-9): six reed instruments; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
         CHECK(perKind[QStringLiteral("percussion")] == 20);  // S179 (34h): timpani, tabla, conga, bongo; S178 (34g): six
                                                            // mallet instruments
         CHECK(perKind[QStringLiteral("drums")] == 23);  // S179 (34h): low_tom, bass_drum, snare_drum; stage 11f, S123,
@@ -588,7 +588,7 @@ TEST_SUITE("LoopInstrument")
         CHECK(fetched == *findInstrument(QStringLiteral("piano")));
         REQUIRE(fetchInstrument(QStringLiteral("user:piano"), fetched));
         CHECK(fetched.layers == findInstrument(QStringLiteral("organ"))->layers);
-        CHECK(instruments().size() == 149);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): two glass grand pianos; S274 (34m-9): alphorn; S273
+        CHECK(instruments().size() == 155);  // S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): two glass grand pianos; S274 (34m-9): alphorn; S273
                                              // (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243
                                              // (34k-9): five from family 2; S192 (34j-8): four from family 10; S181
                                              // (34i): four from family 1;  // the bundled ones stay as they are
@@ -1168,7 +1168,7 @@ TEST_SUITE("LoopInstrument")
         // each of the nineteen instruments from `make_genres.py` occurs in one of the examples
         for (const char* name : {"trance_lead", "trance_pluck", "rolling_bass", "hoover", "clavinet", "slap_bass",
                                  "clean_guitar", "muted_guitar", "round_bass", "bass_808", "reese_bass", "upright_bass",
-                                 "nylon_guitar", "sax", "synth_vibraphone", "steel_drum", "cowbell", "synth_conga", "clave"})
+                                 "nylon_guitar", "synth_sax", "synth_vibraphone", "steel_drum", "cowbell", "synth_conga", "clave"})
         {
             CAPTURE(name);
             CHECK(played.contains(QLatin1String(name)));

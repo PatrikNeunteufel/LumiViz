@@ -603,6 +603,23 @@ static QString sectionForVoice(int program, const MidiVoice& voice)
     return {};
 }
 
+/// 37-9: Soprano Sax to Clarinet, 0-based (without Baritone Sax and English Horn, which the table gives `synth_sax`).
+constexpr int kReedsFrom = 64, kReedsTo = 71;
+
+/// 37-9: a reed voice with notes outside the computed fingerings would lose them; it gets `synth_sax`, as before 37-9. Empty =
+/// the instrument of the table plays every note, or the program is no reed.
+static QString reedForVoice(int program, const MidiVoice& voice)
+{
+    if (program < kReedsFrom || program > kReedsTo || voice.notes.empty()) return {};
+    const Instrument* reed = findInstrument(instrumentForProgram(program));
+    if (reed == nullptr || reed->layers.empty() || !isCoreLayer(reed->layers.front())) return {};
+    const core_models::Values& values = reed->layers.front().coreValues;
+    const bool all = std::all_of(voice.notes.begin(), voice.notes.end(), [&values](const MidiNote& n) {
+        return n.height >= values.integer("noteMin") && n.height <= values.integer("noteMax");
+    });
+    return all ? QString() : QStringLiteral("synth_sax");
+}
+
 QString instrumentForProgram(int program)
 {
     static constexpr std::array<const char*, 128> kInstruments{
@@ -625,7 +642,7 @@ QString instrumentForProgram(int program)
         // brass
         "trumpet", "trombone", "trombone", "trumpet", "brass", "brass", "brass", "brass",
         // reeds
-        "sax", "alto_sax", "sax", "sax", "sax", "sax", "sax", "sax",
+        "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "synth_sax", "oboe", "synth_sax", "bassoon", "clarinet",
         // flutes
         "flute", "flute", "flute", "flute", "alto_flute", "shakuhachi", "flute", "alto_flute",
         // Synth lead
@@ -635,7 +652,7 @@ QString instrumentForProgram(int program)
         // Synth effects
         "cascade", "fifth_pad", "bell", "angel_harp", "trance_pluck", "ghost", "cascade", "alien_choir",
         // from around the world
-        "oud", "ukulele", "koto", "koto", "kalimba", "harmonium", "violin", "sax",
+        "oud", "ukulele", "koto", "koto", "kalimba", "harmonium", "violin", "synth_sax",
         // percussion instruments with pitch
         "glockenspiel", "cowbell", "steel_drum", "clave", "bass_drum", "low_tom", "drum_tom", "reverse_swell",
         // noises
@@ -790,8 +807,9 @@ MidiOptions suggestion(const MidiFile& file)
             else
             {
                 const int program = programOf(file, voice);
-                const QString section = sectionForVoice(program, voice);
-                choice.instrument = section.isEmpty() ? instrumentForProgram(program) : section;
+                QString byRange = sectionForVoice(program, voice);
+                if (byRange.isEmpty()) byRange = reedForVoice(program, voice);
+                choice.instrument = byRange.isEmpty() ? instrumentForProgram(program) : byRange;
             }
         }
         else if (const QString named = textAfter(voice, kTextKit); !named.isEmpty() && [&named] {

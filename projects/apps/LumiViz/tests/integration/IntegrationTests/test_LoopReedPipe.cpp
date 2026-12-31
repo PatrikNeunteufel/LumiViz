@@ -7,7 +7,8 @@
  * @date   December 2026
  *
  * @details
- * The instruments come from the presets with the tuned curves of `werte/reed_pipe.txt`, until each has its own file.
+ * The instruments come from the presets with the tuned curves of `werte/reed_pipe.txt`; the bundled files are written from the same
+ * (`LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE=1`) and checked against it.
  * Without a visible window, without sound. `LUMIVIZ_EDITOR_REED_IMAGE=<file.png>` writes the instrument editor.
  ****************************************************************************************
  */
@@ -21,6 +22,7 @@
 #include "loop/Editing.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/InstrumentEditor.hpp"
+#include "loop/Keyboard.hpp"
 #include "loop/PedalPlan.hpp"
 
 #include <QApplication>
@@ -28,7 +30,9 @@
 #include <QContextMenuEvent>
 #include <QDialog>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QMenu>
@@ -605,4 +609,93 @@ TEST_CASE("Loop reed pipe 37-8e: every way of playing through the instrument edi
     QContextMenuEvent right(QContextMenuEvent::Mouse, QPoint(200, 200), other.grid()->mapToGlobal(QPoint(200, 200)));
     QCoreApplication::sendEvent(other.grid(), &right);
     lumi::ui::setMenuObserverForTests({});
+}
+
+// --- 37-9: the bundled files (RO28 a) -------------------------------------------------------------------------------
+
+namespace
+{
+
+/// The instrument as the program writes it: the preset with its sources, the tuned curves and the reference of `werte/reed_pipe.txt`,
+/// no pedals (a reed instrument has no damper; the table carries the key range, KL4 a).
+Instrument bundledReed(const std::string& name)
+{
+    const core_models::ParameterTable& table = wood::coreType().table;
+    core_models::Values values = reedpipe::values(name);
+    for (const core_models::ParameterSpec& a : table.values)
+    {
+        if (!a.tuned) continue;
+        core_models::Curve curve = values.curve(a.name);
+        curve.evidenceLevel = core_models::EvidenceLevel::Calculation;  // as the tuner gives them
+        curve.origin = a.origin;
+        curve.sources = {"lumiviz"};
+        values.set(a.name, curve);
+    }
+    // the text file carries no fingerprints; that the curves belong to the preset is checked by the case 37-7f
+    for (const core_models::ParameterSpec& a : table.values)
+        if (a.tuned) values.rememberFingerprint(a.name, core_models::inputsFingerprint(table, values, a.name));
+    std::sort(values.tunedFrom.begin(), values.tunedFrom.end());  // as a file gives them back
+
+    Instrument i;
+    i.title = QString::fromStdString(reedpipe::preset(name).title);
+    i.layers.resize(1);
+    Layer& s = i.layers.front();
+    s.name = i.title;
+    s.coreName = QString::fromLatin1(wood::kCoreName.data(), static_cast<qsizetype>(wood::kCoreName.size()));
+    s.coreValues = values;
+    std::vector<std::string> errors;
+    sanitizeLayer(s, &errors);
+    CHECK_MESSAGE(errors.empty(), (errors.empty() ? std::string() : errors.front()));
+    Keyboard k;
+    k.left = PedalKind::None;
+    k.center = PedalKind::None;
+    k.right = PedalKind::None;
+    k.bassSustainTo = static_cast<int>(values.integer("noteMin"));
+    sanitizeKeyboard(k);
+    i.keyboard = k;
+    return i;
+}
+
+}  // namespace
+
+TEST_CASE("Loop reed pipe 37-9: the six files carry their preset and their tuning (LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE)")
+{
+    const core_models::ParameterTable& table = wood::coreType().table;
+    for (const char* each : reedpipe::kNames)
+    {
+        const std::string name = each;
+        CAPTURE(name);
+        const Instrument target = bundledReed(name);
+        const QString path = QStringLiteral("asset/loop/instruments/") + QString::fromStdString(name) + QStringLiteral(".lvinst");
+        if (qEnvironmentVariableIntValue("LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE") == 1)
+        {
+            QFile out(path);
+            REQUIRE_MESSAGE(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "asset/loop/instruments not found - start from the project root");
+            REQUIRE(out.write(QJsonDocument(asJson(target)).toJson(QJsonDocument::Indented)) > 0);
+            MESSAGE(name << ".lvinst written - then instrument_catalog.py and make_instrument_credits.py");
+        }
+        QFile file(path);
+        REQUIRE_MESSAGE(file.open(QIODevice::ReadOnly), name << " not found - LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE=1");
+        Instrument actual;
+        REQUIRE(fromJson(QJsonDocument::fromJson(file.readAll()).object(), actual));
+        REQUIRE(actual.layers.size() == 1);
+        const Layer& s = actual.layers.front();
+        CHECK(actual.title == target.title);
+        CHECK(s.name == target.title);
+        CHECK(s.coreName == target.layers.front().coreName);
+        REQUIRE(actual.keyboard.has_value());
+        CHECK(*actual.keyboard == *target.keyboard);
+        core_models::Values sanitized = s.coreValues;
+        CHECK(core_models::sanitizeValues(table, sanitized).empty());  // completely tuned, with reference
+        CHECK_MESSAGE(core_models::staleTunedValues(table, s.coreValues).empty(), "stale - tune anew, then LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE=1");
+        for (const core_models::ParameterSpec& a : table.values)
+        {
+            CAPTURE(a.name);
+            const core_models::Value* is = s.coreValues.find(a.name);
+            const core_models::Value* wanted = target.layers.front().coreValues.find(a.name);
+            REQUIRE(is != nullptr);
+            REQUIRE(wanted != nullptr);
+            CHECK_MESSAGE(*is == *wanted, "stale - LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE=1, then instrument_catalog.py");
+        }
+    }
 }

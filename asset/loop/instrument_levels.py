@@ -53,7 +53,7 @@ LEVELS = {
     "acid_bass": (1.0, 2.423),
     "alien_choir": (0.6, 0.4009),
     "alto_flute": (0.85, 0.4644),
-    "alto_sax": (0.85, 0.5215),
+    "sampled_alto_sax": (0.85, 0.5215),
     "angel_harp": (0.75, 0.5827),
     "bass": (1.0, 1.4082),
     "bass_808": (0.8, 0.5325),
@@ -159,7 +159,7 @@ LEVELS = {
     "reverse_swell": (0.7, 0.6194),
     "rolling_bass": (0.7, 0.9255),
     "round_bass": (0.85, 0.7313),
-    "sax": (0.65, 0.2874),
+    "synth_sax": (0.65, 0.2874),
     "shakuhachi": (0.85, 0.8518),
     "shape_atom_bell": (0.55, 0.4807),
     "shape_bolt_pluck": (0.9, 3.8578),
@@ -212,6 +212,13 @@ LEVELS = {
     "synth_violin": (1.0, 0.7915),
     "viola": (1.5997, 1.5997),  # S323 (36-10b): new, -17.481 LUFS at 1.0 -> 1.5997 (old = new)
     "viola_section": (1.1529, 1.1529),  # S323 (36-10c): new, -14.636 LUFS at 1.0 -> 1.1529 (old = new)
+    # S326 (37-9): the core `reedPipe`, new (old = new)
+    "clarinet": (0.7435, 0.7435),  # -10.826 LUFS at 1.0 -> 0.7435
+    "soprano_saxophone": (0.5117, 0.5117),  # -7.581 LUFS at 1.0 -> 0.5117
+    "alto_saxophone": (0.6202, 0.6202),  # -9.250 LUFS at 1.0 -> 0.6202
+    "tenor_saxophone": (0.6263, 0.6263),  # -9.336 LUFS at 1.0 -> 0.6263
+    "oboe": (0.454, 0.454),  # -6.541 LUFS at 1.0 -> 0.454
+    "bassoon": (0.9539, 0.9539),  # -12.990 LUFS at 1.0 -> 0.9539
     "violin": (1.2937, 1.2937),  # S323 (36-10b): new, -15.637 LUFS at 1.0 -> 1.2937 (old = new)
     "violin_section": (0.8186, 0.8186),  # S323 (36-10c): new, -11.661 LUFS at 1.0 -> 0.8186 (old = new)
     "vocal_chop": (0.9, 1.1367),

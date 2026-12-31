@@ -1,7 +1,7 @@
 {
     "format": "lumiviz-instrument",
     "version": 8,
-    "title": "Alto Sax",
+    "title": "Sampled Alto Sax",
     "category": "wind",
     "genres": ["Jazz"],
     "description": "A recorded alto saxophone note with its own vibrato, held in a loop.",

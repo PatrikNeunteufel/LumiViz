@@ -41,7 +41,7 @@ modellierung/<klasse>/
 | [bogen-saite](bogen-saite/README.md) | Violine, Viola, Cello, Kontrabass und Ensembles (Klasse 3, Kern `bowedString`) | S323: gebaut, Stufe 36 erledigt, nicht gehört; der Kontrabass nur lokal |
 | [becken-gong](becken-gong/README.md) | Becken und Gong (Klasse 6) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [lippe-rohr](lippe-rohr/README.md) | Posaune, Trompete, Alphorn (Klasse 7, Kern `lipReed`) | S298: gebaut (34m), Rechenfassung 4, ungemessen |
-| [rohrblatt-rohr](rohrblatt-rohr/README.md) | Rohrblatt und Rohr (Klasse 8, Kern `reedPipe`) | S326: Stufe 37 in Arbeit; Kern mit Spielweisen gebaut und in der App, noch keine `.lvinst` |
+| [rohrblatt-rohr](rohrblatt-rohr/README.md) | Klarinette, Sopran-, Alt- und Tenorsaxophon, Oboe, Fagott (Klasse 8, Kern `reedPipe`) | S326: Stufe 37 in Arbeit; die sechs Instrumente sind mitgeliefert, nicht gehört |
 | [luftstrahl-rohr](luftstrahl-rohr/README.md) | Luftstrahl und Rohr (Klasse 9) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [zunge](zunge/README.md) | Akkordeon, Harmonium, Melodica, Mundharmonika (Klasse 10, Kern `freeReed`) | S192: gebaut (34j), ungemessen |
 | [tonrad](tonrad/README.md) | Tonrad (Klasse 11) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |

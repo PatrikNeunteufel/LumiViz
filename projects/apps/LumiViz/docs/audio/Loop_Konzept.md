@@ -1,6 +1,6 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.153.0  
+> **Version:** 0.154.0  
 > **Datum:** 2026-12-31 (Session 326)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
@@ -4798,18 +4798,18 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 
 **Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentForProgram`). Seit 36-10c nimmt der Import für
 String Ensemble 1 und 2 (49, 50) je Stimme die höchste Gruppe, die alle ihre Noten spielt: `violin_section` ab G3, `viola_section`
-ab C3, `cello_section` ab C2; sonst gilt die Tabelle.
+ab C3, `cello_section` ab C2; sonst gilt die Tabelle. Seit 37-9 (S326) bekommt eine Stimme der Rohrblätter (65 bis 72) `synth_sax`, wenn sie Noten außerhalb des gerechneten Umfangs hat.
 
 | Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
 |---|---|---|---|---|---|
-| 1 | Acoustic Grand Piano | `grand_piano` | 65 | Soprano Sax | `sax` |
-| 2 | Bright Acoustic Piano | `upright_piano` | 66 | Alto Sax | `alto_sax` |
-| 3 | Electric Grand Piano | `electric_grand_piano` | 67 | Tenor Sax | `sax` |
-| 4 | Honky-tonk Piano | `honky_tonk_piano` | 68 | Baritone Sax | `sax` |
-| 5 | Electric Piano 1 | `tine_electric_piano` | 69 | Oboe | `sax` |
-| 6 | Electric Piano 2 | `reed_electric_piano` | 70 | English Horn | `sax` |
-| 7 | Harpsichord | `harpsichord` | 71 | Bassoon | `sax` |
-| 8 | Clavi | `clavinet` | 72 | Clarinet | `sax` |
+| 1 | Acoustic Grand Piano | `grand_piano` | 65 | Soprano Sax | `soprano_saxophone` |
+| 2 | Bright Acoustic Piano | `upright_piano` | 66 | Alto Sax | `alto_saxophone` |
+| 3 | Electric Grand Piano | `electric_grand_piano` | 67 | Tenor Sax | `tenor_saxophone` |
+| 4 | Honky-tonk Piano | `honky_tonk_piano` | 68 | Baritone Sax | `synth_sax` |
+| 5 | Electric Piano 1 | `tine_electric_piano` | 69 | Oboe | `oboe` |
+| 6 | Electric Piano 2 | `reed_electric_piano` | 70 | English Horn | `synth_sax` |
+| 7 | Harpsichord | `harpsichord` | 71 | Bassoon | `bassoon` |
+| 8 | Clavi | `clavinet` | 72 | Clarinet | `clarinet` |
 | 9 | Celesta | `celesta` | 73 | Piccolo | `flute` |
 | 10 | Glockenspiel | `glockenspiel` | 74 | Flute | `flute` |
 | 11 | Music Box | `celesta` | 75 | Recorder | `flute` |
@@ -4849,7 +4849,7 @@ ab C3, `cello_section` ab C2; sonst gilt die Tabelle.
 | 45 | Tremolo Strings | `synth_strings` | 109 | Kalimba | `kalimba` |
 | 46 | Pizzicato Strings | `pizzicato_violin` | 110 | Bag Pipe | `harmonium` |
 | 47 | Orchestral Harp | `concert_harp` | 111 | Fiddle | `violin` |
-| 48 | Timpani | `timpani` | 112 | Shanai | `sax` |
+| 48 | Timpani | `timpani` | 112 | Shanai | `synth_sax` |
 | 49 | String Ensemble 1 | `synth_strings` | 113 | Tinkle Bell | `glockenspiel` |
 | 50 | String Ensemble 2 | `synth_strings` | 114 | Agogo | `cowbell` |
 | 51 | Synth Strings 1 | `synth_strings` | 115 | Steel Drums | `steel_drum` |
@@ -5004,6 +5004,8 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.154.0** (S326, 2026-12-31): Tabelle der 128 Programme mit den sechs Rohrblattinstrumenten und der
+  Umfangsregel (37-9).
 - **0.153.0** (S326, 2026-12-31): `.lvloop` Fassung 28 (37-8e, RO24 a, RO25 a): an der Note Staccato 131072, Slap 262144, Flutter tongue 524288,
   Subtone 1048576 und der Triller als elfter Wert der Notenzeile. Sie wirken nur an einem Rohrblatt; eine Note mit *Slap* bindet nicht, nach
   *Staccato* auch nicht. Einzelheiten: [Bericht](../modellierung/rohrblatt-rohr/2026-12-31_S326_app_spielweisen.md).

@@ -37,12 +37,16 @@ Writes under `asset/loop/modelled_instruments/`:
   direction. In bar 4 of *Notes* an arpeggio across the strings and a double stop (section: three notes) that swells.
   The double bass and its section are only on this computer (36-10d): `--local` writes their two loops to
   `local/loops/` and nothing else.
+  **On the reed instruments with a tube** (37-9) *Techniques* is an instrument pattern as well (`reed_techniques`): Normal,
+  Legato, *Soft tongue*, Slide, Staccato, *Slap*, *Flutter tongue*, Growl, *Subtone*, a trill, Fall, Doit, vibrato (lane), the
+  soft attack (switch lane `softAttack`), and the lines `breath` and `lip`. In bar 4 of *Notes* one note swells, no chord.
   The loops of nuances carry no genre (they do not count in the catalog).
 - **the ensemble** `modelled_ensemble.lvloop` (IL1 a): eight bars, 100 bpm, Am – F – C – G twice; the instruments up to
   34i together (the reeds from 34j play in `free_reeds_demo`), the drums through the kit `modelled_drums` (roles as in `make_membrane_loops.py`), genre *Fusion*.
 
 The examples per family (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
-`plucked_strings_demo` from `make_pluck_loops.py`, `bowed_strings_demo` from `make_bow_loops.py`) and the whole piece
+`plucked_strings_demo` from `make_pluck_loops.py`, `bowed_strings_demo` from `make_bow_loops.py`,
+`woodwinds_demo` from `make_woodwind_loops.py`) and the whole piece
 `full/nocturne_demo` are written by their own scripts into the same folder. The key range of every instrument comes from its
 file (`coreParams` `noteMin`/`noteMax`), not from a list here. The volumes of the patterns are set for the level
 of the instruments at the reference (`instrument_levels.LEVELS`: old = new); the volume of every loop comes from the
@@ -72,7 +76,8 @@ PLUCK = ["harpsichord", "concert_harp", "classical_guitar", "lute", "oud"]
 BRASS = ["trombone", "trumpet", "alphorn"]  # 34m-10 (AL1 a); the alphorn since S274 (LR11-2 a)
 BOWED = ["violin", "viola", "cello", "violin_section", "viola_section", "cello_section"]  # 36-10e
 BOWED_LOCAL = ["double_bass", "double_bass_section"]  # only with --local (36-10d)
-ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS + BOWED
+REED_PIPES = ["clarinet", "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "oboe", "bassoon"]  # 37-9
+ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS + BOWED + REED_PIPES
 
 # the role in the kit `modelled_drums` per drum (the volume comes from there)
 ROLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
@@ -242,6 +247,8 @@ def note_pattern(name):
     if name in BOWED + BOWED_LOCAL:  # one note per string; a bow holds two of them, a section shares three
         arpeggio = [s + d for s, d in zip(bow_strings(name), BOW_CHORD[bow_interval(name)])]
         three = arpeggio[1:] if name.endswith("_section") else arpeggio[1:3]
+    if name in REED_PIPES:  # one player, one note
+        three = three[:1]
     for i, h in enumerate(arpeggio):
         notes.append((3 * BAR + 2 * i, 1, h, 0.7))
     for h in three:
@@ -456,6 +463,53 @@ def bow_techniques_pattern(name):
     return m
 
 
+# 37-9: tongue, sound and trill of the reed instruments are at the note (37-8e), the soft attack is a switch lane, breath and
+# lip are lines of the core
+SOFT_TONGUE, STACCATO, SLAP, FLUTTER_TONGUE, SUBTONE = 512, 131072, 262144, 524288, 1048576  # `Articulation` (Articulation.hpp)
+TRILL = [2, 6.0, 0.1]  # semitones, pairs of notes per second, start in s
+
+
+def reed_techniques(name):
+    """Entries (title, notes as (step, length, pitch, strength, articulations)) per half bar, *Normal* first."""
+    b = note_of_articulations(name)
+    held = lambda kind=0: [(0, 6, b, 0.8, kind)]
+    bound = lambda kind: [(0, 3, b, 0.8, 0), (3, 4, b + 2, 0.8, kind)]
+    short = lambda kind: [(s, 2, b, 0.8, kind) for s in (0, 2, 4, 6)]
+    return [
+        ("Normal", held()), ("Legato", bound(LEGATO)), ("Soft tongue", bound(SOFT_TONGUE)), ("Slide", bound(SLIDE)),
+        ("Staccato", short(STACCATO)), ("Slap", short(SLAP)), ("Flutter tongue", held(FLUTTER_TONGUE)), ("Growl", held(GROWL)),
+        ("Subtone", held(SUBTONE)), ("Trill", held()), ("Fall", held(FALL)), ("Doit", held(DOIT)),
+        ("Vibrato", held()), ("Soft attack", held()), ("Breath", held()), ("Lip", held()),
+    ]
+
+
+def reed_techniques_pattern(name):
+    articulation_count = reed_techniques(name)
+    bars = (len(articulation_count) * HALF + BAR - 1) // BAR
+    notes, vibrato, soft, breath, lip = [], [(0, 0)], [(0, 0)], [(0, 1)], [(0, 0)]
+    for i, (title_, sequence) in enumerate(articulation_count):
+        beginning = i * HALF
+        for step, length, rise, strength, kind in sequence:
+            assert 21 <= rise <= 108 and beginning + step + length <= BAR * bars, (name, title_)
+            row_ = [beginning + step, length, rise, strength, -1, kind]
+            notes.append(row_ + [[], 0, 0.0, 0.0, TRILL] if title_ == "Trill" else row_)
+        if title_ == "Vibrato":
+            vibrato += [(beginning, 0), (beginning + 1, VIBRATO_CENT), (beginning + 6, VIBRATO_CENT), (beginning + 7, 0)]
+        if title_ == "Soft attack":
+            soft += [(beginning, 1), (beginning + HALF, 0)]
+        if title_ == "Breath":  # soft, swelling to more than the note says
+            breath += [(beginning, 1), (beginning, 0.4), (beginning + 5, 1.5), (beginning + 7, 1.5), (beginning + 7, 1)]
+        if title_ == "Lip":  # loose, then firm
+            lip += [(beginning, 0), (beginning, -1), (beginning + 5, 1), (beginning + 7, 1), (beginning + 7, 0)]
+    m = {"name": "Techniques", "kind": "instrument", "bars": bars, "instrument": name, "volume": VOLUMES, "pan": 0.0,
+         "mute": False, "notes": sorted(notes, key=lambda n: n[:3])}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["vibrato"] = [list(p) for p in vibrato]
+    m["lanes"]["switches"] = {"softAttack": [list(p) for p in soft]}
+    m["lanes"]["lines"] = {"breath": [list(p) for p in breath], "lip": [list(p) for p in lip]}
+    return m
+
+
 # S304 (RG1 a, RG2 a): the registrations of the harpsichord, half a bar each, the default first (8' back, coupled).
 # Entries (title, drawn registers, upper manual)
 UPPER_MANUAL = 1024  # `Articulation` (Articulation.hpp)
@@ -516,7 +570,15 @@ def nuances(name, kit):
     elif name in BOWED + BOWED_LOCAL:
         patterns.append(bow_techniques_pattern(name))
         channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
-    return loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, 1.0 if name in BOWED_LOCAL else LOOP_VOLUME), patterns, channels)
+    elif name in REED_PIPES:
+        patterns.append(reed_techniques_pattern(name))
+        channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
+    data = loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, 1.0 if name in BOWED_LOCAL else LOOP_VOLUME), patterns, channels)
+    if name in REED_PIPES:
+        data["version"] = 28  # the trill at the note; `instrument_levels.py --loops` has nothing left to do
+        for k in data["channels"]:
+            k["gain"] = 0.0
+    return data
 
 
 # --- the ensemble -------------------------------------------------------------

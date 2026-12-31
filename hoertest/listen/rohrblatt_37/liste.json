@@ -1,0 +1,5012 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "iowa": "Aufnahme, University of Iowa MIS (frei verwendbar), geschnitten, ausgeblendet, Rate und Pegel angeglichen",
+        "modell": "LumiViz, Kern reedPipe, mitgeliefertes Instrument",
+        "tinysol": "Aufnahme, TinySOL 6.0 (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz; CC BY 4.0, DOI 10.5281/zenodo.3685367), gekuerzt, ausgeblendet, Rate und Pegel angeglichen",
+        "vcsl": "Aufnahme, VCSL (CC0), gekuerzt, ausgeblendet, Rate und Pegel angeglichen; Staerke von der Sammlung nicht genannt"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "F3"
+            },
+            "datei": "klaenge/clarinet_53_pp.wav",
+            "fassung": "modell",
+            "id": "clarinet_53_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/clarinet_53_mf.wav",
+            "fassung": "modell",
+            "id": "clarinet_53_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "datei": "klaenge/clarinet_53_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "clarinet_53_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "F3"
+            },
+            "datei": "klaenge/clarinet_53_ff.wav",
+            "fassung": "modell",
+            "id": "clarinet_53_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_pp.wav",
+            "fassung": "modell",
+            "id": "clarinet_67_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "clarinet_67_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_mf.wav",
+            "fassung": "modell",
+            "id": "clarinet_67_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "clarinet_67_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_ff.wav",
+            "fassung": "modell",
+            "id": "clarinet_67_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_67_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "clarinet_67_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G5"
+            },
+            "datei": "klaenge/clarinet_79_pp.wav",
+            "fassung": "modell",
+            "id": "clarinet_79_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G5"
+            },
+            "datei": "klaenge/clarinet_79_mf.wav",
+            "fassung": "modell",
+            "id": "clarinet_79_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G5"
+            },
+            "datei": "klaenge/clarinet_79_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "clarinet_79_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G5"
+            },
+            "datei": "klaenge/clarinet_79_ff.wav",
+            "fassung": "modell",
+            "id": "clarinet_79_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_staccato.wav",
+            "fassung": "modell",
+            "id": "clarinet_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_vibrato.wav",
+            "fassung": "modell",
+            "id": "clarinet_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_legato.wav",
+            "fassung": "modell",
+            "id": "clarinet_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_weiche_zunge.wav",
+            "fassung": "modell",
+            "id": "clarinet_weiche_zunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_slide.wav",
+            "fassung": "modell",
+            "id": "clarinet_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_triller.wav",
+            "fassung": "modell",
+            "id": "clarinet_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "clarinet_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "slap",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_slap.wav",
+            "fassung": "modell",
+            "id": "clarinet_slap"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_flatterzunge.wav",
+            "fassung": "modell",
+            "id": "clarinet_flatterzunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "growl",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_growl.wav",
+            "fassung": "modell",
+            "id": "clarinet_growl"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "subtone",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_subtone.wav",
+            "fassung": "modell",
+            "id": "clarinet_subtone"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_fall.wav",
+            "fassung": "modell",
+            "id": "clarinet_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_doit.wav",
+            "fassung": "modell",
+            "id": "clarinet_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_atem.wav",
+            "fassung": "modell",
+            "id": "clarinet_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "datei": "klaenge/clarinet_lippe.wav",
+            "fassung": "modell",
+            "id": "clarinet_lippe"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C4"
+            },
+            "datei": "klaenge/soprano_saxophone_60_pp.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_60_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/soprano_saxophone_60_mf.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_60_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/soprano_saxophone_60_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "soprano_saxophone_60_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C4"
+            },
+            "datei": "klaenge/soprano_saxophone_60_ff.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_60_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_pp.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_72_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_pp_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "soprano_saxophone_72_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_mf.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_72_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "soprano_saxophone_72_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_ff.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_72_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_72_ff_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "soprano_saxophone_72_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/soprano_saxophone_82_pp.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_82_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/soprano_saxophone_82_mf.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_82_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/soprano_saxophone_82_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "soprano_saxophone_82_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/soprano_saxophone_82_ff.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_82_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_staccato.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_vibrato.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_legato.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_slide.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_triller.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/soprano_saxophone_atem.wav",
+            "fassung": "modell",
+            "id": "soprano_saxophone_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E3"
+            },
+            "datei": "klaenge/alto_saxophone_52_pp.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_52_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "datei": "klaenge/alto_saxophone_52_mf.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_52_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "datei": "klaenge/alto_saxophone_52_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "alto_saxophone_52_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E3"
+            },
+            "datei": "klaenge/alto_saxophone_52_ff.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_52_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_pp.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_64_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "alto_saxophone_64_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_mf.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_64_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "alto_saxophone_64_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_ff.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_64_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_64_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "alto_saxophone_64_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "datei": "klaenge/alto_saxophone_76_pp.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_76_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/alto_saxophone_76_mf.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_76_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/alto_saxophone_76_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "alto_saxophone_76_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "datei": "klaenge/alto_saxophone_76_ff.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_76_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_staccato.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_vibrato.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_legato.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_weiche_zunge.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_weiche_zunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_slide.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_triller.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "slap",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_slap.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_slap"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_flatterzunge.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_flatterzunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "growl",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_growl.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_growl"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "subtone",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_subtone.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_subtone"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_fall.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_doit.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_atem.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/alto_saxophone_lippe.wav",
+            "fassung": "modell",
+            "id": "alto_saxophone_lippe"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E3"
+            },
+            "datei": "klaenge/tenor_saxophone_52_pp.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_52_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "datei": "klaenge/tenor_saxophone_52_mf.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_52_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "datei": "klaenge/tenor_saxophone_52_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_52_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E3"
+            },
+            "datei": "klaenge/tenor_saxophone_52_ff.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_52_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "datei": "klaenge/tenor_saxophone_62_pp.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_62_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/tenor_saxophone_62_mf.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_62_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/tenor_saxophone_62_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_62_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/tenor_saxophone_62_ff.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_62_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/tenor_saxophone_62_ff_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_62_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "datei": "klaenge/tenor_saxophone_72_pp.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_72_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/tenor_saxophone_72_mf.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_72_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "datei": "klaenge/tenor_saxophone_72_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_72_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "datei": "klaenge/tenor_saxophone_72_ff.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_72_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_staccato.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_staccato_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_staccato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_vibrato.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_vibrato_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "tenor_saxophone_vibrato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_legato.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_slide.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_triller.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/tenor_saxophone_atem.wav",
+            "fassung": "modell",
+            "id": "tenor_saxophone_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "datei": "klaenge/oboe_62_pp.wav",
+            "fassung": "modell",
+            "id": "oboe_62_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/oboe_62_mf.wav",
+            "fassung": "modell",
+            "id": "oboe_62_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/oboe_62_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "oboe_62_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/oboe_62_ff.wav",
+            "fassung": "modell",
+            "id": "oboe_62_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_pp.wav",
+            "fassung": "modell",
+            "id": "oboe_71_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "oboe_71_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_mf.wav",
+            "fassung": "modell",
+            "id": "oboe_71_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "oboe_71_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_ff.wav",
+            "fassung": "modell",
+            "id": "oboe_71_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "B4"
+            },
+            "datei": "klaenge/oboe_71_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "oboe_71_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/oboe_82_pp.wav",
+            "fassung": "modell",
+            "id": "oboe_82_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/oboe_82_mf.wav",
+            "fassung": "modell",
+            "id": "oboe_82_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/oboe_82_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "oboe_82_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A#5"
+            },
+            "datei": "klaenge/oboe_82_ff.wav",
+            "fassung": "modell",
+            "id": "oboe_82_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_staccato.wav",
+            "fassung": "modell",
+            "id": "oboe_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_vibrato.wav",
+            "fassung": "modell",
+            "id": "oboe_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_legato.wav",
+            "fassung": "modell",
+            "id": "oboe_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_slide.wav",
+            "fassung": "modell",
+            "id": "oboe_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_triller.wav",
+            "fassung": "modell",
+            "id": "oboe_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "oboe_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "datei": "klaenge/oboe_atem.wav",
+            "fassung": "modell",
+            "id": "oboe_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D2"
+            },
+            "datei": "klaenge/bassoon_38_pp.wav",
+            "fassung": "modell",
+            "id": "bassoon_38_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/bassoon_38_mf.wav",
+            "fassung": "modell",
+            "id": "bassoon_38_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "datei": "klaenge/bassoon_38_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "bassoon_38_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D2"
+            },
+            "datei": "klaenge/bassoon_38_ff.wav",
+            "fassung": "modell",
+            "id": "bassoon_38_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_pp.wav",
+            "fassung": "modell",
+            "id": "bassoon_50_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_pp_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "bassoon_50_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_mf.wav",
+            "fassung": "modell",
+            "id": "bassoon_50_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "bassoon_50_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_ff.wav",
+            "fassung": "modell",
+            "id": "bassoon_50_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_50_ff_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "bassoon_50_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "datei": "klaenge/bassoon_62_pp.wav",
+            "fassung": "modell",
+            "id": "bassoon_62_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/bassoon_62_mf.wav",
+            "fassung": "modell",
+            "id": "bassoon_62_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/bassoon_62_mf_aufnahme.wav",
+            "fassung": "tinysol",
+            "id": "bassoon_62_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/bassoon_62_ff.wav",
+            "fassung": "modell",
+            "id": "bassoon_62_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_staccato.wav",
+            "fassung": "modell",
+            "id": "bassoon_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_vibrato.wav",
+            "fassung": "modell",
+            "id": "bassoon_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_legato.wav",
+            "fassung": "modell",
+            "id": "bassoon_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_slide.wav",
+            "fassung": "modell",
+            "id": "bassoon_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_triller.wav",
+            "fassung": "modell",
+            "id": "bassoon_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_weicher_ansatz.wav",
+            "fassung": "modell",
+            "id": "bassoon_weicher_ansatz"
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "datei": "klaenge/bassoon_atem.wav",
+            "fassung": "modell",
+            "id": "bassoon_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel woodwinds_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "datei": "klaenge/woodwinds_demo.wav",
+            "fassung": "modell",
+            "id": "woodwinds_demo"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -45.67
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.86
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "F3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.61
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.65
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.76
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.2
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "G5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.42
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "G5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "G5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.34
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.55
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.28
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.77
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "slap",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.49
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "growl",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "subtone",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Klarinette",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "G4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.15
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.87
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.77
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.9
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.22
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.97
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.91
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.76
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.44
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.77
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Sopransaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.61
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.29
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.03
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.79
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.71
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.81
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.34
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "slap",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "growl",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "subtone",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.71
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.85
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altsaxophon",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.13
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E3"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.99
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.57
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C5"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "C5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.12
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -14.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.07
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.83
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.4
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Tenorsaxophon",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.1
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.44
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.52
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "B4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "B4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "B4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.75
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "B4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.45
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "B4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "B4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.69
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.47
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.43
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A#5"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.22
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A#5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.46
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Oboe",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A#4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D2"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.62
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.8
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.3
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.25
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D3"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.73
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.7
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "tinysol",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.87
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.91
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.26
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.76
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "weicher_ansatz",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Fagott",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "D3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel woodwinds_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -19.56
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Klarinette im pp?",
+            "id": "p001",
+            "klang": "clarinet_53_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "clarinet_53_mf",
+                "clarinet_53_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Klarinette (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Klarinette im ff?",
+            "id": "p003",
+            "klang": "clarinet_53_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "clarinet_67_pp",
+                "clarinet_67_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Klarinette (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "clarinet_67_mf",
+                "clarinet_67_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Klarinette (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "clarinet_67_ff",
+                "clarinet_67_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Klarinette (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Klarinette im pp?",
+            "id": "p007",
+            "klang": "clarinet_79_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p008",
+            "klaenge": [
+                "clarinet_79_mf",
+                "clarinet_79_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Klarinette (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Klarinette im ff?",
+            "id": "p009",
+            "klang": "clarinet_79_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p010",
+            "klang": "clarinet_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p011",
+            "klang": "clarinet_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p012",
+            "klang": "clarinet_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die vier Töne weich angestoßen, ohne Lücke?",
+            "id": "p013",
+            "klang": "clarinet_weiche_zunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p014",
+            "klang": "clarinet_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p015",
+            "klang": "clarinet_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p016",
+            "klang": "clarinet_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Slap (das Blatt schnalzt)?",
+            "id": "p017",
+            "klang": "clarinet_slap",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Flatterzunge (gerolltes R)?",
+            "id": "p018",
+            "klang": "clarinet_flatterzunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Growl (in den Ton gesungen)?",
+            "id": "p019",
+            "klang": "clarinet_growl",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Subtone (leise, dunkel, hauchig)?",
+            "id": "p020",
+            "klang": "clarinet_subtone",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fall (der Ton fällt am Ende ab)?",
+            "id": "p021",
+            "klang": "clarinet_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doit (der Ton steigt am Ende)?",
+            "id": "p022",
+            "klang": "clarinet_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p023",
+            "klang": "clarinet_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Wird der Klang mit der Lippe von locker zu fest glaubhaft heller?",
+            "id": "p024",
+            "klang": "clarinet_lippe",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Sopransaxophon im pp?",
+            "id": "p025",
+            "klang": "soprano_saxophone_60_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p026",
+            "klaenge": [
+                "soprano_saxophone_60_mf",
+                "soprano_saxophone_60_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Sopransaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Sopransaxophon im ff?",
+            "id": "p027",
+            "klang": "soprano_saxophone_60_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p028",
+            "klaenge": [
+                "soprano_saxophone_72_pp",
+                "soprano_saxophone_72_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Sopransaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p029",
+            "klaenge": [
+                "soprano_saxophone_72_mf",
+                "soprano_saxophone_72_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Sopransaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p030",
+            "klaenge": [
+                "soprano_saxophone_72_ff",
+                "soprano_saxophone_72_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Sopransaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Sopransaxophon im pp?",
+            "id": "p031",
+            "klang": "soprano_saxophone_82_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p032",
+            "klaenge": [
+                "soprano_saxophone_82_mf",
+                "soprano_saxophone_82_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Sopransaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Sopransaxophon im ff?",
+            "id": "p033",
+            "klang": "soprano_saxophone_82_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p034",
+            "klang": "soprano_saxophone_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p035",
+            "klang": "soprano_saxophone_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p036",
+            "klang": "soprano_saxophone_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p037",
+            "klang": "soprano_saxophone_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p038",
+            "klang": "soprano_saxophone_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p039",
+            "klang": "soprano_saxophone_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p040",
+            "klang": "soprano_saxophone_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altsaxophon im pp?",
+            "id": "p041",
+            "klang": "alto_saxophone_52_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p042",
+            "klaenge": [
+                "alto_saxophone_52_mf",
+                "alto_saxophone_52_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altsaxophon im ff?",
+            "id": "p043",
+            "klang": "alto_saxophone_52_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p044",
+            "klaenge": [
+                "alto_saxophone_64_pp",
+                "alto_saxophone_64_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Altsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p045",
+            "klaenge": [
+                "alto_saxophone_64_mf",
+                "alto_saxophone_64_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p046",
+            "klaenge": [
+                "alto_saxophone_64_ff",
+                "alto_saxophone_64_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Altsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altsaxophon im pp?",
+            "id": "p047",
+            "klang": "alto_saxophone_76_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p048",
+            "klaenge": [
+                "alto_saxophone_76_mf",
+                "alto_saxophone_76_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altsaxophon im ff?",
+            "id": "p049",
+            "klang": "alto_saxophone_76_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p050",
+            "klang": "alto_saxophone_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p051",
+            "klang": "alto_saxophone_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p052",
+            "klang": "alto_saxophone_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die vier Töne weich angestoßen, ohne Lücke?",
+            "id": "p053",
+            "klang": "alto_saxophone_weiche_zunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p054",
+            "klang": "alto_saxophone_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p055",
+            "klang": "alto_saxophone_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p056",
+            "klang": "alto_saxophone_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Slap (das Blatt schnalzt)?",
+            "id": "p057",
+            "klang": "alto_saxophone_slap",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Flatterzunge (gerolltes R)?",
+            "id": "p058",
+            "klang": "alto_saxophone_flatterzunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Growl (in den Ton gesungen)?",
+            "id": "p059",
+            "klang": "alto_saxophone_growl",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Subtone (leise, dunkel, hauchig)?",
+            "id": "p060",
+            "klang": "alto_saxophone_subtone",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fall (der Ton fällt am Ende ab)?",
+            "id": "p061",
+            "klang": "alto_saxophone_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doit (der Ton steigt am Ende)?",
+            "id": "p062",
+            "klang": "alto_saxophone_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p063",
+            "klang": "alto_saxophone_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Wird der Klang mit der Lippe von locker zu fest glaubhaft heller?",
+            "id": "p064",
+            "klang": "alto_saxophone_lippe",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tenorsaxophon im pp?",
+            "id": "p065",
+            "klang": "tenor_saxophone_52_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p066",
+            "klaenge": [
+                "tenor_saxophone_52_mf",
+                "tenor_saxophone_52_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Tenorsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tenorsaxophon im ff?",
+            "id": "p067",
+            "klang": "tenor_saxophone_52_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tenorsaxophon im pp?",
+            "id": "p068",
+            "klang": "tenor_saxophone_62_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p069",
+            "klaenge": [
+                "tenor_saxophone_62_mf",
+                "tenor_saxophone_62_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Tenorsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p070",
+            "klaenge": [
+                "tenor_saxophone_62_ff",
+                "tenor_saxophone_62_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Tenorsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tenorsaxophon im pp?",
+            "id": "p071",
+            "klang": "tenor_saxophone_72_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p072",
+            "klaenge": [
+                "tenor_saxophone_72_mf",
+                "tenor_saxophone_72_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Tenorsaxophon (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Tenorsaxophon im ff?",
+            "id": "p073",
+            "klang": "tenor_saxophone_72_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p074",
+            "klaenge": [
+                "tenor_saxophone_staccato",
+                "tenor_saxophone_staccato_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist das bessere Staccato (vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p075",
+            "klaenge": [
+                "tenor_saxophone_vibrato",
+                "tenor_saxophone_vibrato_aufnahme"
+            ],
+            "vorzug": "Welches Vibrato klingt mehr nach einer Spielerin oder einem Spieler?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p076",
+            "klang": "tenor_saxophone_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p077",
+            "klang": "tenor_saxophone_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p078",
+            "klang": "tenor_saxophone_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p079",
+            "klang": "tenor_saxophone_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p080",
+            "klang": "tenor_saxophone_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oboe im pp?",
+            "id": "p081",
+            "klang": "oboe_62_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p082",
+            "klaenge": [
+                "oboe_62_mf",
+                "oboe_62_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Oboe (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oboe im ff?",
+            "id": "p083",
+            "klang": "oboe_62_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p084",
+            "klaenge": [
+                "oboe_71_pp",
+                "oboe_71_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Oboe (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p085",
+            "klaenge": [
+                "oboe_71_mf",
+                "oboe_71_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Oboe (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p086",
+            "klaenge": [
+                "oboe_71_ff",
+                "oboe_71_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Oboe (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oboe im pp?",
+            "id": "p087",
+            "klang": "oboe_82_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p088",
+            "klaenge": [
+                "oboe_82_mf",
+                "oboe_82_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Oboe (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Oboe im ff?",
+            "id": "p089",
+            "klang": "oboe_82_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p090",
+            "klang": "oboe_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p091",
+            "klang": "oboe_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p092",
+            "klang": "oboe_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p093",
+            "klang": "oboe_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p094",
+            "klang": "oboe_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p095",
+            "klang": "oboe_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p096",
+            "klang": "oboe_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Fagott im pp?",
+            "id": "p097",
+            "klang": "bassoon_38_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p098",
+            "klaenge": [
+                "bassoon_38_mf",
+                "bassoon_38_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Fagott (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Fagott im ff?",
+            "id": "p099",
+            "klang": "bassoon_38_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p100",
+            "klaenge": [
+                "bassoon_50_pp",
+                "bassoon_50_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Fagott (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p101",
+            "klaenge": [
+                "bassoon_50_mf",
+                "bassoon_50_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Fagott (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p102",
+            "klaenge": [
+                "bassoon_50_ff",
+                "bassoon_50_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Fagott (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Fagott im pp?",
+            "id": "p103",
+            "klang": "bassoon_62_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p104",
+            "klaenge": [
+                "bassoon_62_mf",
+                "bassoon_62_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Fagott (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Fagott im ff?",
+            "id": "p105",
+            "klang": "bassoon_62_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p106",
+            "klang": "bassoon_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p107",
+            "klang": "bassoon_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p108",
+            "klang": "bassoon_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p109",
+            "klang": "bassoon_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p110",
+            "klang": "bassoon_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Beginn weich, ohne dass der Ton hörbar hineingleitet?",
+            "id": "p111",
+            "klang": "bassoon_weicher_ansatz",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p112",
+            "klang": "bassoon_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen erst Oboe, Klarinette und Fagott und dann die Saxophone nach ihren Instrumenten?",
+            "id": "p113",
+            "klang": "woodwinds_demo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz Stufe 37: Rohrblattinstrumente, Lagen, Staerken und Spielweisen",
+    "ziel": "Klingen Lagen, Staerken und Spielweisen nach dem Instrument, auch gegen Aufnahmen; Slap, Flatterzunge, Growl und Subtone stehen auf angenommenen Werten"
+}

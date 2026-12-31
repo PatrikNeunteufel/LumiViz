@@ -22,13 +22,8 @@
  */
 #include <doctest.h>
 
-#include "AudioCore/Loudness.hpp"
-#include "InstrumentCore/Resampler.hpp"
-#include "InstrumentCore/Strike.hpp"
-#include "ListeningListLevel.hpp"
-#include "ListeningListStore.hpp"
+#include "ListeningListWriter.hpp"
 #include "LoopWithoutEngine.hpp"
-#include "audio/WavFile.hpp"
 #include "loop/ComputeCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
@@ -46,13 +41,16 @@
 #include <vector>
 
 using namespace lumi::loop;
+using hoerliste::fadeOut;
+using hoerliste::kBefore;
+using hoerliste::kRate;
+using hoerliste::ListText;
+using hoerliste::ListWriter;
+using hoerliste::loudnessAt;
+using hoerliste::recorded;
 
 namespace
 {
-
-constexpr int kRate = 48000;
-constexpr double kBefore = 0.15;  ///< silence in front of every note, s
-constexpr double kStepS = 0.125;  ///< a step at 120 bpm
 
 struct Strength
 {
@@ -61,28 +59,6 @@ struct Strength
     double vibratoCent;  ///< as in the recordings (6 to 15 cents, rising with the strength)
 };
 constexpr Strength kPp{"pp", -18, 8.0}, kMf{"mf", -9, 10.0}, kFf{"ff", 0, 14.0};
-
-/// The loudness of a note whose velocity level is `level`.
-double loudnessAt(int level)
-{
-    double best = 1.0;
-    int distance = 1000;
-    for (int i = 1; i <= 1000; ++i)
-        if (const int d = std::abs(lumi::core_models::velocityLevelOf(i / 1000.0) - level); d < distance)
-        {
-            distance = d;
-            best = i / 1000.0;
-        }
-    REQUIRE(distance == 0);
-    return best;
-}
-
-void fadeOut(std::vector<float>& data, double seconds)
-{
-    const std::size_t frames = data.size() / 2, ramp = std::min(frames, static_cast<std::size_t>(seconds * kRate));
-    for (std::size_t i = 0; i < ramp; ++i)
-        for (std::size_t c = 0; c < 2; ++c) data[2 * (frames - 1 - i) + c] *= static_cast<float>(i) / static_cast<float>(ramp);
-}
 
 struct Lanes
 {
@@ -121,113 +97,17 @@ std::vector<float> play(const QString& instrument, std::vector<Note> notes, cons
     return out;
 }
 
-/// `seconds` of a recording: the onset (2 % of the peak) at `kBefore`, faded out like the note of the model.
-std::vector<float> recorded(const QDir& folder, const QString& file, double seconds, double fade)
+/// What the lists say about themselves.
+ListText listText(const QString& title)
 {
-    CAPTURE(file.toStdString());
-    const auto wav = lumi::audio::readWav(folder.filePath(file));
-    REQUIRE(wav.has_value());
-    const std::vector<float> data = lumi::core_models::resample(wav->stereo, 2, wav->rate, kRate);
-    const float threshold = 0.02f * hoerliste::peakOf(data);
-    std::size_t onset = 0;
-    while (onset < data.size() && std::abs(data[onset]) <= threshold) ++onset;
-    onset /= 2;
-    const auto before = static_cast<std::size_t>(kBefore * kRate), number = static_cast<std::size_t>(std::llround(seconds * kRate));
-    std::vector<float> out(2 * number, 0.0f);
-    for (std::size_t i = 0; i < number; ++i)
-    {
-        if (i + onset < before) continue;
-        const std::size_t q = i + onset - before;
-        if (2 * q + 1 >= data.size()) break;
-        out[2 * i] = data[2 * q];
-        out[2 * i + 1] = data[2 * q + 1];
-    }
-    fadeOut(out, fade);
-    return out;
-}
-
-/// The list being written: sounds, measured values and points in the format of HoerTest_Helper.
-class ListWriter
-{
-public:
-    QString sound(const QString& id, std::vector<float> data, const QString& instrument, int key, const QString& strength, const QString& way, const QString& version)
-    {
-        REQUIRE_MESSAGE(!m_ids.contains(id), "duplicate: " << id.toStdString());
-        m_ids << id;
-        QJsonObject axes{{QStringLiteral("instrument"), instrument}, {QStringLiteral("staerke"), strength}, {QStringLiteral("spielweise"), way}};
-        if (key > 0) axes[QStringLiteral("ton")] = toneName(key);
-        const lumi::audio::Loudness before = lumi::audio::measureLoudness(data, kRate);
-        const QString file = QStringLiteral("klaenge/") + id + QStringLiteral(".wav");
-        m_computed.push_back(hoerliste::Sound{id, file, std::move(data)});
-        m_sounds.append(QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("datei"), file}, {QStringLiteral("fassung"), version}, {QStringLiteral("achsen"), axes}});
-        const QJsonObject value{{QStringLiteral("name"), QStringLiteral("lufs_vorher")},
-                                {QStringLiteral("wert"), before.silence ? -300.0 : std::round(before.lufs * 100.0) / 100.0},
-                                {QStringLiteral("einheit"), QStringLiteral("LUFS")}};
-        m_measured.append(QJsonObject{{QStringLiteral("achsen"), axes}, {QStringLiteral("fassung"), version}, {QStringLiteral("werte"), QJsonArray{QJsonValue(value)}}});
-        return id;
-    }
-    void single(const QString& id, const QString& prompt)
-    {
-        m_points.append(QJsonObject{{QStringLiteral("id"), pointId()}, {QStringLiteral("art"), QStringLiteral("einzel")}, {QStringLiteral("klang"), id},
-                                    {QStringLiteral("frage"), prompt}, {QStringLiteral("pole"), QJsonArray{QStringLiteral("nein"), QStringLiteral("ja")}}});
-    }
-    void pair(const QString& a, const QString& b, const QString& prompt)
-    {
-        m_points.append(QJsonObject{{QStringLiteral("id"), pointId()}, {QStringLiteral("art"), QStringLiteral("paar")},
-                                    {QStringLiteral("klaenge"), QJsonArray{a, b}}, {QStringLiteral("vorzug"), prompt}});
-    }
-    /// Matches the levels and writes the folder; `inRepo` places the list in the repo as well.
-    void write(const QDir& dir, const QString& title, bool inRepo)
-    {
-        REQUIRE(QDir().mkpath(dir.filePath(QStringLiteral("klaenge"))));
-        const hoerliste::Cleaned cleaned = hoerliste::clean(m_sounds, m_measured, m_points, m_computed, kRate);
-        const hoerliste::Level level = hoerliste::match(m_computed, kRate, -23.0, 0.89);
-        hoerliste::withoutSounds(m_sounds, m_measured, m_points, level.muted);
-        const QStringList sums = hoerliste::writeSounds(dir, m_computed, kRate);
-        const QJsonObject list{
-            {QStringLiteral("schema"), 1},
-            {QStringLiteral("titel"), title},
-            {QStringLiteral("ziel"), QStringLiteral("Klingen Lagen, Staerken und Spielweisen nach dem Instrument, auch gegen Aufnahmen; Col legno (ohne Quelle fuer die Lautstaerke)")},
-            {QStringLiteral("katalog"), QJsonValue::Null},
-            {QStringLiteral("kontrolle"), QStringLiteral("moderat")},
-            {QStringLiteral("pegel"), QJsonObject{{QStringLiteral("lufs"), level.target}, {QStringLiteral("toleranz_lu"), 1}}},
-            {QStringLiteral("dauer_s"), QJsonValue::Null},
-            {QStringLiteral("gruppe_nach"), QJsonArray{QJsonValue(QStringLiteral("instrument"))}},
-            {QStringLiteral("fassungen"),
-             QJsonObject{{QStringLiteral("modell"), QStringLiteral("LumiViz, Kern bowedString, mitgeliefertes Instrument")},
+    return {title,
+            QStringLiteral("Klingen Lagen, Staerken und Spielweisen nach dem Instrument, auch gegen Aufnahmen; Col legno (ohne Quelle fuer die Lautstaerke)"),
+            QJsonObject{{QStringLiteral("modell"), QStringLiteral("LumiViz, Kern bowedString, mitgeliefertes Instrument")},
                          {QStringLiteral("tinysol"), QStringLiteral("Aufnahme, TinySOL 6.0 (Cella, Ghisi, Lostanlen, Levy, Fineberg, Maresz; CC BY 4.0, "
                                                                     "DOI 10.5281/zenodo.3685367), gekuerzt, ausgeblendet, Rate und Pegel angeglichen")},
-                         {QStringLiteral("vsco"), QStringLiteral("Aufnahme, VSCO 2 CE (CC0), gekuerzt, ausgeblendet, Rate und Pegel angeglichen")}}},
-            {QStringLiteral("klaenge"), m_sounds},
-            {QStringLiteral("messwerte"), m_measured},
-            {QStringLiteral("punkte"), m_points}};
-        QFile out(dir.filePath(QStringLiteral("liste.json")));
-        REQUIRE(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        REQUIRE(out.write(QJsonDocument(list).toJson(QJsonDocument::Indented)) > 0);
-        out.close();
-        QFile checksumFile(dir.filePath(QStringLiteral("klaenge.sha256")));
-        REQUIRE(checksumFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
-        QByteArray text = "# Abdruck jedes Klangs (SHA-256 der WAV-Datei). Geschrieben mit: LUMIVIZ_36_10F_WAV=<Ordner> "
-                          "LUMIVIZ_36_10F_RECORDINGS=<Klasse 3 - Bogen-Saite> LumiViz.IntegrationTests --test-case=\"Loop bow 36-10f*\"\n";
-        for (const QString& z : sums) text += z.toUtf8() + '\n';
-        REQUIRE(checksumFile.write(text) > 0);
-        checksumFile.close();
-        if (inRepo) hoerliste::storeInRepo(dir);
-        MESSAGE(dir.dirName().toStdString() << ": " << m_sounds.size() << " sounds, " << m_points.size() << " points, " << level.target << " LUFS; still: "
-                                            << level.muted.join(QStringLiteral(", ")).toStdString()
-                                            << "; sounding the same: " << cleaned.same.join(QStringLiteral(", ")).toStdString());
-        CHECK(cleaned.withoutTone.isEmpty());
-        CHECK(cleaned.same.isEmpty());
-        CHECK(level.muted.isEmpty());
-    }
-
-private:
-    [[nodiscard]] QString pointId() const { return QStringLiteral("p%1").arg(m_points.size() + 1, 3, 10, QLatin1Char('0')); }
-
-    QStringList m_ids;
-    QJsonArray m_sounds, m_measured, m_points;
-    std::vector<hoerliste::Sound> m_computed;
-};
+                         {QStringLiteral("vsco"), QStringLiteral("Aufnahme, VSCO 2 CE (CC0), gekuerzt, ausgeblendet, Rate und Pegel angeglichen")}},
+            "LUMIVIZ_36_10F_WAV=<Ordner> LUMIVIZ_36_10F_RECORDINGS=<Klasse 3 - Bogen-Saite> LumiViz.IntegrationTests --test-case=\"Loop bow 36-10f*\""};
+}
 
 struct Register
 {
@@ -384,7 +264,7 @@ TEST_CASE("Loop bow 36-10f: listening list of the bowed instruments (LUMIVIZ_36_
     fadeOut(piece, 0.05);
     list.single(list.sound(QStringLiteral("bowed_strings_demo"), std::move(piece), QStringLiteral("Beispiel bowed_strings_demo"), 0, QStringLiteral("loop"), QStringLiteral("stueck"), kModel),
                 QStringLiteral("Klingen erst die Solisten und dann die Gruppen nach Streichern?"));
-    list.write(QDir(target), QStringLiteral("LumiViz Stufe 36: Streichinstrumente, Lagen, Staerken und Spielweisen"), true);
+    list.write(QDir(target), listText(QStringLiteral("LumiViz Stufe 36: Streichinstrumente, Lagen, Staerken und Spielweisen")), true);
 
     if (!localInstruments())
     {
@@ -398,5 +278,5 @@ TEST_CASE("Loop bow 36-10f: listening list of the bowed instruments (LUMIVIZ_36_
     registers(bass, solo, recordings);
     ways(bass, solo, recordings, false);
     sectionOf(bass, Player{QStringLiteral("double_bass_section"), QStringLiteral("Kontrabaesse"), {}, 36, {40, 45}, {}, {}, {}}, recordings);
-    bass.write(QDir(QDir(target).absolutePath() + QStringLiteral("_kontrabass")), QStringLiteral("LumiViz Stufe 36: Kontrabass (nur auf diesem Rechner)"), false);
+    bass.write(QDir(QDir(target).absolutePath() + QStringLiteral("_kontrabass")), listText(QStringLiteral("LumiViz Stufe 36: Kontrabass (nur auf diesem Rechner)")), false);
 }

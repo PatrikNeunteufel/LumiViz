@@ -197,7 +197,7 @@ def sax_after_dark():
     bass = b.notes("Bass", "upright_bass", b.bars(akk, lambda t, a: run_name((0, 4, 8, 12), 4, (a[0] - 12, a[1] - 12, a[2] - 12,
                                                                                             a[1] - 12), 0.8)), 0.85)
     harp = b.notes("Harp", "harp", b.bars(akk, lambda t, a: strike((0,), 6, a, 0.55) + strike((10,), 4, a[1:], 0.45)), 0.45, 0.2)
-    sax = b.notes("Sax", "alto_sax", [(0, 6, 72, 0.8), (6, 2, 69, 0.7), (8, 4, 67, 0.7), (12, 4, 65, 0.7), (16, 10, 67, 0.8),
+    sax = b.notes("Sax", "sampled_alto_sax", [(0, 6, 72, 0.8), (6, 2, 69, 0.7), (8, 4, 67, 0.7), (12, 4, 65, 0.7), (16, 10, 67, 0.8),
                                       (28, 4, 71, 0.7), (32, 6, 72, 0.8), (38, 2, 74, 0.7), (40, 8, 76, 0.8), (48, 12, 72, 0.8)],
                   0.55, -0.15)
     b.channel("Drums", (beat, 0, 5))

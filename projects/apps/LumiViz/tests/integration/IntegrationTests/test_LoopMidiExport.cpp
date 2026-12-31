@@ -514,6 +514,10 @@ TEST_CASE("Loop MIDI 35f: the program by the instrument")
     CHECK(programFor(QStringLiteral("flute")) == 72);  // the first in the table that leads to the flute (Piccolo)
     CHECK(programFor(QStringLiteral("finger_bass")) == 33);
     CHECK(programFor(QStringLiteral("gibt_es_nicht")) == 0);
+    CHECK(programFor(QStringLiteral("clarinet")) == 71);  // 37-9
+    CHECK(programFor(QStringLiteral("tenor_saxophone")) == 66);
+    CHECK(programFor(QStringLiteral("synth_sax")) == 65);
+    CHECK(programFor(QStringLiteral("sampled_alto_sax")) == 65);
     // the role of a key and back
     CHECK(roleForKey(42) == Role{QStringLiteral("hat"), 1});
     CHECK(roleForKey(46) == Role{QStringLiteral("open hat"), 1});

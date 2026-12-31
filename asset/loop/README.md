@@ -186,7 +186,7 @@ eingestellt, nicht nach Gehör:
 | `reese_bass.lvinst` | Reese Bass | Reese, Sub | drei weit verstimmte Sägen mit tiefem Filter über einem Sinus |
 | `upright_bass.lvinst` | Upright Bass | String, Wood | Saite und ein Sinus, der mitschwingt |
 | `nylon_guitar.lvinst` | Nylon Guitar | String, Warmth | Saite und ein gefiltertes Dreieck |
-| `sax.lvinst` | Sax | Reed, Breath | leicht verzerrtes Rechteck und eine Säge, gefiltert, mit spätem Vibrato |
+| `synth_sax.lvinst` | Synth Sax | Reed, Breath | leicht verzerrtes Rechteck und eine Säge, gefiltert, mit spätem Vibrato |
 | `synth_vibraphone.lvinst` | Synth Vibraphone | Bar, Strike | Sinus mit dem vierten Teilton, klingt lange aus, leichtes Vibrato |
 | `steel_drum.lvinst` | Steel Drum | Pan, Ring, Hit | Sinus mit Oktave und viertem Teilton, eine Schwebung darüber |
 | `cowbell.lvinst` | Cowbell | Low, High | zwei kurze Rechtecke im Abstand einer Quinte — Schlagwerk: die Tonhöhe der Note ist die des Schlags |
@@ -416,7 +416,7 @@ mitgelieferten Instrumente, die nicht auf beiden Seiten gleich klingen.
 | `desert_caravan.lvloop` | World | 100 | Darbuka, Djembe, Tambourine; Hackbrett, Koto, Shakuhachi in D-Hijaz |
 | `zen_garden.lvloop` | Ambient | 70 | Koto, Wind Voices, Thumb Piano, Shakuhachi |
 | `flute_tropics.lvloop` | Afrobeat | 108 | Djembe, Conga, Shaker; Thumb Piano, Alto Flute, Steel Drum |
-| `sax_after_dark.lvloop` | Jazz | 84 | Alto Sax, Harp, Upright Bass, Ride, Rim |
+| `sax_after_dark.lvloop` | Jazz | 84 | Sampled Alto Sax, Harp, Upright Bass, Ride, Rim |
 | `shape_synthwave.lvloop` | Synthwave | 110 | Gear Bass, Heart Pad, Bolt Pluck, Star Lead; 808 Kick, Fat Snare, Crash |
 | `geometry.lvloop` | Electronica | 122 | Atom Bell, Smiley Keys, Rings Choir, Infinity Drone, Cat; Punch Kick, Clap Stack, Ride, Toms |
 
@@ -921,6 +921,8 @@ Clavinet (`keyPressureLimit` 0).
 der Gitarre mit einer Melodie über den gehaltenen Tönen im Muster *Notes*; von Hand, kein Skript schreibt ihn.
 
 **Streichinstrumente (S323, 36-10e):** an Violine, Viola, Cello und ihren Gruppen ist *Techniques* ein Notenmuster mit zwölf Spielweisen, je ein halber Takt: Arco, Legato, Slide, Spiccato, Tremolo, Col legno, Pizzicato, Tasto, Ponticello, Dämpfer, Vibrato, Doppelgriff (an der Gruppe ein geteilter Akkord). `bowed_strings_demo.lvloop` schreibt `make_bow_loops.py` (acht Takte, 84 bpm, d-Moll, *Classical*: erst solo, dann die Gruppen). Selbst gesetzt.
+
+**Rohrblattinstrumente (S326, 37-9):** an Klarinette, den drei Saxophonen, Oboe und Fagott ist *Techniques* ein Notenmuster mit 16 Spielweisen, je ein halber Takt. `woodwinds_demo.lvloop` schreibt `make_woodwind_loops.py` (acht Takte, 88 bpm, F-Dur, *Classical*: erst Oboe, Klarinette und Fagott, dann die Saxophone). Selbst gesetzt.
 
 Neue Zeilen in `werte/loop_werte.txt` und `werte/klangfassung.txt`: nur die der neuen Loops; die Schlüssel der
 umgezogenen tragen den Pfad (`loop:modelled_instruments/…`). Ganze Stücke, die später unter `full/` dazukommen

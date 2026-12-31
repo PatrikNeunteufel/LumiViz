@@ -233,7 +233,7 @@
             "name": "Sax",
             "kind": "instrument",
             "bars": 4,
-            "instrument": "sax",
+            "instrument": "synth_sax",
             "volume": 0.9998,
             "pan": -0.1,
             "mute": false,

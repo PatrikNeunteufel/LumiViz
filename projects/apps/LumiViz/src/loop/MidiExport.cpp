@@ -171,6 +171,8 @@ void untangle(std::vector<MidiNote>& notes)
 
 int programFor(const QString& instrument)
 {
+    // 37-9: the two saxophones beside the computed ones; the table leads to `synth_sax` only from Baritone Sax on
+    if (instrument == QStringLiteral("synth_sax") || instrument == QStringLiteral("sampled_alto_sax")) return 65;  // Alto Sax
     for (int p = 0; p < 128; ++p)
         if (instrumentForProgram(p) == instrument) return p;
     Instrument fetched;

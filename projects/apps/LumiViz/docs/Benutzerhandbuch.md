@@ -1,7 +1,7 @@
 # LumiViz — Benutzerhandbuch
 
-> **Version:** 1.232.0  
-> **Datum:** 2026-12-30  
+> **Version:** 1.233.0  
+> **Datum:** 2026-12-31  
 > **Typ:** Benutzerhandbuch  
 > **Status:** Aktiv  
 > **Zielgruppe:** Anwender  
@@ -3098,7 +3098,7 @@ Ein Muster spielt **ein** Instrument und beliebig viele Töne zugleich.
 | Element | Wirkung |
 |---|---|
 | **Basis**, **Takte**, **Muster abspielen**, **Spitze** | Wie im Drum-Editor |
-| **Instrument** | Hundertneunundvierzig mitgelieferte, nach Namen sortiert; das Fenster **Instrumente** (**Durchsuchen...**) ordnet sie nach Art: **Tasten** (22), **Bass** (15), **Lead** (7), **Pads und Streicher** (15), **Gezupft** (27), **Bläser** (12), **Percussion** (20), **Schlagzeug** (23), **Ungewöhnlich** (8). Zweiundvierzig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Klavier, Synth-Streicher, Synth-Violine, Orgel, die House-Klänge, Glocke, Blech, Super Saw, Kalimba, Marimba und ungewöhnliche wie Kaskade (jede Note spielt vier Töne nacheinander), Sirene, Alien-Chor, Kaputtes Radio, Geist, Rückwärts-Schweller (schwillt an und bricht ab). **Aus Formen** (Wellenform „Form“) klingen elf: Herz-Pad, Ringe-Chor, Unendlichkeits-Drone, Zahnrad-Bass, Mond-Bass, Stern-Lead, Blitz-Pluck, Blumenflöte, Smiley-Tasten, Atomglocke, Katze. **Aus mitgelieferten Samples** fünfzehn: Frauenchor, Summ-Pad, Vocal-Lead, Vocal Chop, Harfe, Koto, Hackbrett, Daumenklavier, Shakuhachi, Altsaxophon, Altflöte, Engelsharfe, Windstimmen, Kuhglocke, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Kuhglocke und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Klavier klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
+| **Instrument** | Hundertfünfundfünfzig mitgelieferte, nach Namen sortiert; das Fenster **Instrumente** (**Durchsuchen...**) ordnet sie nach Art: **Tasten** (22), **Bass** (15), **Lead** (7), **Pads und Streicher** (15), **Gezupft** (27), **Bläser** (18), **Percussion** (20), **Schlagzeug** (23), **Ungewöhnlich** (8). Achtundvierzig davon rechnet ein Kern — siehe „Gerechnete Instrumente“ weiter unten. Gerechnet aus Schichten sind etwa Klavier, Synth-Streicher, Synth-Violine, Orgel, die House-Klänge, Glocke, Blech, Super Saw, Kalimba, Marimba und ungewöhnliche wie Kaskade (jede Note spielt vier Töne nacheinander), Sirene, Alien-Chor, Kaputtes Radio, Geist, Rückwärts-Schweller (schwillt an und bricht ab). **Aus Formen** (Wellenform „Form“) klingen elf: Herz-Pad, Ringe-Chor, Unendlichkeits-Drone, Zahnrad-Bass, Mond-Bass, Stern-Lead, Blitz-Pluck, Blumenflöte, Smiley-Tasten, Atomglocke, Katze. **Aus mitgelieferten Samples** fünfzehn: Frauenchor, Summ-Pad, Vocal-Lead, Vocal Chop, Harfe, Koto, Hackbrett, Daumenklavier, Shakuhachi, Altsaxophon (Aufnahme), Altflöte, Engelsharfe, Windstimmen, Kuhglocke, Clave. Bei gerechnetem Schlagwerk wie der Conga ist die Tonhöhe der Note die Tonhöhe des Schlags; Kuhglocke und Clave sind Aufnahmen und klingen auf A5 bzw. C6 so, wie sie aufgenommen sind — andere Noten machen den Schlag höher und kürzer oder tiefer und länger. Die gerechneten Klänge sind keine Aufnahmen — das Klavier klingt nach E-Piano. Jedes ist eine Datei `.lvinst` unter `asset\loop\instruments` |
 | **Lautstärke**, **Pan**, **M** | Lautstärke, Panorama und Stumm für das ganze Muster |
 | Klaviatur | Der Umfang eines Klaviers, A0 bis C8 (GEÄNDERT in 1.188.0: vorher sechs Oktaven, C1 bis C7); jedes C ist beschriftet. Ein Klick auf eine Taste spielt den Ton an, sie leuchtet dabei — nur, solange sonst nichts spielt. Spielt der Loop oder hat der Composer den Ton, bleiben die Tasten stumm; neben **M** steht dann, warum |
 | Klick auf eine freie Stelle | Setzt eine Note von einem Schritt. Mit gedrückter Taste nach rechts gezogen wird sie gleich länger |
@@ -3520,13 +3520,14 @@ auch die der Körper (NEU in 1.230.0), stehen in `asset\loop\instruments\CREDITS
 | Durchschlagende Zunge | `freeReed` | Akkordeon, Harmonium, Melodica, Mundharmonika | **bellows** (der Balg), Expression als Wind, Pitch (Bend), Vibrato |
 | Gezupfte Saite | `pluckedString` | Cembalo, Konzertharfe, Konzertgitarre, Konzertgitarre (6. in D), Laute, Oud | die Spielweisen der Saiten (Strum, Palm Mute, Let ring, Tapping, Flageolett, Legato, Slide, Bend), **Vibrato**, an der Harfe die **Pedale**, am Cembalo die **Register** und zwei Manuale |
 | Gestrichene Saite | `bowedString` | Violine, Viola, Cello (NEU in 1.227.0); Violinen-, Violen- und Cello-Ensemble (NEU in 1.228.0) | Bogenstriche und Stricharten, Doppelgriffe, Pizzicato, Dämpfer, Legato und Slide, Expression, Pitch, **Vibrato** — siehe „Streichinstrumente“ weiter unten |
+| Rohrblatt und Rohr | `reedPipe` | Klarinette, Sopran-, Alt- und Tenorsaxophon, Oboe, Fagott (NEU in 1.233.0) | **Atem** und **Lippe** als Spuren, Expression, Pitch, Vibrato; Staccato, Slap, Flatterzunge, Subtone, Growl, Triller, Fall, Doit und gebundene Noten — siehe „Rohrblattinstrumente“ weiter unten |
 | Lippe und Rohr (Blech) | `lipReed` | Posaune, Trompete, Alphorn | **breath** und **lip**, **mute** und **wah**, Expression als Blasdruck, Pitch, Vibrato; Fall, Doit, Growl und gebundene Noten |
 
 Im Fenster **Instrumente** stehen sie unter ihrer Art wie die übrigen (Klavier, Cembalo und Akkordeon unter
 Tasten, Kleine Trommel und Basstrommel unter Schlagzeug, Pauke und Marimba unter Percussion, das Blech unter Bläser).
 Jedes hat einen Loop mit seinen Nuancen unter `asset\loop\modelled_instruments` (Name wie das Instrument, etwa `snare_drum.lvloop`:
 jede Spielweise als eigene Spur), dazu je Klasse ein Beispiel (`keys_demo`, `bars_demo`,
-`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`, `bowed_strings_demo`; die der Streicher NEU in 1.229.0), für das halbe Pedal
+`membrane_demo`, `free_reeds_demo`, `plucked_strings_demo`, `brass_demo`, `alphorn_demo`, `bowed_strings_demo`; die der Streicher NEU in 1.229.0, `woodwinds_demo` NEU in 1.233.0), für das halbe Pedal
 am Flügel `half_pedal_demo` (NEU in 1.221.0) und
 `modelled_ensemble`.
 
@@ -3594,6 +3595,7 @@ Taste nicht“ (am Alphorn „spielt nur seine Naturtöne“).
   steigt), **Growl** (Gr, mit der Stimme gebrummt), dazu die gebundenen Noten; die Spuren **mute**
   (der Dämpfer, mit seinem Namen) und **wah** (die Hand am Dämpfer, 1 offen … 0 zu), die Zeile **Atem** und die
   Spuren **Atem** und **Lunge**.
+- **Rohrblattinstrumente** (NEU in 1.233.0; Kern `reedPipe`): **Klarinette**, **Sopran-**, **Alt-** und **Tenorsaxophon**, **Oboe** und **Fagott**, in der Palette unter Bläser. Sie spielen einstimmig. Im Rechtsklick auf eine Note stehen **Zunge und Klang** (**Staccato**, **Slap**, **Flatterzunge**, **Subtone**), **Triller** (Halbton oder Ganzton darüber, **Triller bearbeiten...** für Tempo und Beginn), **Fall**, **Doit**, **Growl** und die gebundenen Noten. Noten außerhalb des Umfangs bleiben stumm; der MIDI-Import nimmt für eine solche Stimme das Synth-Saxophon.
 - **Streichinstrumente** (NEU in 1.224.0; Kern `bowedString`): **Violine**, **Viola** und **Cello** (NEU in 1.227.0), in der Palette unter
   Pads und Streicher. Eine leere Saite klingt nach dem Strich frei aus, am Cello bis zu einer halben Minute; die nächste Note auf derselben Saite beendet sie.
   Dazu als Gruppen zu acht Spielern das **Violinen-Ensemble**, das **Violen-Ensemble** und das **Cello-Ensemble** (NEU in 1.228.0):
@@ -3815,6 +3817,7 @@ Unter `asset\loop` liegen Loops zum Laden über **Laden** oder den Audio-Browser
 | `ukulele_demo.lvloop` | NEU. Ukulele in Achteln, Piezo-Gitarre, Fingerbass |
 | `drop_d_demo.lvloop` | NEU. Drop-D-Gitarre mit Powerchords auf der leeren D-Saite, Fingerbass |
 | `pizzicato_demo.lvloop` | NEU. Zwei Pizzicato-Violinen und Fingerbass |
+| `modelled_instruments\woodwinds_demo.lvloop` | NEU in 1.233.0. Die gerechneten Rohrblattinstrumente: vier Takte Oboe, Klarinette und Fagott, vier Takte die drei Saxophone |
 | `modelled_instruments\bowed_strings_demo.lvloop` | NEU in 1.229.0. Die gerechneten Streicher: vier Takte Violine, Viola und Cello solo, vier Takte die drei Ensembles |
 | `strum_demo.lvloop` | NEU in 1.190.0. Gitarre in Achteln, ab-ab-auf-auf-ab-auf (die Ups treffen nur die oberen Saiten); im vierten Takt ein Akkord **Zusammen** und ein langsam gebrochener Schluss (Streuung 40 ms) |
 | `palm_mute_demo.lvloop` | NEU in 1.190.0. Drop-D-Gitarre und Fingerbass in gedämpften Achteln, nur Downstrokes, die Eins offen; der Schlussakkord mit **Let ring** |
@@ -4221,6 +4224,7 @@ läuft, ist in diesem Fall nicht festgelegt.
 
 | Version | Datum | Änderungen |
 |---|---|---|
+| 1.233.0 | 2026-12-31 | Session 326 (37-9). §16: sechs **Rohrblattinstrumente** mit ihren Spielweisen und `woodwinds_demo`; „Sax“ und „Alto Sax“ heißen jetzt *Synth Sax* und *Sampled Alto Sax*. |
 | 1.232.0 | 2026-12-30 | Session 323 (36-12). §16: Mozart KV 525 bei den ganzen Stücken. |
 | 1.231.0 | 2026-12-29 | Session 323. §16: das *Tremolo* der Streicher stimmt, Ausnahme Cello um F3. |
 | 1.230.0 | 2026-12-29 | Session 323 (36-10g). §16 Gerechnete Instrumente: Quellen der Körper in `CREDITS.md`, Grenzen der Streichinstrumente, `bowed_strings_demo` in der Tabelle der Beispiele. |

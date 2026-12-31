@@ -103,7 +103,7 @@ CATALOG = {
     # --- Wind
     "brass": ("wind", "Two detuned saws with a filter that opens on the attack, and a square edge."),
     "flute": ("wind", "A triangle with vibrato, a breathy sine an octave above and a short chiff."),
-    "sax": ("wind", "A lightly driven square with vibrato and a breathy saw."),
+    "synth_sax": ("wind", "A lightly driven square with vibrato and a breathy saw."),
     # --- Percussion
     "bell": ("percussion", "A long sine strike with detuned partials a twelfth and two octaves above."),
     "synth_kalimba": ("percussion", "A short sine tine with a knock and a detuned ring two octaves above."),
@@ -152,7 +152,7 @@ CATALOG = {
     "dulcimer": ("plucked", "A recorded hammered dulcimer note with its ringing strings."),
     "thumb_piano": ("percussion", "A recorded thumb piano note with a short tick two octaves above."),
     "shakuhachi": ("wind", "A recorded shakuhachi note, held in a loop, with a breath of band-passed noise."),
-    "alto_sax": ("wind", "A recorded alto saxophone note with its own vibrato, held in a loop."),
+    "sampled_alto_sax": ("wind", "A recorded alto saxophone note with its own vibrato, held in a loop."),
     "alto_flute": ("wind", "A recorded alto flute note with its own vibrato, held in a loop."),
     "angel_harp": ("plucked", "The recorded harp with a female oo choir that swells in an octave above."),
     "wind_voices": ("pads", "The recorded alto flute and a female hum, held in loops, slow, left and right."),
@@ -263,6 +263,14 @@ CATALOG = {
     "violin_section": ("pads", "Eight violinists, each computed in full with tuning, onset and vibrato of their own, at three measured violin bodies in turn (CNSM: Stoppani, Levaggi, Klimke); a chord is shared among them; unmeasured."),
     "viola_section": ("pads", "Eight violists, each computed in full with tuning, onset and vibrato of their own, at one measured viola body; unmeasured."),
     "cello_section": ("pads", "Eight cellists, each computed in full with tuning, onset and vibrato of their own, at one measured cello body (Mansour et al. 2016); unmeasured."),
+    # --- S326 (37-9, RO28 a): the core `reedPipe` (class 8), written by the program (test_LoopReedPipe.cpp,
+    # LUMIVIZ_REED_PIPE_INSTRUMENTS_WRITE=1) with the tuned curves from werte/reed_pipe.txt
+    "clarinet": ("wind", "A single reed on the measured bore of a B-flat clarinet with its tone holes (Debut et al. 2005), one tube per fingering; tongue, slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured."),
+    "soprano_saxophone": ("wind", "A single reed on a straight cone the length of a soprano saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured."),
+    "alto_saxophone": ("wind", "A single reed on a straight cone the length of an alto saxophone (Petersen et al. 2020), one computed tone hole per semitone; played like the clarinet; unmeasured."),
+    "tenor_saxophone": ("wind", "A single reed on a straight cone the length of a tenor saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured."),
+    "oboe": ("wind", "A double reed on the measured bore of an oboe with its tone holes (Nederveen & de Bruijn 1967), one tube per fingering; played like the clarinet; unmeasured."),
+    "bassoon": ("wind", "A double reed (Grothe 2014) on the measured bore of a Heckel bassoon (Rachor 2024), the missing semitone holes computed, one tube per fingering; played like the clarinet; unmeasured."),
 }
 
 _HEADER = ("format", "version", "title", "category", "genres", "description", "level", "layers")

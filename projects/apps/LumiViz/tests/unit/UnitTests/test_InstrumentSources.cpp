@@ -338,6 +338,9 @@ lumi::core_models::Values expectedOf(const std::string& core, const std::string&
     if (core == kn::bow::kCoreName)  // S323 (36-10b); a section carries the sources of its player (36-10c)
         for (const kn::bow::Preset& v : kn::bow::templates())
             if (v.name == name || v.name + "_section" == name) return kn::bow::valuesOf(v);
+    if (core == kn::woodwind::kCoreName)  // S326 (37-9)
+        for (const kn::woodwind::Preset& v : kn::woodwind::presets())
+            if (v.name == name) return kn::woodwind::valuesOf(v);
     return kn::defaults(kn::cores().type(core)->table);
 }
 
@@ -420,7 +423,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             }
         }
     }
-    CHECK(withCore == 42);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
+    CHECK(withCore == 48);  // S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
                             // alphorn; S273 (34m-9): added trombone, trumpet; S262: added classical_guitar_6d (GS-4-1
                             // a); S244 (34k-9): the five plucked instruments of the core pluckedString; S192: added
                             // accordion, harmonium, melodica, harmonica (34j-8); S181: added upright_piano,
@@ -495,7 +498,6 @@ TEST_CASE("Instrument sources 34j-6: the presets of the core freeReed name only 
 
 TEST_CASE("Instrument sources 37-7d: the presets of the core reedPipe name only keys from the register")
 {
-    // the files come with 37-9; the tuned curves with 37-7f
     const Register r = readRegister();
     REQUIRE(!r.empty());
     Check p;

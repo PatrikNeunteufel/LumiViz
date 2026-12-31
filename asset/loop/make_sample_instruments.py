@@ -122,8 +122,8 @@ INSTRUMENTS = {
         probe("Bamboo", "shakuhachi", 69, 32, (300, 1000), start=200, attack=70, decay=300, sustain=0.9, release=220),
         placement("Breath", "noise", [filt("bandpass", 1.2, resonance=0.3), ENVELOPE], transpose=12, attack=40, decay=160,
              sustain=0.2, release=150, level=0.1)),
-    "alto_sax": instrument(
-        "Alto Sax", 0.85,
+    "sampled_alto_sax": instrument(
+        "Sampled Alto Sax", 0.85,
         probe("Sax", "sax_alto", 72, 5, (700, 2000), attack=30, decay=300, sustain=0.9, release=180)),
     "alto_flute": instrument(
         "Alto Flute", 0.85,

@@ -27,6 +27,7 @@
 #include "loop/Instrument.hpp"
 #include "loop/Loop.hpp"
 #include "loop/BowPlan.hpp"
+#include "loop/PedalPlan.hpp"
 #include "loop/ComputeCore.hpp"
 #include "loop/Articulation.hpp"
 #include "loop/TimeLane.hpp"
@@ -66,6 +67,8 @@ const QStringList kWithCore = {
     QStringLiteral("alphorn"),  // 34m-10, S274 (LR11-2 a)
     QStringLiteral("violin"),              QStringLiteral("viola"),              QStringLiteral("cello"),  // 36-10e
     QStringLiteral("violin_section"),      QStringLiteral("viola_section"),      QStringLiteral("cello_section"),
+    QStringLiteral("clarinet"),            QStringLiteral("soprano_saxophone"),  QStringLiteral("alto_saxophone"),  // 37-9
+    QStringLiteral("tenor_saxophone"),     QStringLiteral("oboe"),               QStringLiteral("bassoon"),
 };
 
 /// 34k-10 (ZL1 a): the plucked instruments with a string set — their pattern *Techniques* is an instrument pattern.
@@ -153,7 +156,8 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
              << QStringLiteral("brass_demo")                       // 34m-10 (AL1 a)
              << QStringLiteral("alphorn_demo")                     // 34m-10, S274
              << QStringLiteral("alphorn_breath_demo")              // S283 (A1 a, A2 a): with breathing and lip
-             << QStringLiteral("bowed_strings_demo");              // S323 (36-10e)
+             << QStringLiteral("bowed_strings_demo")               // S323 (36-10e)
+             << QStringLiteral("woodwinds_demo");                  // S326 (37-9)
     for (const QString& name : expected)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -559,4 +563,72 @@ TEST_CASE("Modelled loops 36-10e: the bowed instruments play their loops without
     }
     MESSAGE(planned << " notes planned");
     CHECK(checked == (static_cast<int>(files.size()) - 1) * (kWays - 1));
+}
+
+TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants to, and each articulation changes the tone against Normal")
+{
+    // Pattern *Techniques*: per articulation half a bar (8 steps), the first *Normal*. Computed like the bowed instruments: only its
+    // notes with the lanes of the pattern (vibrato, softAttack, breath, lip) against the note *Normal* at the same position
+    // without lanes; limit as in IL2 a: -40 dB.
+    constexpr int kHalf = 8, kWays = 16;
+    const InstrumentLookup info = instrumentInfo();
+    int checked = 0;
+    for (const char* each : {"clarinet", "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "oboe", "bassoon", "woodwinds_demo"})
+    {
+        const std::string name = each;
+        CAPTURE(name);
+        Loop loop;
+        REQUIRE(loadLoop(kFolder + QLatin1String(each) + QStringLiteral(".lvloop"), loop));
+        for (const Pattern& m : loop.pattern)
+        {
+            CAPTURE(m.name.toStdString());
+            const InstrumentInfo instrument = info(m.instrument);
+            const Slurs slurs = slursWithReason(loop, m, instrument);
+            for (std::size_t n = 0; n < slurs.obstacle.size(); ++n) CHECK_MESSAGE(slurs.obstacle[n] == SlurObstacle::Nothing, m.notes[n].step);
+            for (const Note& n : m.notes)
+                if (n.trill.semitones > 0) CHECK(trillOfNote(n, instrument) == n.trill);
+        }
+        const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); });
+        if (t == loop.pattern.end()) continue;  // the example of the family
+        CHECK(t->bars * 16 == kWays * kHalf);
+        const auto inWindow = [&](int i) {
+            std::vector<Note> n;
+            for (const Note& x : t->notes)
+                if (x.step >= i * kHalf && x.step < (i + 1) * kHalf) n.push_back(x);
+            return n;
+        };
+        const std::vector<Note> normal = inWindow(0);
+        REQUIRE(normal.size() == 1);
+        const auto energyDb = [](const Sound& s) {
+            double e = 0.0;
+            for (const float x : s.data) e += static_cast<double>(x) * x;
+            return 10.0 * std::log10(std::max(e, 1e-30));
+        };
+        for (int i = 0; i < kWays; ++i)  // 0 is the counter-check: the lanes at rest and none
+        {
+            Pattern a = *t;
+            a.notes = inWindow(i);
+            REQUIRE_FALSE(a.notes.empty());
+            Pattern b = *t;
+            Note n = normal.front();
+            n.step += i * kHalf;
+            b.notes = {n};
+            b.timeLanes = TimeLanes{};
+            Sound ka, kb;
+            ka.data = computeAsInProgram(a, loop.bpm, true);
+            kb.data = computeAsInProgram(b, loop.bpm, true);
+            const double db = distanceDb(kb, ka), level = energyDb(ka) - energyDb(kb);
+            MESSAGE(name << " way " << i << " (step " << i * kHalf << ", " << a.notes.size() << " notes): difference " << db << " dB, energy " << level
+                         << " dB against Normal");
+            if (i == 0)
+            {
+                CHECK(db < -100.0);
+                continue;
+            }
+            CHECK_MESSAGE(db > -40.0, name << " way " << i);
+            CHECK_MESSAGE(level > -40.0, name << " way " << i << " is hardly audible");
+            ++checked;
+        }
+    }
+    CHECK(checked == 6 * (kWays - 1));
 }

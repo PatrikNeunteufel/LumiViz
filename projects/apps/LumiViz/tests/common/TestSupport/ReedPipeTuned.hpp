@@ -1,7 +1,7 @@
 /**
  ****************************************************************************************
  * @file   ReedPipeTuned.hpp
- * @brief  The six instruments of the core `reedPipe` with their tuned curves (`werte/reed_pipe.txt`), until each has its own file
+ * @brief  The six instruments of the core `reedPipe` with their tuned curves (`werte/reed_pipe.txt`), from which the bundled files are written
  *
  * @author Patrik Neunteufel
  * @date   December 2026

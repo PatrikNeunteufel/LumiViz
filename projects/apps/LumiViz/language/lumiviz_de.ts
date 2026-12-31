@@ -7856,6 +7856,30 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Ein Sinus mit starken Obertönen, einem verstimmten Nachklang eine Oktave darüber und einem kurzen Schlag.</translation>
     </message>
     <message>
+        <source>A double reed (Grothe 2014) on the measured bore of a Heckel bassoon (Rachor 2024), the missing semitone holes computed, one tube per fingering; played like the clarinet; unmeasured.</source>
+        <translation>Ein Doppelrohrblatt (Grothe 2014) auf der vermessenen Bohrung eines Heckel-Fagotts (Rachor 2024), die fehlenden Halbtonlöcher gerechnet, ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A double reed on the measured bore of an oboe with its tone holes (Nederveen &amp; de Bruijn 1967), one tube per fingering; played like the clarinet; unmeasured.</source>
+        <translation>Ein Doppelrohrblatt auf der vermessenen Bohrung einer Oboe mit ihren Tonlöchern (Nederveen und de Bruijn 1967), ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A single reed on a straight cone the length of a soprano saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured.</source>
+        <translation>Ein einfaches Rohrblatt auf einem geraden Kegel von der Länge eines Sopransaxophons (Chen u. a. 2009), ein gerechnetes Tonloch je Halbton; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A single reed on a straight cone the length of a tenor saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured.</source>
+        <translation>Ein einfaches Rohrblatt auf einem geraden Kegel von der Länge eines Tenorsaxophons (Chen u. a. 2009), ein gerechnetes Tonloch je Halbton; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A single reed on a straight cone the length of an alto saxophone (Petersen et al. 2020), one computed tone hole per semitone; played like the clarinet; unmeasured.</source>
+        <translation>Ein einfaches Rohrblatt auf einem geraden Kegel von der Länge eines Altsaxophons (Petersen u. a. 2020), ein gerechnetes Tonloch je Halbton; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A single reed on the measured bore of a B-flat clarinet with its tone holes (Debut et al. 2005), one tube per fingering; tongue, slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured.</source>
+        <translation>Ein einfaches Rohrblatt auf der vermessenen Bohrung einer B-Klarinette mit ihren Tonlöchern (Debut u. a. 2005), ein Rohr je Griff; Zunge, Bindungen, Glissandi, Triller und Spielweisen an der Note, Atem und Lippe als Spuren; nicht gemessen.</translation>
+    </message>
+    <message>
         <source>A single bright saw with a soft attack and strong vibrato.</source>
         <translation>Ein einzelner heller Sägezahn mit weichem Attack und starkem Vibrato.</translation>
     </message>
@@ -8137,6 +8161,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     </message>
     <message>
         <source>Alto Sax</source>
+        <translation>Altsaxophon</translation>
+    </message>
+    <message>
+        <source>Alto saxophone</source>
         <translation>Altsaxophon</translation>
     </message>
     <message>
@@ -14340,8 +14368,8 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Speichert den Frame in einen von acht globalen Puffern oder stellt ihn daraus wieder her.</translation>
     </message>
     <message>
-        <source>Sax</source>
-        <translation>Saxophon</translation>
+        <source>Sampled Alto Sax</source>
+        <translation>Altsaxophon (Aufnahme)</translation>
     </message>
     <message>
         <source>Scale</source>
@@ -14884,6 +14912,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Solid scope</source>
         <translation>Scope gefüllt</translation>
+    </message>
+    <message>
+        <source>Soprano saxophone</source>
+        <translation>Sopransaxophon</translation>
     </message>
     <message>
         <source>Soprano Sax</source>
@@ -15438,6 +15470,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Synth-Marimba</translation>
     </message>
     <message>
+        <source>Synth Sax</source>
+        <translation>Synth-Saxophon</translation>
+    </message>
+    <message>
         <source>Synth Strings</source>
         <translation>Synth-Streicher</translation>
     </message>
@@ -15528,6 +15564,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Temporal smoothing algorithms (SMA/EMA/WMA/DEMA)</source>
         <translation>Algorithmen zur zeitlichen Glättung (SMA/EMA/WMA/DEMA)</translation>
+    </message>
+    <message>
+        <source>Tenor saxophone</source>
+        <translation>Tenorsaxophon</translation>
     </message>
     <message>
         <source>Tenor Sax</source>
