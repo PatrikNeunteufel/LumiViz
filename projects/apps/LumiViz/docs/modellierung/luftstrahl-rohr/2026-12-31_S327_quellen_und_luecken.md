@@ -84,7 +84,8 @@ Löchern auf ±0,05 mm ([Maße](recherche/2026-12-31_S327_volksfloete_rucz_2026.
   Frequenzen, abgelesen).
 
 Damit lässt sich das Modell aus Kopf, Fenster und Löchern prüfen, bevor die Maße einer Blockflöte da sind. Die drei Werte zum Fenster zeigen
-auch, wie unsicher dieser Teil ist. **Widerspruch in der Quelle:** die Tabelle nennt 368,20 mm Länge, der Text 386,5 mm.
+auch, wie unsicher dieser Teil ist. Die Tabelle nennt 368,20 mm Länge, der Text 386,5 mm; das passt zusammen: 368,20 mm zählen ab der
+Blockkante, 18,30 mm misst der Fuß (38-2).
 
 ### Die fehlenden Maße der Querflöte gibt es
 
@@ -215,7 +216,7 @@ C6 321 / 529 / 858 Pa in pp / mf / ff. Das Verhältnis ff zu pp liegt zwischen 2
 - **Der Tiefpass des Strahls hat keine Quelle** (Ersatz siehe oben, noch nicht gerechnet). Ohne ihn spielt die Vorlage auf Moden bei 2,4 bis 4,3 kHz. Die Aufsätze vermeiden das, indem
   sie nur drei bis fünf Moden rechnen. Physikalisch begründet ist keiner der beiden Wege. Es fehlt außerdem die Impedanz des Fensters.
 - **Kein Mund, keine Löcher:** jede Note ist ein eigener Zylinder. Die Bausteine für Löcher und Griffe gibt es seit Stufe 37
-  (`common/Tube`, `woodwind/Bores`), den Mund als zweites offenes Ende noch nicht.
+  (`common/Tube`, `woodwind/Bores`), den Mund als zweites offenes Ende seit 38-2 (`woodwind/Flutes`).
 - **Am Ton gemessen (S311):** an der Blockflöte treffen 34 von 75 Tönen, an der Shakuhachi 7 von 75. Die Labialpfeife trägt bis auf einen
   Sprung bei C♯6. Quer- und Altflöte spielen nicht.
 
@@ -226,7 +227,7 @@ C6 321 / 529 / 858 Pa in pp / mf / ff. Das Verhältnis ff zu pp liegt zwischen 2
 | L1 | Bohrung und Löcher | Altflöte | kein Instrument gefunden; gestreckte Querflöte, an Boehms Lochorten auf 3,8 mm bestätigt (FL5 a) |
 | L2 | Bohrungsverlauf und Tonlöcher | Blockflöte | **geschlossen für den Alt** (Pörschmann CL 417; Maße lokal, FL4-1 a). Sopran fehlt |
 | L3 | Rechte an den Maßen | Querflöte | **geschlossen** (FL2 a): Maße mit Quelle im Repo, Impedanz nur lokal |
-| L4 | Impedanz des Fensters und des Mundlochs | alle | **Fenster geschlossen** (Ernoult & Fabre 2017). Mundloch: Formeln in Dickens' Programmen, der Einfluss der Lippe ist noch offen |
+| L4 | Impedanz des Fensters und des Mundlochs | alle | **Fenster geschlossen** (Ernoult & Fabre 2017). **Mundloch geschlossen** (38-2): Seitenloch mit dem Lippenrohr von Wolfe u. a. 2001; die Länge je Taste stellt 38-4 |
 | L5 | Ursache oder Quelle für den Tiefpass des Strahls | alle | Ersatz belegt (Fletcher & Thwaites 1979, Price 2015); Wirkung und Strahlbreite am Prüfstand klären |
 | L6 | Anblaskante, Lippenabstand, Blasdruck | Shakuhachi | nichts gefunden, auch nicht mit ls22; Ersatz: Endkorrektur je Griff, Druck wie an der Querflöte |
 | L7 | Kernspalt und Wind je Pfeife; Rechte der VAO-Daten | Labialpfeife | kein Prinzipal 8′ gefunden (ls22); fünf Holzpfeifen eines Tons mit 700 Pa (Rucz 2023). Töpfer 1855 für die Mensur, gemeinfrei |

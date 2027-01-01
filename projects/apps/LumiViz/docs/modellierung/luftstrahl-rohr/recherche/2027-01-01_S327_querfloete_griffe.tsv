@@ -1,0 +1,40 @@
+# Griffe der Querfloete: Taste, Finger, offene Loecher, Nummer der Resonanz, gerechnete Resonanz bei 26,85 Grad C gegen a' = 440 Hz (Cent)
+# Finger: 1 T 2 3 links, r s t rechts, g Gis-Klappe, e Dis-Klappe, c Cis-Fuss, b C-Fuss, x y Trillerklappen
+taste	finger	offen	resonanz	cent	guete
+60	1T23rstcb		1	-49	42
+61	1T23rstc	foot	1	-47	43
+62	1T23rst	D foot	1	-48	44
+63	1T23rste	D# D foot	1	-41	45
+64	1T23rse	E D# D foot	1	-32	47
+65	1T23re	F E D# D foot	1	-27	48
+66	1T23te	F# F D# D foot	1	-23	49
+67	1T23e	G F# F E D# D foot	1	-25	50
+68	1T23ge	G# G F# F E D# D foot	1	-25	51
+69	1T2e	A G# dup. G F# F E D# D foot	1	-19	52
+70	1Tre	A# A G# dup. F E D# D foot	1	-9	54
+71	1Te	B A# A G# dup. G F# F E D# D foot	1	-10	55
+72	1e	C B A# A G# dup. G F# F E D# D foot	1	-7	56
+73	e	C# C B A# A G# dup. G F# F E D# D foot	1	+8	58
+74	T23rst	C# D foot	2	-0	62
+75	T23rste	C# D# D foot	2	-3	64
+76	1T23rse	E D# D foot	2	+1	65
+77	1T23re	F E D# D foot	2	+5	67
+78	1T23te	F# F D# D foot	2	+9	68
+79	1T23e	G F# F E D# D foot	2	+8	70
+80	1T23ge	G# G F# F E D# D foot	2	+10	71
+81	1T2e	A G# dup. G F# F E D# D foot	2	+15	72
+82	1Tre	A# A G# dup. F E D# D foot	2	+25	73
+83	1Te	B A# A G# dup. G F# F E D# D foot	2	+23	75
+84	1e	C B A# A G# dup. G F# F E D# D foot	2	+22	76
+85	e	C# C B A# A G# dup. G F# F E D# D foot	2	+22	78
+86	T23e	C# G F# F E D# D foot	3	+18	82
+87	1T23grste	G# D# D foot	4	+29	85
+88	1T2rse	A G# dup. E D# D foot	4	+37	82
+89	1T3re	A# F E D# D foot	4	+37	87
+90	1T3te	B A# F# F D# D foot	4	+35	85
+91	123e	C G F# F E D# D foot	4	+33	89
+92	23ge	C# C G# G F# F E D# D foot	4	+42	89
+93	T2re	C# A G# dup. F E D# D foot	5	+28	92
+94	1Trx	Tr2 A# A G# dup. F E D foot	5	+21	90
+95	1T3y	Tr1 B A# G F# F E D foot	5	+33	95
+96	123gr	C G# F E D foot	7	+49	99

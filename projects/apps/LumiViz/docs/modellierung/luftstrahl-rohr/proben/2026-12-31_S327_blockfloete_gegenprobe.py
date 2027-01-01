@@ -39,7 +39,8 @@ bore = [(float(r[2]) / 1e3, float(r[5]) / 2e3) for r in rows if r[0] == "bohrung
 head = {r[1]: float(r[5]) / 1e3 for r in rows if r[0] == "kopf"}
 W, WIDTH = head["fenster_laenge_W"], head["fenster_breite"]
 X0 = head["kernspalt_ende_x"] + W / 2  # middle of the window
-points = [(0.0, bore[0][1])] + [(x - X0, r) for x, r in bore] + [(0.492 - X0, bore[-1][1])]
+END = next(float(r[2]) / 1e3 for r in rows if r[:2] == ["bohrung", "ende"])
+points = [(0.0, bore[0][1])] + [(x - X0, r) for x, r in bore] + [(END - X0, bore[-1][1])]
 holes = [(float(r[2]) / 1e3 - X0, float(r[5]) / 2e3, float(r[6]) / 1e3) for r in rows if r[0] == "loch"]
 mass = sum(WINDOW.inertance(math.radians(15), 5.6e-3, bore[0][1], WIDTH, W)) * T.RHO / WINDOW.RHO
 

@@ -78,6 +78,7 @@ list(APPEND ${TARGET_NAME}_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/test_LoopFft.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentCore.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsBowedString.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsFlutes.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsHammerBackReaction.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsPipe.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test_InstrumentModelsReed.cpp"

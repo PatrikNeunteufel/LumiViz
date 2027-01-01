@@ -1,13 +1,15 @@
 # Luftstrahl und Rohr (Klasse 9)
 
 > **Seit:** S182 (2026-11-09), Auflösung von InstrumentsCalculation (AU1 a). **Stand in LumiViz:** Stufe 38 in
-> Arbeit seit S327, noch kein Kern gebaut.
+> Arbeit seit S327, Mund, Bohrungen und Griffe gebaut (`woodwind/Flutes`), noch kein Kern.
 
 ## Stufe 38
 
 - [Quellen und Lücken je Instrument](2026-12-31_S327_quellen_und_luecken.md) (S327) — **hier anfangen**.
 - [Zielgrößen aus Aufnahmen](2027-01-01_S327_zielgroessen.md) (38-1, S327): Lautheit, Dynamik, Klangfarbe, Einschwingen, Vibrato,
   Geräusch; Schwellen der Klasse (FL10 a bis FL13 a).
+- [Mund, Bohrungen und Griffe](2027-01-01_S327_mund_griffe.md) (38-2, S327): Resonanzen je Griff gegen Messungen, Ursache des Versatzes der
+  Blockflöte, Mensur der Labialpfeife; FL14 a, FL15 a.
 - `recherche/`: Berichte der Werkbank [ls01](recherche/2026-12-31_S327_quellen_werkbank_ls01.md) und
   [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) mit Befunden im Kopf, dazu
   [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) (ls21 nur lokal, bis das Museum antwortet, FL4-1 a), Maße (Querflöte, Volksflöte)
