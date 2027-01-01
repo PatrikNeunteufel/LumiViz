@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.271.0  
+> **Version:** 0.272.0  
 > **Datum:** 2027-01-01 (Session 327)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3542,7 +3542,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 |---|---|---|
 | 38-1 | **erledigt 2027-01-01 (S327, FL8 a, FL10 a bis FL13 a, [Bericht](../modellierung/luftstrahl-rohr/2027-01-01_S327_zielgroessen.md)):** Zielgrößen aus Aufnahmen mit der Messkette aus 37-1: Querflöte (TinySOL und Tabelle der TU Berlin liegen im Archiv, dazu Iowa), Altflöte (Iowa), Blockflöte und Orgel (VCSL), Shakuhachi (freie Aufnahmen erst suchen); Lautheit, Teiltöne, Einschwingen, Schwankung, Geräusch, Vibrato. Downloads mit Größe vorher zur Freigabe | Messbericht je Instrument, **Haltepunkt** Schwellen der Klasse |
 | 38-2 | **erledigt 2027-01-01 (S327, FL14 a, FL15 a, [Bericht](../modellierung/luftstrahl-rohr/2027-01-01_S327_mund_griffe.md)):** Der Mund als zweites offenes Ende: Fenster nach Ernoult & Fabre, Mundloch mit Lippe, Endkorrektur der Shakuhachi je Griff. Griffe aller Flöten, Abstrahlung aus Mund, offenen Löchern und Ende. Altblockflöte auf a′ = 440 Hz, Altflöte gestreckt, Mensur der Labialpfeife | Resonanzen je Griff gegen Volksflöte, Querflöte (UNSW, lokal), CL 417 und Shakuhachi; Ursache des Versatzes der Blockflöte belegt oder als Abweichung mit Wert; **Haltepunkt** Bohrungen |
-| 38-3 | Prüfstand im Zeitbereich an der Volksflöte, als Probe: zuerst eine veröffentlichte Rechnung nachstellen, dann der Strahl nach der Auslenkung (Fletcher & Thwaites, Price) gegen den Tiefpass der Vorlage; Registerwechsel über den Druck; Bauart des Rohrs mit Rechenzeit | die Nachstellung trifft; die Volksflöte spielt ihre Griffe im gemessenen Register; **Haltepunkt** Strahl und Bauart |
+| 38-3 | **gerechnet 2027-01-01 (S327, [Bericht](../modellierung/luftstrahl-rohr/2027-01-01_S327_pruefstand_strahl.md)), am Haltepunkt: FL16 (Strahl), FL17 (Bauart) offen.** Prüfstand im Zeitbereich an der Volksflöte, als Probe: zuerst eine veröffentlichte Rechnung nachstellen, dann der Strahl nach der Auslenkung (Fletcher & Thwaites, Price) gegen den Tiefpass der Vorlage; Registerwechsel über den Druck; Bauart des Rohrs mit Rechenzeit | die Nachstellung trifft; die Volksflöte spielt ihre Griffe im gemessenen Register; **Haltepunkt** Strahl und Bauart |
 | 38-4 | Weg der Stärke an Alt-, Quer- und Blockflöte, als Probe: Blasdruck je Note aus den Messungen, an den Querflöten dazu Breite und Länge des Strahls; Tonhöhe über die Stärke, Ansatz | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 38-1; **Haltepunkt** Weg der Stärke |
 | 38-5 | Shakuhachi und Labialpfeife, als Probe: Ersatzwerte setzen und kennzeichnen. Die Pfeife hat festen Wind, ihre Stärke ist der Schweller | wie 38-4; an der Pfeife jede Taste im Register; **Haltepunkt**, falls ein Instrument zurückgestellt werden soll |
 | 38-6 | Anblasgeräusch, Mundtöne beim Einschwingen, Schwankung, an den Aufnahmen gestellt | Rauschanteil und Streuung je Stärke wie in 38-1 |
@@ -4028,6 +4028,7 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.256.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8c erledigt. |
 | 0.257.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8d erledigt; offen RO26 (Luftfluss von Klarinette und Altsaxophon). |
 | 0.258.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8e erledigt; offen RO27 (*Spread* an den Rohrblättern). |
+| 0.272.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: 38-3 gerechnet, offen FL16, FL17. |
 | 0.271.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL14 a, FL15 a, 38-2 erledigt. |
 | 0.270.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: 38-2 gebaut, offen FL14, FL15; FL7 a und FL9 a nach dem Bericht lr21 berichtigt. |
 | 0.269.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL10 a bis FL13 a, 38-1 erledigt. |
