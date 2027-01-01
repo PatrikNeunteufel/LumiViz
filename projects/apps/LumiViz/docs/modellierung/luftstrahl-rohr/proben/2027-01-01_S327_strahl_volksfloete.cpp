@@ -6,7 +6,7 @@
 //   <out.exe> ramp [key=value ...]      A4 to A5: pressure up and down in steps, without silence between them
 //   <out.exe> played <file> [key=value ...]   another flute from a table: every note at the pressure it was played with (see `played`)
 //   <out.exe> time                      time for one second of sound
-// keys: jet=template|velocity|displacement  wide=<b relative to 2h/5>  drive=<factor on the source>  y0=<mm>  rate=<Hz>  taps=<at 48 kHz>
+// keys: jet=template|velocity|displacement  spread=<widening of b per length of the jet, S328>  path=<0|1>  wide=<b relative to 2h/5>  drive=<factor on the source>  y0=<mm>  rate=<Hz>  taps=<at 48 kHz>
 //       cp=<velocity of the wave relative to the jet, 0 = Fletcher & Thwaites>  speed=<factor on theirs>  growth=<factor on the growth rate, at most 1>  h=<mm>  note=<name>  divide=<0|1>  holeloss=<K_h>
 //
 // Jet (all as one linear filter from the velocity v in the mouth to the displacement eta at the labium, followed by the tanh of the Bickley profile):
@@ -72,6 +72,10 @@ struct Setup
     std::size_t taps = 2048;
     double h = 1.8e-3, w = 6.4e-3, width = 6.4e-3, mouthM = 21e-3;
     std::string note;
+    double spread = 0.0;  // S328: > 0: the half width grows along the jet, b(x) = 2h/5 + spread * x, instead of `wide`
+    double vena = 0.36;   // square of the contraction 0.6 in the loss at the labium (S328: made movable)
+    double rise = 0.01;   // S328: [s] in which the pressure comes up
+    bool path = false;    // S328: growth summed along the widening jet instead of taken at the labium
 };
 
 Air kAir = airAt(27.0);
@@ -123,8 +127,9 @@ JetValues jetValues(const Setup& s, double pressure)
 {
     const double u = std::sqrt(2.0 * pressure / kAir.density), b0 = 0.4 * s.h;
     JetValues j;
-    j.b = b0 * s.wide;
-    j.v = u / std::sqrt(s.wide);  // the momentum stays
+    const double wide = s.spread > 0 ? 1.0 + s.spread * s.w / b0 : s.wide;
+    j.b = b0 * wide;
+    j.v = u / std::sqrt(wide);  // the momentum stays
     j.k = s.drive * kAir.density * 4.0 / kPi * std::sqrt(2.0 * s.h * s.w) * j.b * j.v / s.w;
     return j;
 }
@@ -144,6 +149,17 @@ Complex jetFilter(const Setup& s, double pressure, double hz)
     const double momentum = 4.0 / 3.0 * j.v * j.v * j.b;
     const double c = s.cp > 0 ? s.cp * u : s.speed * std::min(0.65 * std::cbrt(momentum * w), 0.95 * std::sqrt(j.b * j.v * w)), kb = w * j.b / c;
     const double mu = std::min(1.0, s.limit) * (0.74 * (1.0 - std::exp(-3.0 * kb)) - 0.37 * kb) / j.b;
+    if (s.path && s.spread > 0)
+    {
+        constexpr int kSteps = 24;
+        double sum = 0.0;
+        for (int i = 0; i < kSteps; ++i)
+        {
+            const double b = 0.4 * s.h + s.spread * s.w * (i + 0.5) / kSteps, k = w * b / c;
+            sum += (0.74 * (1.0 - std::exp(-3.0 * k)) - 0.37 * k) / b * s.w / kSteps;
+        }
+        return (1.0 - std::polar(std::exp(sum), -w * s.w / c)) / Complex(0.0, w);
+    }
     return (1.0 - std::polar(std::exp(mu * s.w), -w * s.w / c)) / Complex(0.0, w);
 }
 
@@ -211,7 +227,7 @@ std::vector<double> play(const Setup& s, const BoreFilter& bore, const std::vect
     if (bore.divided) pipe.emplace(bore.divided, s.holeLoss);
     History v(length);
     const double r0 = bore.reflection.front(), pass = pipe ? pipe->passThrough() : bore.zc * (1.0 + r0) / (1.0 - r0);
-    const double lead = dt / (2.0 * m.mass) + 1.0 / m.resistance, loss = 0.5 * kAir.density / (0.36 * m.area * m.area);
+    const double lead = dt / (2.0 * m.mass) + 1.0 / m.resistance, loss = 0.5 * kAir.density / (s.vena * m.area * m.area);
     std::vector<double> out;
     out.reserve(per * pressures.size());
     double phi = 0.0, eOld = 0.0, qOld = 0.0;
@@ -225,7 +241,7 @@ std::vector<double> play(const Setup& s, const BoreFilter& bore, const std::vect
         fir = jetFir(s, pressure, length);
         for (std::size_t i = 0; i < per; ++i)
         {
-            const double t = std::min(1.0, static_cast<double>(i) * dt / 0.01), mix = t * t * (3 - 2 * t);
+            const double t = std::min(1.0, static_cast<double>(i) * dt / s.rise), mix = t * t * (3 - 2 * t);
             double eta = dotProduct(fir.data(), v.data(), length), b = j.b, k = j.k;
             if (mix < 1.0)
             {
@@ -290,7 +306,7 @@ Sound listen(const std::vector<double>& x, std::size_t end, int rate)
     };
     int divisor = 1;
     for (int d = 2; d <= 4; ++d)
-        if (strongest / d > 200 && near(strongest / d) > a[top] * 0.01 && near(strongest * (d + 1) / d) > a[top] * 0.003) divisor = d;
+        if (strongest / d > 180 && near(strongest / d) > a[top] * 0.01 && near(strongest * (d + 1) / d) > a[top] * 0.003) divisor = d;
     s.hz = strongest / divisor;
     double all = 0, in = 0;
     for (std::size_t k = lo; k < hi; ++k)
@@ -565,6 +581,8 @@ int main(int argc, char** argv)
         const std::string a = argv[i], k = a.substr(0, a.find('=')), v = a.substr(a.find('=') + 1);
         if (k == "jet") s.jet = v == "template" ? Jet::Template : v == "velocity" ? Jet::Velocity : Jet::Displacement;
         else if (k == "wide") s.wide = std::stod(v);
+        else if (k == "spread") s.spread = std::stod(v);
+        else if (k == "path") s.path = v == "1";
         else if (k == "cp") s.cp = std::stod(v);
         else if (k == "divide") s.divide = v == "1";
         else if (k == "holeloss") s.holeLoss = std::stod(v);

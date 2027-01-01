@@ -11,7 +11,11 @@
 - [Mund, Bohrungen und Griffe](2027-01-01_S327_mund_griffe.md) (38-2, S327): Resonanzen je Griff gegen Messungen, Ursache des Versatzes der
   Blockflöte, Mensur der Labialpfeife; FL14 a, FL15 a.
 - [Prüfstand im Zeitbereich, der Strahl](2027-01-01_S327_pruefstand_strahl.md) (38-3, S327): Nachstellung von Terrien u. a. 2014, der Strahl nach der
-  Auslenkung an Volksflöte und Altblockflöte, Bauart und Rechenzeit; offen FL16, FL17.
+  Auslenkung an Volksflöte und Altblockflöte, Bauart und Rechenzeit; FL16 a, FL17 a.
+- [Der Strahl an der Querflöte](2027-01-01_S328_strahl_querfloete.md) (38-4, erster Teil, S328): gemessener Druck von vier Spielern, die Breite wächst mit dem Weg;
+  FL18 a.
+- [Weg der Stärke](2027-01-01_S328_weg_der_staerke.md) (38-4, zweiter Teil, S328): Quer-, Alt- und Blockflöte bei fünf Stärken, die Öffnung der Lippen trägt
+  die Stärke, Klangfarbe im pp offen; FL19 a, FL20 a.
 - `recherche/`: Berichte der Werkbank [ls01](recherche/2026-12-31_S327_quellen_werkbank_ls01.md) und
   [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) mit Befunden im Kopf, dazu
   [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) (ls21 nur lokal, bis das Museum antwortet, FL4-1 a), Maße (Querflöte, Volksflöte)

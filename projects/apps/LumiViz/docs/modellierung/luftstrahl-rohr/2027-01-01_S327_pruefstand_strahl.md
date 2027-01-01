@@ -1,7 +1,7 @@
 # Klasse 9: Prüfstand im Zeitbereich, der Strahl (38-3)
 
 > **Datum:** 2027-01-01 (Session 327, Opus)  
-> **Typ:** Messbericht mit Haltepunkt **Strahl und Bauart** (FL16, FL17)  
+> **Typ:** Messbericht mit Haltepunkt **Strahl und Bauart** (FL16 a, FL17 a, entschieden S328)  
 > **Proben:** [Nachstellung](proben/2027-01-01_S327_terrien_nachstellung.cpp), [Strahl an der Volksflöte](proben/2027-01-01_S327_strahl_volksfloete.cpp),
 > [Tafel der Blockflöte](proben/2027-01-01_S327_blockfloete_tafel.py); Bau mit `proben/2027-01-01_S327_strahl_bau.bat <quelle> <ziel.exe>`  
 > **Davor:** [Mund, Bohrungen und Griffe](2027-01-01_S327_mund_griffe.md) (38-2)
@@ -119,6 +119,9 @@ Taktprobe; Budget der Klasse ist 4,6 %.
 - Die Ising-Zahl aus 38-2 ist weiter nicht an einer Quelle geprüft.
 
 ## 8. Haltepunkt
+
+✅ **FL16 a und FL17 a** (Patrik S328, 2027-01-01). Der Kipppunkt von FL16 a greift an der Breite des Strahls, nicht an seiner Geschwindigkeit:
+[Strahl an der Querflöte](2027-01-01_S328_strahl_querfloete.md), geändert durch FL18 a.
 
 ### FL16 — Welcher Strahl treibt die Flöten?
 
