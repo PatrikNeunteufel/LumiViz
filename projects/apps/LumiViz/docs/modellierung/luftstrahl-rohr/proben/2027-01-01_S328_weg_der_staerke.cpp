@@ -3,7 +3,7 @@
 //   <out.exe> table <flute|alto> [lip=<mm>] [lips=<output of tune>] [ratio=<w/h>] [part=<i>/<n>]     every key on a grid of the four; one line per tone to stdout
 //   <out.exe> reach <flute|alto> [tones per key]              seven keys, everything by chance: what the model can reach; second half: also cp, spread, drive
 //   <out.exe> polish <list> <goals> <a|t|b> [rounds=40] [base=-35] [attack=1] [loud=1] [drive=0.145] [spread=0.08] [vena=0.36]   goes on from a list in the time step; t: the aim moves with the strength, b: one pressure
-//   <out.exe> recorder <table of the recorder>                 the window of pressure of every note of a recorder: register, pitch, loudness
+//   <out.exe> recorder <table of the recorder> [drive] [inside]  the window of pressure of every note of a recorder: register, pitch, loudness
 //   <out.exe> tones <file> [rise=<s>]                                     the tones of a list, same line; `tune` instead: the lip puts each on its pitch
 // Line of a list: instrument key pressure[Pa] width[mm] length[factor on 1.8 + 100/sqrt(f) mm] aim[of b] lip[mm] ratio
 //   and, as far as the line goes (S329): drive spread vena inside strips edge[mm] shape lowpass[Hz]; `polish` takes each as key=value,
@@ -148,14 +148,13 @@ double weight(double hz)
     return biquad(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585) * biquad(1, -2, 1, -1.99004745483398, 0.99007225036621);
 }
 
-/// `near`: the register is judged with the minima kept in the key — they move far less with the lips than the registers lie apart.
-Result sound(const Key& k, const Tone& t, double seconds = 0.6, bool near = false)
+/// A tone with any setting; `low`: the minima that the register is judged with, `from`: nothing below is looked for.
+Result soundOf(const Key& k, const Setup& s, double pressure, double seconds, const std::vector<double>& low, int key, double from = 150.0, double listenS = 0.16)
 {
     Result r;
-    const Setup s = setting(t);
-    const std::vector<double> x = play(s, k.filter, {t.pressure}, seconds);
-    const Sound q = listen(x, x.size(), s.rate);
-    r.v = judge(q, near ? k.known : k.minimaWith(t.lipMm), t.key, k.own);
+    const std::vector<double> x = play(s, k.filter, {pressure}, seconds);
+    const Sound q = listen(x, x.size(), s.rate, from, listenS);
+    r.v = judge(q, low, key, k.own);
     r.aside = q.aside;
     if (!r.v.sounds) return r;
     // partials by the energy around them
@@ -202,6 +201,12 @@ Result sound(const Key& k, const Tone& t, double seconds = 0.6, bool near = fals
     r.attackMs = static_cast<double>(end - start) * 2.5;
     r.startMs = static_cast<double>(end) * 2.5 + 5;
     return r;
+}
+
+/// `near`: the register is judged with the minima kept in the key — they move far less with the lips than the registers lie apart.
+Result sound(const Key& k, const Tone& t, double seconds = 0.6, bool near = false)
+{
+    return soundOf(k, setting(t), t.pressure, seconds, near ? k.known : k.minimaWith(t.lipMm), t.key);
 }
 
 void head() { std::printf("inst key P width length aim lip ratio own right res cent loud centroid attack start aside h1 h2 h3 h4 h5 h6 h7 h8 h9 h10\n"); }
@@ -282,7 +287,7 @@ void table(bool alto, double lipMm, int part, int parts, const std::map<int, dou
 
 /// Every note of a recorder (table as for `played` of the folk flute) at 41 pressures from a fifth to four times the played one, each from
 /// silence. The jet is fixed by the windway, so the pressure is all the player has.
-void recorder(const std::string& file)
+void recorder(const std::string& file, double drive = 0.145, double inside = 1.0)
 {
     struct Row { std::string name; int reg; double pa, hz; Bore b; };
     std::vector<Row> rows;
@@ -290,7 +295,8 @@ void recorder(const std::string& file)
     Setup s;
     s.cp = 0.35;
     s.spread = 0.08;
-    s.drive = 0.145;
+    s.drive = drive;
+    s.inside = inside;
     std::ifstream in(file);
     for (std::string l; std::getline(in, l);)
     {
@@ -622,7 +628,7 @@ int PATH_MAIN(int argc, char** argv)
     const std::string what = argc > 1 ? argv[1] : "";
     if (argc < 3) return 2;
     if (what == "tones" || what == "tune") toneList(argv[2], what == "tune", argc > 3 ? std::stod(std::string(argv[3]).substr(5)) : 0.01);
-    else if (what == "recorder") recorder(argv[2]);
+    else if (what == "recorder") recorder(argv[2], argc > 3 ? std::stod(argv[3]) : 0.145, argc > 4 ? std::stod(argv[4]) : 1.0);
     else if (what == "polish" && argc > 4) 
     {
         std::map<std::string, double> set{{"rounds", 40}, {"base", -35}, {"attack", 1}, {"loud", 1}, {"drive", 0.145}, {"spread", 0.08}, {"vena", 0.36}, {"inside", 1.0},

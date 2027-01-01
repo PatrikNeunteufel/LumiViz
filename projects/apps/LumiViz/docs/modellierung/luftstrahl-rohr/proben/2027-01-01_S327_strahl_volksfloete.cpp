@@ -76,6 +76,8 @@ struct Setup
     double vena = 0.36;   // square of the contraction 0.6 in the loss at the labium (S328: made movable)
     double rise = 0.01;   // S328: [s] in which the pressure comes up
     bool path = false;    // S328: growth summed along the widening jet instead of taken at the labium
+    double local = 0.0;   // S330: > 0 (with `spread`): the wave runs at this share of the velocity the jet still has there, growth after the width there
+                          // (turbulent jet, Thwaites & Fletcher 1982: 0.5, spread 0.11); 0: one velocity `cp` all the way
     double inside = 1.0;  // S329: factor on the displacement of the jet before it saturates (`drive` stands on the saturated source)
     // S329, all off by default:
     double shape = 0.0;    // 0: tanh (Bickley); p > 0: y / (1 + |y|^p)^(1/p), soft for small p, a hard stop for large p
@@ -158,6 +160,19 @@ Complex jetFilterPlain(const Setup& s, double pressure, double hz)
         return g;
     }
     const JetValues j = jetValues(s, pressure);
+    if (s.local > 0 && s.spread > 0)
+    {
+        constexpr int kSteps = 48;
+        const double b0 = 0.4 * s.h;
+        double sum = 0.0, phase = 0.0;
+        for (int i = 0; i < kSteps; ++i)
+        {
+            const double x = s.w * (i + 0.5) / kSteps, b = b0 + s.spread * x, c = s.local * u * std::sqrt(b0 / b), k = w * b / c;
+            sum += (0.74 * (1.0 - std::exp(-3.0 * k)) - 0.37 * k) / b * s.w / kSteps;
+            phase += w / c * s.w / kSteps;
+        }
+        return (1.0 - std::polar(std::exp(sum), -phase)) / Complex(0.0, w);
+    }
     const double momentum = 4.0 / 3.0 * j.v * j.v * j.b;
     const double c = s.cp > 0 ? s.cp * u : s.speed * std::min(0.65 * std::cbrt(momentum * w), 0.95 * std::sqrt(j.b * j.v * w)), kb = w * j.b / c;
     const double mu = std::min(1.0, s.limit) * (0.74 * (1.0 - std::exp(-3.0 * kb)) - 0.37 * kb) / j.b;
@@ -314,10 +329,10 @@ struct Sound
     double h[6] = {};                 // partials in dB re the strongest
     double aside = 0.0;               // share of the energy beside the partials in dB
 };
-Sound listen(const std::vector<double>& x, std::size_t end, int rate)
+Sound listen(const std::vector<double>& x, std::size_t end, int rate, double from = 150.0, double window = 0.16)
 {
     std::size_t n = 1;
-    while (n < static_cast<std::size_t>(0.16 * rate)) n *= 2;
+    while (n < static_cast<std::size_t>(window * rate)) n *= 2;
     n = std::min(n, std::size_t{1} << 16);
     std::vector<double> w(n);
     for (std::size_t i = 0; i < n; ++i) w[i] = x[end - n + i] * (0.5 - 0.5 * std::cos(2 * kPi * static_cast<double>(i) / static_cast<double>(n)));
@@ -326,7 +341,7 @@ Sound listen(const std::vector<double>& x, std::size_t end, int rate)
     std::vector<double> a(f.size());
     for (std::size_t k = 0; k < a.size(); ++k) a[k] = std::abs(f[k]) * 4.0 / static_cast<double>(n);
     const double bin = static_cast<double>(rate) / static_cast<double>(n);
-    const auto lo = static_cast<std::size_t>(150 / bin), hi = static_cast<std::size_t>(12000 / bin);
+    const auto lo = static_cast<std::size_t>(from / bin), hi = static_cast<std::size_t>(12000 / bin);
     const auto top = static_cast<std::size_t>(std::max_element(a.begin() + static_cast<std::ptrdiff_t>(lo), a.begin() + static_cast<std::ptrdiff_t>(hi)) - a.begin());
     Sound s;
     s.level = 20 * std::log10(a[top] * 1e6 + 1e-12);
@@ -343,7 +358,7 @@ Sound listen(const std::vector<double>& x, std::size_t end, int rate)
     };
     int divisor = 1;
     for (int d = 2; d <= 4; ++d)
-        if (strongest / d > 180 && near(strongest / d) > a[top] * 0.01 && near(strongest * (d + 1) / d) > a[top] * 0.003) divisor = d;
+        if (strongest / d > 1.2 * from && near(strongest / d) > a[top] * 0.01 && near(strongest * (d + 1) / d) > a[top] * 0.003) divisor = d;
     s.hz = strongest / divisor;
     double all = 0, in = 0;
     for (std::size_t k = lo; k < hi; ++k)
@@ -621,6 +636,7 @@ int main(int argc, char** argv)
         else if (k == "spread") s.spread = std::stod(v);
         else if (k == "path") s.path = v == "1";
         else if (k == "cp") s.cp = std::stod(v);
+        else if (k == "local") s.local = std::stod(v);
         else if (k == "divide") s.divide = v == "1";
         else if (k == "holeloss") s.holeLoss = std::stod(v);
         else if (k == "speed") s.speed = std::stod(v);

@@ -12,7 +12,7 @@
 
 *Stand 2027-01-01.*
 
-**Gesamt:** 889 Dateien, 8.9 GB.
+**Gesamt:** 897 Dateien, 9.4 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -28,6 +28,7 @@
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012` | 36 | 89.3 MB | .aiff 33, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete` | 5 | 32.7 KB | .tsv 2, .md 2, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 8 | 473.3 MB | .tsv 3, .txt 2, .zip 1, .md 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee` | 12 | 2.6 MB | .wav 8, .md 2, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ` | 87 | 150.6 MB | .wav 84, .md 1, .tsv 1, (ohne) 1 |
@@ -121,6 +122,16 @@
 - Quelle:** Zeichnung von Ture Bergstrøm 1997, https://natmus.dk/fileadmin/user_upload/Editor/natmus/musikmuseet/Dokumenter/Alt_blokfloejte_Johann_Poerschmann.pdf
 - (geladen 2026-12-31 vom Lauf ls21 der Research-Werkbank; das PDF liegt unter `quellen/luftstrahl-rohr/`).
 
+### Klasse 9 - Luftstrahl-Rohr/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, moderne Querflöte, Einzeltöne mit 32 Mikrofonen (pp / ff)
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), DOI 10.14279/depositonce-19858. Adresse in `LADELISTE.tsv`.
+- Geladen:** 2027-01-01 (LumiViz S329, Freigabe Patrik, FL22 a) mit `curl`, nur diese eine Datei.
+- Lizenz:** Creative Commons BY-NC-SA (Dokumentation der Datenbank). Nicht in ein Repo und nicht in eine Auslieferung.
+- Messwerte:** `messwerte_S330/` (LumiViz S330): Teiltöne und Pegel je Ton, Ziele für die Suche, Richtungen der Mikrofone. Gleiche Lizenz, nur lokal.
+- Unterordner: `messwerte_S330` (4)
+
 ### Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee
 
 - HERKUNFT.md: Herkunft — UNSW, Shakuhachi, gespielt von Riley Lee
@@ -146,7 +157,7 @@
 
 *Stand 2027-01-01.*
 
-**Gesamt:** 45658 Dateien, 50.8 GB.
+**Gesamt:** 45666 Dateien, 51.3 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -179,6 +190,7 @@
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .tsv 1, .md 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012` | 36 | 89.3 MB | .aiff 33, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete` | 5 | 32.7 KB | .tsv 2, .md 2, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/TU_Berlin_Weinzierl_DepositOnce19858` | 8 | 473.3 MB | .tsv 3, .txt 2, .md 1, (ohne) 1, .zip 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee` | 12 | 2.6 MB | .wav 8, .md 2, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ` | 87 | 150.6 MB | .wav 84, .md 1, .tsv 1, (ohne) 1 |
@@ -418,6 +430,16 @@
 - HERKUNFT.md: Herkunft: Altblockflöte Pörschmann, Musikmuseet Kopenhagen CL 417
 - Quelle:** Zeichnung von Ture Bergstrøm 1997, https://natmus.dk/fileadmin/user_upload/Editor/natmus/musikmuseet/Dokumenter/Alt_blokfloejte_Johann_Poerschmann.pdf
 - (geladen 2026-12-31 vom Lauf ls21 der Research-Werkbank; das PDF liegt unter `quellen/luftstrahl-rohr/`).
+
+### Klasse 9 - Luftstrahl-Rohr/TU_Berlin_Weinzierl_DepositOnce19858
+
+- HERKUNFT.md: Herkunft — TU Berlin, moderne Querflöte, Einzeltöne mit 32 Mikrofonen (pp / ff)
+- Quelle:** S. Weinzierl, M. Vorländer, D. Ackermann u. a., „A Database of Anechoic Microphone Array Measurements of
+- Musical Instruments“, DepositOnce (TU Berlin), DOI 10.14279/depositonce-19858. Adresse in `LADELISTE.tsv`.
+- Geladen:** 2027-01-01 (LumiViz S329, Freigabe Patrik, FL22 a) mit `curl`, nur diese eine Datei.
+- Lizenz:** Creative Commons BY-NC-SA (Dokumentation der Datenbank). Nicht in ein Repo und nicht in eine Auslieferung.
+- Messwerte:** `messwerte_S330/` (LumiViz S330): Teiltöne und Pegel je Ton, Ziele für die Suche, Richtungen der Mikrofone. Gleiche Lizenz, nur lokal.
+- Unterordner: `messwerte_S330` (4)
 
 ### Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee
 

@@ -125,6 +125,7 @@ Geräusch) gelten weiter.
 | FL10 Wächter LP3 a (Spanne über alle Tasten) | Quer-, Alt- und Blockflöte eigene Grenze 30 LU statt 15 | Querflöte 22 bis 34, Altflöte 24 bis 27, Blockflöte 23 bis 25 |
 | FL11 Dynamik pp nach ff | Quer- und Altflöte 10 bis 16 LU, Ziel 12; Blockflöte und Shakuhachi nur berichten | 3 von 5 modernen Reihen, beide historischen |
 | FL12 Teiltöne je Register und Stärke gegen die Mitte der Sammlungen | Querflöte H1–H4 3 dB, H5–H8 5 dB, Schwerpunkt Faktor 1,22, eine Größe daneben; Altflöte und Blockflöte 6 / 10 / 1,5 | 15 von 18 Gruppen |
+| FL12, geändert durch FL24 a (S330) | Querflöte: mf und ff gegen die TU-Flöte an ihrem Pegel, pp gegen die Mitte von Iowa und TinySOL; Grenzen wie oben ([Bericht](2027-01-01_S330_ziele_tu_berlin.md) §6) | – |
 | FL12 Orgel und Shakuhachi | nur berichten, bis eine passende Aufnahme da ist | — |
 | FL13 Einschwingen im mf und ff | alle 85 % der Töne in 150 ms, ohne Vibrato gemessen; pp nur berichten | Querflöte 4 von 6 Reihen, die übrigen 79 und 84 %; Altflöte 67 %, aber mit Vibrato |
 
