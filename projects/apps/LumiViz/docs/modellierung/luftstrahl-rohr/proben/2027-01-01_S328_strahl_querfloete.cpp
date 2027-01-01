@@ -258,6 +258,7 @@ int FLUTE_MAIN(int argc, char** argv)
         else if (k == "path") s.path = v == "1";
         else if (k == "cp") s.cp = std::stod(v);
         else if (k == "drive") s.drive = std::stod(v);
+        else if (k == "inside") s.inside = std::stod(v);
         else if (k == "y0") s.y0 = std::stod(v) * 1e-3;
         else if (k == "rate") s.rate = std::stoi(v);
         else if (k == "lip") o.lip = std::stod(v) * 1e-3;

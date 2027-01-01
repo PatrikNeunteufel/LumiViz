@@ -76,6 +76,12 @@ struct Setup
     double vena = 0.36;   // square of the contraction 0.6 in the loss at the labium (S328: made movable)
     double rise = 0.01;   // S328: [s] in which the pressure comes up
     bool path = false;    // S328: growth summed along the widening jet instead of taken at the labium
+    double inside = 1.0;  // S329: factor on the displacement of the jet before it saturates (`drive` stands on the saturated source)
+    // S329, all off by default:
+    double shape = 0.0;    // 0: tanh (Bickley); p > 0: y / (1 + |y|^p)^(1/p), soft for small p, a hard stop for large p
+    double lowpass = 0.0;  // [Hz] first order low pass on the jet, 0 = none
+    int strips = 1;        // > 1: the jet in strips across its width, each with its own way to a curved edge
+    double lipWide = 0.0, edgeR = 6e-3, edgeA = 0.0;  // width of the lip opening; the edge as part of an ellipse: half axis along the width, depth
 };
 
 Air kAir = airAt(27.0);
@@ -134,8 +140,14 @@ JetValues jetValues(const Setup& s, double pressure)
     return j;
 }
 
+Complex jetFilterPlain(const Setup& s, double pressure, double hz);
 /// eta per velocity in the mouth.
 Complex jetFilter(const Setup& s, double pressure, double hz)
+{
+    const Complex j = jetFilterPlain(s, pressure, hz);
+    return s.lowpass > 0 ? j / Complex(1.0, hz / s.lowpass) : j;
+}
+Complex jetFilterPlain(const Setup& s, double pressure, double hz)
 {
     const double u = std::sqrt(2.0 * pressure / kAir.density), w = 2.0 * kPi * hz;
     if (s.jet != Jet::Displacement)
@@ -231,28 +243,54 @@ std::vector<double> play(const Setup& s, const BoreFilter& bore, const std::vect
     std::vector<double> out;
     out.reserve(per * pressures.size());
     double phi = 0.0, eOld = 0.0, qOld = 0.0;
-    std::vector<double> fir, firOld;
+    struct Strip { std::vector<double> fir; double b, k; };
+    std::vector<Strip> now, before;
     std::uint64_t z = 0x9E3779B97F4A7C15ull;
-    JetValues jOld{1.0, 0.0, 0.0};
+    const auto stripsOf = [&](double pressure) {
+        const JetValues c = jetValues(s, pressure);
+        std::vector<Strip> o;
+        if (s.strips <= 1 || s.edgeA <= 0)
+        {
+            o.push_back({jetFir(s, pressure, length), c.b, c.k});
+            return o;
+        }
+        const double half = std::min(0.5 * s.lipWide, 0.98 * s.edgeR);
+        for (int n = 0; n < s.strips; ++n)
+        {
+            const double x = ((n + 0.5) / s.strips * 2 - 1) * half;
+            Setup t = s;
+            t.w = std::max(0.3 * s.w, s.w - s.edgeA * (1 - std::sqrt(1 - x * x / (s.edgeR * s.edgeR))));
+            const JetValues j = jetValues(t, pressure);
+            o.push_back({jetFir(t, pressure, length), j.b, c.k * j.b * j.v / (c.b * c.v) / s.strips});
+        }
+        return o;
+    };
+    const auto bend = [&](double y) { return s.shape > 0 ? y / std::pow(1 + std::pow(std::abs(y), s.shape), 1 / s.shape) : std::tanh(y); };
     for (const double pressure : pressures)
     {
-        const JetValues j = jetValues(s, pressure);
-        firOld = fir;
-        fir = jetFir(s, pressure, length);
+        before = std::move(now);
+        now = stripsOf(pressure);
         for (std::size_t i = 0; i < per; ++i)
         {
             const double t = std::min(1.0, static_cast<double>(i) * dt / s.rise), mix = t * t * (3 - 2 * t);
-            double eta = dotProduct(fir.data(), v.data(), length), b = j.b, k = j.k;
-            if (mix < 1.0)
+            double q = 0, noise = 0;
+            for (std::size_t n = 0; n < now.size(); ++n)
             {
-                const double old = firOld.empty() ? 0.0 : dotProduct(firOld.data(), v.data(), length);
-                eta = old + mix * (eta - old);
-                b = firOld.empty() ? j.b : jOld.b + mix * (j.b - jOld.b);
-                k = jOld.k + mix * (j.k - jOld.k);
+                double eta = dotProduct(now[n].fir.data(), v.data(), length), b = now[n].b, k = now[n].k;
+                if (mix < 1.0)
+                {
+                    const double old = before.empty() ? 0.0 : dotProduct(before[n].fir.data(), v.data(), length);
+                    eta = old + mix * (eta - old);
+                    b = before.empty() ? b : before[n].b + mix * (b - before[n].b);
+                    k = (before.empty() ? 0.0 : before[n].k) + mix * (k - (before.empty() ? 0.0 : before[n].k));
+                }
+                if (n == 0)
+                {
+                    z ^= z >> 12; z ^= z << 25; z ^= z >> 27;
+                    noise = s.noise * b * (static_cast<double>((z * 0x2545F4914F6CDD1Dull) >> 11) / 9007199254740992.0 - 0.5);
+                }
+                q += k * bend((s.inside * eta + noise - s.y0) / b);
             }
-            z ^= z >> 12; z ^= z << 25; z ^= z >> 27;
-            const double noise = s.noise * b * (static_cast<double>((z * 0x2545F4914F6CDD1Dull) >> 11) / 9007199254740992.0 - 0.5);
-            const double q = k * std::tanh((eta + noise - s.y0) / b);
             // u = (q + phi)/mass + (e + dq/dt)/resistance, phi = integral of e, e = -(pressure at the bore) - loss
             const double before = pipe ? pipe->previous() : 2.0 * past.next() / (1.0 - r0);
             const double a = (q + phi + 0.5 * dt * eOld) / m.mass + (q - qOld) * s.rate / m.resistance - lead * before, c = 1.0 + lead * pass;
@@ -266,7 +304,6 @@ std::vector<double> play(const Setup& s, const BoreFilter& bore, const std::vect
             v.push(u / m.area);
             out.push_back(u);
         }
-        jOld = j;
     }
     return out;
 }
@@ -589,6 +626,7 @@ int main(int argc, char** argv)
         else if (k == "speed") s.speed = std::stod(v);
         else if (k == "growth") s.limit = std::stod(v);
         else if (k == "drive") s.drive = std::stod(v);
+        else if (k == "inside") s.inside = std::stod(v);
         else if (k == "y0") s.y0 = std::stod(v) * 1e-3;
         else if (k == "noise") s.noise = std::stod(v);
         else if (k == "rate") s.rate = std::stoi(v);

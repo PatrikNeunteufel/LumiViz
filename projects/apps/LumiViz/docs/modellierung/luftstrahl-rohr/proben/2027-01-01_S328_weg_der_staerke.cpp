@@ -6,6 +6,8 @@
 //   <out.exe> recorder <table of the recorder>                 the window of pressure of every note of a recorder: register, pitch, loudness
 //   <out.exe> tones <file> [rise=<s>]                                     the tones of a list, same line; `tune` instead: the lip puts each on its pitch
 // Line of a list: instrument key pressure[Pa] width[mm] length[factor on 1.8 + 100/sqrt(f) mm] aim[of b] lip[mm] ratio
+//   and, as far as the line goes (S329): drive spread vena inside strips edge[mm] shape lowpass[Hz]; `polish` takes each as key=value,
+//   `table` takes drive= and inside=, `reach` takes them as fourth and fifth argument
 // Jet after FL16 a and FL18 a: wave 0.35 U, b = 2h/5 + 0.08 W, source times 0.145. The alto flute takes every dimension of the mouth times 4/3,
 // the length of the jet follows the sounding frequency (Fletcher 1975 p. 233: player C held the same relation on the alto flute for the pressure).
 // Level: sources out of mouth, open holes and end, mean over all directions at 1 m; loudness with the K weighting of ITU-R BS.1770, one channel.
@@ -26,6 +28,28 @@ struct Tone
     double pressure = 300, widthMm = 10, length = 1, aim = 0.2, lipMm = 6, ratio = 15;
     double rise = 0.01, vena = 0.36;
     double cp = 0.35, spread = 0.08, drive = 0.145;  // FL16 a, FL18 a; moved by `reach` only
+    double inside = 1.0;                              // S329: factor on the displacement of the jet, see the bench
+    double strips = 1, edge = 0, shape = 0, lowpass = 0;  // S329: strips across the jet, depth of the curved edge [mm], form of the saturation, low pass [Hz]
+
+    /// The values after the eight of a line, as far as the line goes: drive spread vena inside strips edge shape lowpass.
+    void more(std::istream& s)
+    {
+        double a = 0, b = 0;
+        if (s >> a >> b) { drive = a; spread = b; }
+        for (double* x : {&vena, &inside, &strips, &edge, &shape, &lowpass})
+            if (s >> a) *x = a;
+    }
+    void take(std::map<std::string, double>& set)
+    {
+        drive = set["drive"], spread = set["spread"], vena = set["vena"], inside = set["inside"];
+        strips = set["strips"], edge = set["edge"], shape = set["shape"], lowpass = set["lowpass"];
+    }
+    [[nodiscard]] std::string tail() const
+    {
+        char a[120];
+        std::snprintf(a, sizeof a, "%.4f %.4f %.3f %.4f %.0f %.2f %.2f %.0f", drive, spread, vena, inside, strips, edge, shape, lowpass);
+        return a;
+    }
 };
 struct Result
 {
@@ -43,6 +67,13 @@ Setup setting(const Tone& t)
     s.rise = t.rise;
     s.vena = t.vena;
     s.spread = t.spread;
+    s.inside = t.inside;
+    s.strips = static_cast<int>(t.strips);
+    s.edgeA = t.edge * 1e-3 * scale;
+    s.edgeR = 6e-3 * scale;
+    s.lipWide = t.widthMm * 1e-3;
+    s.shape = t.shape;
+    s.lowpass = t.lowpass;
     s.w = (1.8 + 100.0 / std::sqrt(f)) * 1e-3 * t.length;
     s.h = t.widthMm * 1e-3 / t.ratio;
     s.width = segment(0.5 * hole, open) / s.w;
@@ -219,7 +250,7 @@ std::map<int, double> lipsOf(const std::string& file)
     return m;
 }
 
-void table(bool alto, double lipMm, int part, int parts, const std::map<int, double>& lips, double ratio)
+void table(bool alto, double lipMm, int part, int parts, const std::map<int, double>& lips, double ratio, double drive = 0.145, double inside = 1.0)
 {
     const auto lipAt = [&](int key) { return lips.contains(key) ? lips.at(key) : lipMm * (alto ? 4.0 / 3.0 : 1.0); };
     constexpr double kWidth[] = {3.5, 5, 7, 10}, kLength[] = {0.95, 1.1}, kAim[] = {0.1, 0.4, 0.7, 1.0, 1.3};
@@ -235,6 +266,8 @@ void table(bool alto, double lipMm, int part, int parts, const std::map<int, dou
                         {
                             const double lo = pressureBound(key, 0, false), hi = pressureBound(key, 0, true);
                             tones.push_back({alto, key, lo * std::pow(hi / lo, p / (kPressures - 1.0)), w * (alto ? 4.0 / 3.0 : 1.0), l, a, lipAt(key), ratio});
+                            tones.back().drive = drive;
+                            tones.back().inside = inside;
                         }
     std::vector<Key> keys(37);
     parallel(37, [&](std::size_t i) { if (static_cast<int>(i) % parts == part) keys[i] = prepare(alto, from + static_cast<int>(i), lipAt(from + static_cast<int>(i))); });
@@ -341,7 +374,7 @@ void recorder(const std::string& file)
 }
 
 /// What the model can reach at seven keys.
-void reach(bool alto, int count)
+void reach(bool alto, int count, double drive = 0.145, double inside = 1.0)
 {
     const double scale = alto ? 4.0 / 3.0 : 1.0;
     constexpr double kLips[] = {4, 6, 9};
@@ -367,15 +400,17 @@ void reach(bool alto, int count)
         t.aim = chance(-0.2, 2);
         t.lipMm = kLips[lip] * scale;
         t.ratio = ratio(6, 20);
+        t.drive = drive;
+        t.inside = inside;
         if (i >= out.size() / 2)
         {
             t.cp = ratio(0.25, 0.5);
             t.spread = ratio(0.04, 0.2);
-            t.drive = ratio(0.05, 0.4);
+            (inside < 1 ? t.inside : t.drive) = ratio(0.05, 0.4);  // the factor of Price, wherever it stands (S329)
         }
         const Key& k = keys[3 * j + lip];
         char more[80];
-        std::snprintf(more, sizeof more, " %.3f %.3f %.3f", t.cp, t.spread, t.drive);
+        std::snprintf(more, sizeof more, " %.3f %.3f %.3f", t.cp, t.spread, inside < 1 ? t.inside : t.drive);
         out[i] = line(t, k, sound(k, t, 0.5)) + more;
     });
     std::printf("inst key P width length aim lip ratio own right res cent loud centroid attack start aside h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 cp spread drive\n");
@@ -393,9 +428,7 @@ void toneList(const std::string& file, bool tune, double rise)
         Tone t;
         if (s >> name >> t.key >> t.pressure >> t.widthMm >> t.length >> t.aim >> t.lipMm >> t.ratio)
         {
-            double drive = 0, spread = 0, vena = 0;
-            if (s >> drive >> spread) { t.drive = drive; t.spread = spread; }
-            if (s >> vena) t.vena = vena;
+            t.more(s);
             t.alto = name == "alto";
             t.rise = rise;
             tones.push_back(t);
@@ -463,9 +496,7 @@ void polish(const std::string& list, const std::string& goalFile, char way, std:
         Tone t;
         if (!(s >> name >> t.key >> t.pressure >> t.widthMm >> t.length >> t.aim >> t.lipMm >> t.ratio)) continue;
         t.alto = name == "alto";
-        t.drive = set["drive"];
-        t.spread = set["spread"];
-        t.vena = set["vena"];
+        t.take(set);
         start.push_back(t);
     }
     const std::size_t n = start.size() / 5;
@@ -577,12 +608,15 @@ void polish(const std::string& list, const std::string& goalFile, char way, std:
         for (int s = 0; s < 5; ++s)
         {
             const Tone t = toneOf(best[i], start[5 * i], 0.25 * s);
-            std::printf("%s %d %.2f %.3f %.4f %.4f %.3f %.1f %.4f %.4f %.3f\n", alto ? "alto" : "flute", t.key, t.pressure, t.widthMm, t.length, t.aim, t.lipMm, t.ratio, t.drive, t.spread, t.vena);
+            std::printf("%s %d %.2f %.3f %.4f %.4f %.3f %.1f %s\n", alto ? "alto" : "flute", t.key, t.pressure, t.widthMm, t.length, t.aim, t.lipMm, t.ratio, t.tail().c_str());
         }
 }
 }  // namespace
 
-int main(int argc, char** argv)
+#ifndef PATH_MAIN  // the probe of the cause of the timbre (S329) includes this one
+#define PATH_MAIN main
+#endif
+int PATH_MAIN(int argc, char** argv)
 {
     kAir = airAt(26.85);
     const std::string what = argc > 1 ? argv[1] : "";
@@ -591,7 +625,8 @@ int main(int argc, char** argv)
     else if (what == "recorder") recorder(argv[2]);
     else if (what == "polish" && argc > 4) 
     {
-        std::map<std::string, double> set{{"rounds", 40}, {"base", -35}, {"attack", 1}, {"loud", 1}, {"drive", 0.145}, {"spread", 0.08}, {"vena", 0.36}};
+        std::map<std::string, double> set{{"rounds", 40}, {"base", -35}, {"attack", 1}, {"loud", 1}, {"drive", 0.145}, {"spread", 0.08}, {"vena", 0.36}, {"inside", 1.0},
+                                           {"strips", 1}, {"edge", 0}, {"shape", 0}, {"lowpass", 0}};
         for (int i = 5; i < argc; ++i)
         {
             const std::string a = argv[i];
@@ -601,10 +636,10 @@ int main(int argc, char** argv)
         }
         polish(argv[2], argv[3], argv[4][0], set);
     }
-    else if (what == "reach") reach(std::string(argv[2]) == "alto", argc > 3 ? std::stoi(argv[3]) : 3000);
+    else if (what == "reach") reach(std::string(argv[2]) == "alto", argc > 3 ? std::stoi(argv[3]) : 3000, argc > 4 ? std::stod(argv[4]) : 0.145, argc > 5 ? std::stod(argv[5]) : 1.0);
     else if (what == "table")
     {
-        double lip = 6, ratio = 15;
+        double lip = 6, ratio = 15, drive = 0.145, inside = 1.0;
         std::map<int, double> lips;
         int part = 0, parts = 1;
         for (int i = 3; i < argc; ++i)
@@ -612,11 +647,13 @@ int main(int argc, char** argv)
             const std::string a = argv[i];
             if (a.rfind("lip=", 0) == 0) lip = std::stod(a.substr(4));
             else if (a.rfind("ratio=", 0) == 0) ratio = std::stod(a.substr(6));
+            else if (a.rfind("drive=", 0) == 0) drive = std::stod(a.substr(6));
+            else if (a.rfind("inside=", 0) == 0) inside = std::stod(a.substr(7));
             else if (a.rfind("lips=", 0) == 0) lips = lipsOf(a.substr(5));
             else if (a.rfind("part=", 0) == 0) { part = std::stoi(a.substr(5)); parts = std::stoi(a.substr(a.find('/') + 1)); }
             else return 2;
         }
-        table(std::string(argv[2]) == "alto", lip, part, parts, lips, ratio);
+        table(std::string(argv[2]) == "alto", lip, part, parts, lips, ratio, drive, inside);
     }
     else return 2;
     return 0;

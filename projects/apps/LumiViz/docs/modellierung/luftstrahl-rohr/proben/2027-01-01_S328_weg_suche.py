@@ -124,7 +124,7 @@ def search(goal, rows, way, out):
         print("no path:", ", ".join(missing))
     use = [k for k in keys if len(per_key[k])]
     best = None
-    for base in np.arange(-36, -16, 1.5):  # loudness at ff of C5
+    for base in np.arange(-36, -8, 1.5):  # loudness at ff of C5 (S329: up to -8, the jet of FL21 is louder)
         total, back, kept = None, [], []
         for k in use:
             f = per_key[k]

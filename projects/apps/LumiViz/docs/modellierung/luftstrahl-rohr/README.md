@@ -16,6 +16,8 @@
   FL18 a.
 - [Weg der Stärke](2027-01-01_S328_weg_der_staerke.md) (38-4, zweiter Teil, S328): Quer-, Alt- und Blockflöte bei fünf Stärken, die Öffnung der Lippen trägt
   die Stärke, Klangfarbe im pp offen; FL19 a, FL20 a.
+- [Ursache der Klangfarbe](2027-01-01_S329_ursache_klangfarbe.md) (38-4, dritter Teil, S329): der Faktor 0,145 steht auf der gesättigten Quelle statt auf der
+  Auslenkung des Strahls, das Modell spielt 20 dB zu leise; fünf Punkte mit Zahlen ausgeschlossen, der Ort der Mikrofone nicht; offen FL21 bis FL23.
 - `recherche/`: Berichte der Werkbank [ls01](recherche/2026-12-31_S327_quellen_werkbank_ls01.md) und
   [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) mit Befunden im Kopf, dazu
   [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) (ls21 nur lokal, bis das Museum antwortet, FL4-1 a), Maße (Querflöte, Volksflöte)
