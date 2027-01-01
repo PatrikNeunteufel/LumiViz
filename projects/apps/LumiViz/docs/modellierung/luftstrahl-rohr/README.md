@@ -6,9 +6,11 @@
 ## Stufe 38
 
 - [Quellen und Lücken je Instrument](2026-12-31_S327_quellen_und_luecken.md) (S327) — **hier anfangen**.
+- [Zielgrößen aus Aufnahmen](2027-01-01_S327_zielgroessen.md) (38-1, S327): Lautheit, Dynamik, Klangfarbe, Einschwingen, Vibrato,
+  Geräusch; Schwellen der Klasse (FL10 a bis FL13 a).
 - `recherche/`: Berichte der Werkbank [ls01](recherche/2026-12-31_S327_quellen_werkbank_ls01.md) und
   [ls11](recherche/2026-12-31_S327_grundlagen_werkbank_ls11.md) mit Befunden im Kopf, dazu
-  [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) (ls21 nur in der Werkbank, bis FL4 entschieden ist), Maße (Querflöte, Volksflöte)
+  [ls22](recherche/2026-12-31_S327_strahl_druck_geraeusch_werkbank_ls22.md) (ls21 nur lokal, bis das Museum antwortet, FL4-1 a), Maße (Querflöte, Volksflöte)
   und abgelesene Drücke als Tabellen. `proben/`: Resonanzen der Querflöte und der Blockflöte gegen die Messung, Altflöte gegen
   Boehms Entwurf, Fenster, Drücke.
 - [Bestandsaufnahme der Vorlage](2026-12-14_S274_bestandsaufnahme.md) (S274) und

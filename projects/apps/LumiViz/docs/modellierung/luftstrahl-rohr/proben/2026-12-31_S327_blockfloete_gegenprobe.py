@@ -1,6 +1,7 @@
 """Alto recorder CL 417 (Poerschmann): resonances from the measured dimensions against its own tuning table.
 
-Usage: python 2026-12-31_S327_blockfloete_gegenprobe.py <folder with the two tables of the workbench run ls21> [<degrees C>]
+Usage: python 2026-12-31_S327_blockfloete_gegenprobe.py <folder Musikmuseet_CL417_Altblockfloete under samples> [<degrees C>]
+The two tables stay outside the repo until the museum allows it (FL4-1 a).
 
 Independent of the program of the run: holes and losses from the reed class, window from the probe of S327. Nothing is fitted.
 Per note also theta = U / (f W) of the blowing pressure in the table. Thumb half open is taken as a hole of 3 mm diameter.
@@ -29,11 +30,11 @@ def load(path):
 
 T = load(HERE.parent.parent / "rohrblatt-rohr/proben/2026-12-30_S325_tonloch_bezug.py")
 WINDOW = load(HERE / "2026-12-31_S327_fenster_und_bak.py")
-RUN = pathlib.Path(sys.argv[1])
+TABLES = pathlib.Path(sys.argv[1])
 CELSIUS = float(sys.argv[2]) if len(sys.argv) > 2 else 20.0
 T.C = 331.45 * math.sqrt(1 + CELSIUS / 273.15)
 T.RHO = 1.2929 * 273.15 / (273.15 + CELSIUS)
-rows = [z.split("\t") for z in (RUN / "blockfloete_poerschmann_cl417.tsv").read_text("utf-8").splitlines() if not z.startswith("#")]
+rows = [z.split("\t") for z in (TABLES / "2026-12-31_S327_altblockfloete_masse_cl417.tsv").read_text("utf-8").splitlines() if not z.startswith("#")]
 bore = [(float(r[2]) / 1e3, float(r[5]) / 2e3) for r in rows if r[0] == "bohrung" and r[1] != "ende"]
 head = {r[1]: float(r[5]) / 1e3 for r in rows if r[0] == "kopf"}
 W, WIDTH = head["fenster_laenge_W"], head["fenster_breite"]
@@ -50,7 +51,7 @@ def total(f, grip):
 
 
 groups = {"thumb closed or open": [], "thumb half open": []}
-for z in (RUN / "blockfloete_poerschmann_stimmung.tsv").read_text("utf-8").splitlines():
+for z in (TABLES / "2026-12-31_S327_altblockfloete_stimmung_cl417.tsv").read_text("utf-8").splitlines():
     if z.startswith("#") or z.startswith("note"):
         continue
     note, _, _, pa, grip, _, freq, _ = z.split("\t")

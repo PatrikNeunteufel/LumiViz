@@ -1,0 +1,24 @@
+# Altfloete in G nach Boehm (Entwurf, kein vermessenes Instrument). Quelle: A. Redcay (1997?), "Theobald Boehm and the History of the Alto Flute ...", Diss. UNT, gedruckte S. 59 (PDF-S. 71), Figure 21 "TABLE III",
+# dort nach "Boehm, 126" = Boehm, The Flute and Flute-Playing, 2. Aufl., Uebers. D. C. Miller (1922; Dover 1964), S. 126 - Primaerquelle NICHT gelesen (archive.org nur Ausleihe).
+# Boehm 1871 (BSB, S. 29) beschreibt die Alt-Floete ohne Masse (am Bild gelesen). Redcay S. 58: Millers Ausgabe 1922 enthaelt die Masse, Boehms Manuskript nicht.
+# Weitere Werte Redcay S. 59 [woertlich]: Bohrung 26 mm, Tonloecher 19,3 mm, Klappenhub ca. 6 mm, Kork bis Mundlochmitte 20,5 mm, Korrektur 68 mm.
+# abstand_kork_mm = "Actual Lengths of Air Column" (Tabelle). Bezug: Korkflaeche (Konvention Boehms an der C-Floete, Miller 1908 PDF-S. 37, Textebene: "distances between the face of the cork and the center"; fuer die G-Floete nicht ausdruecklich -> eigene Einschaetzung).
+# abstand_mundloch_mm = abstand_kork - 20,5 [eigene Rechnung]. Toene in heutiger Schreibung (Boehms C3 = 258,65 Hz = heute C4, a = 435 Hz).
+# Der tiefste Eintrag (G3, 817,00) ist bei Boehm eine Luftsaeule wie fuer ein Loch gerechnet; das wirkliche Rohrende ist nicht angegeben.
+# Theoretische Laenge = 343,0 m/s / (2 f) [eigene Rechnung, trifft 12 von 13 Zeilen auf 0,1 mm, nicht A#3]; tatsaechliche = theoretische - 68,00 in 12 von 13 Zeilen.
+teil	name_klingend	griff_notiert	frequenz_hz	theoretisch_mm	abstand_kork_mm	abstand_mundloch_mm	d_loch_mm	klappenhub_mm	quelle	marke
+loch	G4	C5	387.54	442.50	374.50	354.00	19.3	6	Redcay S. 59 Table III	woertlich (Tabelle); Mundloch-Abstand eigene Rechnung; d und Hub nur pauschal
+loch	F#4/Gb4	B4	365.79	468.81	400.81	380.31	19.3	6	ebd.	ebd.
+loch	F4	Bb4	345.26	496.68	428.68	408.18	19.3	6	ebd.	ebd.
+loch	E4	A4	325.88	526.22	458.22	437.72	19.3	6	ebd.	ebd.
+loch	D#4/Eb4	G#4	307.59	557.51	489.51	469.01	19.3	6	ebd.	ebd.
+loch	D4	G4	290.33	590.66	522.66	502.16	19.3	6	ebd.	ebd.
+loch	C#4/Db4	F#4	274.03	625.78	557.78	537.28	19.3	6	ebd.	ebd.
+loch	C4	F4	258.65	663.00	595.00	574.50	19.3	6	ebd.	ebd.
+loch	B3	E4	244.14	702.42	634.42	613.92	19.3	6	ebd.	ebd.
+loch	A#3/Bb3	D#4	230.43	733.19	676.19	655.69	19.3	6	ebd.	ebd.; Druckfehler in der Spalte theoretisch: 343,0/(2 f) = 744,26, und 676,19 + 68 = 744,19; der Ort 676,19 passt, 733,19 nicht
+loch	A3	D4	217.50	788.44	720.44	699.94	19.3	6	ebd.	ebd.
+loch	G#3/Ab3	C#4	205.29	835.32	767.32	746.82	19.3	6	ebd.	ebd.
+ende	G3	C4	193.77	885.00	817.00	796.50	26		ebd.	ebd.; als Loch gerechnet, Rohrende nicht angegeben
+bohrung	zylindrisch		 	 	 	 	26		Redcay S. 59	woertlich; Kopfstueck-Verlauf nicht angegeben
+mundloch	Kork bis Mundlochmitte				20.5				Redcay S. 59	woertlich; Groesse "slightly larger than that of the C flute", ohne Zahl

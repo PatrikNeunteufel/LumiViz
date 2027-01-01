@@ -12,7 +12,7 @@
 
 *Stand 2027-01-01.*
 
-**Gesamt:** 749 Dateien, 8.7 GB.
+**Gesamt:** 889 Dateien, 8.9 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -26,7 +26,11 @@
 | `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .tsv 1, (ohne) 1, .gz 1 |
 | `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 7 | 22.3 MB | .npz 2, .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012` | 36 | 89.3 MB | .aiff 33, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete` | 5 | 32.7 KB | .tsv 2, .md 2, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee` | 12 | 2.6 MB | .wav 8, .md 2, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ` | 87 | 150.6 MB | .wav 84, .md 1, .tsv 1, (ohne) 1 |
 
 ### Klasse 3 - Bogen-Saite/PamiesVila_Zenodo17207713
 
@@ -104,11 +108,37 @@
 - Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
 - Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
 
+### Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Querflöte und Altflöte (vor 2012), pp / mf / ff, 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, „Pre-2012 › Woodwinds“, `https://theremin.music.uiowa.edu/MISflute.html` und `MISaltoflute.html`; Adresse
+- Lizenz:** Index MIS (wörtlich): „may be downloaded and used for any projects, without restrictions“.
+- Unterordner: `AltoFlute` (11), `Flute` (22)
+
+### Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete
+
+- HERKUNFT.md: Herkunft: Altblockflöte Pörschmann, Musikmuseet Kopenhagen CL 417
+- Quelle:** Zeichnung von Ture Bergstrøm 1997, https://natmus.dk/fileadmin/user_upload/Editor/natmus/musikmuseet/Dokumenter/Alt_blokfloejte_Johann_Poerschmann.pdf
+- (geladen 2026-12-31 vom Lauf ls21 der Research-Werkbank; das PDF liegt unter `quellen/luftstrahl-rohr/`).
+
+### Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee
+
+- HERKUNFT.md: Herkunft — UNSW, Shakuhachi, gespielt von Riley Lee
+- Quelle:** `https://www.phys.unsw.edu.au/music/flute/shakuhachi/RLsoundclips.html`; Adressen je Datei in `LADELISTE.tsv`.
+- Lizenz:** **keine genannt: nur lokal messen, nicht ins Repo, nicht ausliefern** (FL8 a).
+
 ### Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz
 
 - HERKUNFT.md: Herkunft — Eingangsimpedanz der Querflöte Pearl PF-661 mit C-Fuß, 45 Griffe
 - Quelle:** https://www.phys.unsw.edu.au/music/flute/Cfoot.xlsx (UNSW, Music Acoustics), abgerufen 2026-12-31, LumiViz S327 (FL1 a).
 - Lizenz:** keine angegeben. **Nur lokal**, nicht ins Repo und nicht ausliefern (FL2 a).
+
+### Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ
+
+- HERKUNFT.md: Herkunft — VCSL, Altblockflöte, Renaissance-Orgel 8′, Pfeifenorgel (leises Manual)
+- Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Edge-blown Aerophones`; Adressen je Datei in `LADELISTE.tsv
+- Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
+- Unterordner: `Baroque Alto Recorder` (36), `Pipe Organ` (21), `Renaissance Organ` (27)
 <!-- SYSTEM:ENDE -->
 
 <!-- WECHSEL:ANFANG -->
@@ -116,7 +146,7 @@
 
 *Stand 2027-01-01.*
 
-**Gesamt:** 45518 Dateien, 50.6 GB.
+**Gesamt:** 45658 Dateien, 50.8 GB.
 
 | Quelle | Dateien | Größe | Endungen |
 |---|---|---|---|
@@ -147,7 +177,11 @@
 | `Klasse 8 - Rohrblatt/TinySOL` | 463 | 1.2 GB | .wav 458, .md 1, .csv 1, .gz 1, .tsv 1 |
 | `Klasse 8 - Rohrblatt/UNSW_Saxophon_Impedanz_2009` | 5 | 17.3 MB | .xlsx 2, .md 1, .tsv 1, (ohne) 1 |
 | `Klasse 8 - Rohrblatt/VCSL_TenorSaxophone` | 108 | 133.8 MB | .wav 105, .tsv 1, .md 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012` | 36 | 89.3 MB | .aiff 33, .md 1, .tsv 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete` | 5 | 32.7 KB | .tsv 2, .md 2, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee` | 12 | 2.6 MB | .wav 8, .md 2, .tsv 1, (ohne) 1 |
 | `Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz` | 3 | 3.7 MB | .xlsx 1, .md 1, (ohne) 1 |
+| `Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ` | 87 | 150.6 MB | .wav 84, .md 1, .tsv 1, (ohne) 1 |
 | `loops` | 540 | 89.3 MB | .wav 537, .zip 3 |
 | `OLPC` | 40 | 5.2 MB | .wav 40 |
 | `Salamander` | 647 | 1.8 GB | .wav 641, .py 2, .sfz 2, .md 1, (ohne) 1 |
@@ -372,11 +406,37 @@
 - Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
 - Unterordner: `Non-Vibrato` (46), `Staccato` (40), `Vibrato` (19)
 
+### Klasse 9 - Luftstrahl-Rohr/Iowa_MIS_Flutes_pre2012
+
+- HERKUNFT.md: Herkunft — Iowa MIS, Querflöte und Altflöte (vor 2012), pp / mf / ff, 16 bit / 44,1 kHz
+- Quelle:** University of Iowa Electronic Music Studios, „Pre-2012 › Woodwinds“, `https://theremin.music.uiowa.edu/MISflute.html` und `MISaltoflute.html`; Adresse
+- Lizenz:** Index MIS (wörtlich): „may be downloaded and used for any projects, without restrictions“.
+- Unterordner: `AltoFlute` (11), `Flute` (22)
+
+### Klasse 9 - Luftstrahl-Rohr/Musikmuseet_CL417_Altblockfloete
+
+- HERKUNFT.md: Herkunft: Altblockflöte Pörschmann, Musikmuseet Kopenhagen CL 417
+- Quelle:** Zeichnung von Ture Bergstrøm 1997, https://natmus.dk/fileadmin/user_upload/Editor/natmus/musikmuseet/Dokumenter/Alt_blokfloejte_Johann_Poerschmann.pdf
+- (geladen 2026-12-31 vom Lauf ls21 der Research-Werkbank; das PDF liegt unter `quellen/luftstrahl-rohr/`).
+
+### Klasse 9 - Luftstrahl-Rohr/UNSW_Shakuhachi_RileyLee
+
+- HERKUNFT.md: Herkunft — UNSW, Shakuhachi, gespielt von Riley Lee
+- Quelle:** `https://www.phys.unsw.edu.au/music/flute/shakuhachi/RLsoundclips.html`; Adressen je Datei in `LADELISTE.tsv`.
+- Lizenz:** **keine genannt: nur lokal messen, nicht ins Repo, nicht ausliefern** (FL8 a).
+
 ### Klasse 9 - Luftstrahl-Rohr/UNSW_Wolfe_Querfloete_Impedanz
 
 - HERKUNFT.md: Herkunft — Eingangsimpedanz der Querflöte Pearl PF-661 mit C-Fuß, 45 Griffe
 - Quelle:** https://www.phys.unsw.edu.au/music/flute/Cfoot.xlsx (UNSW, Music Acoustics), abgerufen 2026-12-31, LumiViz S327 (FL1 a).
 - Lizenz:** keine angegeben. **Nur lokal**, nicht ins Repo und nicht ausliefern (FL2 a).
+
+### Klasse 9 - Luftstrahl-Rohr/VCSL_AltoRecorder_Organ
+
+- HERKUNFT.md: Herkunft — VCSL, Altblockflöte, Renaissance-Orgel 8′, Pfeifenorgel (leises Manual)
+- Quelle:** Versilian Community Sample Library, `https://github.com/sgossner/VCSL`, Ordner `Aerophones/Edge-blown Aerophones`; Adressen je Datei in `LADELISTE.tsv
+- Lizenz:** README (wörtlich): „This collection is under a Creative Commons 0 license.“
+- Unterordner: `Baroque Alto Recorder` (36), `Pipe Organ` (21), `Renaissance Organ` (27)
 
 ### loops
 

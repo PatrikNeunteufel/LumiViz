@@ -1,6 +1,6 @@
 # LumiViz — Instrumente aus InstrumentsCalculation (Konzept)
 
-> **Version:** 0.265.0  
+> **Version:** 0.269.0  
 > **Datum:** 2027-01-01 (Session 327)  
 > **IC aufgelöst (S182, LP2 b):** LumiViz ist die einzige Quelle für Rechenkerne und Vorgaben; IC wird nicht mehr
 > gebaut oder geändert. Die Doku von IC liegt unter `../modellierung/<klasse>/ic/` und `../modellierung/anbindung-ic/ic/`,
@@ -3516,7 +3516,7 @@ Fagott, Querflöte und Altflöte nichts findet.
 |---|---|---|
 | 36 | 3 Bogen und Saite | erledigt 2026-12-30 (S323) |
 | 37 | 8 Rohrblatt | erledigt 2026-12-31 (S326, [Bericht der Klasse](../modellierung/rohrblatt-rohr/README.md)) |
-| 38 | 9 Luftstrahl | in Arbeit seit 2026-12-31 (S327): [Quellen gegengelesen, Lücken benannt](../modellierung/luftstrahl-rohr/2026-12-31_S327_quellen_und_luecken.md); danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322) |
+| 38 | 9 Luftstrahl | in Arbeit seit 2026-12-31 (S327): [Quellen gegengelesen, Lücken benannt](../modellierung/luftstrahl-rohr/2026-12-31_S327_quellen_und_luecken.md); danach als ganzes Stück Mozart, Sinfonie Nr. 40 g-Moll KV 550 (braucht Flöte, Oboen, Fagotte, Hörner; zurückgestellt bis zu den Bläsern, Patrik S322; zuerst das Horn, FL7 a) |
 | 39 | 11 Tonrad | offen |
 | 40 | 6 Becken und Gong | offen; danach als ganzes Stück Bizet, *Carmen*, Vorspiel mit dem Marsch „Les Toréadors“ (Wunsch Patrik S323; braucht dazu die Holzbläser aus 37 und 38, Hörner und Triangel) |
 
@@ -3525,6 +3525,44 @@ Fagott, Querflöte und Altflöte nichts findet.
 ✅ **FL2 a** (Patrik S327, 2026-12-31), Rechte: Die veröffentlichten Maße der Pearl PF-661 (Wolfe & Smith 2003, Dickens 2007) stehen mit Quelle im Repo; die gemessenen Impedanzen der UNSW bleiben lokal und werden nicht ausgeliefert.
 
 ✅ **FL3 a** (Patrik S327, 2026-12-31): die Aufträge ls21 (Bohrung und Löcher von Blockflöte und Altflöte) und ls22 (Strahl, Blasdruck, Geräusch) laufen beide. Ergebnis: Altblockflöte vollständig vermessen, Altflöte nur als Entwurf, Ersatz für den Tiefpass des Strahls belegt.
+
+✅ **FL4 a** (Patrik S327, 2027-01-01), Rechte: Die Maße der Altblockflöte CL 417 (Pörschmann, Musikmuseet Kopenhagen) stehen mit Quelle im Repo, Zeichnung und Seitenbilder bleiben lokal. **Abgelöst durch FL4-1 a** (Patrik S327, 2027-01-01): Das Museum ist gefragt (Mail vom 2027-01-01). Bis zur Antwort bleiben Maßtabelle, Stimmtabelle und Bericht ls21 lokal unter `…\cmake\samples\Klasse 9 - Luftstrahl-Rohr\Musikmuseet_CL417_Altblockfloete\`; gerechnet wird damit. Kippt, wenn bis 38-7 keine Antwort da ist; dann neu vorlegen.
+
+✅ **FL5 a** (Patrik S327, 2027-01-01): Die Altflöte entsteht aus der Pearl PF-661, alle Maße mal 4/3; Boehms Lochorte sind der Beleg, Kopfstück und Mundloch als Annahme gekennzeichnet. Verworfen: b (zurückstellen), c (Boehms Zahlen, Lücken aus der Querflöte). Kippt auf b, wenn die Altflöte am Prüfstand nicht über ihren Umfang spielt oder deutlich neben den Aufnahmen von Iowa liegt.
+
+**Teilplan 38** (gebilligt mit FL6 a, Patrik S327; Nummern fest). Gefunden — [Quellen und Lücken](../modellierung/luftstrahl-rohr/2026-12-31_S327_quellen_und_luecken.md), [Befund am Ton](../modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md), [Bestandsaufnahme](../modellierung/luftstrahl-rohr/2026-12-14_S274_bestandsaufnahme.md):
+
+- **Vorlage:** kein Mund, keine Löcher, ein Strahl mit Tiefpass ohne Quelle. Die Blockflöte trifft 34 von 75 Tönen, die Shakuhachi 7 von 75, Quer- und Altflöte spielen nicht. Nur die Labialpfeife trägt.
+- **Belegt:** Bohrung und Löcher von Querflöte, Altblockflöte, Shakuhachi und einer Volksflöte; das Fenster; Blasdruck je Note für Block- und Querflöte.
+- **Ersatz statt Quelle:** Anblaskante und Druck der Shakuhachi, Kernspalt und Wind der Labialpfeife, Kopfstück der Altflöte.
+- **Offen:** ob der belegte Strahl die falschen Moden bei 2,4 bis 4,3 kHz ohne Tiefpass vermeidet; woher der Versatz der Blockflöte von 61 Cent kommt.
+- **Bestand:** Bohrung mit Löchern und Griffen (`common/Tube`, `woodwind/Bores`), Filter je Griff (`woodwind/Pipe`), Spielweisen, Triller und Atmung in der App, Messkette und Stimmer der Klasse 8. `Pipe` nimmt einen Fluss und gibt einen Druck; der Strahl braucht es umgekehrt.
+
+| Nr. | Inhalt | fertig, wenn |
+|---|---|---|
+| 38-1 | **erledigt 2027-01-01 (S327, FL8 a, FL10 a bis FL13 a, [Bericht](../modellierung/luftstrahl-rohr/2027-01-01_S327_zielgroessen.md)):** Zielgrößen aus Aufnahmen mit der Messkette aus 37-1: Querflöte (TinySOL und Tabelle der TU Berlin liegen im Archiv, dazu Iowa), Altflöte (Iowa), Blockflöte und Orgel (VCSL), Shakuhachi (freie Aufnahmen erst suchen); Lautheit, Teiltöne, Einschwingen, Schwankung, Geräusch, Vibrato. Downloads mit Größe vorher zur Freigabe | Messbericht je Instrument, **Haltepunkt** Schwellen der Klasse |
+| 38-2 | Der Mund als zweites offenes Ende: Fenster nach Ernoult & Fabre, Mundloch mit Lippe, Endkorrektur der Shakuhachi je Griff. Griffe aller Flöten, Abstrahlung aus Mund, offenen Löchern und Ende. Altblockflöte auf a′ = 440 Hz, Altflöte gestreckt, Mensur der Labialpfeife | Resonanzen je Griff gegen Volksflöte, Querflöte (UNSW, lokal), CL 417 und Shakuhachi; Ursache des Versatzes der Blockflöte belegt oder als Abweichung mit Wert; **Haltepunkt** Bohrungen |
+| 38-3 | Prüfstand im Zeitbereich an der Volksflöte, als Probe: zuerst eine veröffentlichte Rechnung nachstellen, dann der Strahl nach der Auslenkung (Fletcher & Thwaites, Price) gegen den Tiefpass der Vorlage; Registerwechsel über den Druck; Bauart des Rohrs mit Rechenzeit | die Nachstellung trifft; die Volksflöte spielt ihre Griffe im gemessenen Register; **Haltepunkt** Strahl und Bauart |
+| 38-4 | Weg der Stärke an Alt-, Quer- und Blockflöte, als Probe: Blasdruck je Note aus den Messungen, an den Querflöten dazu Breite und Länge des Strahls; Tonhöhe über die Stärke, Ansatz | jede Taste spielt bei fünf Stärken ihr Register und hält die Schwellen aus 38-1; **Haltepunkt** Weg der Stärke |
+| 38-5 | Shakuhachi und Labialpfeife, als Probe: Ersatzwerte setzen und kennzeichnen. Die Pfeife hat festen Wind, ihre Stärke ist der Schweller | wie 38-4; an der Pfeife jede Taste im Register; **Haltepunkt**, falls ein Instrument zurückgestellt werden soll |
+| 38-6 | Anblasgeräusch, Mundtöne beim Einschwingen, Schwankung, an den Aufnahmen gestellt | Rauschanteil und Streuung je Stärke wie in 38-1 |
+| 38-7 | Kern unter `InstrumentModels/woodwind/` (Name wird vorgelegt): Tafel mit Quellen, laufende Anregung (*expression*, *breath*, *lip*, *pitch*, *vibrato*), Stimmer, Wächter „jede Taste spielt ihr Register“, Abdrücke | Zielgrößen am Kern; 44,1 / 48 / 96 kHz; Rechenzeit höchstens 4,6 % der Echtzeit; eng unter beiden Compilern |
+| 38-8 | App und Spielweisen: Legato, *Soft tongue*, Staccato, Triller, Vibrato über den Atem, Überblasen, Flatterzunge, Flageolett, Gleiten und Kopfbewegung der Shakuhachi (*meri* / *kari*), Schweller und Tremulant der Orgel, Atmung | Skizze gebilligt; je Spielweise ein Fall durch den Editor |
+| 38-9 | `.lvinst` der fünf Instrumente (Namen vorlegen: `flute`, `alto_flute`, `shakuhachi`, `organ` sind belegt), Pegel, Katalog, MIDI-Tabelle, Quellen, Loops der Nuancen, Hörliste `luftstrahl_38` | Leser der Instrumentdateien und Loops grün, Hörliste geprüft |
+| 38-10 | Ein ganzes Stück mit Begleitung für Flöte (Kandidaten mit Ausgabe vorlegen). KV 550 folgt nach der Stufe und nach dem Horn (FL7 a) | alle Sätze; Spitze LV1 a, Loop-Werte, Klangfassung |
+| 38-11 | Abschluss: Bericht der Klasse, Modul-Doku, Sichttest, Journal, Quellpakete; Vorlage `09_luftstrahl_rohr` archiviert | Lauf nach GS19-2 a |
+
+Wie bei RO4 a zieht die Vorlage nicht um; sie bleibt bis 38-11 als Vergleich. Prüfung je Teilschritt nach MT1 a. Modell: Opus; 38-3 ist Fable-Kandidat (Herleitung aus mehreren Quellen, Bauart offen), nur mit Patriks Freigabe für den einzelnen Fall.
+
+✅ **FL6 a** (Patrik S327, 2027-01-01): Der Teilplan 38 gilt, alle fünf Instrumente gehen gemeinsam durch die Schritte, die Vorlage zieht nicht um. Verworfen: b (zuerst die Querflöte allein bis zur Hörliste). Kippt auf b, wenn das Fenster in 38-3 nicht spielt, das Mundloch aber schon.
+
+✅ **FL7 a** (Patrik S327, 2027-01-01): Das Horn wird nach Stufe 38 mit dem Kern des Blechs gebaut, danach folgt KV 550. Verworfen: b (Posaune oder Alphorn spielen die Hornstimmen), c (warten, bis ein Horn ohnehin gebaut wird). Kippt auf c, wenn sich keine Bohrung findet. Stand der Suche: Der Bericht der [Werkbank aus S202](../modellierung/lippe-rohr/recherche/2026-11-16_S202_waldhorn_tuba_bohrung_werkbank.md) fand keine Bohrung in Zahlen; die beste Spur, der Datenanhang von Norman 2013 mit über hundert Hörnern des 18. Jahrhunderts, verlangt eine Anmeldung. Der Auftrag `2027-01-01_lr21_horn_bohrung_lippe` ist geschrieben, nicht gestartet.
+
+✅ **FL8 a** (Patrik S327, 2027-01-01): Iowa Querflöte und Altflöte, VCSL Altblockflöte und zwei Orgeln, UNSW Shakuhachi geladen, 125 Dateien, 254 MB. Die Klänge der UNSW nennen keine Lizenz: nur lokal messen, auch die Messwerte bleiben lokal.
+
+✅ **FL9 a** (Patrik S327, 2027-01-01): Der Werkbank-Auftrag zum Horn startet erst, wenn Normans Datenanhang vorliegt, dann angepasst. Kippt auf sofort starten, wenn der Anhang gesperrt bleibt.
+
+✅ **FL10 a bis FL13 a** (Patrik S327, 2027-01-01), Schwellen der Klasse, mit Zahlen und Kipppunkten in §9 des Berichts: **FL10** Lautheit um die Ausgleichsgerade 15 / 12 / 3 LU (mf, ff), 18 / 14 / 3 (pp); Neigung Quer- und Altflöte 5 bis 8 LU je Oktave, Blockflöte 7 bis 13, Labialpfeife −3 bis +3; im Wächter LP3 a eigene Grenze 30 LU für die drei Flöten. **FL11** Dynamik Quer- und Altflöte 10 bis 16 LU, Ziel 12. **FL12** Klangfarbe Querflöte 3 dB / 5 dB / 1,22, Altflöte und Blockflöte 6 / 10 / 1,5. **FL13** 85 % der Töne in 150 ms (mf, ff), ohne Vibrato. Nur berichtet: Dynamik der Blockflöte, Klangfarbe der Orgel, an der Shakuhachi Neigung, Dynamik und Klangfarbe. Verworfen: je Frage b und c.
 
 **Teilplan 37** (gebilligt mit RO4 a, Patrik S325; Nummern fest). Gefunden — [Quellen und Lücken](../modellierung/rohrblatt-rohr/2026-12-30_S324_quellen_und_luecken.md),
 [Befund am Ton](../modellierung/anbindung-ic/2026-12-26_S311_befund_fuenf_vorlagen.md), [Bestandsaufnahme](../modellierung/rohrblatt-rohr/2026-12-14_S274_bestandsaufnahme.md):
@@ -3988,6 +4026,10 @@ Spielbares im Programm haben will, auch wenn es noch falsch klingt.
 | 0.256.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8c erledigt. |
 | 0.257.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8d erledigt; offen RO26 (Luftfluss von Klarinette und Altsaxophon). |
 | 0.258.0 | 2026-12-31 | Session 326 (Opus 5.6). §6b: 37-8e erledigt; offen RO27 (*Spread* an den Rohrblättern). |
+| 0.269.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL10 a bis FL13 a, 38-1 erledigt. |
+| 0.268.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL8 a, FL9 a; 38-1 gemessen, offen FL10 bis FL13 (Schwellen). |
+| 0.267.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL4-1 a, FL6 a (Teilplan 38 gebilligt), FL7 a (Horn vor KV 550). |
+| 0.266.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL4 a, FL5 a, Teilplan 38 vorgelegt; offen FL6 (Teilplan), FL7 (Horn für KV 550). |
 | 0.265.0 | 2027-01-01 | Session 327 (Opus 5.6). §6b: FL3 a, Aufträge ls21 und ls22 gegengelesen; offen FL4, FL5. |
 | 0.264.0 | 2026-12-31 | Session 327 (Opus 5.6). §6b: FL1 a, FL2 a; Querflöte baubar belegt, Fenster der Blockflöte berechenbar. |
 | 0.263.0 | 2026-12-31 | Session 327 (Opus 5.6). §6b: Stufe 38 begonnen, Berichte ls01 und ls11 abgeholt und gegengelesen; Zeile der Stufe 37 auf erledigt. |
