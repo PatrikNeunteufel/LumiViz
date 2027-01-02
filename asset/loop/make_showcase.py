@@ -132,7 +132,7 @@ def desert_caravan():
                              ("Tambourine", "lib:tambourine", 0.4, 0.35, "x.o.x.o.x.o.x.oo")])
     drone = b.notes("Drone", "dulcimer", [(s, 8, h, 0.7) for s in range(0, 64, 8) for h in (38, 50)], 0.5)
     sequence = (0, 1, 2, 1, 3, 4, 3, 2, 4, 5, 6, 5, 4, 3, 2, 1)
-    melody = b.notes("Flute", "shakuhachi", [(s * 4, 4, ladder[sequence[s]], 0.8) for s in range(16)], 0.55, 0.1)
+    melody = b.notes("Flute", "sampled_shakuhachi", [(s * 4, 4, ladder[sequence[s]], 0.8) for s in range(16)], 0.55, 0.1)
     koto = b.notes("Koto", "koto", [(s, 2, ladder[(s // 2 * 3) % 8] - 12, 0.7) for s in range(0, 62, 3)], 0.5, -0.2)
     b.channel("Drums", (beat, 0, 5))
     b.channel("Drone", (drone, 0, 5))
@@ -153,7 +153,7 @@ def zen_garden():
     wind = b.notes("Wind", "wind_voices", [(0, 32, 50, 0.6), (0, 32, 57, 0.5), (32, 32, 55, 0.6), (32, 32, 62, 0.5)], 0.45)
     drop = b.notes("Drops", "thumb_piano", [(s, 2, penta[(s * 5) % 7] + 12, 0.6) for s in (3, 11, 19, 27, 35, 43, 51, 59)],
                       0.45, 0.3)
-    flute = b.notes("Shakuhachi", "shakuhachi", [(8, 12, 74, 0.7), (24, 6, 71, 0.6), (40, 16, 69, 0.7)], 0.5, 0.1)
+    flute = b.notes("Shakuhachi", "sampled_shakuhachi", [(8, 12, 74, 0.7), (24, 6, 71, 0.6), (40, 16, 69, 0.7)], 0.5, 0.1)
     b.channel("Wind", (wind, 0, 6))
     b.channel("Koto", (koto, 4, 4))
     b.channel("Drops", (drop, 0, 6))
@@ -175,7 +175,7 @@ def flute_tropics():
                                                                    (10, 3, a[2] - 24, 0.8)]), 0.8)
     thumb = b.notes("Thumb", "thumb_piano", b.bars(akk, lambda t, a: run_name((0, 3, 6, 8, 11, 14), 2, (a[0] + 12, a[2] + 12,
                                                                                                     a[1] + 12, a[2] + 12), 0.7)), 0.5, 0.2)
-    flute = b.notes("Flute", "alto_flute", [(0, 4, 76, 0.8), (4, 2, 74, 0.7), (6, 2, 72, 0.7), (8, 8, 69, 0.8),
+    flute = b.notes("Flute", "sampled_alto_flute", [(0, 4, 76, 0.8), (4, 2, 74, 0.7), (6, 2, 72, 0.7), (8, 8, 69, 0.8),
                                             (16, 4, 72, 0.8), (20, 4, 74, 0.7), (24, 8, 76, 0.8), (32, 4, 77, 0.8),
                                             (36, 4, 76, 0.7), (40, 8, 72, 0.8), (48, 6, 74, 0.8), (54, 2, 72, 0.7), (56, 8, 71, 0.8)],
                     0.55, -0.1)

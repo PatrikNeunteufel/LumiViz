@@ -20,7 +20,8 @@
  *   UNSW the minimum that plays lies at −11 ± 8 cents (C4–E♭5), all 154 minima below 2600 Hz at −9 ± 15.
  * - **Alto flute:** every dimension of the flute times 4/3 (FL5 a), sounding a fourth lower.
  * - **Shakuhachi:** 1.8 shaku, Yoshikawa & Kajiwara 2015: bore and five holes. A finger in a closed hole does not count here. The
- *   fingerings without half holes are the common ones; half holes as half the radius are **assumed**, as is D6 with all holes open.
+ *   fingerings without half holes are the common ones; **assumed** are the half holes, each opened so far that the key is in tune with 46 mm of air
+ *   at the mouth (FL26 a), and D6 with all holes open.
  * - **Organ pipe:** one pipe per key, no holes: `PipeScale` gives diameter, mouth and cut-up, the length follows from the pitch.
  *
  * The recorder is not here yet: its surveyed dimensions stay out of the repository until the museum agrees (FL4-1 a).
@@ -58,8 +59,8 @@ struct Flute
     Mouth mouth;
     std::vector<std::string> holeNames;
     std::vector<Fingering> fingerings;  ///< `resonance` counts the minima of the impedance, 1 = the lowest
-    double halfRadiusM = 0.0;
     double celsius = 26.85;  ///< of the air in the tube
+    bool divides = false;    ///< the thumb hole is a register hole: fingerings on the second minimum play with the tube divided there (`FlutePipe.hpp`)
 };
 
 /// The mass of the window of a recorder [1/m]: angle of the labium [rad], height of the ears, radius of the bore, width and length of the window.
@@ -96,8 +97,9 @@ struct PipeScale
     double narrowerByKeys = 4.0;       ///< a pipe is as wide as the normal one this many keys higher
     double mouthShare = 0.24;          ///< width of the mouth as a share of the girth
     double cutUpShare = 0.32;          ///< cut-up as a share of the width
+    double celsius = 20.0;
 };
-/// The pipe of one key at a' = 440 Hz and 20 °C: its length puts the first minimum of the impedance on the key. Mouth and end tuned together;
+/// The pipe of one key at a' = 440 Hz: its length puts the first minimum of the impedance on the key. Mouth and end tuned together;
 /// the jet moves the sounding pitch later.
 [[nodiscard]] Flute organPipe(int key, const PipeScale& scale = {});
 

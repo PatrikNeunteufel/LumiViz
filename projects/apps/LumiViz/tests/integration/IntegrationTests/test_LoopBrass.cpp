@@ -421,7 +421,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
 {
     const InstrumentInfo a = infoOf(theTrombone());
     CHECK(a.switchesOverTime);
-    CHECK(a.blown);
+    CHECK(a.blownWays == kBlown);
     const auto k = [&](const char* name) {
         const auto it = std::find_if(a.switches.begin(), a.switches.end(), [&](const CoreSwitch& s) { return s.name == QLatin1String(name); });
         REQUIRE(it != a.switches.end());
@@ -485,7 +485,7 @@ TEST_CASE("Loop brass 34m-8: info; name of the tone and planning of the switch l
     // without continuous excitation (harp, pedals): still the value at the onset
     InstrumentInfo without = a;
     without.switchesOverTime = false;
-    without.blown = false;
+    without.blownWays = 0;
     const ToneSpec atOnset = toneInClip(loop, m, 1, 0, 0, without);
     CHECK(atOnset.switchContour.empty());
     CHECK(atOnset.articulations == 0);
@@ -715,9 +715,10 @@ TEST_CASE("Loop brass 34m-8: the editor after the sketch — lanes mute and wah;
     m.timeLanes.switchControl = {SwitchLane{QStringLiteral("mute"), {{4.0, 3.0}}},
                              SwitchLane{QStringLiteral("wah"), {{4.0, 0.0}, {6.0, 1.0}, {10.0, 0.0}, {12.0, 1.0}}}};
     grid.setPattern(m, 4, 4);
-    grid.setCoreSwitches(a.switches, a.blown);
+    grid.setCoreSwitches(a.switches);
+    grid.setBlownWays(a.blownWays, a.trills);
     grid.resize(NoteGrid::kKeyboardWidth + 20 * NoteGrid::kStepWidth, 600);
-    CHECK(grid.playsBlown());
+    CHECK(grid.blownWays() == kBlown);
 
     // the row Lanes offers both switches; mute in steps up to harmon, wah from 0 to 1
     const NoteGrid::StripLane mute{ControlLane::Sustain, QStringLiteral("mute")}, wah{ControlLane::Sustain, QStringLiteral("wah")};

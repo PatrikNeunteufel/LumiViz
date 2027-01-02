@@ -148,6 +148,13 @@ ToneJob referenceProbe(const ParameterTable& table, const Values& values)
     return probeAt((noteMin + noteMax) / 2);
 }
 
+BlownWays blownWays(const CoreType& type, const Values& values)
+{
+    if (type.blownWaysFrom) return type.blownWaysFrom(values);
+    const bool blown = type.info.blownArticulation, reed = type.info.reedArticulation;
+    return {blown && type.info.continuousExcitation && type.info.computePath == ComputePath::Chain, blown, blown, reed, reed, reed, reed, reed};
+}
+
 std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values)
 {
     const auto [noteMin, noteMax] = keyRangeOf(type.table, values);

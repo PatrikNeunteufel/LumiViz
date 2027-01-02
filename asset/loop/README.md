@@ -148,7 +148,7 @@ Patrik: weitere Instrumente, auch ganz ungewöhnliche) — erzeugt mit
 | `bell.lvinst` | Bell | Strike, Partial, Ping | Sinus, der lange ausklingt; darüber Oktave plus Quinte mit Schwebung und ein kurzer Ton zwei Oktaven höher |
 | `tine_piano.lvinst` | Tine Piano | Body, Tine | Sinus mit Obertönen, leicht verzerrt; dazu ein kurzer Ton zwei Oktaven höher |
 | `brass.lvinst` | Brass | Section, Edge | zwei verstimmte Sägen, deren Filter mit dem Anschlag aufgeht; ein Rechteck setzt 20 ms später ein |
-| `flute.lvinst` | Flute | Tone, Air, Chiff | Dreieck mit Vibrato, ein leiser Sinus eine Oktave höher, eine sehr kurze Saite als Anblasgeräusch |
+| `synth_flute.lvinst` | Synth Flute | Tone, Air, Chiff | Dreieck mit Vibrato, ein leiser Sinus eine Oktave höher, eine sehr kurze Saite als Anblasgeräusch |
 | `super_saw.lvinst` | Super Saw | Wide, Tight, Top | neun Sägen: dreimal drei, verschieden weit verstimmt, eine Gruppe eine Oktave höher |
 | `fifth_pad.lvinst` | Fifth Pad | Root, Fifth, Low | Fläche aus Sägen, die Quinte setzt 120 ms später ein, darunter ein Sinus eine Oktave tiefer |
 | `overdrive_guitar.lvinst` | Overdrive Guitar | String, Fifth, Octave | drei gezupfte Saiten — Grundton, Quinte, Oktave — durch den Verzerrer: jede Note ist ein Power-Chord |
@@ -275,7 +275,7 @@ Fall je Beispiel eine Hörprobe ab.
 | `synthwave_demo.lvloop` | Night drive | 108 | Super Saw, Bass, Tine Piano, Brass, Schlagzeug; Am – F – C – G |
 | `rock_demo.lvloop` | Garage | 132 | Overdrive Guitar, Growl Bass, Organ, Lead, Schlagzeug; E – G – A – E |
 | `strange_demo.lvloop` | Strange machines | 100 | Broken Radio, Alien Choir, Cascade, Siren, Growl Bass, Schlagzeug mit Swing; d-Moll |
-| `ambient_demo.lvloop` | Slow tide | 72 | ohne Schlagzeug: Fifth Pad, Reverse Swell, Ghost, Flute, Bell, Cascade; Dm – B – F – C |
+| `ambient_demo.lvloop` | Slow tide | 72 | ohne Schlagzeug: Fifth Pad, Reverse Swell, Ghost, Synth Flute, Bell, Cascade; Dm – B – F – C |
 
 Gerechnet erreicht die Summe 0,49 / 0,44 / 0,50 / 0,41 / 0,36.
 
@@ -308,9 +308,9 @@ und Clave sind deshalb Instrumente.
 | `trap.lvloop` | Half time | Trap | 140 | Snare nur auf der Drei, Hi-Hat-Wirbel, 808 Bass, Bell, Kalimba, Ghost |
 | `dnb.lvloop` | Roller | Drum and Bass | 174 | Breakbeat, Reese Bass, Warm Pad, Tine Piano, Vibraphone |
 | `techno.lvloop` | Warehouse | Techno | 130 | Rolling Bass, Chord Stab, Broken Radio, Hoover, Toms |
-| `bossa.lvloop` | Praia | Bossa Nova | 132 | Clave über zwei Takte, Kontrabass, Nylon Guitar, Flute |
+| `bossa.lvloop` | Praia | Bossa Nova | 132 | Clave über zwei Takte, Kontrabass, Nylon Guitar, Synth Flute |
 | `blues.lvloop` | Twelve bars | Blues | 96 | zwölf Takte in A im Dreier-Raster (drei Schritte je Schlag): Boogie auf Bass und Gitarre, Orgel, Sax |
-| `waltz.lvloop` | Three steps | Jazz Waltz | 138 | drei Schläge je Takt: Kontrabass auf der Eins, Nylon Guitar auf Zwei und Drei, Vibraphone, Flute |
+| `waltz.lvloop` | Three steps | Jazz Waltz | 138 | drei Schläge je Takt: Kontrabass auf der Eins, Nylon Guitar auf Zwei und Drei, Vibraphone, Synth Flute |
 | `lofi.lvloop` | Rainy window | Lo-Fi | 78 | Tine Piano mit Septakkorden, Round Bass, Vibraphone, Kalimba; Swing |
 | `synthpop.lvloop` | Neon heart | Synth-Pop | 118 | Bass in Achteln, Super Saw, Pluck-Arpeggio, Lead, Bläser-Motiv |
 | `afrobeat.lvloop` | Lagos night | Afrobeat | 108 | Cowbell und Congas als Instrumente, Round Bass, Clean Guitar, Orgel, Bläser |
@@ -395,7 +395,7 @@ Rändern weg, Spitze 0,89.
 | Skript | Was | Fassung |
 |---|---|---|
 | `make_shapes.py` | elf aus Formen (`shape_*`): Heart Pad, Rings Choir, Infinity Drone, Gear Bass, Moon Bass, Star Lead, Bolt Pluck, Flower Flute, Smiley Keys, Atom Bell, Cat | 9 |
-| `make_sample_instruments.py` | dreizehn aus Samples: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Shakuhachi, Alto Sax, Alto Flute, Angel Harp, Wind Voices — und fünf geschichtete Drums (Punch Kick, Fat Snare, Clap Stack, Hat Shake, Beatbox Kick) | 8 |
+| `make_sample_instruments.py` | dreizehn aus Samples: Female Choir, Hum Pad, Vocal Lead, Vocal Chop, Harp, Koto, Dulcimer, Thumb Piano, Sampled Shakuhachi, Sampled Alto Sax, Sampled Alto Flute, Angel Harp, Wind Voices — und fünf geschichtete Drums (Punch Kick, Fat Snare, Clap Stack, Hat Shake, Beatbox Kick) | 8 |
 | `make_drums.py` | sechs weitere gerechnete Drums: 808 Kick, Low Tom, High Tom, Shaker, Ride, Crash | 6 und 7 |
 
 Neunzig mitgelieferte Instrumente. Grundton und Fine tune der Samples sind
@@ -413,9 +413,9 @@ mitgelieferten Instrumente, die nicht auf beiden Seiten gleich klingen.
 | `vocal_house.lvloop` | House | 124 | Vocal Chop, Female Choir, Vocal Lead über 909, 808 und 707 aus `samples/` |
 | `angel_steps.lvloop` | Chillout | 90 | Angel Harp, Hum Pad, Kick, Rim, Snap, Shaker |
 | `beatbox_groove.lvloop` | Hip-Hop | 92 | Beatbox-Samples, Beatbox Kick, „hey", Moon Bass, Smiley Keys |
-| `desert_caravan.lvloop` | World | 100 | Darbuka, Djembe, Tambourine; Hackbrett, Koto, Shakuhachi in D-Hijaz |
-| `zen_garden.lvloop` | Ambient | 70 | Koto, Wind Voices, Thumb Piano, Shakuhachi |
-| `flute_tropics.lvloop` | Afrobeat | 108 | Djembe, Conga, Shaker; Thumb Piano, Alto Flute, Steel Drum |
+| `desert_caravan.lvloop` | World | 100 | Darbuka, Djembe, Tambourine; Hackbrett, Koto, Sampled Shakuhachi in D-Hijaz |
+| `zen_garden.lvloop` | Ambient | 70 | Koto, Wind Voices, Thumb Piano, Sampled Shakuhachi |
+| `flute_tropics.lvloop` | Afrobeat | 108 | Djembe, Conga, Shaker; Thumb Piano, Sampled Alto Flute, Steel Drum |
 | `sax_after_dark.lvloop` | Jazz | 84 | Sampled Alto Sax, Harp, Upright Bass, Ride, Rim |
 | `shape_synthwave.lvloop` | Synthwave | 110 | Gear Bass, Heart Pad, Bolt Pluck, Star Lead; 808 Kick, Fat Snare, Crash |
 | `geometry.lvloop` | Electronica | 122 | Atom Bell, Smiley Keys, Rings Choir, Infinity Drone, Cat; Punch Kick, Clap Stack, Ride, Toms |
@@ -862,6 +862,30 @@ Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −6,713 / −3,414 / −7,396 / �
 **Kontrabass:** `--local` schreibt dieselbe Musik mit Kontrabässen nach `asset/loop/local/loops/` (nicht im Repo, BO16 a):
 eine Oktave unter dem Cello, wo das unter E1 fiele in der Lage des Cellos.
 
+### modelled_instruments/full/mozart_kv285_1_demo.lvloop bis mozart_kv285_3_demo.lvloop
+
+Wolfgang Amadeus Mozart, Flötenquartett D-Dur KV 285, alle drei Sätze, gemeinfrei; Nennung in `CREDITS.md`. Auf `flute`, `violin`,
+`viola` und `cello` (FL44 a, S331). Von Hand gelesen aus Breitkopf & Härtel 1882 (Platte W.A.M. 285) und Takt für Takt mit einer
+zweiten Lesung durch Audiveris verglichen. Geschrieben von `make_whole_pieces.py --only kv285`; ein Loop-Takt = ein Takt der Partitur.
+
+| Satz | Takte | Töne | im Loop mit Wiederholungen | Dauer | Lautstärke (LV1 a) |
+|---|---|---|---|---|---|
+| 1 Allegro | 154 | 3628 | 308 | 9:47 | 0,6917 |
+| 2 Adagio | 35 | 822 | 35 | 2:46 | 0,6862 |
+| 3 Rondeau | 251 | 3817 | 275 | 4:26 | 0,7504 |
+
+**Tempo:** ♩ = 126, 38 und 124, nach dem Median der Spieldauern von Aufnahmen; gedruckt sind nur Wörter. Die Fermate in Takt 148 des
+ersten Satzes ist 1,28-mal so lang (AG4 a).
+
+**Stärke.** Die Flöte mit ihrem gemessenen Umfang von pp bis ff (11,5 LU), die Streicher wie bei KV 525, gleichmäßig in dB geteilt.
+**Bögen** als *Legato*. **Staccato** klingt den halben Wert, ein Sechzehntel mit Punkt 0,8 davon. Vorschläge beginnen auf dem Schlag,
+Triller mit der oberen Note (in den Ecksätzen Zweiunddreißigstel, im Adagio Vierundsechzigstel). Diese Werte sind gesetzt, ohne Quelle.
+Im Adagio spielen die Streicher *Pizzicato*, wie gedruckt.
+
+**Balance.** Fader +7 / +3 / −2 / 0 dB, im Adagio die Flöte +4 dB: Die Flöte liegt im Median 3,0 bis 3,7 dB über den drei Streichern.
+
+Pegel nach LV1 a: bei Lautstärke 0,5 Spitze −4,019 / −3,949 / −4,727 dBFS, Begrenzer an.
+
 ### modelled_instruments/full/mozart_kv498_1_demo.lvloop bis mozart_kv498_3_demo.lvloop
 
 Wolfgang Amadeus Mozart, Trio Es-Dur KV 498 „Kegelstatt“, alle drei Sätze, gemeinfrei; Nennung in `CREDITS.md`. Auf `clarinet`,
@@ -948,6 +972,8 @@ Clavinet (`keyPressureLimit` 0).
 der Gitarre mit einer Melodie über den gehaltenen Tönen im Muster *Notes*; von Hand, kein Skript schreibt ihn.
 
 **Streichinstrumente (S323, 36-10e):** an Violine, Viola, Cello und ihren Gruppen ist *Techniques* ein Notenmuster mit zwölf Spielweisen, je ein halber Takt: Arco, Legato, Slide, Spiccato, Tremolo, Col legno, Pizzicato, Tasto, Ponticello, Dämpfer, Vibrato, Doppelgriff (an der Gruppe ein geteilter Akkord). `bowed_strings_demo.lvloop` schreibt `make_bow_loops.py` (acht Takte, 84 bpm, d-Moll, *Classical*: erst solo, dann die Gruppen). Selbst gesetzt.
+
+**Flöten und Pfeifenorgel (S331, 38-9):** an Querflöte, Altflöte und Shakuhachi ist *Techniques* ein Notenmuster mit zwölf Spielweisen, je ein halber Takt; an der Orgel vier (Ton, *swell* zu, Tremulant, Akkord). `flutes_demo.lvloop` schreibt `make_flute_loops.py` (acht Takte, 72 bpm, d-Moll, *Ambient*: erst Quer- und Altflöte, dann die Shakuhachi, darunter die Orgel). Selbst gesetzt.
 
 **Rohrblattinstrumente (S326, 37-9):** an Klarinette, den drei Saxophonen, Oboe und Fagott ist *Techniques* ein Notenmuster mit 16 Spielweisen, je ein halber Takt. `woodwinds_demo.lvloop` schreibt `make_woodwind_loops.py` (acht Takte, 88 bpm, F-Dur, *Classical*: erst Oboe, Klarinette und Fagott, dann die Saxophone). Selbst gesetzt.
 

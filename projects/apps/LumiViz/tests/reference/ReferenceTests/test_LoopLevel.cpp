@@ -236,7 +236,10 @@ TEST_SUITE("LoopLevel")
         const std::map<QString, Limit> ownLimit = {{QStringLiteral("concert_harp"), Limit{38, 22.0}},
                                                        {QStringLiteral("trombone"), Limit{0, 22.0}},
                                                        {QStringLiteral("alphorn"), Limit{0, 22.0}},
-                                                       {QStringLiteral("trumpet"), Limit{0, 22.0}}};
+                                                       {QStringLiteral("trumpet"), Limit{0, 22.0}},
+                                                       // FL10 a (S327, family 9): measured on recordings 22 to 34 LU
+                                                       {QStringLiteral("flute"), Limit{0, 30.0}},
+                                                       {QStringLiteral("alto_flute"), Limit{0, 30.0}}};
         const bool perKey = qEnvironmentVariableIntValue("LUMIVIZ_LP3_PER_KEY") == 1;  // the loudness of every measured key
         // Measurement aid (LA1 a, S274): the duration per tone in ms (default 500), about 2000 for slowly speaking
         // instruments

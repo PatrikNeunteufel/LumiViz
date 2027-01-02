@@ -35,6 +35,7 @@
 #include "InstrumentModels/drum/DrumCore.hpp"
 #include "InstrumentModels/reed/ReedCore.hpp"
 #include "InstrumentModels/pluck/PluckCore.hpp"
+#include "InstrumentModels/woodwind/JetPipeCore.hpp"
 #include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 #include "loop/Instrument.hpp"
 #include "loop/CoreFile.hpp"
@@ -341,6 +342,9 @@ lumi::core_models::Values expectedOf(const std::string& core, const std::string&
     if (core == kn::woodwind::kCoreName)  // S326 (37-9)
         for (const kn::woodwind::Preset& v : kn::woodwind::presets())
             if (v.name == name) return kn::woodwind::valuesOf(v);
+    if (core == kn::woodwind::jet::kCoreName)  // S331 (38-9)
+        for (const kn::woodwind::jet::Preset& v : kn::woodwind::jet::presets())
+            if (v.name == name) return kn::woodwind::jet::valuesOf(v);
     return kn::defaults(kn::cores().type(core)->table);
 }
 
@@ -423,7 +427,7 @@ TEST_CASE("Instrument sources QM1 a: the core files carry the sources of their p
             }
         }
     }
-    CHECK(withCore == 48);  // S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
+    CHECK(withCore == 52);  // S331 (38-9): flute, alto_flute, shakuhachi, pipe_organ; S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): added grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): added
                             // alphorn; S273 (34m-9): added trombone, trumpet; S262: added classical_guitar_6d (GS-4-1
                             // a); S244 (34k-9): the five plucked instruments of the core pluckedString; S192: added
                             // accordion, harmonium, melodica, harmonica (34j-8); S181: added upright_piano,
@@ -509,6 +513,22 @@ TEST_CASE("Instrument sources 37-7d: the presets of the core reedPipe name only 
         }
     CHECK_MESSAGE(p.errorText.empty(), joined(p.errorText));
     for (const char* key : {"debut2005", "nederveen1967", "rachor2024", "grothe2014", "chen2009", "petersen2020", "jensch2021"}) CHECK(p.used.count(key) == 1);
+}
+
+TEST_CASE("Instrument sources 38-7c: the presets of the core jetPipe name only keys from the register")
+{
+    const Register r = readRegister();
+    REQUIRE(!r.empty());
+    Check p;
+    namespace jet = lumi::core_models::woodwind::jet;
+    for (const jet::Preset& v : jet::presets())
+        for (const auto& [name, sources] : jet::valuesOf(v).sources)
+        {
+            if (sources.empty()) p.errorText.push_back(v.name + " " + name + ": names no source");
+            checkKeys(r, v.name + " " + name, sources, p);
+        }
+    CHECK_MESSAGE(p.errorText.empty(), joined(p.errorText));
+    for (const char* key : {"dickens2007", "wolfe2001", "wolfe2003", "fletcher1975", "yoshikawa2015", "castellengo1999", "toepfer1855"}) CHECK(p.used.count(key) == 1);
 }
 
 TEST_CASE("Instrument sources 36-10d: nothing of the double bass is in the repo or goes along with the program (BO16 a)")

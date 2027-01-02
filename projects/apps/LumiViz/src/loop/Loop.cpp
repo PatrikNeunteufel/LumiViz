@@ -762,6 +762,7 @@ QString toneSound(const ToneSpec& tone)
         }
         name += QStringLiteral(":z") + lanes.join(QLatin1Char('/'));
     }
+    if (tone.startMs > 0) name += QStringLiteral(":i%1").arg(tone.startMs);  // since 38-8
     if (tone.seed != 0) name += QStringLiteral(":r%1").arg(tone.seed);  // since stage 34m-10d-1 (SA1 a)
     if (tone.velocityLevel < 0) name += QStringLiteral(":a%1").arg(tone.velocityLevel);  // since stage 31a (HK2 a)
     if (tone.endMs > 0) name += QStringLiteral(":e%1").arg(tone.endMs);
@@ -937,6 +938,12 @@ bool parseToneRemainder(QString rest, ToneSpec& tone)
         else if (piece.front() == QLatin1Char('j') && piece.size() > 1 && piece[1].isDigit())
         {
             if (!parseTrill(piece.mid(1), extra.trill)) return false;
+        }
+        else if (piece.front() == QLatin1Char('i') && piece.size() > 1 && piece[1].isDigit())
+        {
+            bool ok = false;
+            extra.startMs = piece.mid(1).toInt(&ok);
+            if (!ok) return false;
         }
         else if (piece.front() == QLatin1Char('v') && piece.size() > 1 && piece[1].isDigit())
         {

@@ -102,7 +102,7 @@ CATALOG = {
     "trance_pluck": ("plucked", "Detuned saws in two octaves through a snapping filter, over a short sine."),
     # --- Wind
     "brass": ("wind", "Two detuned saws with a filter that opens on the attack, and a square edge."),
-    "flute": ("wind", "A triangle with vibrato, a breathy sine an octave above and a short chiff."),
+    "synth_flute": ("wind", "A triangle with vibrato, a breathy sine an octave above and a short chiff."),
     "synth_sax": ("wind", "A lightly driven square with vibrato and a breathy saw."),
     # --- Percussion
     "bell": ("percussion", "A long sine strike with detuned partials a twelfth and two octaves above."),
@@ -151,9 +151,9 @@ CATALOG = {
     "koto": ("plucked", "A recorded koto note that rings for three seconds."),
     "dulcimer": ("plucked", "A recorded hammered dulcimer note with its ringing strings."),
     "thumb_piano": ("percussion", "A recorded thumb piano note with a short tick two octaves above."),
-    "shakuhachi": ("wind", "A recorded shakuhachi note, held in a loop, with a breath of band-passed noise."),
+    "sampled_shakuhachi": ("wind", "A recorded shakuhachi note, held in a loop, with a breath of band-passed noise."),
     "sampled_alto_sax": ("wind", "A recorded alto saxophone note with its own vibrato, held in a loop."),
-    "alto_flute": ("wind", "A recorded alto flute note with its own vibrato, held in a loop."),
+    "sampled_alto_flute": ("wind", "A recorded alto flute note with its own vibrato, held in a loop."),
     "angel_harp": ("plucked", "The recorded harp with a female oo choir that swells in an octave above."),
     "wind_voices": ("pads", "The recorded alto flute and a female hum, held in loops, slow, left and right."),
     # --- From shapes (S123: `make_shapes.py`, version 9; the shapes from asset/contours)
@@ -271,6 +271,12 @@ CATALOG = {
     "tenor_saxophone": ("wind", "A single reed on a straight cone the length of a tenor saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured."),
     "oboe": ("wind", "A double reed on the measured bore of an oboe with its tone holes (Nederveen & de Bruijn 1967), one tube per fingering; played like the clarinet; unmeasured."),
     "bassoon": ("wind", "A double reed (Grothe 2014) on the measured bore of a Heckel bassoon (Rachor 2024), the missing semitone holes computed, one tube per fingering; played like the clarinet; unmeasured."),
+    # --- S331 (38-9, FL39 a, FL41 a): the core `jetPipe` (class 9), written by the program (test_LoopJetPipe.cpp,
+    # LUMIVIZ_JET_PIPE_INSTRUMENTS_WRITE=1) with the tuned curves from werte/jet_pipe.txt
+    "flute": ("wind", "An air jet on the bore of a concert flute with its tone holes (Dickens 2007), one tube per fingering; slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured."),
+    "alto_flute": ("wind", "An air jet on the bore of the concert flute, a fourth longer, with its tone holes; played like the flute; unmeasured."),
+    "shakuhachi": ("wind", "An air jet on the bore of a shakuhachi with its five holes (Yoshikawa & Kajiwara 2015), one tube per fingering; played like the flute, the head (meri, kari) as a lane instead of the lip; unmeasured."),
+    "pipe_organ": ("keys", "An air jet on open organ pipes, one computed pipe per key in the normal scale of Töpfer 1855; swell and tremulant as lanes for all pipes; unmeasured."),
 }
 
 _HEADER = ("format", "version", "title", "category", "genres", "description", "level", "layers")

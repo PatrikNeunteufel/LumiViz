@@ -40,13 +40,17 @@ Writes under `asset/loop/modelled_instruments/`:
   **On the reed instruments with a tube** (37-9) *Techniques* is an instrument pattern as well (`reed_techniques`): Normal,
   Legato, *Soft tongue*, Slide, Staccato, *Slap*, *Flutter tongue*, Growl, *Subtone*, a trill, Fall, Doit, vibrato (lane), the
   soft attack (switch lane `softAttack`), and the lines `breath` and `lip`. In bar 4 of *Notes* one note swells, no chord.
+  **On the flutes and the organ** (38-9) *Techniques* is an instrument pattern too (`pipe_techniques`): the flutes play Normal,
+  Legato, *Soft tongue*, Slide, Staccato, *Flutter tongue*, a trill, Fall, Doit, vibrato, `breath` and `lip` (the shakuhachi
+  `head` instead); the organ Normal, the swell, the tremulant and a chord. In bar 4 of its *Notes* the organ swells with the
+  shutters, it has no expression.
   The loops of nuances carry no genre (they do not count in the catalog).
 - **the ensemble** `modelled_ensemble.lvloop` (IL1 a): eight bars, 100 bpm, Am – F – C – G twice; the instruments up to
   34i together (the reeds from 34j play in `free_reeds_demo`), the drums through the kit `modelled_drums` (roles as in `make_membrane_loops.py`), genre *Fusion*.
 
 The examples per family (`grand_piano_demo`, `bars_demo`, `membrane_demo`, `keys_demo`, `free_reeds_demo`,
 `plucked_strings_demo` from `make_pluck_loops.py`, `bowed_strings_demo` from `make_bow_loops.py`,
-`woodwinds_demo` from `make_woodwind_loops.py`) and the whole piece
+`woodwinds_demo` from `make_woodwind_loops.py`, `flutes_demo` from `make_flute_loops.py`) and the whole piece
 `full/nocturne_demo` are written by their own scripts into the same folder. The key range of every instrument comes from its
 file (`coreParams` `noteMin`/`noteMax`), not from a list here. The volumes of the patterns are set for the level
 of the instruments at the reference (`instrument_levels.LEVELS`: old = new); the volume of every loop comes from the
@@ -77,7 +81,8 @@ BRASS = ["trombone", "trumpet", "alphorn"]  # 34m-10 (AL1 a); the alphorn since 
 BOWED = ["violin", "viola", "cello", "violin_section", "viola_section", "cello_section"]  # 36-10e
 BOWED_LOCAL = ["double_bass", "double_bass_section"]  # only with --local (36-10d)
 REED_PIPES = ["clarinet", "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "oboe", "bassoon"]  # 37-9
-ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS + BOWED + REED_PIPES
+JET_PIPES = ["flute", "alto_flute", "shakuhachi", "pipe_organ"]  # 38-9
+ALL = GRAND_PIANOS + TONE_BARS + DRUMS + KEYS + REEDS + PLUCK + BRASS + BOWED + REED_PIPES + JET_PIPES
 
 # the role in the kit `modelled_drums` per drum (the volume comes from there)
 ROLE = {"bass_drum": "kick", "snare_drum": "snare", "low_tom": "tom 1", "conga": "perc 1", "bongo": "perc 2",
@@ -143,7 +148,7 @@ ARTICULATIONS = {
 # no Sustain without a damper: the drums. On the plucked instruments Sustain is *laissez vibrer* (34k-10).
 WITH_PEDAL = set(GRAND_PIANOS + TONE_BARS + KEYS + PLUCK)
 # The expression has no effect on the core pluckedString (EX1 a: as on a string without a pickup) — bar 4 without it.
-WITHOUT_EXPRESSION = set(PLUCK)
+WITHOUT_EXPRESSION = set(PLUCK) | {"pipe_organ"}
 
 # 34k-10 (ZL1 a): on guitar, lute, oud *Techniques* is a note pattern — the articulations belong to the note,
 # the core has no lanes except bend and vibrato. Half a bar per articulation on the same string: the open string and
@@ -247,7 +252,7 @@ def note_pattern(name):
     if name in BOWED + BOWED_LOCAL:  # one note per string; a bow holds two of them, a section shares three
         arpeggio = [s + d for s, d in zip(bow_strings(name), BOW_CHORD[bow_interval(name)])]
         three = arpeggio[1:] if name.endswith("_section") else arpeggio[1:3]
-    if name in REED_PIPES:  # one player, one note
+    if name in REED_PIPES + JET_PIPES and name != "pipe_organ":  # one player, one note
         three = three[:1]
     for i, h in enumerate(arpeggio):
         notes.append((3 * BAR + 2 * i, 1, h, 0.7))
@@ -259,6 +264,10 @@ def note_pattern(name):
                                 (3 * BAR + 15, 0.4)]
     if name in WITH_PEDAL:
         lane_list["sustain"] = [(3 * BAR + 0.25, 1.0), (3 * BAR + HALF - 0.25, 0.0)]
+    if name == "pipe_organ":  # the shutters of the swell box instead of an expression
+        m = pattern_free("Notes", name, notes, VOLUMES, 0.0, 4, {"expression": []})
+        m["lanes"]["lines"] = {"swell": [[0, 1], [3 * BAR + HALF, 1], [3 * BAR + HALF, 0], [3 * BAR + 14, 1]]}
+        return m
     return pattern_free("Notes", name, notes, VOLUMES, 0.0, 4, lane_list)
 
 
@@ -510,6 +519,50 @@ def reed_techniques_pattern(name):
     return m
 
 
+def pipe_techniques(name):
+    """38-9: entries as in `reed_techniques`, *Normal* first."""
+    b = note_of_articulations(name)
+    held = lambda kind=0: [(0, 6, b, 0.8, kind)]
+    bound = lambda kind: [(0, 3, b, 0.8, 0), (3, 4, b + 2, 0.8, kind)]
+    if name == "pipe_organ":
+        return [("Normal", held()), ("Swell", held()), ("Tremulant", held()), ("Chord", [(0, 6, b + d, 0.8, 0) for d in (-12, 0, 4, 7)])]
+    return [
+        ("Normal", held()), ("Legato", bound(LEGATO)), ("Soft tongue", bound(SOFT_TONGUE)), ("Slide", bound(SLIDE)),
+        ("Staccato", [(s, 2, b, 0.8, STACCATO) for s in (0, 2, 4, 6)]), ("Flutter tongue", held(FLUTTER_TONGUE)), ("Trill", held()),
+        ("Fall", held(FALL)), ("Doit", held(DOIT)), ("Vibrato", held()), ("Breath", held()), ("Head" if name == "shakuhachi" else "Lip", held()),
+    ]
+
+
+def pipe_techniques_pattern(name):
+    ways = pipe_techniques(name)
+    bars = (len(ways) * HALF + BAR - 1) // BAR
+    # per lane its points (step within the half bar, value), for the way it belongs to; outside it rests
+    moves = {
+        "Vibrato": ("vibrato", 0, [(1, VIBRATO_CENT), (6, VIBRATO_CENT), (7, 0)]),
+        "Breath": ("breath", 1, [(0, 0.4), (5, 1.5), (7, 1.5), (7, 1)]),  # soft, swelling to more than the note says
+        "Lip": ("lip", 0, [(0, -1), (5, 1), (7, 1), (7, 0)]),  # loose, then firm
+        "Head": ("head", 0, [(0, -2), (2, -2), (4, 0), (5, 0.5), (7, 0.5), (7, 0)]),  # meri, back, kari
+        "Swell": ("swell", 1, [(0, 0), (6, 1)]),
+    }
+    notes, lanes = [], {}
+    for i, (title_, sequence) in enumerate(ways):
+        beginning = i * HALF
+        for step, length, rise, strength, kind in sequence:
+            assert 21 <= rise <= 108 and beginning + step + length <= BAR * bars, (name, title_)
+            row_ = [beginning + step, length, rise, strength, -1, kind]
+            notes.append(row_ + [[], 0, 0.0, 0.0, TRILL] if title_ == "Trill" else row_)
+        if title_ in moves:
+            lane_name, rest, points = moves[title_]
+            lanes[lane_name] = [[0, rest], [beginning, rest]] + [[beginning + s, v] for s, v in points]
+    m = {"name": "Techniques", "kind": "instrument", "bars": bars, "instrument": name, "volume": VOLUMES, "pan": 0.0,
+         "mute": False, "notes": sorted(notes, key=lambda n: n[:3])}
+    m["lanes"] = {k: [] for k in ("sustain", "sostenuto", "expression", "vibrato", "pitch")}
+    m["lanes"]["vibrato"] = lanes.pop("vibrato", [])
+    m["lanes"]["switches"] = {"tremulant": [[0, 0], [2 * HALF, 1], [3 * HALF, 0]]} if name == "pipe_organ" else {}
+    m["lanes"]["lines"] = lanes
+    return m
+
+
 # S304 (RG1 a, RG2 a): the registrations of the harpsichord, half a bar each, the default first (8' back, coupled).
 # Entries (title, drawn registers, upper manual)
 UPPER_MANUAL = 1024  # `Articulation` (Articulation.hpp)
@@ -573,8 +626,11 @@ def nuances(name, kit):
     elif name in REED_PIPES:
         patterns.append(reed_techniques_pattern(name))
         channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
+    elif name in JET_PIPES:
+        patterns.append(pipe_techniques_pattern(name))
+        channels.append(("Techniques", [("Techniques", first_one["bars"], 1)]))
     data = loop(title(name) + " nuances", "", BPM, loudness("modelled_instruments/" + name, 1.0 if name in BOWED_LOCAL else LOOP_VOLUME), patterns, channels)
-    if name in REED_PIPES:
+    if name in REED_PIPES + JET_PIPES:
         data["version"] = 28  # the trill at the note; `instrument_levels.py --loops` has nothing left to do
         for k in data["channels"]:
             k["gain"] = 0.0

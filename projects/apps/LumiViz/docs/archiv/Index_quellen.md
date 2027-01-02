@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\quellen`
 
-*Stand 2027-01-01.*
+*Stand 2027-01-02.*
 
-**Gesamt:** 562 Dateien, 1.6 GB.
+**Gesamt:** 564 Dateien, 1.9 GB.
 
 ### .
 
@@ -130,13 +130,14 @@
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Partitur_IMSLP486161.pdf` (934.1 KB)
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Posaune_IMSLP944994.pdf` (275.0 KB)
 - `Hansen_1903_Cornet_Sonata_op18_WHansen_IMSLP21269.pdf` (1.1 MB)
-- `HERKUNFT.md` (16.7 KB)
+- `HERKUNFT.md` (17.5 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
+- `Mozart_1777_KV285_Gesamtausgabe_BH_Serie14_Partitur_Lodz1140.pdf` (26.3 MB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Klarinette_IMSLP65682.pdf` (599.3 KB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Partitur_IMSLP65681.pdf` (3.1 MB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Viola_IMSLP65683.pdf` (653.1 KB)
@@ -146,8 +147,9 @@
 - `Mozart_1787_KV525_Eulenburg218_Partitur_archive-31761034226761.pdf` (10.3 MB)
 - `Mozart_1787_KV525_mutopia-2230_lys.zip` (114.3 KB)
 - `Mozart_1787_KV525_mutopia-2230_mids.zip` (13.2 KB)
+- `Mozart_Gesamtausgabe_BH_Serie14_Quartette_Partitur_Lodz1140.djvu` (271.0 MB)
 - `SaintSaens_1915_Cavatine_op144_Durand_IMSLP30344.pdf` (446.4 KB)
-- `SHA256SUMS` (5.4 KB)
+- `SHA256SUMS` (5.6 KB)
 - `Tarenne_1813_Ranz_des_vaches_Louis_IMSLP892897.pdf` (3.2 MB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)
@@ -630,9 +632,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\quellen`
 
-*Stand 2027-01-01.*
+*Stand 2027-01-02.*
 
-**Gesamt:** 562 Dateien, 1.6 GB.
+**Gesamt:** 564 Dateien, 1.9 GB.
 
 ### .
 
@@ -750,13 +752,14 @@
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Partitur_IMSLP486161.pdf` (934.1 KB)
 - `Guilmant_1902_Morceau_symphonique_op88_Durand_Posaune_IMSLP944994.pdf` (275.0 KB)
 - `Hansen_1903_Cornet_Sonata_op18_WHansen_IMSLP21269.pdf` (1.1 MB)
-- `HERKUNFT.md` (16.7 KB)
+- `HERKUNFT.md` (17.5 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.ly` (10.1 KB)
 - `Joplin_1899_Maple_Leaf_Rag_mutopia.mid` (21.0 KB)
 - `Joplin_1899_Maple_Leaf_Rag_Stark_Erstausgabe_IMSLP270188.pdf` (887.2 KB)
 - `Joplin_1902_Entertainer_mutopia.ly` (10.8 KB)
 - `Joplin_1902_Entertainer_mutopia.mid` (21.6 KB)
 - `Joplin_1902_Entertainer_Stark_Erstausgabe_IMSLP02607.pdf` (2.1 MB)
+- `Mozart_1777_KV285_Gesamtausgabe_BH_Serie14_Partitur_Lodz1140.pdf` (26.3 MB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Klarinette_IMSLP65682.pdf` (599.3 KB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Partitur_IMSLP65681.pdf` (3.1 MB)
 - `Mozart_1786_KV498_Gesamtausgabe_BH_Serie17_Viola_IMSLP65683.pdf` (653.1 KB)
@@ -766,8 +769,9 @@
 - `Mozart_1787_KV525_Eulenburg218_Partitur_archive-31761034226761.pdf` (10.3 MB)
 - `Mozart_1787_KV525_mutopia-2230_lys.zip` (114.3 KB)
 - `Mozart_1787_KV525_mutopia-2230_mids.zip` (13.2 KB)
+- `Mozart_Gesamtausgabe_BH_Serie14_Quartette_Partitur_Lodz1140.djvu` (271.0 MB)
 - `SaintSaens_1915_Cavatine_op144_Durand_IMSLP30344.pdf` (446.4 KB)
-- `SHA256SUMS` (5.4 KB)
+- `SHA256SUMS` (5.6 KB)
 - `Tarenne_1813_Ranz_des_vaches_Louis_IMSLP892897.pdf` (3.2 MB)
 - `Tarrega_Capricho_arabe_AntichyTena_AyT357_IMSLP44647.pdf` (1.8 MB)
 - `Tarrega_Capricho_arabe_Meier1914_Abschrift_IMSLP266946.pdf` (1.1 MB)

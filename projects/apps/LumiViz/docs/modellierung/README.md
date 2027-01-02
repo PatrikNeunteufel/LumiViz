@@ -42,7 +42,7 @@ modellierung/<klasse>/
 | [becken-gong](becken-gong/README.md) | Becken und Gong (Klasse 6) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [lippe-rohr](lippe-rohr/README.md) | Posaune, Trompete, Alphorn (Klasse 7, Kern `lipReed`) | S298: gebaut (34m), Rechenfassung 4, ungemessen |
 | [rohrblatt-rohr](rohrblatt-rohr/README.md) | Klarinette, Sopran-, Alt- und Tenorsaxophon, Oboe, Fagott (Klasse 8, Kern `reedPipe`) | S326: gebaut, Stufe 37 erledigt, nicht gehört |
-| [luftstrahl-rohr](luftstrahl-rohr/README.md) | Blockflöte, Querflöte, Altflöte, Shakuhachi, Labialpfeife (Klasse 9) | S327: Stufe 38 begonnen, Quellen und Lücken, kein Kern |
+| [luftstrahl-rohr](luftstrahl-rohr/README.md) | Blockflöte, Querflöte, Altflöte, Shakuhachi, Labialpfeife (Klasse 9) | S331: Stufe 38 in Arbeit, Kern `jetPipe`, vier Instrumente (38-9) |
 | [zunge](zunge/README.md) | Akkordeon, Harmonium, Melodica, Mundharmonika (Klasse 10, Kern `freeReed`) | S192: gebaut (34j), ungemessen |
 | [tonrad](tonrad/README.md) | Tonrad (Klasse 11) | S182: Vorarbeiten aus IC unter `ic/`, ohne Stufe, kein Kern |
 | [rohr](rohr/README.md) | gemeinsames Rohrmodell der Klassen 7, 8, 9 | S182: aus IC `gemeinsam/` |

@@ -223,7 +223,7 @@ TEST_SUITE("Loop MIDI conversion")
         CHECK(levelAt(z.switchControl[0].points, 15.0) == 1.0);
         // an instrument without Una corda: reported, no lane
         MidiOptions flute = all(d);
-        flute.voices[0].instrument = QStringLiteral("flute");
+        flute.voices[0].instrument = QStringLiteral("synth_flute");
         const auto [without, mWithout] = asLoop(d, flute);
         CHECK(mWithout.softPedal == 1);
         CHECK(without.pattern.at(0).timeLanes.switchControl.empty());
@@ -361,6 +361,23 @@ TEST_SUITE("Loop MIDI conversion")
         INFO(missing.join(QStringLiteral(", ")).toStdString());
         CHECK(missing.isEmpty());
         CHECK(instrumentForProgram(-1) == QStringLiteral("grand_piano"));
+        // 38-9 (FL41 a): the computed pipes play what lies on their keys, a voice beyond them gets the sound from before
+        const auto instrumentOf = [](int program, int lowest, int highest) {
+            MidiFile f = file({{0, 480, lowest, 80}, {480, 480, highest, 80}});
+            MidiChannel channel;
+            channel.programme = {{0, 0, program}};
+            f.channels = {channel};
+            return suggestion(f).voices.at(0).instrument;
+        };
+        CHECK(instrumentOf(73, 60, 96) == QStringLiteral("flute"));
+        CHECK(instrumentOf(73, 59, 96) == QStringLiteral("synth_flute"));
+        CHECK(instrumentOf(77, 62, 86) == QStringLiteral("shakuhachi"));
+        CHECK(instrumentOf(77, 62, 87) == QStringLiteral("sampled_shakuhachi"));
+        CHECK(instrumentOf(19, 36, 96) == QStringLiteral("pipe_organ"));
+        CHECK(instrumentOf(19, 31, 72) == QStringLiteral("organ"));
+        CHECK(instrumentOf(16, 48, 72) == QStringLiteral("organ"));  // Drawbar Organ
+        CHECK(instrumentOf(74, 72, 84) == QStringLiteral("synth_flute"));  // Recorder (FL42 a)
+        CHECK(instrumentOf(71, 40, 72) == QStringLiteral("synth_sax"));  // Clarinet below its range, as since 37-9
         CHECK(programName(0) == QStringLiteral("Acoustic Grand Piano"));
         CHECK(programName(127) == QStringLiteral("Gunshot"));
         CHECK(drumName(35) == QStringLiteral("Kick 2"));

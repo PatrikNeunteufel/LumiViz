@@ -2349,8 +2349,27 @@ bool coreReadsLane(const Layer& layer, std::string_view lane)
     const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
     if (type == nullptr) return false;
     const std::vector<std::string>& reads = type->info.lanes;
-    return std::find(reads.begin(), reads.end(), lane) != reads.end();
+    return std::find(reads.begin(), reads.end(), lane) != reads.end() && (!type->readsLane || type->readsLane(layer.coreValues, lane));
 }
+
+namespace
+{
+
+/// 38-8 (FL38 a): a core that knows the lane but does not read it on this instrument, like Expression on an organ.
+bool coreRefusesLane(const Layer& layer, std::string_view lane)
+{
+    const core_models::CoreType* type = isCoreLayer(layer) ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    return type != nullptr && type->readsLane && !type->readsLane(layer.coreValues, lane);
+}
+
+/// What the instrument of the layer reads of a blown note.
+core_models::BlownWays blownWaysOf(const Layer& layer)
+{
+    const core_models::CoreType* type = isCoreLayer(layer) ? core_models::cores().type(layer.coreName.toStdString()) : nullptr;
+    return type != nullptr ? core_models::blownWays(*type, layer.coreValues) : core_models::BlownWays{};
+}
+
+}  // namespace
 
 bool stringsFromCore(const Instrument& instrument)
 {
@@ -2385,10 +2404,7 @@ bool continuousExcitation(const Layer& layer)
 
 bool slursBlown(const Layer& layer)
 {
-    if (!isCoreLayer(layer)) return false;
-    const core_models::CoreType* type = core_models::cores().type(layer.coreName.toStdString());
-    return type != nullptr && type->info.computePath == core_models::ComputePath::Chain && type->info.continuousExcitation &&
-           type->info.blownArticulation;
+    return blownWaysOf(layer).slurs;
 }
 
 namespace
@@ -3417,6 +3433,7 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             if (spec != nullptr)
             {
                 job.seed = spec->seed;  // 34m-10d-1 (SA1 a): per occurrence
+                job.startS = 0.001 * spec->startMs;  // 38-8
                 core_models::ChainNote& n = job.notes.front();
                 n.endGesture = (spec->articulations & kFall) != 0   ? core_models::EndGesture::Fall
                              : (spec->articulations & kDoit) != 0 ? core_models::EndGesture::Doit
@@ -3577,10 +3594,17 @@ Sound renderToneOnString(const Instrument& instrument, int height, double durati
             // sustained excitation (34j-7, SK4 a): there it is the wind and is already in the job
             // since 34k-8e (EX1 a): a core that plays the strings takes it only if it reads the lane — like a string
             // without a pickup (SF6 a)
+            // 38-8 (FL38 a): an instrument that refuses the lane, like an organ, still fades with the curve of its clip
+            std::optional<ExpressionPath> ofClip;
+            if (spec != nullptr && !spec->clipExpression.empty() && coreRefusesLane(layer, core_models::lane::kExpression))
+                ofClip.emplace(rate, std::vector<LevelPoint>{}, spec->clipExpression);
+            const ExpressionPath* levels = ofClip ? &*ofClip : nullptr;
             if (expression && !(toneCore && continuousExcitation(layer)) &&
                 !(corePlaysStrings(layer) && !coreReadsLane(layer, core_models::lane::kExpression)))
+                levels = &*expression;
+            if (levels != nullptr)
             {
-                ExpressionPath::Reader reader(*expression);
+                ExpressionPath::Reader reader(*levels);
                 for (std::size_t i = 0; i + 1 < one.size(); i += 2)
                 {
                     const auto level = static_cast<float>(reader.level(onset + static_cast<std::int64_t>(i / 2)));
@@ -3663,15 +3687,19 @@ bool carriesLane(const Instrument& instrument, ControlLane lane)
             // if it reads the lane (the acoustic string of the core has no pickup, SF6 a)
             return anyLayer([&](const Layer& s) {
                 if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kExpression);
+                if (coreRefusesLane(s, core_models::lane::kExpression)) return false;
                 return !withStrings || !isStringLayer(s) || hasPickup(s);
             });
         case ControlLane::Vibrato:
-            return anyLayer([](const Layer& s) { return !corePlaysStrings(s) || coreReadsLane(s, core_models::lane::kVibrato); });
+            return anyLayer([](const Layer& s) {
+                return corePlaysStrings(s) ? coreReadsLane(s, core_models::lane::kVibrato) : !coreRefusesLane(s, core_models::lane::kVibrato);
+            });
         case ControlLane::Pitch:
             // Stage 28c-2a: on the string only with a tremolo arm; since 34k-8e on a core that plays the strings only if
             // it reads the lane (ZG2 a: no lever)
             return anyLayer([&](const Layer& s) {
                 if (corePlaysStrings(s)) return coreReadsLane(s, core_models::lane::kPitch);
+                if (coreRefusesLane(s, core_models::lane::kPitch)) return false;
                 return !isStringLayer(s) || instrument.strings.hasTremoloArm();
             });
     }
@@ -3829,7 +3857,8 @@ std::vector<CoreLineSpec> coreLines(const Instrument& instrument)
         if (type == nullptr) continue;
         for (const core_models::CoreLine& l : type->info.lines)
         {
-            CoreLineSpec k{QString::fromStdString(l.name), l.from, l.to, l.defaultValue, QString::fromStdString(l.unit)};
+            if (type->readsLane && !type->readsLane(s.coreValues, l.name)) continue;  // 38-8
+            CoreLineSpec k{QString::fromStdString(l.name), l.from, l.to, l.defaultValue, QString::fromStdString(l.unit), QString::fromStdString(l.meaning)};
             if (std::none_of(lines.begin(), lines.end(), [&](const CoreLineSpec& x) { return x.name == k.name; }))
                 lines.push_back(std::move(k));
         }
@@ -3876,16 +3905,18 @@ InstrumentInfo infoOf(const Instrument& instrument)
     info.lines = coreLines(instrument);  // 34m-10e (AT3-1 a)
     info.switchesOverTime = std::any_of(instrument.layers.begin(), instrument.layers.end(),
                                                 [](const Layer& s) { return s.on && continuousExcitation(s); });  // 34m-8 (BW5 a)
-    info.blown = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
-        if (!s.on || !isCoreLayer(s)) return false;
-        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
-        return type != nullptr && type->info.blownArticulation;
-    });  // 34m-8 (BW1 a, BW2 a)
-    info.reed = std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) {
-        if (!s.on || !isCoreLayer(s)) return false;
-        const core_models::CoreType* type = core_models::cores().type(s.coreName.toStdString());
-        return type != nullptr && type->info.reedArticulation;
-    });  // 37-8e
+    // 34m-8, 37-8e, 38-8: the ways of playing a blown note
+    for (const Layer& s : instrument.layers)
+    {
+        if (!s.on || !isCoreLayer(s)) continue;
+        const core_models::BlownWays w = blownWaysOf(s);
+        for (const auto& [reads, bit] : {std::pair{w.endGesture, kFall | kDoit}, {w.growl, +kGrowl}, {w.staccato, +kStaccato}, {w.slap, +kSlap},
+                                         {w.flutter, +kFlutterTongue}, {w.subtone, +kSubtone}})
+            if (reads) info.blownWays |= bit;
+        info.trills = info.trills || w.trill;
+        if (info.unshaped.isEmpty()) info.unshaped = QString::fromStdString(w.none);
+        if (info.sharedLane.isEmpty()) info.sharedLane = QString::fromStdString(core_models::cores().type(s.coreName.toStdString())->info.sharedLane);
+    }
     // 34m-10h-3 (BH1 a): does a layer slur blown notes, which ones sound beside it, and which keys sound
     info.slurs = !instrument.strings.isStringInstrument() &&
                       std::any_of(instrument.layers.begin(), instrument.layers.end(), [](const Layer& s) { return s.on && slursNotes(s); });

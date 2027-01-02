@@ -69,6 +69,8 @@ const QStringList kWithCore = {
     QStringLiteral("violin_section"),      QStringLiteral("viola_section"),      QStringLiteral("cello_section"),
     QStringLiteral("clarinet"),            QStringLiteral("soprano_saxophone"),  QStringLiteral("alto_saxophone"),  // 37-9
     QStringLiteral("tenor_saxophone"),     QStringLiteral("oboe"),               QStringLiteral("bassoon"),
+    QStringLiteral("flute"),               QStringLiteral("alto_flute"),         QStringLiteral("shakuhachi"),  // 38-9
+    QStringLiteral("pipe_organ"),
 };
 
 /// 34k-10 (ZL1 a): the plucked instruments with a string set — their pattern *Techniques* is an instrument pattern.
@@ -157,7 +159,8 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
              << QStringLiteral("alphorn_demo")                     // 34m-10, S274
              << QStringLiteral("alphorn_breath_demo")              // S283 (A1 a, A2 a): with breathing and lip
              << QStringLiteral("bowed_strings_demo")               // S323 (36-10e)
-             << QStringLiteral("woodwinds_demo");                  // S326 (37-9)
+             << QStringLiteral("woodwinds_demo")                   // S326 (37-9)
+             << QStringLiteral("flutes_demo");                     // S331 (38-9)
     for (const QString& name : expected)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + name + QStringLiteral(".lvloop")).absoluteFilePath()), name.toStdString());
     CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QStringLiteral("full/nocturne_demo.lvloop")).absoluteFilePath()),
@@ -192,7 +195,8 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
                   "full/kuehreihen_appenzeller_demo");  // S277 (34m-10b, GSB4 a, KH1 a)
     for (const char* name : {"full/mozart_kv525_1_demo", "full/mozart_kv525_2_demo", "full/mozart_kv525_3_demo",
                              "full/mozart_kv525_4_demo",  // S323 (36-11, BO49 a)
-                             "full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo"})  // S326 (37-10, RO31 a)
+                             "full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo",  // S326 (37-10, RO31 a)
+                             "full/mozart_kv285_1_demo", "full/mozart_kv285_2_demo", "full/mozart_kv285_3_demo"})  // S331 (38-10, FL44 a)
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
     // S283 added `full/kuehreihen_appenzeller_breath_demo`; since 6E-1 a (S284) the piece breathes by itself, the file
     // is dropped S281 (TE2 a): the loops by Patrik — the Kühreihen with several voices and an attempt with breath and lip
@@ -208,7 +212,7 @@ TEST_CASE("Modelled loops S182 structure: one loop of the nuances per instrument
     // S288: plus Patrik's second version on the alphorn (since 18 Dec)
     for (const char* name : {"piano_PN_edit", "Alphorn_PN_edit", "Alphorn_PN_edit_lip_F4", "Alphorn_PN_edit2"})
         CHECK_MESSAGE(here.contains(QFileInfo(kFolder + QString::fromLatin1(name) + QStringLiteral(".lvloop")).absoluteFilePath()), name);
-    CHECK(here.size() == expected.size() + 29);
+    CHECK(here.size() == expected.size() + 32);
 
     std::map<QString, std::pair<int, int>> keyRange;
     for (const QString& name : kWithCore) keyRange[name] = keyRangeFrom(name);
@@ -566,15 +570,15 @@ TEST_CASE("Modelled loops 36-10e: the bowed instruments play their loops without
     CHECK(checked == (static_cast<int>(files.size()) - 1) * (kWays - 1));
 }
 
-TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants to, and each articulation changes the tone against Normal")
+/// Every note that wants to is bound, and each articulation changes the tone against *Normal*. Pattern *Techniques*: per articulation
+/// half a bar (8 steps), the first *Normal*. Computed like the bowed instruments: only its notes with the lanes of the pattern against the
+/// note *Normal* at the same position without lanes; limit as in IL2 a: -40 dB. Returns how many ways it compared.
+static int checkWays(const std::vector<const char*>& loops, int ways)
 {
-    // Pattern *Techniques*: per articulation half a bar (8 steps), the first *Normal*. Computed like the bowed instruments: only its
-    // notes with the lanes of the pattern (vibrato, softAttack, breath, lip) against the note *Normal* at the same position
-    // without lanes; limit as in IL2 a: -40 dB.
-    constexpr int kHalf = 8, kWays = 16;
+    constexpr int kHalf = 8;
     const InstrumentLookup info = instrumentInfo();
     int checked = 0;
-    for (const char* each : {"clarinet", "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "oboe", "bassoon", "woodwinds_demo"})
+    for (const char* each : loops)
     {
         const std::string name = each;
         CAPTURE(name);
@@ -591,7 +595,7 @@ TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants 
         }
         const auto t = std::find_if(loop.pattern.begin(), loop.pattern.end(), [](const Pattern& m) { return m.name == QStringLiteral("Techniques"); });
         if (t == loop.pattern.end()) continue;  // the example of the family
-        CHECK(t->bars * 16 == kWays * kHalf);
+        CHECK(t->bars * 16 == ways * kHalf);
         const auto inWindow = [&](int i) {
             std::vector<Note> n;
             for (const Note& x : t->notes)
@@ -605,7 +609,7 @@ TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants 
             for (const float x : s.data) e += static_cast<double>(x) * x;
             return 10.0 * std::log10(std::max(e, 1e-30));
         };
-        for (int i = 0; i < kWays; ++i)  // 0 is the counter-check: the lanes at rest and none
+        for (int i = 0; i < ways; ++i)  // 0 is the counter-check: the lanes at rest and none
         {
             Pattern a = *t;
             a.notes = inWindow(i);
@@ -631,13 +635,25 @@ TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants 
             ++checked;
         }
     }
-    CHECK(checked == 6 * (kWays - 1));
+    return checked;
 }
 
-TEST_CASE("Modelled loops 37-10: the clarinet and the viola of K. 498 bind every note that wants to, no note is silent")
+TEST_CASE("Modelled loops 37-9: the reed instruments bind every note that wants to, and each articulation changes the tone against Normal")
+{
+    CHECK(checkWays({"clarinet", "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "oboe", "bassoon", "woodwinds_demo"}, 16) == 6 * 15);
+}
+
+TEST_CASE("Modelled loops 38-9: flutes and organ bind every note that wants to, and each articulation changes the tone against Normal")
+{
+    CHECK(checkWays({"flute", "alto_flute", "shakuhachi", "flutes_demo"}, 12) == 3 * 11);
+    CHECK(checkWays({"pipe_organ"}, 4) == 3);
+}
+
+/// In the whole pieces: every note that wants to is bound, every key sounds (the piano aside).
+static void checkBindings(const std::vector<const char*>& loops)
 {
     const InstrumentLookup info = instrumentInfo();
-    for (const char* each : {"full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo"})
+    for (const char* each : loops)
     {
         CAPTURE(std::string(each));
         Loop loop;
@@ -662,4 +678,14 @@ TEST_CASE("Modelled loops 37-10: the clarinet and the viola of K. 498 bind every
         MESSAGE(std::string(each) << ": " << wanting << " notes bound");
         CHECK(wanting > 0);
     }
+}
+
+TEST_CASE("Modelled loops 37-10: the clarinet and the viola of K. 498 bind every note that wants to, no note is silent")
+{
+    checkBindings({"full/mozart_kv498_1_demo", "full/mozart_kv498_2_demo", "full/mozart_kv498_3_demo"});
+}
+
+TEST_CASE("Modelled loops 38-10: flute and strings of K. 285 bind every note that wants to, no note is silent")
+{
+    checkBindings({"full/mozart_kv285_1_demo", "full/mozart_kv285_2_demo", "full/mozart_kv285_3_demo"});
 }

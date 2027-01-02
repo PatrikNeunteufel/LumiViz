@@ -7300,6 +7300,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>0,65 m, Guettler (bs01); gleich für alle vier Instrumente (Annahme)</translation>
     </message>
     <message>
+        <source>0.7 mm at C4 and 2^0.5 per octave, replacement without a measured rank (FL25 a); at E5 below the 0.5 mm of Castellengo 1999</source>
+        <translation>0,7 mm bei C4 und 2^0,5 je Oktave, Ersatzwert ohne gemessenes Register (FL25 a); bei E5 unter den 0,5 mm von Castellengo 1999</translation>
+    </message>
+    <message>
         <source>0=L 1=R 2=mono 3=mid 4=side</source>
         <translation>0=L 1=R 2=Mono 3=Mitte 4=Seite</translation>
     </message>
@@ -7388,8 +7392,16 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>10 mm, ein Gauß-Tiefpass des projizierten Zupfens wie die Fingerbreite (ZG5 a (3); Annahme, Bericht 39 nennt keine Breite); Harfe ebenso (GS13 a: Handballen oder Knöchel, keine gemessene Breite gefunden, S259)</translation>
     </message>
     <message>
+        <source>10, chosen on loudness and timbre of the flute (FL16 a); organ pipe: a slit</source>
+        <translation>10, an Lautheit und Klangfarbe der Querflöte gewählt (FL16 a); Orgelpfeife: ein Spalt</translation>
+    </message>
+    <message>
         <source>16 cm vom Steg fuer alle Buende (ZW1 a; Traube 2004 Abschn. 3.1, 3.3; Scherrer 2013 Abb. 3.7, Tab. 2.1)</source>
         <translation>16 cm vom Steg für alle Bünde (ZW1 a; Traube 2004 Abschn. 3.1, 3.3; Scherrer 2013 Abb. 3.7, Tab. 2.1)</translation>
+    </message>
+    <message>
+        <source>180 Pa at C4, 2^0.55 per octave, replacement without a measured rank; holds loudness and register over all pipes (FL25 a)</source>
+        <translation>180 Pa bei C4, 2^0,55 je Oktave, Ersatzwert ohne gemessenes Register; hält Lautheit und Register über alle Pfeifen (FL25 a)</translation>
     </message>
     <message>
         <source>1st inv.</source>
@@ -7664,6 +7676,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Eine tiefe Kick, 808-Snare, Rimshot und Fingerschnippen, mit Tamburin.</translation>
     </message>
     <message>
+        <source>A double reed (Grothe 2014) on the measured bore of a Heckel bassoon (Rachor 2024), the missing semitone holes computed, one tube per fingering; played like the clarinet; unmeasured.</source>
+        <translation>Ein Doppelrohrblatt (Grothe 2014) auf der vermessenen Bohrung eines Heckel-Fagotts (Rachor 2024), die fehlenden Halbtonlöcher gerechnet, ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>A double reed on the measured bore of an oboe with its tone holes (Nederveen &amp; de Bruijn 1967), one tube per fingering; played like the clarinet; unmeasured.</source>
+        <translation>Ein Doppelrohrblatt auf der vermessenen Bohrung einer Oboe mit ihren Tonlöchern (Nederveen und de Bruijn 1967), ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
+    </message>
+    <message>
         <source>A driven sine that drops almost two octaves, with a short noise click. Built for the note C2.</source>
         <translation>Ein angezerrter Sinus, der fast zwei Oktaven fällt, mit einem kurzen Rauschklick. Gebaut für die Note C2.</translation>
     </message>
@@ -7856,12 +7876,8 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Ein Sinus mit starken Obertönen, einem verstimmten Nachklang eine Oktave darüber und einem kurzen Schlag.</translation>
     </message>
     <message>
-        <source>A double reed (Grothe 2014) on the measured bore of a Heckel bassoon (Rachor 2024), the missing semitone holes computed, one tube per fingering; played like the clarinet; unmeasured.</source>
-        <translation>Ein Doppelrohrblatt (Grothe 2014) auf der vermessenen Bohrung eines Heckel-Fagotts (Rachor 2024), die fehlenden Halbtonlöcher gerechnet, ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
-    </message>
-    <message>
-        <source>A double reed on the measured bore of an oboe with its tone holes (Nederveen &amp; de Bruijn 1967), one tube per fingering; played like the clarinet; unmeasured.</source>
-        <translation>Ein Doppelrohrblatt auf der vermessenen Bohrung einer Oboe mit ihren Tonlöchern (Nederveen und de Bruijn 1967), ein Rohr je Griff; gespielt wie die Klarinette; nicht gemessen.</translation>
+        <source>A single bright saw with a soft attack and strong vibrato.</source>
+        <translation>Ein einzelner heller Sägezahn mit weichem Attack und starkem Vibrato.</translation>
     </message>
     <message>
         <source>A single reed on a straight cone the length of a soprano saxophone (Chen et al. 2009), one computed tone hole per semitone; played like the clarinet; unmeasured.</source>
@@ -7878,10 +7894,6 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>A single reed on the measured bore of a B-flat clarinet with its tone holes (Debut et al. 2005), one tube per fingering; tongue, slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured.</source>
         <translation>Ein einfaches Rohrblatt auf der vermessenen Bohrung einer B-Klarinette mit ihren Tonlöchern (Debut u. a. 2005), ein Rohr je Griff; Zunge, Bindungen, Glissandi, Triller und Spielweisen an der Note, Atem und Lippe als Spuren; nicht gemessen.</translation>
-    </message>
-    <message>
-        <source>A single bright saw with a soft attack and strong vibrato.</source>
-        <translation>Ein einzelner heller Sägezahn mit weichem Attack und starkem Vibrato.</translation>
     </message>
     <message>
         <source>A small free reed per hole, blown without pallet, the breath of 0.15 to 1 kPa as the wind; unmeasured.</source>
@@ -8096,6 +8108,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Alpha der Mischart Einstellbar 0..255</translation>
     </message>
     <message>
+        <source>Aim of the jet beside the edge, ff</source>
+        <translation>Zielen des Strahls neben die Kante, ff</translation>
+    </message>
+    <message>
+        <source>Aim of the jet beside the edge, pp</source>
+        <translation>Zielen des Strahls neben die Kante, pp</translation>
+    </message>
+    <message>
         <source>Air Resistance</source>
         <translation>Luftwiderstand</translation>
     </message>
@@ -8136,6 +8156,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Luftstrom, pp</translation>
     </message>
     <message>
+        <source>Air in the mouth against the instrument</source>
+        <translation>Luft im Mund gegen das Instrument</translation>
+    </message>
+    <message>
+        <source>Air in the window (length over area)</source>
+        <translation>Luft im Fenster (Länge durch Fläche)</translation>
+    </message>
+    <message>
         <source>Air loss η_A (Valette)</source>
         <translation>Luftverlust η_A (Valette)</translation>
     </message>
@@ -8156,12 +8184,12 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Alien-Chor</translation>
     </message>
     <message>
-        <source>Alto Flute</source>
-        <translation>Altflöte</translation>
-    </message>
-    <message>
         <source>Alto Sax</source>
         <translation>Altsaxophon</translation>
+    </message>
+    <message>
+        <source>Alto flute</source>
+        <translation>Altflöte</translation>
     </message>
     <message>
         <source>Alto saxophone</source>
@@ -8186,6 +8214,22 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>An acoustic kit (DRSKit, DrumGizmo), played medium: cross-stick, three toms, ride and crash.</source>
         <translation>Ein akustisches Kit (DRSKit, DrumGizmo), mittelstark gespielt: Cross-Stick, drei Toms, Ride und Crash.</translation>
+    </message>
+    <message>
+        <source>An air jet on open organ pipes, one computed pipe per key in the normal scale of Töpfer 1855; swell and tremulant as lanes for all pipes; unmeasured.</source>
+        <translation>Ein Luftstrahl an offenen Orgelpfeifen, je Taste eine gerechnete Pfeife in der Normalmensur nach Töpfer 1855; Schweller und Tremulant als Spuren für alle Pfeifen; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>An air jet on the bore of a concert flute with its tone holes (Dickens 2007), one tube per fingering; slurs, slides, trills and ways of playing at the note, breath and lip as lanes; unmeasured.</source>
+        <translation>Ein Luftstrahl an der Bohrung einer Querflöte mit ihren Tonlöchern (Dickens 2007), je Griff ein Rohr; Bindungen, Gleiten, Triller und Spielweisen an der Note, Atem und Lippe als Spuren; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>An air jet on the bore of a shakuhachi with its five holes (Yoshikawa &amp; Kajiwara 2015), one tube per fingering; played like the flute, the head (meri, kari) as a lane instead of the lip; unmeasured.</source>
+        <translation>Ein Luftstrahl an der Bohrung einer Shakuhachi mit ihren fünf Löchern (Yoshikawa &amp; Kajiwara 2015), je Griff ein Rohr; gespielt wie die Querflöte, der Kopf (meri, kari) als Spur statt der Lippe; nicht gemessen.</translation>
+    </message>
+    <message>
+        <source>An air jet on the bore of the concert flute, a fourth longer, with its tone holes; played like the flute; unmeasured.</source>
+        <translation>Ein Luftstrahl an der Bohrung der Querflöte, eine Quarte länger, mit ihren Tonlöchern; gespielt wie die Querflöte; nicht gemessen.</translation>
     </message>
     <message>
         <source>An almost pure sine that holds.</source>
@@ -8864,8 +8908,16 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Atemgeräusch</translation>
     </message>
     <message>
+        <source>Breath noise: band centre against velocity over way of the jet</source>
+        <translation>Atemgeräusch: Bandmitte gegen Geschwindigkeit durch Weg des Strahls</translation>
+    </message>
+    <message>
         <source>Breath noise: band centre per jet velocity</source>
         <translation>Atemgeräusch: Bandmitte je Strahlgeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>Breath noise: force of the jet at the edge</source>
+        <translation>Atemgeräusch: Kraft des Strahls an der Kante</translation>
     </message>
     <message>
         <source>Breath noise: quality factor of the band</source>
@@ -9784,6 +9836,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Abstand zu Beginn, pp</translation>
     </message>
     <message>
+        <source>Distance to the cork</source>
+        <translation>Abstand zum Kork</translation>
+    </message>
+    <message>
         <source>Distance, f</source>
         <translation>Abstand, f</translation>
     </message>
@@ -10104,6 +10160,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>EEL, je Frame (enabled/clear/beat/alphain/alphaout)</translation>
     </message>
     <message>
+        <source>Each pipe speaks for itself</source>
+        <translation>Jede Pfeife spricht für sich</translation>
+    </message>
+    <message>
         <source>Ease in</source>
         <translation>Ease-In</translation>
     </message>
@@ -10338,6 +10398,34 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>FFT spectrum: f 0..1 = low..high (row 0 of the 512x2 texture)</source>
         <translation>FFT-Spektrum: f 0..1 = tief..hoch (Zeile 0 der 512x2-Textur)</translation>
+    </message>
+    <message>
+        <source>FL27 a, FL28 a: fluctuation and noise of the held note, measured on recordings (Iowa MIS, TinySOL, VCSL, for the shakuhachi our own local evaluation) and on the test bench of the jet with the same chain; act only with a seed per occurrence</source>
+        <translation>FL27 a, FL28 a: Schwankung und Geräusch des gehaltenen Tons, mit derselben Messkette an Aufnahmen (Iowa MIS, TinySOL, VCSL, für die Shakuhachi unsere eigene lokale Auswertung) und am Prüfstand des Strahls gemessen; wirken nur mit einer Saat je Vorkommen</translation>
+    </message>
+    <message>
+        <source>FL45 a: 40 ms; with the push of the tongue every key keeps its register (before, FL29 a, the flutes needed 100 ms)</source>
+        <translation>FL45 a: 40 ms; mit dem Stoß der Zunge hält jede Taste ihr Register (vorher, FL29 a, brauchten die Flöten 100 ms)</translation>
+    </message>
+    <message>
+        <source>FL35 a: 0.2 of the strength at 17 cents; pitch and level then swing as on recordings of the flute (9 to 15 cents, 1.2 to 1.8 dB, Iowa MIS)</source>
+        <translation>FL35 a: 0,2 der Stärke bei 17 Cent; Tonhöhe und Pegel schwingen dann wie in Aufnahmen der Querflöte (9 bis 15 Cent, 1,2 bis 1,8 dB, Iowa MIS)</translation>
+    </message>
+    <message>
+        <source>FL37 a: as much air as nearly all keys bear; the directions after Yoshikawa &amp; Kajiwara 2015 and Wolfe, the rest is the length of the tube</source>
+        <translation>FL37 a: so viel Luft, wie fast alle Tasten tragen; die Richtungen nach Yoshikawa &amp; Kajiwara 2015 und Wolfe, den Rest macht die Länge des Rohrs</translation>
+    </message>
+    <message>
+        <source>FL37 a: continues what more air at the mouth does to loudness and centroid on the keys that bear it; not measured</source>
+        <translation>FL37 a: führt fort, was mehr Luft am Mund mit Lautheit und Schwerpunkt der Tasten macht, die sie tragen; nicht gemessen</translation>
+    </message>
+    <message>
+        <source>FL38 a: Pykett names some 75 % of the wind from peak to peak and 4 to 6 Hz (read in a summary only); time to start assumed</source>
+        <translation>FL38 a: Pykett nennt rund 75 % des Winds von Spitze zu Spitze und 4 bis 6 Hz (nur in einer Zusammenfassung gelesen); Anlaufzeit angenommen</translation>
+    </message>
+    <message>
+        <source>FL38 a: assumed, no measurement of a swell box found</source>
+        <translation>FL38 a: angenommen, keine Messung an einem Schwellkasten gefunden</translation>
     </message>
     <message>
         <source>FX 1 (rain)</source>
@@ -10582,6 +10670,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Flash</source>
         <translation>Blitz</translation>
+    </message>
+    <message>
+        <source>Fletcher 1975: 6 mm at C4, 3.5 mm at G6 (Coltman, quoted there); alto flute times 4/3</source>
+        <translation>Fletcher 1975: 6 mm bei C4, 3,5 mm bei G6 (Coltman, dort zitiert); Altflöte mal 4/3</translation>
     </message>
     <message>
         <source>Floating Drift</source>
@@ -10996,6 +11088,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Reaktions-Diffusions-Simulation nach Gray-Scott.</translation>
     </message>
     <message>
+        <source>Greatest aim of the jet</source>
+        <translation>Größtes Zielen des Strahls</translation>
+    </message>
+    <message>
+        <source>Greatest air in the mouth</source>
+        <translation>Größte Luft im Mund</translation>
+    </message>
+    <message>
         <source>Greatest closing pressure, ff</source>
         <translation>Größter Schließdruck, ff</translation>
     </message>
@@ -11004,8 +11104,16 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Größte Kraft</translation>
     </message>
     <message>
+        <source>Greatest opening of the lips</source>
+        <translation>Größte Öffnung der Lippen</translation>
+    </message>
+    <message>
         <source>Greatest opening, ff</source>
         <translation>Größte Öffnung, ff</translation>
+    </message>
+    <message>
+        <source>Greatest pressure</source>
+        <translation>Größter Druck</translation>
     </message>
     <message>
         <source>Greatest pressure, ff</source>
@@ -11022,6 +11130,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Greatest speed</source>
         <translation>Größtes Tempo</translation>
+    </message>
+    <message>
+        <source>Greatest way of the jet against Fletcher&apos;s rule</source>
+        <translation>Größter Weg des Strahls gegen Fletchers Regel</translation>
     </message>
     <message>
         <source>Green</source>
@@ -11224,6 +11336,30 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Cembalo (Resonanzboden des Dulcken 1755)</translation>
     </message>
     <message>
+        <source>Head</source>
+        <translation>Kopf</translation>
+    </message>
+    <message>
+        <source>Head lowered by a semitone: air in the mouth (0 = the head stays)</source>
+        <translation>Kopf um einen Halbton gesenkt: Luft im Mund (0 = der Kopf bleibt)</translation>
+    </message>
+    <message>
+        <source>Head lowered by a semitone: pitch by the air</source>
+        <translation>Kopf um einen Halbton gesenkt: Tonhöhe durch die Luft</translation>
+    </message>
+    <message>
+        <source>Head lowered: softer and darker per semitone</source>
+        <translation>Kopf gesenkt: leiser und dunkler je Halbton</translation>
+    </message>
+    <message>
+        <source>Head raised by half a semitone: air in the mouth</source>
+        <translation>Kopf um einen halben Halbton gehoben: Luft im Mund</translation>
+    </message>
+    <message>
+        <source>Head raised by half a semitone: pitch by the air</source>
+        <translation>Kopf um einen halben Halbton gehoben: Tonhöhe durch die Luft</translation>
+    </message>
+    <message>
         <source>Head stiffness E·h</source>
         <translation>Fellsteifigkeit E·h</translation>
     </message>
@@ -11266,6 +11402,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Height Scale</source>
         <translation>Höhenskalierung</translation>
+    </message>
+    <message>
+        <source>Height of the slit at C4</source>
+        <translation>Höhe des Spalts bei C4</translation>
     </message>
     <message>
         <source>Helicopter</source>
@@ -11640,6 +11780,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Qualle</translation>
     </message>
     <message>
+        <source>Jet pipe</source>
+        <translation>Luftstrahl und Rohr</translation>
+    </message>
+    <message>
         <source>Julia / Phoenix seed</source>
         <translation>Startwert für Julia / Phoenix</translation>
     </message>
@@ -11824,6 +11968,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Lead 8 (Bass + Lead)</translation>
     </message>
     <message>
+        <source>Least aim of the jet</source>
+        <translation>Kleinstes Zielen des Strahls</translation>
+    </message>
+    <message>
+        <source>Least air in the mouth</source>
+        <translation>Kleinste Luft im Mund</translation>
+    </message>
+    <message>
         <source>Least closing pressure, ff</source>
         <translation>Kleinster Schließdruck, ff</translation>
     </message>
@@ -11832,8 +11984,16 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Kleinste Öffnung im pp gegen ff</translation>
     </message>
     <message>
+        <source>Least opening of the lips</source>
+        <translation>Kleinste Öffnung der Lippen</translation>
+    </message>
+    <message>
         <source>Least opening, ff</source>
         <translation>Kleinste Öffnung, ff</translation>
+    </message>
+    <message>
+        <source>Least pressure</source>
+        <translation>Kleinster Druck</translation>
     </message>
     <message>
         <source>Least pressure, ff</source>
@@ -11846,6 +12006,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Least resonance of the reed</source>
         <translation>Tiefste Resonanz des Blatts</translation>
+    </message>
+    <message>
+        <source>Least way of the jet against Fletcher&apos;s rule</source>
+        <translation>Kleinster Weg des Strahls gegen Fletchers Regel</translation>
     </message>
     <message>
         <source>Left</source>
@@ -11884,6 +12048,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Linke Hand</translation>
     </message>
     <message>
+        <source>Left open beside the lips at the lower key (0 = no lips)</source>
+        <translation>Neben den Lippen offen an der unteren Taste (0 = keine Lippen)</translation>
+    </message>
+    <message>
+        <source>Left open beside the lips at the upper key</source>
+        <translation>Neben den Lippen offen an der oberen Taste</translation>
+    </message>
+    <message>
         <source>Legacy Rules (D3D9)</source>
         <translation>Alte Regeln (D3D9)</translation>
     </message>
@@ -11894,6 +12066,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Legato: damping of the lip at the change</source>
         <translation>Legato: Dämpfung der Lippe beim Wechsel</translation>
+    </message>
+    <message>
+        <source>Legato: the pressure gives way at a leap</source>
+        <translation>Legato: der Druck gibt beim Sprung nach</translation>
+    </message>
+    <message>
+        <source>Legato: time of that</source>
+        <translation>Legato: Dauer davon</translation>
     </message>
     <message>
         <source>Legato: time of that damping</source>
@@ -11954,6 +12134,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Level of pp under ff</source>
         <translation>Pegel von pp unter ff</translation>
+    </message>
+    <message>
+        <source>Level: natural spread</source>
+        <translation>Pegel: natürliche Streuung</translation>
     </message>
     <message>
         <source>Lifetime in seconds (base; afterwards respawn at the spawn point)</source>
@@ -12084,6 +12268,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Lippe</translation>
     </message>
     <message>
+        <source>Lip lane: aim of the jet at the end of the lane</source>
+        <translation>Spur Lippe: Zielen des Strahls am Ende der Spur</translation>
+    </message>
+    <message>
         <source>Lip lane: opening at the end of the lane</source>
         <translation>Spur Lippe: Öffnung am Ende der Spur</translation>
     </message>
@@ -12146,6 +12334,14 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Lip: time of the change</source>
         <translation>Lippe: Zeit des Wechsels</translation>
+    </message>
+    <message>
+        <source>Lips as a pipe: length</source>
+        <translation>Lippen als Rohr: Länge</translation>
+    </message>
+    <message>
+        <source>Lips as a pipe: radius</source>
+        <translation>Lippen als Rohr: Radius</translation>
     </message>
     <message>
         <source>List All Tabs</source>
@@ -12232,6 +12428,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Verlust, Reibung</translation>
     </message>
     <message>
+        <source>Loudness at C5 and ff, at 1 m</source>
+        <translation>Lautheit bei C5 und ff, in 1 m</translation>
+    </message>
+    <message>
         <source>Loudness from pp to ff</source>
         <translation>Lautheit von pp bis ff</translation>
     </message>
@@ -12274,6 +12474,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Low wood block</source>
         <translation>Tiefer Holzblock</translation>
+    </message>
+    <message>
+        <source>Lower key</source>
+        <translation>Untere Taste</translation>
     </message>
     <message>
         <source>Lowest key</source>
@@ -12512,6 +12716,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
         <translation>Kleinster Amplitudenanstieg, der ein Partikel erzeugt</translation>
     </message>
     <message>
+        <source>Minimum of the impedance that carries the note</source>
+        <translation>Minimum der Impedanz, das den Ton trägt</translation>
+    </message>
+    <message>
         <source>Minimum size at silence</source>
         <translation>Kleinste Größe bei Stille</translation>
     </message>
@@ -12618,6 +12826,22 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Motion vector overlay AFTER the composite (analysis, S76): draws the warp flow field over the image, forced to alpha 1, without touching the feedback loop — the preset motion vectors (mv* values) are unaffected by this and keep drawing into the loop.</source>
         <translation>Überlagerung der Bewegungsvektoren NACH dem Composite (Analyse, S76): zeichnet das Warp-Flussfeld über das Bild, auf Alpha 1 gezwungen, ohne die Feedback-Schleife zu berühren — die Bewegungsvektoren des Presets (mv*-Werte) bleiben davon unberührt und zeichnen weiter in die Schleife.</translation>
+    </message>
+    <message>
+        <source>Mouth</source>
+        <translation>Mund</translation>
+    </message>
+    <message>
+        <source>Mouth hole: height</source>
+        <translation>Mundloch: Höhe</translation>
+    </message>
+    <message>
+        <source>Mouth hole: radius at the bore (0 = window)</source>
+        <translation>Mundloch: Radius an der Bohrung (0 = Fenster)</translation>
+    </message>
+    <message>
+        <source>Mouth hole: radius outside</source>
+        <translation>Mundloch: Radius außen</translation>
     </message>
     <message>
         <source>Mouthpiece</source>
@@ -12734,6 +12958,10 @@ Composer ausschalten: Die Effektkette liefert wieder das Bild; die Komposition b
     <message>
         <source>Name of the gradient — the points are colored by their number in the move sequence.</source>
         <translation>Name des Verlaufs — die Punkte werden nach ihrer Nummer in der Zugfolge gefärbt.</translation>
+    </message>
+    <message>
+        <source>Natural spread: corner frequency</source>
+        <translation>Natürliche Streuung: Eckfrequenz</translation>
     </message>
     <message>
         <source>Natural spread: corner frequency, ff</source>
@@ -12888,6 +13116,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Eine je Song</translation>
     </message>
     <message>
+        <source>One pipe per key</source>
+        <translation>Je Taste eine Pfeife</translation>
+    </message>
+    <message>
         <source>Onset, spread</source>
         <translation>Einsatz, Streuung</translation>
     </message>
@@ -12914,6 +13146,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Open Composition...</source>
         <translation>Komposition öffnen...</translation>
+    </message>
+    <message>
+        <source>Open area of the mouth (0 = from lips or window)</source>
+        <translation>Offene Fläche des Munds (0 = aus Lippen oder Fenster)</translation>
     </message>
     <message>
         <source>Open cuica</source>
@@ -12946,6 +13182,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Opening at which the reed touches the lay</source>
         <translation>Öffnung, ab der das Blatt die Bahn berührt</translation>
+    </message>
+    <message>
+        <source>Opening of the lips: width over height (0 = a slit)</source>
+        <translation>Öffnung der Lippen: Breite durch Höhe (0 = ein Spalt)</translation>
     </message>
     <message>
         <source>Opening of the reed at rest, ff</source>
@@ -13584,6 +13824,42 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Kissenwelle</translation>
     </message>
     <message>
+        <source>Pipe organ</source>
+        <translation>Pfeifenorgel</translation>
+    </message>
+    <message>
+        <source>Pipes: aim of the jet</source>
+        <translation>Pfeifen: Zielen des Strahls</translation>
+    </message>
+    <message>
+        <source>Pipes: cut-up against the width of the mouth</source>
+        <translation>Pfeifen: Aufschnitt gegen die Labiumbreite</translation>
+    </message>
+    <message>
+        <source>Pipes: diameter at C2 of the normal scale</source>
+        <translation>Pfeifen: Durchmesser der Normalmensur bei C2</translation>
+    </message>
+    <message>
+        <source>Pipes: doublings of the wind per octave upwards</source>
+        <translation>Pfeifen: Verdopplungen des Winds je Oktave aufwärts</translation>
+    </message>
+    <message>
+        <source>Pipes: keys until the diameter is halved</source>
+        <translation>Pfeifen: Tasten, bis der Durchmesser halbiert ist</translation>
+    </message>
+    <message>
+        <source>Pipes: narrower by this many keys</source>
+        <translation>Pfeifen: um so viele Tasten enger</translation>
+    </message>
+    <message>
+        <source>Pipes: width of the mouth against the girth</source>
+        <translation>Pfeifen: Labiumbreite gegen den Umfang</translation>
+    </message>
+    <message>
+        <source>Pipes: wind under the slit at C4</source>
+        <translation>Pfeifen: Wind unter dem Spalt bei C4</translation>
+    </message>
+    <message>
         <source>Pitch correction, ff</source>
         <translation>Stimmkorrektur, ff</translation>
     </message>
@@ -13780,6 +14056,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Preset-Verweis (S82): der Inhalt wird aus `sourceFile` geladen und NICHT mitgespeichert — die Gruppe ist ein Verweis, keine Kopie. Aus = Kopie (der Inhalt steht in der Kette, `sourceFile` hält nur die Herkunft fest).</translation>
     </message>
     <message>
+        <source>Pressure: natural spread</source>
+        <translation>Druck: natürliche Streuung</translation>
+    </message>
+    <message>
         <source>Previous Preset</source>
         <translation>Voriges Preset</translation>
     </message>
@@ -13940,8 +14220,16 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Radius des Korpus (0 = eben)</translation>
     </message>
     <message>
+        <source>Radius of the bore up to the cork</source>
+        <translation>Radius der Bohrung bis zum Kork</translation>
+    </message>
+    <message>
         <source>Radius scale per sphere (NDC) — visually calibrated against the real APE (S52): 0.30 covered clearly more area than the reference.</source>
         <translation>Radiusskalierung je Kugel (NDC) — optisch am echten APE abgeglichen (S52): 0,30 bedeckte deutlich mehr Fläche als die Referenz.</translation>
+    </message>
+    <message>
+        <source>Radius that it leaves free</source>
+        <translation>Radius, den es frei lässt</translation>
     </message>
     <message>
         <source>Rainbow Outline</source>
@@ -14256,6 +14544,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Anstieg des Drucks</translation>
     </message>
     <message>
+        <source>Rise of the pressure, at most</source>
+        <translation>Anstieg des Drucks, höchstens</translation>
+    </message>
+    <message>
         <source>Rising</source>
         <translation>Steigend</translation>
     </message>
@@ -14340,6 +14632,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Anzahl Samples</translation>
     </message>
     <message>
+        <source>Sampled Alto Flute</source>
+        <translation>Altflöte (Aufnahme)</translation>
+    </message>
+    <message>
+        <source>Sampled Alto Sax</source>
+        <translation>Altsaxophon (Aufnahme)</translation>
+    </message>
+    <message>
+        <source>Sampled Shakuhachi</source>
+        <translation>Shakuhachi (Aufnahme)</translation>
+    </message>
+    <message>
         <source>Saturate</source>
         <translation>Sättigen</translation>
     </message>
@@ -14366,10 +14670,6 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Saves the frame to, or restores it from, one of eight global buffers.</source>
         <translation>Speichert den Frame in einen von acht globalen Puffern oder stellt ihn daraus wieder her.</translation>
-    </message>
-    <message>
-        <source>Sampled Alto Sax</source>
-        <translation>Altsaxophon (Aufnahme)</translation>
     </message>
     <message>
         <source>Scale</source>
@@ -14776,6 +15076,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Leichte Verdrehung</translation>
     </message>
     <message>
+        <source>Slit: doublings per octave downwards</source>
+        <translation>Spalt: Verdopplungen je Oktave abwärts</translation>
+    </message>
+    <message>
         <source>Slow Fade</source>
         <translation>Langsam ausblenden</translation>
     </message>
@@ -14914,11 +15218,11 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Scope gefüllt</translation>
     </message>
     <message>
-        <source>Soprano saxophone</source>
+        <source>Soprano Sax</source>
         <translation>Sopransaxophon</translation>
     </message>
     <message>
-        <source>Soprano Sax</source>
+        <source>Soprano saxophone</source>
         <translation>Sopransaxophon</translation>
     </message>
     <message>
@@ -15128,6 +15432,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Staccato: the tongue comes to the reed</source>
         <translation>Staccato: Zunge kommt ans Blatt</translation>
+    </message>
+    <message>
+        <source>Staccato: the tongue stops the air</source>
+        <translation>Staccato: die Zunge hält die Luft an</translation>
     </message>
     <message>
         <source>Staerken je Taste .032/.028/.022/.011/.009 Zoll (Vintage Vibe, Electric Keys: nur Bericht; Gabrielli 2013: 23 umsponnen); Umspinnung als Stahl gerechnet (offen) — S183 CL1 a, Herleitung 2026-11-09_S183_vorgaben_je_taste.md §4</source>
@@ -15422,6 +15730,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Anschwellen</translation>
     </message>
     <message>
+        <source>Swell and tremulant</source>
+        <translation>Schweller und Tremulant</translation>
+    </message>
+    <message>
+        <source>Swell closed: duller above</source>
+        <translation>Schweller zu: dunkler ab</translation>
+    </message>
+    <message>
+        <source>Swell closed: level</source>
+        <translation>Schweller zu: Pegel</translation>
+    </message>
+    <message>
         <source>Swirl</source>
         <translation>Strudel</translation>
     </message>
@@ -15460,6 +15780,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Synth Drum</source>
         <translation>Synth-Drum</translation>
+    </message>
+    <message>
+        <source>Synth Flute</source>
+        <translation>Synth-Flöte</translation>
     </message>
     <message>
         <source>Synth Kalimba</source>
@@ -15566,11 +15890,11 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Algorithmen zur zeitlichen Glättung (SMA/EMA/WMA/DEMA)</translation>
     </message>
     <message>
-        <source>Tenor saxophone</source>
+        <source>Tenor Sax</source>
         <translation>Tenorsaxophon</translation>
     </message>
     <message>
-        <source>Tenor Sax</source>
+        <source>Tenor saxophone</source>
         <translation>Tenorsaxophon</translation>
     </message>
     <message>
@@ -15838,6 +16162,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Daumenklavier</translation>
     </message>
     <message>
+        <source>Thumb hole is a register hole</source>
+        <translation>Daumenloch ist ein Überblasloch</translation>
+    </message>
+    <message>
         <source>Tilt per level around 1 kHz</source>
         <translation>Neigung je Pegel um 1 kHz</translation>
     </message>
@@ -15918,6 +16246,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Zunge und Klang</translation>
     </message>
     <message>
+        <source>Tongue: gone after</source>
+        <translation>Zunge: abgeklungen nach</translation>
+    </message>
+    <message>
+        <source>Tongue: sets the jet swinging</source>
+        <translation>Zunge: stößt den Strahl an</translation>
+    </message>
+    <message>
+        <source>FL45 a: chosen so that the flute grows from 30 to 3 dB below its level as fast as in the recordings without vibrato (Iowa MIS: 58 ms at mf, 53 ms at ff); organ pipe assumed alike</source>
+        <translation>FL45 a: so gewählt, dass die Querflöte von 30 auf 3 dB unter ihrem Pegel so schnell wächst wie in den Aufnahmen ohne Vibrato (Iowa MIS: 58 ms im mf, 53 ms im ff); Orgelpfeife ebenso angenommen</translation>
+    </message>
+    <message>
         <source>Top</source>
         <translation>Oben</translation>
     </message>
@@ -15976,6 +16316,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Tremolo, force over the ordinary one</source>
         <translation>Tremolo, Kraft über der gewöhnlichen</translation>
+    </message>
+    <message>
+        <source>Tremulant: depth against the wind</source>
+        <translation>Tremulant: Tiefe gegen den Wind</translation>
+    </message>
+    <message>
+        <source>Tremulant: rate</source>
+        <translation>Tremulant: Tempo</translation>
+    </message>
+    <message>
+        <source>Tremulant: until it runs or stands</source>
+        <translation>Tremulant: bis er läuft oder steht</translation>
     </message>
     <message>
         <source>Triangle</source>
@@ -16134,6 +16486,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Pegel von Up: Versatz des Zupfpegels gegen Down</translation>
     </message>
     <message>
+        <source>Upper key</source>
+        <translation>Obere Taste</translation>
+    </message>
+    <message>
         <source>Upper limit of iterations per pixel. Higher means more structure deep in the zoom, but also more computing time per frame.</source>
         <translation>Obergrenze der Iterationen je Pixel. Höher heißt mehr Struktur tief im Zoom, aber auch mehr Rechenzeit je Frame.</translation>
     </message>
@@ -16240,6 +16596,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>Vibrato width, spread</source>
         <translation>Vibrato-Breite, Streuung</translation>
+    </message>
+    <message>
+        <source>Vibrato: the strength swings with the pitch</source>
+        <translation>Vibrato: die Stärke schwingt mit der Tonhöhe</translation>
     </message>
     <message>
         <source>Video/Camera (Source)</source>
@@ -16422,6 +16782,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Wellen über die Länge (war fest 3,1)</translation>
     </message>
     <message>
+        <source>Way of the jet to the edge</source>
+        <translation>Weg des Strahls bis zur Kante</translation>
+    </message>
+    <message>
         <source>Way of the strength</source>
         <translation>Weg der Stärke</translation>
     </message>
@@ -16486,8 +16850,20 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Breite von Finger oder Plektrum</translation>
     </message>
     <message>
+        <source>Width of the edge (0 = the jet meets all of it)</source>
+        <translation>Breite der Kante (0 = der Strahl trifft sie ganz)</translation>
+    </message>
+    <message>
         <source>Width of the hair</source>
         <translation>Breite der Haare</translation>
+    </message>
+    <message>
+        <source>Width of the jet, ff</source>
+        <translation>Breite des Strahls, ff</translation>
+    </message>
+    <message>
+        <source>Width of the jet, pp</source>
+        <translation>Breite des Strahls, pp</translation>
     </message>
     <message>
         <source>Width of the outline stroke in pixels</source>
@@ -16798,6 +17174,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>nur in Beat-Frames anwenden</translation>
     </message>
     <message>
+        <source>around the rule of Fletcher 1975 eq. 2, 1.8 mm + 100 mm / sqrt(f)</source>
+        <translation>um die Regel von Fletcher 1975 Gl. 2, 1,8 mm + 100 mm / Wurzel(f)</translation>
+    </message>
+    <message>
         <source>as stored in the preset (bare name)</source>
         <translation>wie im Preset gespeichert (bloßer Name)</translation>
     </message>
@@ -16808,6 +17188,18 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>assumed</source>
         <translation>angenommen</translation>
+    </message>
+    <message>
+        <source>assumed as for the reeds (length measured on a tenor saxophone); the tongue cuts off the air</source>
+        <translation>angenommen wie bei den Rohrblättern (Länge an einem Tenorsaxophon gemessen); die Zunge schneidet die Luft ab</translation>
+    </message>
+    <message>
+        <source>assumed as for the reeds, checked on all keys so that the notes stay in their register (38-8a, 38-8b)</source>
+        <translation>angenommen wie bei den Rohrblättern, an allen Tasten geprüft, damit die Noten in ihrem Register bleiben (38-8a, 38-8b)</translation>
+    </message>
+    <message>
+        <source>assumed as for the reeds; no measurement at a flute found, Scavone 2005 p. 94 estimates up to 50 Hz</source>
+        <translation>angenommen wie bei den Rohrblättern; keine Messung an einer Flöte gefunden, Scavone 2005 S. 94 schätzt bis 50 Hz</translation>
     </message>
     <message>
         <source>assumed, as for the brass</source>
@@ -16822,8 +17214,16 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>angenommen, an allen Paaren im Abstand eines Halb- oder Ganztons gewählt: mit 20 ms bleiben sie in ihrem Register, und der Pegel fällt um 1 bis 11 statt um 7 bis 18 dB (37-8b)</translation>
     </message>
     <message>
+        <source>assumed, chosen on bound leaps of the flute: when the pressure gives way by half for 40 ms every leap downwards from the highest keys arrives in its register, without it 95 of 100 (38-8a); the other flutes need none</source>
+        <translation>angenommen, an gebundenen Sprüngen der Querflöte gewählt: gibt der Druck 40 ms lang um die Hälfte nach, kommt jeder Sprung von den höchsten Tasten abwärts in seinem Register an, sonst 95 von 100 (38-8a); die anderen Flöten brauchen es nicht</translation>
+    </message>
+    <message>
         <source>assumed, chosen on slides of 3, 7 and 12 semitones: from 80 ms on the pitch follows on all instruments, faster ones leave the register more often (37-8b)</source>
         <translation>angenommen, an Slides über 3, 7 und 12 Halbtöne gewählt: ab 80 ms folgt die Tonhöhe an allen Instrumenten, schnellere verlassen das Register öfter (37-8b)</translation>
+    </message>
+    <message>
+        <source>assumed, chosen on trills of a half and a whole step with 4, 6 and 8 turns per second: at 10 ms 97 of 100 end in their register, at 20 ms 93 (38-8b)</source>
+        <translation>angenommen, an Trillern im Halb- und Ganzton mit 4, 6 und 8 Schlägen je Sekunde gewählt: bei 10 ms enden 97 von 100 in ihrem Register, bei 20 ms 93 (38-8b)</translation>
     </message>
     <message>
         <source>assumed, chosen per instrument on slides and on trills with 4, 6 and 8 turns per second so that the notes stay in their register (37-8b)</source>
@@ -17192,6 +17592,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>cheap ambient occlusion</source>
         <translation>einfache Umgebungsverdeckung</translation>
+    </message>
+    <message>
+        <source>chosen on all keys at pp, mf and ff so that the notes stay in their register at the ends of the lane (38-7c); an organ pipe has no lips</source>
+        <translation>an allen Tasten bei pp, mf und ff so gewählt, dass die Töne an den Enden der Spur in ihrem Register bleiben (38-7c); eine Orgelpfeife hat keine Lippen</translation>
     </message>
     <message>
         <source>chosen so that the reflection of the bore is short; does not change the bore (RO13 a, 37-7a)</source>
@@ -17570,6 +17974,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Hackbrett: 8-12 g (Peterson 2005, nur Bericht), Steifigkeit des Orff-Schlägels (Rucz &amp; Ulveczki 2021, übertragen); Cimbalom: Filz nach Stulov bei MIDI 40 (übertragen); Clavinet ohne Schlägel</translation>
     </message>
     <message>
+        <source>each pipe speaks for itself</source>
+        <translation>jede Pfeife spricht für sich</translation>
+    </message>
+    <message>
         <source>ease length</source>
         <translation>Länge des Übergangs</translation>
     </message>
@@ -17786,6 +18194,22 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Gleitkomma-Rest von a/b (fmod)</translation>
     </message>
     <message>
+        <source>flute after Dickens 2007 (Pearl PF-661 with C foot), alto flute the same times 4/3 (FL5 a), shakuhachi after Yoshikawa &amp; Kajiwara 2015; an organ pipe has neither</source>
+        <translation>Querflöte nach Dickens 2007 (Pearl PF-661 mit C-Fuß), Altflöte dasselbe mal 4/3 (FL5 a), Shakuhachi nach Yoshikawa &amp; Kajiwara 2015; eine Orgelpfeife hat beides nicht</translation>
+    </message>
+    <message>
+        <source>flute after Dickens 2007, alto flute times 4/3</source>
+        <translation>Querflöte nach Dickens 2007, Altflöte mal 4/3</translation>
+    </message>
+    <message>
+        <source>flute after Wolfe &amp; Smith 2003 Tab. II, the alto flute the same a fourth lower (FL5 a); shakuhachi the common fingerings without half holes, half holes assumed and opened so far that they are in tune with 46 mm of air at the mouth (FL26 a)</source>
+        <translation>Querflöte nach Wolfe &amp; Smith 2003 Tab. II, die Altflöte dieselben eine Quarte tiefer (FL5 a); Shakuhachi die üblichen Griffe ohne halbe Löcher, halbe Löcher angenommen und so weit geöffnet, dass sie mit 46 mm Luft am Mund stimmen (FL26 a)</translation>
+    </message>
+    <message>
+        <source>flute: the mouth hole; shakuhachi 14 mm assumed</source>
+        <translation>Querflöte: das Mundloch; Shakuhachi 14 mm angenommen</translation>
+    </message>
+    <message>
         <source>fog colour</source>
         <translation>Farbe des Nebels</translation>
     </message>
@@ -17812,6 +18236,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>force</source>
         <translation>Kraft</translation>
+    </message>
+    <message>
+        <source>four players, Fletcher 1975: the softest at p and the loudest at f; transferred to alto flute and shakuhachi</source>
+        <translation>vier Spieler, Fletcher 1975: der leiseste im p und der lauteste im f; auf Altflöte und Shakuhachi übertragen</translation>
     </message>
     <message>
         <source>fr 0</source>
@@ -18278,6 +18706,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Cembalo: ein Polster am Sattel, 40 N s/m bei 0,5 mm für jede Taste (GZ11 a: an das englische Cembalo von VCSL angepasst, Lautenzug gegen normal, 27 Tasten — Pegel, frühes Abklingen, Tonhöhe); aus, solange nicht gezogen</translation>
     </message>
     <message>
+        <source>head</source>
+        <translation>Kopf</translation>
+    </message>
+    <message>
         <source>height at this point</source>
         <translation>Höhe an diesem Punkt</translation>
     </message>
@@ -18522,6 +18954,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Lippe</translation>
     </message>
     <message>
+        <source>lips and face as a pipe after Wolfe et al. 2001 section 3.4</source>
+        <translation>Lippen und Gesicht als Rohr nach Wolfe u. a. 2001, Abschnitt 3.4</translation>
+    </message>
+    <message>
         <source>list buffer -&gt; parent</source>
         <translation>Listenpuffer -&gt; Eltern</translation>
     </message>
@@ -18708,6 +19144,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>none</source>
         <translation>keine</translation>
+    </message>
+    <message>
+        <source>normal scale after Töpfer 1855: 155.5 mm at 8&apos; C, halved at the 17th pipe (FL15 a)</source>
+        <translation>Normalmensur nach Töpfer 1855: 155,5 mm bei C 8 Fuß, halbiert an der 17. Pfeife (FL15 a)</translation>
     </message>
     <message>
         <source>normalize: peak 0.5 of the bridge force at the middle key, level 0, held 1 s, with a rigid bridge (IK2-10 a)</source>
@@ -19010,8 +19450,16 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>ein Wind für alle Tasten (ZV2 a), geometrisch über die Expression: Akkordeon und Melodica 200–1600 Pa (Annahme; die Laborachse von Adachi et al. 2026 ist 0–2,5 kPa), Harmonium 200–1500 Pa („0.2-1.5 kPa in a real harmonium“, Puranik &amp; Scavone 2023 S. 1810), Mundharmonika 150–1000 Pa (Annahme; Millot &amp; Baumann rechnen 570 und 783 Pa); jede Taste spricht über ihren ganzen Bereich an (S190 34j-5)</translation>
     </message>
     <message>
+        <source>only an organ</source>
+        <translation>nur eine Orgel</translation>
+    </message>
+    <message>
         <source>only pass every (skipCount+1)-th beat</source>
         <translation>nur jeden (skipCount+1)-ten Beat durchlassen</translation>
+    </message>
+    <message>
+        <source>only the recorder</source>
+        <translation>nur die Blockflöte</translation>
     </message>
     <message>
         <source>onto the image: 0 replace, 1 additive, 2 50/50</source>
@@ -19080,6 +19528,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>our own evaluation of recordings (37-1): per register and strength the median over the notes, the collections averaged</source>
         <translation>eigene Auswertung von Aufnahmen (37-1): je Register und Stärke der Median über die Töne, über die Sammlungen gemittelt</translation>
+    </message>
+    <message>
+        <source>our own evaluation of recordings (38-1): per register and strength the median over the notes, the collections averaged</source>
+        <translation>eigene Auswertung von Aufnahmen (38-1): je Register und Stärke der Median über die Töne, die Sammlungen gemittelt</translation>
     </message>
     <message>
         <source>outer / inner border</source>
@@ -19386,6 +19838,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Register des ganzen Presets (für alle Effekte gemeinsam)</translation>
     </message>
     <message>
+        <source>principals surveyed by Castellengo 1999 are 2.4 and 4.4 keys narrower; their width of the mouth, cut-up a third of it (FL15 a)</source>
+        <translation>von Castellengo 1999 gemessene Prinzipale sind 2,4 und 4,4 Tasten enger; deren Labiumbreite, Aufschnitt ein Drittel davon (FL15 a)</translation>
+    </message>
+    <message>
         <source>procedural noise (exact AddNoiseTex port)</source>
         <translation>prozedurales Rauschen (exakte Portierung von AddNoiseTex)</translation>
     </message>
@@ -19500,6 +19956,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>randomize active edges on beat</source>
         <translation>aktive Kanten bei Beat zufällig wählen</translation>
+    </message>
+    <message>
+        <source>range of the search (38-4, 38-5)</source>
+        <translation>Bereich der Suche (38-4, 38-5)</translation>
     </message>
     <message>
         <source>range of the search: bassoon after Grothe 2014, oboe after Almeida et al. 2007 (resonance assumed), single reeds chosen around published values (37-5, 37-6)</source>
@@ -19764,6 +20224,14 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>shadow variant (outline wins if both)</source>
         <translation>Variante mit Schatten (sind beide an, gilt der Umriss)</translation>
+    </message>
+    <message>
+        <source>shakuhachi 50 mm², replacement without a measurement (FL26 a)</source>
+        <translation>Shakuhachi 50 mm², Ersatzwert ohne Messung (FL26 a)</translation>
+    </message>
+    <message>
+        <source>shakuhachi: 46 mm of air, fitted to the frequencies of Yoshikawa &amp; Kajiwara 2015; organ pipe per key after its mouth</source>
+        <translation>Shakuhachi: 46 mm Luft, an die Frequenzen von Yoshikawa &amp; Kajiwara 2015 angepasst; Orgelpfeife je Taste nach ihrem Mund</translation>
     </message>
     <message>
         <source>shape</source>
@@ -20102,6 +20570,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Tempo des Schwankens</translation>
     </message>
     <message>
+        <source>swell</source>
+        <translation>Schweller</translation>
+    </message>
+    <message>
         <source>switch to this group now (0 = no change)</source>
         <translation>jetzt zu dieser Gruppe wechseln (0 = keine Änderung)</translation>
     </message>
@@ -20154,6 +20626,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>das aktuelle Kettenbild (zum Abtasten der Nachbarn)</translation>
     </message>
     <message>
+        <source>the flutes dry air at 26.85 °C as for the brass and the reeds (LF1 a), the organ at 20 °C</source>
+        <translation>die Flöten trockene Luft bei 26,85 °C wie Blech und Rohrblatt (LF1 a), die Orgel bei 20 °C</translation>
+    </message>
+    <message>
         <source>the hand lies 20–60 mm from the bridge (ZG7 a: transferred from electric guitars, S134; report 39 gives the place in words only), three points at the middles of three equal parts</source>
         <translation>die Hand liegt 20–60 mm vom Steg (ZG7 a: von E-Gitarren übertragen, S134; Bericht 39 nennt die Stelle nur in Worten), drei Punkte in den Mitten dreier gleicher Teile</translation>
     </message>
@@ -20162,8 +20638,16 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>das Plektrum des Cembalos lässt bei einer Kraft los, nicht bei einer Auslenkung (GZ13 a, Perng 2011); die anderen nach Auslenkung</translation>
     </message>
     <message>
+        <source>the head against the blowing edge: meri −2 · as tuned 0 · kari +½</source>
+        <translation>der Kopf gegen die Anblaskante: Meri −2 · wie gestimmt 0 · Kari +½</translation>
+    </message>
+    <message>
         <source>the height grid</source>
         <translation>das Höhengitter</translation>
+    </message>
+    <message>
+        <source>the jet on the edge: out −1 · as tuned 0 · in +1</source>
+        <translation>der Strahl an der Kante: außen −1 · wie gestimmt 0 · innen +1</translation>
     </message>
     <message>
         <source>the key of the role in a General MIDI kit (low tom 45, bass drum 36, snare 38); timpani 25 inch C3–G3 (open)</source>
@@ -20184,6 +20668,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>the modes up to this frequency per instrument (IC Vorgaben.cpp), above it the statistical part</source>
         <translation>die Moden bis zu dieser Frequenz je Instrument (IC Vorgaben.cpp), darüber der statistische Teil</translation>
+    </message>
+    <message>
+        <source>the organ pipe</source>
+        <translation>die Orgelpfeife</translation>
     </message>
     <message>
         <source>the pedal diagram, fixed for the note: which string plays the key and how the others are tuned (PD2 a, PD3 a); C major unless set</source>
@@ -20214,6 +20702,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>der Umfang der Griffe</translation>
     </message>
     <message>
+        <source>the range of the fingerings; of the organ an 8&apos; stop from C2</source>
+        <translation>Umfang der Griffe; an der Orgel ein 8-Fuß-Register ab C2</translation>
+    </message>
+    <message>
         <source>the running group (position in the list)</source>
         <translation>die laufende Gruppe (Position in der Liste)</translation>
     </message>
@@ -20226,12 +20718,20 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>der Anteil des 8&apos; derselben Taste mal dem Verhältnis der Anteile 4&apos; / 8&apos; an einer Kopie nach Ruckers (Fletcher &amp; Beebe 2010 Fig. 8.4, aus der Abbildung gelesen), höchstens die Mitte — RG3 a</translation>
     </message>
     <message>
+        <source>the shutters of the swell box, for all pipes: closed 0 · open 1</source>
+        <translation>die Jalousien des Schwellkastens, für alle Pfeifen: zu 0 · offen 1</translation>
+    </message>
+    <message>
         <source>the sympathetic strings couple to the body modes up to this frequency, the plucked string to all (LS3-2 a, LS3-2-1 a): per instrument the lowest of 2, 3, 4 kHz that keeps every measured key within −40 dB of difference energy, 0.02 LU and 0.1 dB in the decay against all modes (test case `InstrumentModels LS3 Messfall`, S254) and that saves at least 20 % of the loop (measured alternately, `LS3-2 Zeit`): harp 2 kHz (saves 26 %); lute (3 kHz saves 7 %), oud (2 kHz saves 15 %) and guitar (4 kHz misses the decay) all (LS3-2-3 a); 20000 = all</source>
         <translation>die mitschwingenden Saiten koppeln an die Korpusmoden bis zu dieser Frequenz, die gezupfte Saite an alle (LS3-2 a, LS3-2-1 a): je Instrument die niedrigste von 2, 3, 4 kHz, die jede gemessene Taste innerhalb von −40 dB Differenzenergie, 0,02 LU und 0,1 dB im Abklingen gegen alle Moden hält (Testfall `InstrumentModels LS3 Messfall`, S254) und die mindestens 20 % der Schleife spart (abwechselnd gemessen, `LS3-2 Zeit`): Harfe 2 kHz (spart 26 %); Laute (3 kHz spart 7 %), Oud (2 kHz spart 15 %) und Gitarre (4 kHz verfehlt das Abklingen) alle (LS3-2-3 a); 20000 = alle</translation>
     </message>
     <message>
         <source>the three vertices</source>
         <translation>die drei Eckpunkte</translation>
+    </message>
+    <message>
+        <source>the thresholds of the class after recordings (FL10 a to FL12 a) and what the jet reaches with the pressures of the players (38-4, 38-5)</source>
+        <translation>die Schwellen der Klasse nach Aufnahmen (FL10 a bis FL12 a) und was der Strahl mit den Drücken der Spieler erreicht (38-4, 38-5)</translation>
     </message>
     <message>
         <source>theta = (rotDir-32) degrees per frame</source>
@@ -20334,6 +20834,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
         <translation>Skalierung des Bewegungsradius (AVS maxdist)</translation>
     </message>
     <message>
+        <source>tremulant</source>
+        <translation>Tremulant</translation>
+    </message>
+    <message>
         <source>triangle count</source>
         <translation>Zahl der Dreiecke</translation>
     </message>
@@ -20408,6 +20912,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>tuned through the model (BD3 a; messeDynamik: the whole tone of the key at strength 0 against 1)</source>
         <translation>durch das Modell gestimmt (BD3 a; messeDynamik: der ganze Ton der Taste bei Stärke 0 gegen 1)</translation>
+    </message>
+    <message>
+        <source>tuned through the model (FL16 a to FL24 a): pressure, lips and jet per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically, the aim linearly. Organ pipes: the wind after the rule in Goals, their own mouth</source>
+        <translation>durch das Modell gestimmt (FL16 a bis FL24 a): Druck, Lippen und Strahl je Taste so, dass sie ihr Register mit Tonhöhe, Pegel und Klangfarbe ihrer Stärke spielt; zwischen pp und ff geometrisch, das Zielen linear. Orgelpfeifen: der Wind nach der Regel in Ziele, ihr eigener Mund</translation>
     </message>
     <message>
         <source>tuned through the model (RO14 a): blowing pressure and lip per key so that it plays its register at the pitch, level and timbre of its strength; between pp and ff geometrically</source>
@@ -20500,6 +21008,10 @@ Niedriger = reagiert schneller, aber zittrig</translation>
     <message>
         <source>tuned through the model: f0 of the reed so that it plays the key at the middle wind, within 0.05 cent (ZV5 a; zungenStimmung)</source>
         <translation>durch das Modell gestimmt: f0 der Zunge so, dass sie beim mittleren Wind die Taste spielt, auf 0,05 Cent (ZV5 a; zungenStimmung)</translation>
+    </message>
+    <message>
+        <source>tuned through the model: how far the air that the head adds or takes moves the pitch at mf (FL37 a); 0 without a head</source>
+        <translation>durch das Modell hindurch gestimmt: wie weit die Luft, die der Kopf gibt oder nimmt, die Tonhöhe bei mf verschiebt (FL37 a); 0 ohne Kopfbewegung</translation>
     </message>
     <message>
         <source>tuned through the model: how much quieter the steady tone of the key sounds at strength 0 than at 1; below it the output is lowered</source>
@@ -26576,6 +27088,10 @@ der Bund an jeder Note. Eine Linie anklicken und einen Bund eintippen; eine Zahl
         <translation>ausgeblendet, klingt weiter</translation>
     </message>
     <message>
+        <source>lane %1: %2</source>
+        <translation>Spur %1: %2</translation>
+    </message>
+    <message>
         <source>number = string (1 = highest) · pin = set by you · ! = not playable, sounds on the nearest string · Strum lane (top): ↓ ↑ grey = from the hand, blue = set by you, ≡ = together, T = tapped, click to change · Tab lines: click a line and type a fret (two digits quickly for 10 and up), drag a number to another line = the same note on that string · PM palm mute · LR let ring · T tapping · ◇ harmonic · H/P (h, p) hammer-on / pull-off, SL (/) slide, ↗ bend with its height (½, full, 1½) · right-click a note: String, Strum, playing styles, Bend</source>
         <translation>Zahl = Saite (1 = höchste) · Nadel = selbst gesetzt · ! = nicht greifbar, klingt auf der nächsten Saite · Spur Strum (oben): ↓ ↑ grau = von der Hand, blau = selbst gesetzt, ≡ = zusammen, T = getappt, Klick ändert · Tab-Linien: eine Linie anklicken und einen Bund eintippen (ab 10 zwei Ziffern schnell nacheinander), eine Zahl auf eine andere Linie ziehen = dieselbe Note auf jener Saite · PM Palm Mute · LR Let Ring · T Tapping · ◇ Flageolett · H/P (h, p) Hammer-on / Pull-off, SL (/) Slide, ↗ Bend mit seiner Höhe (½, full, 1½) · Rechtsklick auf eine Note: Saite, Strum, Spielweisen, Bend</translation>
     </message>
@@ -27807,6 +28323,10 @@ Dieses Instrument nutzt sie nicht — die Werte bleiben im Muster</translation>
         <translation> · stumm — kein Register dieses Manuals ist an</translation>
     </message>
     <message>
+        <source> — %1</source>
+        <translation> — %1</translation>
+    </message>
+    <message>
         <source> — drag to another line: the same note on that string</source>
         <translation> — auf eine andere Linie ziehen: dieselbe Note auf jener Saite</translation>
     </message>
@@ -28665,6 +29185,10 @@ lautst.</translation>
     <message>
         <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · Gr growl · ↘ fall · ↗ doit · red ! = not bound, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note</source>
         <translation>Bogen = Legato, Bogen mit Strich (ST) = weiche Zunge, Linie mit Pfeil (SL) = Slide · Gr Growl · ↘ Fall · ↗ Doit · rotes ! = nicht gebunden, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / T / S drücken: an die vorige Note binden</translation>
+    </message>
+    <message>
+        <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · • staccato · Fl flutter tongue · tr trill · ↘ fall · ↗ doit · red ! = not bound or no trill, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note</source>
+        <translation>Bogen = Legato, Bogen mit Strich (ST) = weiche Zunge, Linie mit Pfeil (SL) = Slide · • Staccato · Fl Flatterzunge · tr Triller · ↘ Fall · ↗ Doit · rotes ! = nicht gebunden oder kein Triller, der Tooltip sagt, warum · Rechtsklick auf eine Note, oder Noten markieren und L / T / S drücken: an die vorige Note binden</translation>
     </message>
     <message>
         <source>arc = legato, arc with dash (ST) = soft tongue, line with arrow (SL) = slide · • staccato · Slp slap · Fl flutter tongue · Sub subtone · tr trill · Gr growl · ↘ fall · ↗ doit · red ! = not bound or no trill, hover says why · right-click a note, or select notes and press L / T / S: bind to the previous note · lane lip: loose −1 · as tuned 0 · firm +1</source>

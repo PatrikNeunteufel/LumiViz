@@ -449,7 +449,10 @@ void jetTable()
 }
 }  // namespace
 
-int main(int argc, char** argv)
+#ifndef PIPE_MAIN  // the probe of the breath (S331) includes this one
+#define PIPE_MAIN main
+#endif
+int PIPE_MAIN(int argc, char** argv)
 {
     const std::string what = argc > 1 ? argv[1] : "";
     const bool named = what == "path" || what == "tones" || what == "half";

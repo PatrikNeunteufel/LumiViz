@@ -28,6 +28,9 @@ on `grand_piano` — data `chopin_preludes.py` (B&H 1878–80, checked against t
 sections of violins, violas and cellos — data `mozart_kv525_1.py` to `_4.py`. With `--local` the same with double basses, only on
 this computer (BO16 a).
 
+**`mozart_kv285_1_demo` to `mozart_kv285_3_demo`** (38-10, FL44 a, S331): Mozart, Quartet in D K. 285, all three movements, on flute, violin, viola
+and cello — data `mozart_kv285_1.py` to `_3.py` (Breitkopf & Haertel 1882).
+
 **`maple_leaf_rag_demo`, `entertainer_demo`** (GS-3, S261): Joplin on `honky_tonk_piano` — data `maple_leaf_rag.py`,
 `the_entertainer.py` (Mutopia, checked against the first editions Stark 1899 / 1902). Dynamics from the table of the
 grand piano (DY2 a), pedal according to GS10 a, tempo fixed according to GS9-2 a.
@@ -55,6 +58,9 @@ import faure_impromptu_op86
 import guilmant_morceau_op88
 import kuehreihen_appenzeller
 import maple_leaf_rag
+import mozart_kv285_1
+import mozart_kv285_2
+import mozart_kv285_3
 import mozart_kv498_1
 import mozart_kv498_2
 import mozart_kv498_3
@@ -1002,11 +1008,76 @@ KV498 = {1: (mozart_kv498_1, "Trio in E flat K. 498 (Kegelstatt), 1. Andante", 6
          3: (mozart_kv498_3, "Trio in E flat K. 498 (Kegelstatt), 3. Rondeaux", 127, 0.7799, [])}
 
 
+# 38-10 (S331, FL44 a): Mozart, Quartet in D K. 285, flute, violin, viola and cello, three movements - data `mozart_kv285_1.py` to `_3.py` (read
+# by hand from Breitkopf & Haertel 1882, plate W.A.M. 285). All printed repeats, one pattern per section and part. Dynamics: the flute with the
+# range pp to ff of its keys in the tuned instrument (11.5 LU, report 2027-01-01_S331_kern_jetpipe.md section 4), the strings as in K. 525, in
+# even steps. Staccato half of the value as in K. 525, a dotted sixteenth 0.8 of it (set, no source). In the Adagio the strings play *Pizzicato*.
+# Tempo: only words are printed; the numbers are the median of recordings (report 2027-01-02_S331_ganzes_stueck_floete.md).
+KV285_RANGE = {"flute": 11.5, "violin": 18.0, "viola": 17.3, "cello": 16.7}
+KV285_STACCATO, KV285_STACCATO_SHORT = 0.5, 0.8
+PIZZICATO = 16384  # `Articulation` (Articulation.hpp)
+# name, field of the data, instrument, pan
+KV285_PARTS = [("Flute", "FLUTE", "flute", -0.3), ("Violin", "VIOLIN", "violin", -0.1), ("Viola", "VIOLA", "viola", 0.15),
+               ("Cello", "CELLO", "cello", 0.35)]
+
+
+def fermata_tempo(data, bpm, fermatas):
+    """The tempo lane with a slower tempo over each fermata (bar, start, duration in sixteenths; AG4 a)."""
+    tempo, at = [], 0
+    for section in data.FORM:
+        numbers = list(dict(data.SECTIONS)[section])
+        for t, start, duration in fermatas:
+            if t in numbers:
+                from_ = (at + numbers.index(t)) * data.BAR + start
+                slow = round(bpm / KV498_FERMATA, 4)
+                tempo += [{"position": p, "bpm": b, "q": 3} for p, b in ((from_, bpm), (from_, slow), (from_ + duration, slow), (from_ + duration, bpm))]
+        at += len(numbers)
+    return tempo
+
+
+def kv285_demo(nr):
+    data, title, bpm, volume, fermatas, gain = KV285[nr]
+    bar = data.BAR
+    patterns, channels = [], []
+    for name, field_, instrument, pan in KV285_PARTS:
+        levels = {z: -KV285_RANGE[instrument] * (4 - i) / 4 for i, z in enumerate(("pp", "p", "mf", "f", "ff"))}
+        bars = getattr(data, field_)
+        for section, numbers in data.SECTIONS:
+            piece = Piece({k: bars[t] for k, t in enumerate(numbers)},
+                          PieceSet(bar=bar, pickup_bar=0, levels=levels, default_value=kv498_level(bars, numbers[0], {}), voices={"v1": 1, "v2": 2},
+                                   staccato=KV285_STACCATO, staccato_short=KV285_STACCATO_SHORT, long_hairpins=True,
+                                   kind=PIZZICATO if nr == 2 and instrument != "flute" else 0))
+            patterns.append({"name": f"{name} {section}", "kind": "instrument", "bars": len(numbers), "instrument": instrument, "volume": 0.8,
+                             "pan": pan, "mute": False, "notes": piece.notes(), "voices": [name, name + " (lower)"], "lanes": lane_list()})
+        clips, at = [], 0
+        for section in data.FORM:
+            clips.append({"pattern": f"{name} {section}", "start": at, "repeat": 1})
+            at += len(dict(data.SECTIONS)[section])
+        channels.append({"name": name, "enabled": True, "clips": clips, "gain": gain[instrument]})
+    return {
+        "format": "lumiviz-loop", "version": 14, "bpm": bpm, "beatsPerBar": bar // 4, "stepsPerBeat": 4, "swing": 0.0, "volume": volume,
+        "limiter": True, "tempo": fermata_tempo(data, bpm, fermatas), "tags": {"title": title, "artist": "Wolfgang Amadeus Mozart", "genre": "Classical"},
+        "patterns": patterns, "channels": channels,
+    }
+
+
+# Gain of the channels in dB. Without it the flute lies 2.9 dB below the three strings where both sound (1st movement; 2nd 0.5 above, 3rd 3.7
+# below; median of the momentary loudness), the violin 2 to 4 dB below the viola. Now the flute lies 3.0 to 3.7 dB above the strings, as the
+# solo in GL1 a, the violin 1 to 3 dB above the viola, viola and cello alike.
+KV285_GAIN = {"flute": 7.0, "violin": 3.0, "viola": -2.0, "cello": 0.0}
+# data, title, tempo in quarters, volume (LV1 a, S331: at 0.5 the peaks over two passes were -4.019, -3.949, -4.727 dBFS), fermatas (bar,
+# start, duration), gain
+KV285 = {1: (mozart_kv285_1, "Flute Quartet in D K. 285, 1. Allegro", 126, 0.6917, [(148, 8, 4)], KV285_GAIN),
+         2: (mozart_kv285_2, "Flute Quartet in D K. 285, 2. Adagio", 38, 0.6862, [], {**KV285_GAIN, "flute": 4.0}),
+         3: (mozart_kv285_3, "Flute Quartet in D K. 285, 3. Rondeau", 124, 0.7504, [], KV285_GAIN)}
+
+
 LOCAL_LOOPS = {f"local/loops/mozart_kv525_{nr}_bass": partial(kv525_bass, nr) for nr in KV525}  # only with --local, not in the repo
 
 LOOPS = {**{f"modelled_instruments/full/mozart_kv525_{nr}_demo": partial(kv525_demo, nr) for nr in KV525},
          **{f"modelled_instruments/full/mozart_kv498_{nr}_demo": partial(kv498_demo, nr) for nr in KV498},
          **{f"modelled_instruments/full/mozart_kv498_{nr}_demo": partial(kv498_demo, nr) for nr in KV498},
+         **{f"modelled_instruments/full/mozart_kv285_{nr}_demo": partial(kv285_demo, nr) for nr in KV285},
          "modelled_instruments/full/impromptu_op86_demo": impromptu_op86_demo,
          "modelled_instruments/full/touchiat_remel_maia_demo": touchiat_remel_maia_demo,
          "modelled_instruments/full/maple_leaf_rag_demo": maple_leaf_rag_demo,

@@ -137,6 +137,11 @@ class PieceSet:
     staccato: float = 1.0
     # 36-11 (S323): a hairpin reaches to the next sign, however many bars later
     long_hairpins: bool = False
+    # 38-10 (S331): the same for notes shorter than an eighth (0 = as `staccato`): on a wind instrument half of a fast sixteenth ends
+    # before the tone has grown
+    staccato_short: float = 0.0
+    # 38-10 (S331): articulation every note of the piece carries besides its own (the Adagio of K. 285: *Pizzicato*)
+    kind: int = 0
 
 
 class Piece:
@@ -253,9 +258,9 @@ class Piece:
                     flageolet = "o" in character
                     high = 12 * (octaves + (1 if "8" in character else 0) + (1 if flageolet else 0))
                     kind = (LET_RING if self.set_.let_ring else 0) | (HARMONIC if flageolet else 0)
-                    kind |= LEGATO if "L" in character else 0
+                    kind |= (LEGATO if "L" in character else 0) | self.set_.kind
                     if "." in character:
-                        duration *= self.set_.staccato
+                        duration *= self.set_.staccato_short if self.set_.staccato_short and duration < 2 else self.set_.staccato
                     for tone in tones:
                         rise = pitch(tone) + high
                         # the level per note at its key (DT2 a); without a table per key the same for all tones

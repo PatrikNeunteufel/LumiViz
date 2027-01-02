@@ -603,21 +603,30 @@ static QString sectionForVoice(int program, const MidiVoice& voice)
     return {};
 }
 
-/// 37-9: Soprano Sax to Clarinet, 0-based (without Baritone Sax and English Horn, which the table gives `synth_sax`).
-constexpr int kReedsFrom = 64, kReedsTo = 71;
-
-/// 37-9: a reed voice with notes outside the computed fingerings would lose them; it gets `synth_sax`, as before 37-9. Empty =
-/// the instrument of the table plays every note, or the program is no reed.
-static QString reedForVoice(int program, const MidiVoice& voice)
+/// What a voice got before its instrument was computed, 0-based: the reeds from Soprano Sax to Clarinet (37-9; the table gives
+/// Baritone Sax and English Horn `synth_sax` anyway), Church Organ, Flute and Shakuhachi (38-9, FL40 a, FL41 a). Empty = none.
+static QString soundBeforeComputed(int program)
 {
-    if (program < kReedsFrom || program > kReedsTo || voice.notes.empty()) return {};
-    const Instrument* reed = findInstrument(instrumentForProgram(program));
-    if (reed == nullptr || reed->layers.empty() || !isCoreLayer(reed->layers.front())) return {};
-    const core_models::Values& values = reed->layers.front().coreValues;
+    if (program >= 64 && program <= 71) return QStringLiteral("synth_sax");
+    if (program == 19) return QStringLiteral("organ");
+    if (program == 73) return QStringLiteral("synth_flute");
+    if (program == 77) return QStringLiteral("sampled_shakuhachi");
+    return {};
+}
+
+/// 37-9, 38-9: a voice with notes outside the keys of a computed instrument would lose them; it gets the sound from before. Empty =
+/// the instrument of the table plays every note, or the program has no such sound.
+static QString soundForRange(int program, const MidiVoice& voice)
+{
+    const QString before = soundBeforeComputed(program);
+    if (before.isEmpty() || voice.notes.empty()) return {};
+    const Instrument* computed = findInstrument(instrumentForProgram(program));
+    if (computed == nullptr || computed->layers.empty() || !isCoreLayer(computed->layers.front())) return {};
+    const core_models::Values& values = computed->layers.front().coreValues;
     const bool all = std::all_of(voice.notes.begin(), voice.notes.end(), [&values](const MidiNote& n) {
         return n.height >= values.integer("noteMin") && n.height <= values.integer("noteMax");
     });
-    return all ? QString() : QStringLiteral("synth_sax");
+    return all ? QString() : before;
 }
 
 QString instrumentForProgram(int program)
@@ -629,7 +638,7 @@ QString instrumentForProgram(int program)
         // mallet percussion
         "celesta", "glockenspiel", "celesta", "vibraphone", "marimba", "xylophone", "tubular_bells", "dulcimer",
         // organs
-        "organ", "house_organ", "organ", "organ", "harmonium", "accordion", "harmonica", "accordion",
+        "organ", "house_organ", "organ", "pipe_organ", "harmonium", "accordion", "harmonica", "accordion",
         // guitars
         "classical_guitar", "guitar", "jazz_guitar", "clean_guitar", "muted_guitar", "overdrive_guitar", "overdrive_guitar",
         "overdrive_guitar",
@@ -644,7 +653,7 @@ QString instrumentForProgram(int program)
         // reeds
         "soprano_saxophone", "alto_saxophone", "tenor_saxophone", "synth_sax", "oboe", "synth_sax", "bassoon", "clarinet",
         // flutes
-        "flute", "flute", "flute", "flute", "alto_flute", "shakuhachi", "flute", "alto_flute",
+        "synth_flute", "flute", "synth_flute", "synth_flute", "sampled_alto_flute", "shakuhachi", "synth_flute", "sampled_alto_flute",
         // Synth lead
         "lead", "super_saw", "lead", "lead", "hoover", "vocal_lead", "fifth_pad", "lead",
         // Synth pad
@@ -808,7 +817,7 @@ MidiOptions suggestion(const MidiFile& file)
             {
                 const int program = programOf(file, voice);
                 QString byRange = sectionForVoice(program, voice);
-                if (byRange.isEmpty()) byRange = reedForVoice(program, voice);
+                if (byRange.isEmpty()) byRange = soundForRange(program, voice);
                 choice.instrument = byRange.isEmpty() ? instrumentForProgram(program) : byRange;
             }
         }

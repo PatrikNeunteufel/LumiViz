@@ -194,6 +194,10 @@ struct ToneJob
     std::optional<double> vibratoRate = std::nullopt;
     double vibratoPhase = 0.0;
 
+    /// Since 0.38.0 (38-8, FL38 a): when the first note starts in the piece, in s — what all tones of an instrument share runs on it (the tremulant of
+    /// an organ). Other cores do not read it.
+    double startS = 0.0;
+
     [[nodiscard]] bool operator==(const ToneJob&) const = default;
 };
 

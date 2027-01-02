@@ -302,7 +302,7 @@ TEST_CASE("InstrumentModels 34g core bar: table; factory; presets; values there 
     const std::vector<std::string> errorText = checkTable(t.table);
     CHECK_MESSAGE(errorText.empty(), (errorText.empty() ? std::string() : errorText.front()));
     REQUIRE(cores().type(kCoreName) != nullptr);
-    CHECK(cores().names() == std::vector<std::string>{"hammerString", "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed", "bowedString", "reedPipe"});
+    CHECK(cores().names() == std::vector<std::string>{"hammerString", "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed", "bowedString", "reedPipe", "jetPipe"});
     CHECK(t.table.referenceValue == kReference);
     CHECK(t.table.keyRangeFrom == "noteMin");
     CHECK(t.info.computePath == ComputePath::Note);

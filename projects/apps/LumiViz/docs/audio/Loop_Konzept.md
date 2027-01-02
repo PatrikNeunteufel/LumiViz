@@ -1,6 +1,6 @@
 # LumiViz — Loop (Konzept)
 
-> **Version:** 0.154.0  
+> **Version:** 0.155.0  
 > **Datum:** 2026-12-31 (Session 326)  
 > **Typ:** Konzept — Entscheide L1 bis L8 gefallen (Patrik S108); gebaut sind
 > Beleg, Kern (Fassung 2: Arrangement aus Kanälen und Clips), Kit und die
@@ -4798,7 +4798,7 @@ wenn Loops bewusst neben ihrem MIDI gesammelt werden.
 
 **Tabelle der 128 Programme** (MI3 a; Vorschlag, je Spur änderbar — `instrumentForProgram`). Seit 36-10c nimmt der Import für
 String Ensemble 1 und 2 (49, 50) je Stimme die höchste Gruppe, die alle ihre Noten spielt: `violin_section` ab G3, `viola_section`
-ab C3, `cello_section` ab C2; sonst gilt die Tabelle. Seit 37-9 (S326) bekommt eine Stimme der Rohrblätter (65 bis 72) `synth_sax`, wenn sie Noten außerhalb des gerechneten Umfangs hat.
+ab C3, `cello_section` ab C2; sonst gilt die Tabelle. Seit 37-9 (S326) bekommt eine Stimme der Rohrblätter (65 bis 72) `synth_sax`, wenn sie Noten außerhalb des gerechneten Umfangs hat. Dasselbe gilt seit 38-9 (S331, FL40 a, FL41 a) für Flute (`synth_flute`), Shakuhachi (`sampled_shakuhachi`) und Church Organ (`organ`); Piccolo, Recorder, Pan Flute, Whistle, Blown Bottle und Ocarina haben kein eigenes Modell und behalten ihren früheren Klang.
 
 | Nr. | General MIDI | Instrument | Nr. | General MIDI | Instrument |
 |---|---|---|---|---|---|
@@ -4810,18 +4810,18 @@ ab C3, `cello_section` ab C2; sonst gilt die Tabelle. Seit 37-9 (S326) bekommt e
 | 6 | Electric Piano 2 | `reed_electric_piano` | 70 | English Horn | `synth_sax` |
 | 7 | Harpsichord | `harpsichord` | 71 | Bassoon | `bassoon` |
 | 8 | Clavi | `clavinet` | 72 | Clarinet | `clarinet` |
-| 9 | Celesta | `celesta` | 73 | Piccolo | `flute` |
+| 9 | Celesta | `celesta` | 73 | Piccolo | `synth_flute` |
 | 10 | Glockenspiel | `glockenspiel` | 74 | Flute | `flute` |
-| 11 | Music Box | `celesta` | 75 | Recorder | `flute` |
-| 12 | Vibraphone | `vibraphone` | 76 | Pan Flute | `flute` |
-| 13 | Marimba | `marimba` | 77 | Blown Bottle | `alto_flute` |
+| 11 | Music Box | `celesta` | 75 | Recorder | `synth_flute` |
+| 12 | Vibraphone | `vibraphone` | 76 | Pan Flute | `synth_flute` |
+| 13 | Marimba | `marimba` | 77 | Blown Bottle | `sampled_alto_flute` |
 | 14 | Xylophone | `xylophone` | 78 | Shakuhachi | `shakuhachi` |
-| 15 | Tubular Bells | `tubular_bells` | 79 | Whistle | `flute` |
-| 16 | Dulcimer | `dulcimer` | 80 | Ocarina | `alto_flute` |
+| 15 | Tubular Bells | `tubular_bells` | 79 | Whistle | `synth_flute` |
+| 16 | Dulcimer | `dulcimer` | 80 | Ocarina | `sampled_alto_flute` |
 | 17 | Drawbar Organ | `organ` | 81 | Lead 1 (square) | `lead` |
 | 18 | Percussive Organ | `house_organ` | 82 | Lead 2 (sawtooth) | `super_saw` |
 | 19 | Rock Organ | `organ` | 83 | Lead 3 (calliope) | `lead` |
-| 20 | Church Organ | `organ` | 84 | Lead 4 (chiff) | `lead` |
+| 20 | Church Organ | `pipe_organ` | 84 | Lead 4 (chiff) | `lead` |
 | 21 | Reed Organ | `harmonium` | 85 | Lead 5 (charang) | `hoover` |
 | 22 | Accordion | `accordion` | 86 | Lead 6 (voice) | `vocal_lead` |
 | 23 | Harmonica | `harmonica` | 87 | Lead 7 (fifths) | `fifth_pad` |
@@ -5004,6 +5004,8 @@ ist die Latenz ein Vielfaches); Release-clang.
 
 ## 8. Changelog
 
+- **0.155.0** (S331, 2027-01-02): Tabelle der 128 Programme mit Querflöte, Shakuhachi und Pfeifenorgel, dazu die Regel für
+  Noten außerhalb des Umfangs (38-9).
 - **0.154.0** (S326, 2026-12-31): Tabelle der 128 Programme mit den sechs Rohrblattinstrumenten und der
   Umfangsregel (37-9).
 - **0.153.0** (S326, 2026-12-31): `.lvloop` Fassung 28 (37-8e, RO24 a, RO25 a): an der Note Staccato 131072, Slap 262144, Flutter tongue 524288,

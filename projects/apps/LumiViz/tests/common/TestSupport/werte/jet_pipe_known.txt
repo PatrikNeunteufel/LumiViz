@@ -1,0 +1,21 @@
+# 38-7e: what does not hold the thresholds of 38-1 (partials: dB beside the goal, centroid: multiples of its tolerance, the others: beyond the threshold)
+# written by test_InstrumentMeasureJetPipe.cpp with LUMIVIZ_JET_PIPE_KNOWN_WRITE=1
+flute timbre 2 ff H3 = 8.3
+flute timbre 2 ff H4 = 5.7
+flute timbre 3 ff H2 = -3.0
+flute timbre 3 ff H4 = 5.2
+flute timbre 2 mf H3 = 5.0
+flute timbre 2 mf H8 = -6.4
+flute timbre 3 mf H2 = -4.1
+flute timbre 3 mf H3 = -3.3
+flute timbre 3 mf H7 = -7.0
+flute timbre 3 mf H8 = -5.8
+flute timbre 1 pp H3 = 4.6
+flute timbre 1 pp H4 = 5.8
+flute timbre 1 pp H8 = -6.7
+flute timbre 2 pp H3 = 6.1
+flute timbre 2 pp H6 = -6.0
+flute timbre 3 pp H3 = -3.0
+flute timbre 3 pp H6 = -6.1
+flute timbre 3 pp H7 = -8.1
+flute timbre 3 pp H8 = -8.5

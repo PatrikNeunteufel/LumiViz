@@ -53,7 +53,7 @@ TEST_CASE("InstrumentModels 34d cores() knows the grand piano")
 {
     // since 34g additionally the core `bar` (class 4, test_InstrumentModelsToneBar.cpp), since 34h `membrane` (class 5,
     // test_InstrumentModelsMembrane.cpp)
-    CHECK(cores().names() == std::vector<std::string>{std::string(kCoreName), "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed", "bowedString", "reedPipe"});  // 36-7: bowedString
+    CHECK(cores().names() == std::vector<std::string>{std::string(kCoreName), "bar", "membrane", "struckString", "freeReed", "pluckedString", "lipReed", "bowedString", "reedPipe", "jetPipe"});  // 36-7: bowedString
     const CoreType* type = cores().type(kCoreName);
     REQUIRE(type != nullptr);
     CHECK(checkTable(type->table).empty());

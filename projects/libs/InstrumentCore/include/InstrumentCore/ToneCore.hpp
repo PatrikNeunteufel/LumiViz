@@ -49,6 +49,7 @@ struct CoreLine
     double to = 1.0;
     double defaultValue = 0.0;
     std::string unit;  ///< for the display, e.g. `cent`; empty = none
+    std::string meaning{};  ///< since 0.38.0: what its ends are, e.g. `out −1 · as tuned 0 · in +1`; empty = the app says it
 
     [[nodiscard]] bool operator==(const CoreLine&) const = default;
 };
@@ -96,6 +97,9 @@ struct CoreInfo
     /// (`breath` on brass, AT3-2 a) — the planning uses it for the factor of the flow law (`CoreType::flowLawFrom`);
     /// empty = none
     std::string breathLine;
+    /// Since 0.38.0 (38-8, FL38 a): the switch lane that sets something running which all tones of an instrument share; while it is on, the job carries
+    /// `ToneJob::startS`. Empty = none
+    std::string sharedLane;
     /// Since 0.21.0 (34m-10f-5, ST1 a, ST1-1 a): the line among `lines` on which the planning puts the fixed intonation
     /// offset per occurrence (`CoreType::spreadLawFrom`; `lip` on brass); empty = none
     std::string spreadLine;
@@ -234,6 +238,19 @@ struct ReedAirLaws
     std::function<double(double lengthS)> staccatoS;  ///< how long the air flows in a *Staccato* note of this length
 };
 
+/// Since 0.38.0 (38-8, FL34 a): which ways of playing a blown note an instrument reads (`ChainNote`).
+struct BlownWays
+{
+    bool slurs = false;       ///< bound notes: *Legato*, *Soft tongue*, *Slide*
+    bool endGesture = false;  ///< *Fall*, *Doit*
+    bool growl = false;
+    bool staccato = false, slap = false, flutter = false, subtone = false;
+    bool trill = false;
+    std::string none{};       ///< why the instrument reads none of them, e.g. `Each pipe speaks for itself`; for the menu
+
+    [[nodiscard]] bool operator==(const BlownWays&) const = default;
+};
+
 /// Since 0.26.0 (S306, HP7-3 a): this many steps the position of a damper counts — 0 rests fully on the string, this
 /// one is free.
 inline constexpr int kDamperSteps = 16;
@@ -281,6 +298,9 @@ struct CoreType
     std::function<FlowLaw(const Values& values)> flowLawFrom;
     /// Since 0.37.0 (37-8e): how *Subtone* and *Staccato* breathe. Acts only with `flowLawFrom`. Optional; cheap
     std::function<ReedAirLaws(const Values& values)> reedAirLawsFrom;
+    /// Since 0.38.0 (38-8): the ways of playing of the instrument with these values, where one core serves flutes and an organ. No function = those of the
+    /// info. Optional; cheap. Read via `blownWays`
+    std::function<BlownWays(const Values& values)> blownWaysFrom;
     /// Since 0.21.0 (34m-10f-5, ST1 a): the intonation spread of the instrument with these (sanitized) values; an empty
     /// law (or no function) = no spread. Acts only with `CoreInfo::spreadLine`. Optional; cheap — without
     /// `create`
@@ -330,6 +350,9 @@ struct CoreType
 /// Since 0.16.0 (NT1 a): the playable keys of an instrument — those of the core (`playableKeysFrom`), limited to the range
 /// (`keyRangeOf`) and ascending, otherwise every key of the range with natural tone 0.
 [[nodiscard]] std::vector<PlayableKey> playableKeys(const CoreType& type, const Values& values);
+
+/// Since 0.38.0 (38-8): `blownWaysFrom`, otherwise what `blownArticulation`, `reedArticulation` and the computation path of the info say.
+[[nodiscard]] BlownWays blownWays(const CoreType& type, const Values& values);
 
 /// Since 0.31.0 (36-8g): the default of a value for this instrument — `defaultFrom`, otherwise that of the table.
 [[nodiscard]] Value defaultOf(const CoreType& type, const Values& values, const ParameterSpec& spec);

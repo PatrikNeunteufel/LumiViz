@@ -67,6 +67,7 @@ struct Fingering
     int resonance = 1;   ///< which peak of the input impedance carries the note (1 = the first)
     std::vector<int> open;  ///< indices in `Bore::holes`
     int half = -1;          ///< one of `open` that is only half open (`Woodwind::halfRadiusM`); −1 = none
+    double halfRadiusM = 0.0;  ///< what it leaves free, where every fingering has its own opening (shakuhachi)
 };
 
 /// An instrument: the bore with all holes closed, their names and kinds, the fingerings (ascending in the key).

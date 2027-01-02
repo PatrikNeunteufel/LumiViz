@@ -5,6 +5,9 @@
 > **Probe:** [Strahl an der Querflöte](proben/2027-01-01_S328_strahl_querfloete.cpp); Bau mit `proben/2027-01-01_S327_strahl_bau.bat <quelle> <ziel.exe>`  
 > **Davor:** [Prüfstand des Strahls](2027-01-01_S327_pruefstand_strahl.md) (38-3, FL16 a, FL17 a)
 
+> **Nachtrag S331:** Der Filter des Rohrs im Prüfstand liegt an der Querflöte um 0,026 neben der genauen Reflexion. Die Register bleiben gleich, H3 bis H6 sind im pp 2 bis 6 dB
+> zu stark angegeben ([Rohr und Strahl im Kern](2027-01-01_S331_rohr_und_strahl.md) §3).
+
 ## 1. Ergebnis
 
 - **Der Kipppunkt von FL16 a greift, aber nicht an der Geschwindigkeit.** Mit den drei Werten aus 38-3 sitzen an der Querflöte 38 von 84 gemessenen

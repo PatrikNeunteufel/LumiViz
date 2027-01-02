@@ -5,6 +5,8 @@
 #include "InstrumentModels/woodwind/ReedPipeCore.hpp"
 
 #include "ReedPipeGoals.hpp"
+#include "PlayerChain.hpp"
+#include "TableTools.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +18,11 @@
 namespace lumi::core_models::woodwind
 {
 
+using namespace table;
+
 namespace
 {
 
-constexpr int kKeyRangeMin = 21;   // A0
-constexpr int kKeyRangeMax = 108;  // C8
 constexpr double kBreathMax = 2.0;  // as on brass (SB1 a)
 
 constexpr std::string_view kNameNoteMin = "noteMin";
@@ -43,52 +45,6 @@ constexpr std::string_view kGoals = "Goals";
 constexpr std::string_view kGoalTimbre = "goalTimbre";
 constexpr std::string_view kGoalPressure = "goalPressure";
 
-ParameterSpec spec(std::string_view name, std::string_view title, std::string_view group, ValueKind kind, std::string_view unit = {}, double from = 0.0,
-                   double to = 1.0)
-{
-    ParameterSpec a;
-    a.name = std::string(name);
-    a.title = std::string(title);
-    a.group = std::string(group);
-    a.kind = kind;
-    a.rendering = renderingFor(kind);
-    a.unit = std::string(unit);
-    a.from = from;
-    a.to = to;
-    a.evidenceLevel = EvidenceLevel::Open;
-    a.sources = {"lumiviz"};
-    return a;
-}
-
-/// A value of S in the table: spec, reading, setting.
-template <typename S>
-struct Field
-{
-    ParameterSpec spec;
-    std::function<Value(const S&)> read;
-    std::function<void(S&, const Value&)> set;
-};
-
-/// `at` gives the field for a changeable S.
-template <typename S, typename T>
-Field<S> field(ParameterSpec a, std::function<T&(S&)> at)
-{
-    using Stored = std::conditional_t<std::is_same_v<T, bool>, bool, std::conditional_t<std::is_integral_v<T>, std::int64_t, T>>;
-    return {std::move(a), [at](const S& s) { return Value{static_cast<Stored>(at(const_cast<S&>(s)))}; },  // read only
-            [at](S& s, const Value& w) {
-                if (const auto* x = std::get_if<Stored>(&w)) at(s) = static_cast<T>(*x);
-            }};
-}
-template <typename S>
-Field<S> number(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to, double S::* m)
-{
-    return field<S, double>(spec(name, title, group, ValueKind::Number, unit, from, to), [m](S& s) -> double& { return s.*m; });
-}
-template <typename S>
-Field<S> integer(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to, int S::* m)
-{
-    return field<S, int>(spec(name, title, group, ValueKind::Integer, unit, from, to), [m](S& s) -> int& { return s.*m; });
-}
 Field<ReedPipePerformance> ofInstrument(std::string_view name, std::string_view title, std::string_view group, std::string_view unit, double from, double to,
                                         double Woodwind::* m)
 {
@@ -123,36 +79,6 @@ Field<ReedPipePerformance> ofTongueSound(std::string_view name, std::string_view
     return f;
 }
 
-const std::vector<Field<Section>>& sectionFields()
-{
-    static const std::vector<Field<Section>> f = {
-        number<Section>("length", "Length", "", "m", 0.0, 20.0, &Section::lengthM),
-        number<Section>("radiusIn", "Radius at the start", "", "m", 1e-5, 1.0, &Section::radiusInM),
-        number<Section>("radiusOut", "Radius at the end", "", "m", 1e-5, 1.0, &Section::radiusOutM),
-    };
-    return f;
-}
-
-const std::vector<Field<ToneHole>>& holeFields()
-{
-    static const std::vector<Field<ToneHole>> f = {
-        number<ToneHole>("position", "Distance from the input", "", "m", 0.0, 20.0, &ToneHole::positionM),
-        number<ToneHole>("radius", "Radius", "", "m", 1e-5, 0.1, &ToneHole::radiusM),
-        number<ToneHole>("chimney", "Chimney height", "", "m", 0.0, 0.2, &ToneHole::chimneyM),
-        number<ToneHole>("outerRadius", "Radius of the body (0 = flat)", "", "m", 0.0, 1.0, &ToneHole::outerRadiusM),
-        number<ToneHole>("mouthExtra", "Extra length under the open pad", "", "m", 0.0, 0.1, &ToneHole::mouthExtraM),
-        number<ToneHole>("padAbsorption", "Absorption of the closed pad", "", "", 0.0, 1.0, &ToneHole::padAbsorption),
-        number<ToneHole>("place", "Place along the body (-1 = distance)", "", "m", -1.0, 20.0, &ToneHole::placeM),
-    };
-    return f;
-}
-
-/// An entry of the list `fingerings`; bit k of `open` is hole k.
-struct FingeringRow
-{
-    int key = 60, resonance = 1, open = 0, half = -1;
-};
-
 const std::vector<Field<FingeringRow>>& fingeringFields()
 {
     static const std::vector<Field<FingeringRow>> f = {
@@ -162,35 +88,6 @@ const std::vector<Field<FingeringRow>>& fingeringFields()
         integer<FingeringRow>("half", "Half open hole (-1 = none)", "", "", -1, 30, &FingeringRow::half),
     };
     return f;
-}
-
-std::vector<FingeringRow> rowsOf(const Woodwind& w)
-{
-    std::vector<FingeringRow> rows;
-    for (const Fingering& f : w.fingerings)
-    {
-        FingeringRow r{f.key, f.resonance, 0, f.half};
-        for (const int hole : f.open) r.open |= 1 << hole;
-        rows.push_back(r);
-    }
-    return rows;
-}
-
-/// Holes that the instrument does not have are dropped, of a key named twice the first fingering holds.
-std::vector<Fingering> fingeringsOf(const std::vector<FingeringRow>& rows, int holes)
-{
-    std::vector<Fingering> all;
-    for (const FingeringRow& r : rows)
-    {
-        if (std::any_of(all.begin(), all.end(), [&](const Fingering& f) { return f.key == r.key; })) continue;
-        Fingering f{r.key, r.resonance, {}, -1};
-        for (int k = 0; k < std::min(holes, 31); ++k)
-            if ((r.open >> k & 1) != 0) f.open.push_back(k);
-        if (std::find(f.open.begin(), f.open.end(), r.half) != f.open.end()) f.half = r.half;
-        all.push_back(std::move(f));
-    }
-    std::sort(all.begin(), all.end(), [](const Fingering& a, const Fingering& b) { return a.key < b.key; });
-    return all;
 }
 
 const std::vector<Field<ReedPipeGoal::Timbre>>& timbreFields()
@@ -474,55 +371,10 @@ std::vector<std::string> sourcesIn(const Preset& v, std::string_view name)
     return {"lumiviz"};
 }
 
-template <typename E>
-List listFrom(const std::vector<E>& entries, const std::vector<Field<E>>& entryFields)
-{
-    List l;
-    for (const E& x : entries)
-    {
-        Values e;
-        for (const Field<E>& f : entryFields) e.fields.emplace_back(f.spec.name, f.read(x));
-        l.entries.push_back(std::move(e));
-    }
-    return l;
-}
-
-template <typename E>
-std::vector<E> entriesFrom(const Value& w, const std::vector<Field<E>>& entryFields)
-{
-    std::vector<E> v;
-    if (const List* l = std::get_if<List>(&w))
-        for (const Values& e : l->entries)
-        {
-            E x{};
-            for (const Field<E>& f : entryFields)
-                if (const Value* y = e.find(f.spec.name)) f.set(x, *y);
-            v.push_back(x);
-        }
-    return v;
-}
-
-template <typename E>
-ParameterSpec list(std::string_view name, std::string_view title, std::string_view group, const std::vector<Field<E>>& entryFields, std::size_t min,
-                   std::size_t max, const std::vector<E>& entries)
-{
-    ParameterSpec l = spec(name, title, group, ValueKind::List);
-    for (const Field<E>& f : entryFields)
-    {
-        ParameterSpec e = f.spec;
-        e.defaultValue = f.read(E{});
-        l.fields.push_back(std::move(e));
-    }
-    l.entriesMin = min;
-    l.entriesMax = max;
-    l.defaultValue = listFrom(entries, entryFields);
-    return l;
-}
-
 /// The lists of a group with the entries of `s` as defaults.
 std::vector<ParameterSpec> listsOf(std::string_view group, const ReedPipePerformance& s)
 {
-    if (group == "Keys") return {list<FingeringRow>(kFingerings, "Fingerings", group, fingeringFields(), 1, 88, rowsOf(s.instrument))};
+    if (group == "Keys") return {list<FingeringRow>(kFingerings, "Fingerings", group, fingeringFields(), 1, 88, rowsOf(s.instrument.fingerings))};
     if (group == "Bore")
         return {list<Section>(kSections, "Bore", group, sectionFields(), 1, 512, s.instrument.bore.sections),
                 list<ToneHole>(kHoles, "Tone holes", group, holeFields(), 0, 31, s.instrument.bore.holes),
@@ -777,20 +629,8 @@ ReedPipeStroke strokeFrom(const ToneJob& job, const ReedPipePerformance& perform
     a.vibratoPhase = job.vibratoPhase;
     a.seed = job.seed;
     if (job.notes.empty()) return a;
-    const auto colourOf = [](const ChainNote& n) { return ReedPipeStroke::Colour{n.flutter, n.growl, n.subtone}; };
     const ChainNote& first = job.notes.front();
-    a.note = first.note;
-    a.hz = first.hz;
-    a.holdS = static_cast<double>(job.notes.back().end - first.start) / job.rate;
-    a.colour = colourOf(first);
     a.slap = first.slap;
-    if (const ChainNote& last = job.notes.back(); last.staccato)
-    {
-        const double startS = static_cast<double>(last.start - first.start) / job.rate;
-        a.holdS = startS + std::min(performance.staccatoPart * (a.holdS - startS), performance.staccatoLongestS);
-        a.tongueEnds = true;
-    }
-
     /// The lane in frames from the start of the note, within its limits; empty without one.
     const auto laneOf = [&](std::string_view name, double from, double to) {
         const Lane* s = findLane(job, name);
@@ -798,78 +638,12 @@ ReedPipeStroke strokeFrom(const ToneJob& job, const ReedPipePerformance& perform
         for (LanePoint& p : v.points) p.frame -= first.start, p.value = std::clamp(p.value, from, to);
         return v;
     };
-    const int velocityLevel = first.velocityLevel.value_or(job.velocityLevel);
-    dynamics::LevelContour v = dynamics::levelContour(laneOf(lane::kExpression, 0.0, 1.0), laneOf(kLaneBreath, 0.0, kBreathMax), job.rate, [&](double f) {
-        return dynamics::atLevelWithFactor(performance.strengthPerLevel, performance.dynamicsDb, first.note, velocityLevel, f);
-    });
-    a.strength = {v.start.strength, std::move(v.strength)};
-    a.level = {v.start.level, std::move(v.rest)};
-    a.lip = {0.0, laneOf(kLaneLip, -1.0, 1.0)};
-    /// The fingers go on to `note`, played like `n`.
-    const auto finger = [&](const ChainNote& n, double startS, int note, double hz, bool tongued) {
-        const int level = n.velocityLevel.value_or(job.velocityLevel);
-        dynamics::LevelContour c = dynamics::levelContour(laneOf(lane::kExpression, 0.0, 1.0), laneOf(kLaneBreath, 0.0, kBreathMax), job.rate, [&](double f) {
+    player::chainFrom(a, job, performance, [&](int note, int level) {
+        return dynamics::levelContour(laneOf(lane::kExpression, 0.0, 1.0), laneOf(kLaneBreath, 0.0, kBreathMax), job.rate, [&](double f) {
             return dynamics::atLevelWithFactor(performance.strengthPerLevel, performance.dynamicsDb, note, level, f);
         });
-        ReedPipeStroke::Link l;
-        l.startS = startS, l.note = note, l.hz = hz, l.tongued = tongued, l.colour = colourOf(n);
-        l.strength = {c.start.strength, std::move(c.strength)};
-        l.level = {c.start.level, std::move(c.rest)};
-        a.chain.push_back(std::move(l));
-    };
-    /// The fingers follow a pitch that moves by `semitones` from `from`; `when(s)`: the time at which it has moved by s. Keys without a fingering are left out.
-    const auto run = [&](const ChainNote& n, int from, double hz, int semitones, bool withLast, const auto& when) {
-        const int way = semitones < 0 ? -1 : 1, count = std::abs(semitones);
-        for (int j = 1; j <= count; ++j)
-        {
-            const int note = from + way * j;
-            if ((j < count || !withLast) && fingeringFor(performance.instrument, note) == nullptr) continue;
-            const double early = a.chain.empty() ? 1e-3 : a.chain.back().startS + 1e-3;
-            finger(n, std::max(early, when(j - 0.5) - 0.5 * glideFingerS(performance)), note, hz * std::exp2(way * j / 12.0), false);
-            a.chain.back().gliding = true;
-        }
-    };
-    double free = 0.0;  // no glide begins before this time
-    for (std::size_t k = 0; k < job.notes.size(); ++k)
-    {
-        const ChainNote& n = job.notes[k];
-        const double startS = static_cast<double>(n.start - first.start) / job.rate;
-        const int semitones = k > 0 ? n.note - job.notes[k - 1].note : 0;
-        if (k > 0 && n.slur == Slur::Slide && semitones != 0)
-        {
-            // it arrives at the start of the note
-            const double time = std::min(performance.slideS * std::abs(semitones), startS - free), from = startS - time;
-            a.glides.push_back({from, startS, job.notes[k - 1].hz, n.hz, false});
-            run(n, job.notes[k - 1].note, job.notes[k - 1].hz, semitones, true,
-                [&](double s) { return from + time * std::acos(1.0 - 2.0 * s / std::abs(semitones)) / std::numbers::pi; });
-            a.chain.back().hz = n.hz;
-        }
-        else if (k > 0) finger(n, startS, n.note, n.hz, n.slur == Slur::Soft || n.slur == Slur::New);
-        free = startS;
-        // a trill ends on the note itself, before a slide to the next one
-        double endS = k + 1 < job.notes.size() ? static_cast<double>(job.notes[k + 1].start - first.start) / job.rate : a.holdS;
-        if (k + 1 < job.notes.size() && job.notes[k + 1].slur == Slur::Slide) endS -= std::min(0.5 * (endS - startS), performance.slideS * std::abs(job.notes[k + 1].note - n.note));
-        if (k + 1 == job.notes.size() && n.endGesture != EndGesture::None) endS -= std::min(0.5 * (endS - startS), performance.endLengthS);
-        if (n.trill.semitones > 0 && fingeringFor(performance.instrument, n.note + n.trill.semitones) != nullptr)
-        {
-            const double half = 0.5 / n.trill.rate, from = startS + std::max(n.trill.startS, k == 0 ? 0.03 : performance.stepS);
-            const int turns = static_cast<int>(std::floor((endS - from) / half + 1e-6)) / 2;
-            for (int j = 0; j < 2 * turns; ++j)
-            {
-                const bool upper = j % 2 == 0;
-                finger(n, from + j * half, n.note + (upper ? n.trill.semitones : 0), upper ? n.hz * std::exp2(n.trill.semitones / 12.0) : n.hz, false);
-                if (performance.trillLipHeld != 0) a.chain.back().lipNote = n.note;
-                free = from + j * half;
-            }
-        }
-    }
-    if (const ChainNote& last = job.notes.back(); last.endGesture != EndGesture::None && performance.endDepth > 0.0)
-    {
-        const double time = std::min(performance.endLengthS, a.holdS - free), from = a.holdS - time, way = last.endGesture == EndGesture::Fall ? -1.0 : 1.0;
-        a.glides.push_back({from, a.holdS, last.hz, last.hz * std::exp2(way * performance.endDepth / 12.0), true});
-        run(last, last.note, last.hz, static_cast<int>(way) * static_cast<int>(std::floor(performance.endDepth + 0.5)), false,
-            [&](double s) { return from + time * std::sqrt(std::min(1.0, s / performance.endDepth)); });
-    }
+    });
+    a.lip = {0.0, laneOf(kLaneLip, -1.0, 1.0)};
     a.pitchCent = {0.0, laneOf(lane::kPitch, -4800.0, 4800.0)};
     a.vibratoCent = {0.0, laneOf(lane::kVibrato, -1200.0, 1200.0)};
     // a switch holds from its first point on (BW5 a)

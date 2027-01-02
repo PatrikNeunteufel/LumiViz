@@ -161,7 +161,7 @@ TEST_SUITE("LoopInstrumentTones")
         // S178 (34g, KS4 a): nine from the core `bar`; the replicas marimba, vibraphone, kalimba are called synth_<name>
         // S179 (34h, TM4 a): seven from the core `membrane`; the replica conga is called synth_conga
         // with LUMIVIZ_LOCAL_INSTRUMENTS=1 those that are only on this computer come on top (36-10d)
-        REQUIRE(std::count_if(all.begin(), all.end(), [](const Instrument& i) { return !isLocalInstrument(i.name); }) == 155);  // S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
+        REQUIRE(std::count_if(all.begin(), all.end(), [](const Instrument& i) { return !isLocalInstrument(i.name); }) == 159);  // S331 (38-9): flute, alto_flute, shakuhachi, pipe_organ; S326 (37-9): six reed instruments; S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello; S302 (31h-1): grand_piano_glass, grand_piano_glass_thin; S274 (34m-9): alphorn;
                                      // S273 (34m-9): trombone, trumpet; S262 (GS-4): classical_guitar_6d; S243 (34k-9):
                                      // harpsichord, concert_harp, classical_guitar, lute, oud; S192 (34j-8): accordion,
                                      // harmonium, melodica, harmonica; S181 (34i): upright_piano, honky_tonk_piano,
@@ -173,7 +173,7 @@ TEST_SUITE("LoopInstrumentTones")
         CHECK(all.back().title == QStringLiteral("Xylophone"));
         for (const char* name : {"bass", "guitar", "lead", "organ", "piano", "synth_strings", "synth_violin", "acid_bass",
                                  "chord_stab", "house_organ", "house_piano", "pluck", "sub_bass", "warm_pad",
-                                 "bell", "tine_piano", "brass", "flute", "super_saw", "fifth_pad", "overdrive_guitar",
+                                 "bell", "tine_piano", "brass", "synth_flute", "super_saw", "fifth_pad", "overdrive_guitar",
                                  "synth_kalimba", "synth_marimba", "cascade", "siren", "alien_choir", "broken_radio", "ghost",
                                  "growl_bass", "reverse_swell",
                                  "trance_lead", "trance_pluck", "rolling_bass", "hoover", "clavinet", "slap_bass",
@@ -184,7 +184,7 @@ TEST_SUITE("LoopInstrumentTones")
                                  "shape_moon_bass", "shape_star_lead", "shape_bolt_pluck", "shape_flower_flute",
                                  "shape_smiley_keys", "shape_atom_bell", "shape_cat",
                                  "female_choir", "hum_pad", "vocal_lead", "vocal_chop", "harp", "koto",
-                                 "dulcimer", "thumb_piano", "shakuhachi", "sampled_alto_sax", "alto_flute", "angel_harp",
+                                 "dulcimer", "thumb_piano", "sampled_shakuhachi", "sampled_alto_sax", "sampled_alto_flute", "angel_harp",
                                  "wind_voices", "drum_kick_808", "drum_tom_low", "drum_tom_high", "drum_shaker",
                                  "drum_ride", "drum_crash", "drum_kick_punch", "drum_snare_fat", "drum_clap_stack",
                                  "drum_hat_shake", "drum_beatbox_kick", "drum_brush_tap", "drum_brush_slap",

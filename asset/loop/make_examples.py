@@ -63,8 +63,8 @@ INSTRUMENTS = {
                 filterCutoff=2.5, filterEnvelope=7, vibratoRate=5, vibratoDepth=8, vibratoDelay=350),
         layer("Edge", "square", startOffset=20, attack=60, decay=200, sustain=0.6, release=120,
                 filterCutoff=3, filterEnvelope=4, level=0.3)),
-    "flute": instrument(
-        "Flute", 0.8,
+    "synth_flute": instrument(
+        "Synth Flute", 0.8,
         layer("Tone", "triangle", attack=70, decay=200, sustain=0.85, release=160, filterCutoff=5,
                 vibratoRate=5.2, vibratoDepth=12, vibratoDelay=400),
         layer("Air", "sine", transpose=12, harmonics=[0.3], attack=90, decay=200, sustain=0.6, release=160, level=0.2),
@@ -302,7 +302,7 @@ def ambient_demo():
     cascade = per_bar(akk, lambda t, a: [(8, 8, a[0], 0.7)] if t % 2 == 1 else [])
     return loop("Slow tide", "Ambient", 72, 0.5,
                 [pattern("Pad", "fifth_pad", pad, 0.7, 0.0), pattern("Swell", "reverse_swell", swell, 0.6, -0.3),
-                 pattern("Ghost", "ghost", ghost, 0.6, 0.3), pattern("Flute", "flute", flute, 0.8, 0.15),
+                 pattern("Ghost", "ghost", ghost, 0.6, 0.3), pattern("Flute", "synth_flute", flute, 0.8, 0.15),
                  pattern("Bells", "bell", harmonics_pattern, 0.7, -0.2), pattern("Cascade", "cascade", cascade, 0.6, 0.35)],
                 [("Pad", [("Pad", 0, 4)]), ("Swell", [("Swell", 4, 3)]), ("Ghost", [("Ghost", 8, 2)]),
                  ("Flute", [("Flute", 4, 2)]), ("Bells", [("Bells", 0, 1), ("Bells", 12, 1)]),

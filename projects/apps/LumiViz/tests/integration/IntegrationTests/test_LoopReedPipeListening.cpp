@@ -37,11 +37,11 @@
 
 using namespace lumi::loop;
 using hoerliste::fadeOut;
-using hoerliste::kBefore;
 using hoerliste::kRate;
 using hoerliste::ListText;
 using hoerliste::ListWriter;
 using hoerliste::loudnessAt;
+using hoerliste::play;
 using hoerliste::recorded;
 
 namespace
@@ -56,34 +56,6 @@ constexpr Strength kPp{"pp", -18}, kMf{"mf", -9}, kFf{"ff", 0};
 
 const QString kNormal = QStringLiteral("normal");
 const QString kModel = QStringLiteral("modell");
-
-/// `seconds` of the notes as in the program, without vibrato; the first step lies `kBefore` after the start. `lanes` in steps from there.
-std::vector<float> play(const QString& instrument, std::vector<Note> notes, const TimeLanes& lanes, double seconds)
-{
-    Loop loop;
-    loop.bpm = 120.0;
-    Pattern m;
-    m.name = QStringLiteral("Note");
-    m.kind = PatternKind::Instrument;
-    m.instrument = instrument;
-    m.bars = 4;
-    m.notes = std::move(notes);
-    m.timeLanes = lanes;
-    loop.pattern = {m};
-    loop.channels = {{m.name, true, {{m.name, 1, 1}}}};
-    loop.sanitize();
-    const Procedure procedure = plane(loop, kRate, instrumentInfo());
-    REQUIRE_FALSE(procedure.voices.empty());
-    const Sounds sounds = looptest::soundsWithoutEngine(procedure);
-    for (const auto& s : sounds) REQUIRE(s != nullptr);
-    const auto from = static_cast<std::size_t>(std::llround((2.0 - kBefore) * kRate));  // one bar = 2 s
-    const auto number = static_cast<std::size_t>(std::llround(seconds * kRate));
-    std::vector<float> all(2 * (from + number), 0.0f);
-    compute(procedure, sounds, 0, static_cast<int>(from + number), all.data());
-    std::vector<float> out(all.begin() + static_cast<std::ptrdiff_t>(2 * from), all.end());
-    fadeOut(out, 0.05);
-    return out;
-}
 
 struct Player
 {

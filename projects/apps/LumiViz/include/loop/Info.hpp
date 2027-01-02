@@ -60,6 +60,7 @@ struct CoreLineSpec
     double to = 1.0;
     double defaultValue = 0.0;
     QString unit;  ///< for example `cent`; empty = without
+    QString meaning{};  ///< since 38-8: what its ends are (`core::CoreLine::meaning`, not translated)
 
     [[nodiscard]] bool operator==(const CoreLineSpec&) const = default;
 };
@@ -184,12 +185,15 @@ struct InstrumentInfo
     /// its tones get the switch lanes over the whole duration (`ToneSpec::switchContour`), otherwise the value at the
     /// onset.
     bool switchesOverTime = false;
-    /// Since 34m-8 (BW1 a, BW2 a): an enabled core layer reads Fall, Doit and Growl of the note
-    /// (`core::CoreInfo::blownArticulation`) — the tones then carry these bits (`ToneSpec::articulations`).
-    bool blown = false;
-    /// Since 37-8e (RO24 a, RO25 a): an enabled core layer reads tongue, sound and trill of a reed instrument
-    /// (`core::CoreInfo::reedArticulation`) — the tones then carry `kReedArticulations` and `ToneSpec::trill`.
-    bool reed = false;
+    /// Since 34m-8 (BW1 a, BW2 a), 37-8e (RO24 a, RO25 a), per instrument since 38-8 (FL34 a): which bits of `kBlown` and `kReedArticulations`
+    /// the enabled core layers read (`core::blownWays`) — the tones carry no others (`ToneSpec::articulations`).
+    int blownWays = 0;
+    /// … and whether they read the trill of a note (`ToneSpec::trill`).
+    bool trills = false;
+    /// Since 38-8 (FL38 a): why a blown instrument reads none of them (`core::BlownWays::none`, not translated).
+    QString unshaped;
+    /// Since 38-8 (FL38 a): while this switch lane is on, the tones carry where they start (`core::CoreInfo::sharedLane`, `ToneSpec::startMs`).
+    QString sharedLane;
     /// Since 34m-10h-3 (BH1 a): an enabled core layer plays slurred blown notes as one tone (`slursBlown`:
     /// computation path chain, continuous excitation, blown articulation) — *Legato*, *Slide* and *Soft tongue* then
     /// slur without a string set (`slursInPattern`).

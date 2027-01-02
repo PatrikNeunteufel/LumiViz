@@ -200,7 +200,7 @@ Loop probe()
     Pattern flute;
     flute.name = QStringLiteral("Floete");
     flute.kind = PatternKind::Instrument;
-    flute.instrument = QStringLiteral("flute");
+    flute.instrument = QStringLiteral("synth_flute");
     flute.bars = 1;
     Note f1{0, 4, 72};
     Note f2{8, 8, 74};
@@ -304,12 +304,12 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     REQUIRE(flute != nullptr);
     const double range = [] {
         Instrument f;
-        REQUIRE(fetchInstrument(QStringLiteral("flute"), f));
+        REQUIRE(fetchInstrument(QStringLiteral("synth_flute"), f));
         return instrumentPitchRangeHt(f);
     }();
     REQUIRE(range > 0.0);
     CHECK(std::count_if(flute->controllers.begin(), flute->controllers.end(), [](const MidiValue& w) { return w.number == 101; }) == 2);
-    CHECK(flute->programme == std::vector<MidiValue>{{0, 0, programFor(QStringLiteral("flute"))}});
+    CHECK(flute->programme == std::vector<MidiValue>{{0, 0, programFor(QStringLiteral("synth_flute"))}});
 
     // --- written and read: the same file
     const std::string bytes = writeMidi(d);
@@ -321,7 +321,7 @@ TEST_CASE("Loop MIDI 35f: a loop as MIDI and back through the import")
     MidiOptions o = suggestion(*loaded);
     REQUIRE(o.voices.size() == 3);
     CHECK(o.voices[0].instrument == QStringLiteral("grand_piano"));
-    CHECK(o.voices[1].instrument == QStringLiteral("flute"));
+    CHECK(o.voices[1].instrument == QStringLiteral("synth_flute"));
     CHECK(o.voices[2].kit == QStringLiteral("classic"));
     o.stepsPerBeat = 4;
     const auto [again, m] = asLoop(*loaded, o);
@@ -405,7 +405,7 @@ TEST_CASE("Loop MIDI 35f: swing and tempo ramp — every note at the time of the
     Pattern m;
     m.name = QStringLiteral("Lauf");
     m.kind = PatternKind::Instrument;
-    m.instrument = QStringLiteral("flute");
+    m.instrument = QStringLiteral("synth_flute");
     m.bars = 3;
     for (int s = 0; s < 48; ++s)
     {
@@ -445,7 +445,7 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
     Pattern tone;
     tone.name = QStringLiteral("Ton");
     tone.kind = PatternKind::Instrument;
-    tone.instrument = QStringLiteral("flute");
+    tone.instrument = QStringLiteral("synth_flute");
     tone.bars = 1;
     Note a{0, 2, 60};
     a.articulations = 1;
@@ -511,13 +511,20 @@ TEST_CASE("Loop MIDI 35f: messages; channels switched off; one channel alone; mo
 TEST_CASE("Loop MIDI 35f: the program by the instrument")
 {
     CHECK(programFor(QStringLiteral("grand_piano")) == 0);
-    CHECK(programFor(QStringLiteral("flute")) == 72);  // the first in the table that leads to the flute (Piccolo)
+    CHECK(programFor(QStringLiteral("synth_flute")) == 73);  // 38-9: Flute, not the first in the table (Piccolo)
     CHECK(programFor(QStringLiteral("finger_bass")) == 33);
     CHECK(programFor(QStringLiteral("gibt_es_nicht")) == 0);
     CHECK(programFor(QStringLiteral("clarinet")) == 71);  // 37-9
     CHECK(programFor(QStringLiteral("tenor_saxophone")) == 66);
     CHECK(programFor(QStringLiteral("synth_sax")) == 65);
     CHECK(programFor(QStringLiteral("sampled_alto_sax")) == 65);
+    CHECK(programFor(QStringLiteral("flute")) == 73);  // 38-9
+    CHECK(programFor(QStringLiteral("alto_flute")) == 73);  // none in General MIDI
+    CHECK(programFor(QStringLiteral("sampled_alto_flute")) == 73);
+    CHECK(programFor(QStringLiteral("shakuhachi")) == 77);
+    CHECK(programFor(QStringLiteral("sampled_shakuhachi")) == 77);
+    CHECK(programFor(QStringLiteral("pipe_organ")) == 19);
+    CHECK(programFor(QStringLiteral("organ")) == 16);
     // the role of a key and back
     CHECK(roleForKey(42) == Role{QStringLiteral("hat"), 1});
     CHECK(roleForKey(46) == Role{QStringLiteral("open hat"), 1});
@@ -596,7 +603,7 @@ TEST_CASE("Loop MIDI 35f: Export MIDI... and Export track as MIDI... in the pane
         CHECK(panel.loop().tags.title == QStringLiteral("meine probe"));
         CHECK(panel.suggestedName() == QStringLiteral("meine probe"));
         REQUIRE(panel.loop().channels.size() == 3);
-        CHECK(panel.loop().findPattern(panel.loop().channels[1].clips[0].pattern)->instrument == QStringLiteral("flute"));
+        CHECK(panel.loop().findPattern(panel.loop().channels[1].clips[0].pattern)->instrument == QStringLiteral("synth_flute"));
 
         if (QString image = qEnvironmentVariable("LUMIVIZ_MIDI_EXPORT_IMAGE"); !image.isEmpty()) CHECK(panel.grab().save(image));
 

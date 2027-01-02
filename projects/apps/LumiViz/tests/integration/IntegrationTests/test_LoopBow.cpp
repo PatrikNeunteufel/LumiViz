@@ -155,7 +155,7 @@ TEST_CASE("Loop bow 36-8e: info — strings without frets; lanes contact and mut
         CHECK(info.soundingKeys.front() == strings.front().openNote);
         CHECK(info.slurs);
         CHECK_FALSE(info.ownLayers);
-        CHECK_FALSE(info.blown);
+        CHECK(info.blownWays == 0);
         CHECK(info.switchesOverTime);
         REQUIRE(info.switches.size() == 2);
         CHECK(info.switches[0].name == QStringLiteral("contact"));

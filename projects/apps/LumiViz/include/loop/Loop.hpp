@@ -378,6 +378,8 @@ struct ToneSpec
     std::uint32_t seed = 0;
     /// Since 37-8e (RO25 a): the trill of the (first) note; that of a bound one is in its `ToneChange`.
     core_models::Trill trill{};
+    /// Since 38-8 (FL38 a): where the tone starts in the loop, while the lane all tones share is on (`InstrumentInfo::sharedLane`); otherwise 0.
+    int startMs = 0;
 
     [[nodiscard]] bool operator==(const ToneSpec&) const = default;
 };
@@ -391,7 +393,7 @@ struct ToneSpec
 /// 34m-8, BW5 a) `:z<name>@<ms>=<value>,…/<name>@…` for switch lanes over time, (since stage 34m-10d-1, SA1 a)
 /// `:r<seed>` for a seed, (since stage 31a, HK2 a) `:a<velocityLevel>` for a velocity level below 0, finally `:e<ms>`
 /// for an end; since 37-8e `:c` with `k` staccato, `s` slap, `f` flutter tongue, `u` subtone and
-/// `:j<semitones>/<rate>/<ms>` for a trill — without any of these the same name as up to stage 22.
+/// `:j<semitones>/<rate>/<ms>` for a trill; since 38-8 `:i<ms>` for the start in the loop — without any of these the same name as up to stage 22.
 [[nodiscard]] QString toneSound(const ToneSpec& tone);
 /// Split the name again. false = not a tone.
 bool parseTone(const QString& sound, ToneSpec& tone);

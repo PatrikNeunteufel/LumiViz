@@ -27,6 +27,7 @@
 #pragma once
 
 #include "InstrumentMeasure/Dynamics.hpp"
+#include "InstrumentMeasure/PipeTone.hpp"
 #include "InstrumentMeasure/Tuning.hpp"
 #include "InstrumentModels/woodwind/ReedPipe.hpp"
 
@@ -36,18 +37,6 @@
 
 namespace lumi::measure
 {
-
-/// The end of a held tone and its attack.
-struct PipeTone
-{
-    bool inRegister = false;
-    double cent = 0.0;            ///< against the key
-    double loudnessDb = -200.0;   ///< K-weighted, of the sound outside [dB re 1 Pa² at 1 m]
-    double centroid = 0.0;        ///< of the partials, weighted by their power
-    std::array<double, 10> partialDb{};  ///< of the whole tone
-    double betweenDb = 0.0;       ///< sound between the partials against the tone
-    double onsetMs = -1.0;        ///< from 30 dB to 3 dB below the held level; −1 = not reached
-};
 
 /// How a tone is played for the measurement; everything else as in `ReedPipeStroke`.
 struct PipePlay
@@ -65,13 +54,6 @@ struct PipePlay
 [[nodiscard]] double measureAirFlow(const core_models::woodwind::ReedPipePerformance& p, const core_models::woodwind::PipeSet& pipes, int key,
                                     const PipePlay& play, const core_models::woodwind::ReedPipeStroke::Colour& colour = {});
 
-/// Two bound notes (37-8a): how the second one arrives.
-struct PipeSlur
-{
-    PipeTone second;            ///< its end; `onsetMs` stays −1
-    double settledMs = -1.0;    ///< from the change until the pitch stays within 35 cents of its end
-    double dipDb = 0.0;         ///< the least level around the change against the quieter of the two held notes
-};
 /// Plays `key` and bound to it `next`, each for `play.seconds`; `tongued` = *Soft tongue*.
 [[nodiscard]] PipeSlur measurePipeSlur(const core_models::woodwind::ReedPipePerformance& p, const core_models::woodwind::PipeSet& pipes, int key, int next,
                                        const PipePlay& play, bool tongued = false);

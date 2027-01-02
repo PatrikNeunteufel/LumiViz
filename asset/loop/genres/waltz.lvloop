@@ -129,7 +129,7 @@
             "name": "Flute",
             "kind": "instrument",
             "bars": 4,
-            "instrument": "flute",
+            "instrument": "synth_flute",
             "volume": 0.906,
             "pan": 0.1,
             "mute": false,

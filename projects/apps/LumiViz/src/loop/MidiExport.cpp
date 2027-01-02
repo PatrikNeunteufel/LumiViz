@@ -173,6 +173,9 @@ int programFor(const QString& instrument)
 {
     // 37-9: the two saxophones beside the computed ones; the table leads to `synth_sax` only from Baritone Sax on
     if (instrument == QStringLiteral("synth_sax") || instrument == QStringLiteral("sampled_alto_sax")) return 65;  // Alto Sax
+    // 38-9: the same for the flutes — otherwise Piccolo and Blown Bottle; and the recorded shakuhachi
+    if (instrument == QStringLiteral("synth_flute") || instrument == QStringLiteral("sampled_alto_flute")) return 73;  // Flute
+    if (instrument == QStringLiteral("sampled_shakuhachi")) return 77;  // Shakuhachi
     for (int p = 0; p < 128; ++p)
         if (instrumentForProgram(p) == instrument) return p;
     Instrument fetched;

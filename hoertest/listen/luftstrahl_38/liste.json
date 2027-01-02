@@ -1,0 +1,2772 @@
+{
+    "dauer_s": null,
+    "fassungen": {
+        "iowa": "Aufnahme, University of Iowa MIS (frei verwendbar), geschnitten, ausgeblendet, Rate und Pegel angeglichen",
+        "modell": "LumiViz, Kern jetPipe, mitgeliefertes Instrument",
+        "olpc": "Aufnahme, Lisa Lim, OLPC (CC BY 3.0), gekürzt, ausgeblendet, Rate und Pegel angeglichen; Stärke nicht genannt",
+        "vcsl": "Aufnahme, VCSL, Renaissance-Orgel 8 Fuß (CC0), gekürzt, ausgeblendet, Rate und Pegel angeglichen"
+    },
+    "gruppe_nach": [
+        "instrument"
+    ],
+    "katalog": null,
+    "klaenge": [
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "datei": "klaenge/flute_64_pp.wav",
+            "fassung": "modell",
+            "id": "flute_64_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/flute_64_mf.wav",
+            "fassung": "modell",
+            "id": "flute_64_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "datei": "klaenge/flute_64_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_64_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "datei": "klaenge/flute_64_ff.wav",
+            "fassung": "modell",
+            "id": "flute_64_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_pp.wav",
+            "fassung": "modell",
+            "id": "flute_76_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_pp_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_76_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_mf.wav",
+            "fassung": "modell",
+            "id": "flute_76_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_76_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_ff.wav",
+            "fassung": "modell",
+            "id": "flute_76_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_76_ff_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_76_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F#6"
+            },
+            "datei": "klaenge/flute_90_mf.wav",
+            "fassung": "modell",
+            "id": "flute_90_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F#6"
+            },
+            "datei": "klaenge/flute_90_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_90_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "F#6"
+            },
+            "datei": "klaenge/flute_90_ff.wav",
+            "fassung": "modell",
+            "id": "flute_90_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_vibrato.wav",
+            "fassung": "modell",
+            "id": "flute_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_vibrato_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "flute_vibrato_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_legato.wav",
+            "fassung": "modell",
+            "id": "flute_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_sprung.wav",
+            "fassung": "modell",
+            "id": "flute_sprung"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_weiche_zunge.wav",
+            "fassung": "modell",
+            "id": "flute_weiche_zunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_staccato.wav",
+            "fassung": "modell",
+            "id": "flute_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_slide.wav",
+            "fassung": "modell",
+            "id": "flute_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_triller.wav",
+            "fassung": "modell",
+            "id": "flute_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_flatterzunge.wav",
+            "fassung": "modell",
+            "id": "flute_flatterzunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_fall.wav",
+            "fassung": "modell",
+            "id": "flute_fall"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_doit.wav",
+            "fassung": "modell",
+            "id": "flute_doit"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_atem.wav",
+            "fassung": "modell",
+            "id": "flute_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "datei": "klaenge/flute_lippe.wav",
+            "fassung": "modell",
+            "id": "flute_lippe"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A3"
+            },
+            "datei": "klaenge/alto_flute_57_pp.wav",
+            "fassung": "modell",
+            "id": "alto_flute_57_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "datei": "klaenge/alto_flute_57_mf.wav",
+            "fassung": "modell",
+            "id": "alto_flute_57_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "datei": "klaenge/alto_flute_57_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "alto_flute_57_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A3"
+            },
+            "datei": "klaenge/alto_flute_57_ff.wav",
+            "fassung": "modell",
+            "id": "alto_flute_57_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_pp.wav",
+            "fassung": "modell",
+            "id": "alto_flute_69_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_pp_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "alto_flute_69_pp_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_mf.wav",
+            "fassung": "modell",
+            "id": "alto_flute_69_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "alto_flute_69_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_ff.wav",
+            "fassung": "modell",
+            "id": "alto_flute_69_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_69_ff_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "alto_flute_69_ff_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "datei": "klaenge/alto_flute_81_pp.wav",
+            "fassung": "modell",
+            "id": "alto_flute_81_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "datei": "klaenge/alto_flute_81_mf.wav",
+            "fassung": "modell",
+            "id": "alto_flute_81_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "datei": "klaenge/alto_flute_81_mf_aufnahme.wav",
+            "fassung": "iowa",
+            "id": "alto_flute_81_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "datei": "klaenge/alto_flute_81_ff.wav",
+            "fassung": "modell",
+            "id": "alto_flute_81_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_vibrato.wav",
+            "fassung": "modell",
+            "id": "alto_flute_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_legato.wav",
+            "fassung": "modell",
+            "id": "alto_flute_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_sprung.wav",
+            "fassung": "modell",
+            "id": "alto_flute_sprung"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_staccato.wav",
+            "fassung": "modell",
+            "id": "alto_flute_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_slide.wav",
+            "fassung": "modell",
+            "id": "alto_flute_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_triller.wav",
+            "fassung": "modell",
+            "id": "alto_flute_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_flatterzunge.wav",
+            "fassung": "modell",
+            "id": "alto_flute_flatterzunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/alto_flute_atem.wav",
+            "fassung": "modell",
+            "id": "alto_flute_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "datei": "klaenge/shakuhachi_62_mf.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_62_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "datei": "klaenge/shakuhachi_62_ff.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_62_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_69_pp.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_69_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_69_mf.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_69_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_69_mf_aufnahme.wav",
+            "fassung": "olpc",
+            "id": "shakuhachi_69_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_69_ff.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_69_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "datei": "klaenge/shakuhachi_81_pp.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_81_pp"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "datei": "klaenge/shakuhachi_81_mf.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_81_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "datei": "klaenge/shakuhachi_81_ff.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_81_ff"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_vibrato.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_vibrato"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_legato.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_legato"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_sprung.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_sprung"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_staccato.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_staccato"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_slide.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_slide"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_triller.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_triller"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_flatterzunge.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_flatterzunge"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_atem.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_atem"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "meri",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_meri.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_meri"
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "kari",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "datei": "klaenge/shakuhachi_kari.wav",
+            "fassung": "modell",
+            "id": "shakuhachi_kari"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C2"
+            },
+            "datei": "klaenge/pipe_organ_36_mf.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_36_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C2"
+            },
+            "datei": "klaenge/pipe_organ_36_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "pipe_organ_36_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C3"
+            },
+            "datei": "klaenge/pipe_organ_48_mf.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_48_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C3"
+            },
+            "datei": "klaenge/pipe_organ_48_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "pipe_organ_48_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/pipe_organ_60_mf.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_60_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/pipe_organ_60_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "pipe_organ_60_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C6"
+            },
+            "datei": "klaenge/pipe_organ_84_mf.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_84_mf"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C6"
+            },
+            "datei": "klaenge/pipe_organ_84_mf_aufnahme.wav",
+            "fassung": "vcsl",
+            "id": "pipe_organ_84_mf_aufnahme"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "akkord",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/pipe_organ_akkord.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_akkord"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "schweller",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/pipe_organ_schweller.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_schweller"
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "tremulant",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "datei": "klaenge/pipe_organ_tremulant.wav",
+            "fassung": "modell",
+            "id": "pipe_organ_tremulant"
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel flutes_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "datei": "klaenge/flutes_demo.wav",
+            "fassung": "modell",
+            "id": "flutes_demo"
+        }
+    ],
+    "kontrolle": "moderat",
+    "messwerte": [
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -45.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.11
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E4"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.71
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -41.48
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "E5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.79
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.43
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -7.68
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -23.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "E5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -5.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F#6"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -22.89
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "F#6"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -4.98
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "F#6"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -13.72
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.95
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.61
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -34.01
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "weiche_zunge",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -38.88
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.27
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "fall",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.23
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "doit",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.58
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Querflöte",
+                "spielweise": "lippe",
+                "staerke": "mf",
+                "ton": "E5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -48.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A3"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -10.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -42.21
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -12.94
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.73
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.14
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.63
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.84
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.79
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "fassung": "iowa",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -9.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -17.75
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.6
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -40.5
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -31.82
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.05
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -37.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Altflöte",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.3
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.81
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "D4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.71
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -39.32
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.17
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "olpc",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -13.74
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -21.53
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "pp",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -36.38
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.35
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "normal",
+                "staerke": "ff",
+                "ton": "A5"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -18.26
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "vibrato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.24
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "legato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.19
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "sprung",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.6
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "staccato",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -35.54
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "slide",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.56
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "triller",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -29.64
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "flatterzunge",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.75
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "atem",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -26.31
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "meri",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -32.37
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Shakuhachi",
+                "spielweise": "kari",
+                "staerke": "mf",
+                "ton": "A4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -28.39
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C2"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -33.16
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C2"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -8.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C3"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C3"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.41
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.92
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -4.78
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C6"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -30.76
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "normal",
+                "staerke": "mf",
+                "ton": "C6"
+            },
+            "fassung": "vcsl",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -6.66
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "akkord",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -24.93
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "schweller",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -27.33
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Pfeifenorgel",
+                "spielweise": "tremulant",
+                "staerke": "mf",
+                "ton": "C4"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -25.09
+                }
+            ]
+        },
+        {
+            "achsen": {
+                "instrument": "Beispiel flutes_demo",
+                "spielweise": "stueck",
+                "staerke": "loop"
+            },
+            "fassung": "modell",
+            "werte": [
+                {
+                    "einheit": "LUFS",
+                    "name": "lufs_vorher",
+                    "wert": -20.61
+                }
+            ]
+        }
+    ],
+    "pegel": {
+        "lufs": -23,
+        "toleranz_lu": 1
+    },
+    "punkte": [
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Querflöte im pp?",
+            "id": "p001",
+            "klang": "flute_64_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p002",
+            "klaenge": [
+                "flute_64_mf",
+                "flute_64_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Querflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Querflöte im ff?",
+            "id": "p003",
+            "klang": "flute_64_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p004",
+            "klaenge": [
+                "flute_76_pp",
+                "flute_76_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Querflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p005",
+            "klaenge": [
+                "flute_76_mf",
+                "flute_76_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Querflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p006",
+            "klaenge": [
+                "flute_76_ff",
+                "flute_76_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Querflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p007",
+            "klaenge": [
+                "flute_90_mf",
+                "flute_90_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Querflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Querflöte im ff?",
+            "id": "p008",
+            "klang": "flute_90_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p009",
+            "klaenge": [
+                "flute_vibrato",
+                "flute_vibrato_aufnahme"
+            ],
+            "vorzug": "Welches Vibrato klingt mehr nach einer Spielerin oder einem Spieler?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p010",
+            "klang": "flute_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Sprung nach oben sauber, ohne Zwischenton?",
+            "id": "p011",
+            "klang": "flute_sprung",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die vier Töne weich angestoßen, ohne Lücke?",
+            "id": "p012",
+            "klang": "flute_weiche_zunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p013",
+            "klang": "flute_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p014",
+            "klang": "flute_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p015",
+            "klang": "flute_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Flatterzunge (gerolltes R)?",
+            "id": "p016",
+            "klang": "flute_flatterzunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Fall (der Ton fällt am Ende ab)?",
+            "id": "p017",
+            "klang": "flute_fall",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Doit (der Ton steigt am Ende)?",
+            "id": "p018",
+            "klang": "flute_doit",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p019",
+            "klang": "flute_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Wird der Klang mit der Lippe von locker zu fest glaubhaft leiser und heller?",
+            "id": "p020",
+            "klang": "flute_lippe",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altflöte im pp?",
+            "id": "p021",
+            "klang": "alto_flute_57_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p022",
+            "klaenge": [
+                "alto_flute_57_mf",
+                "alto_flute_57_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altflöte im ff?",
+            "id": "p023",
+            "klang": "alto_flute_57_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p024",
+            "klaenge": [
+                "alto_flute_69_pp",
+                "alto_flute_69_pp_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im pp mehr Altflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p025",
+            "klaenge": [
+                "alto_flute_69_mf",
+                "alto_flute_69_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p026",
+            "klaenge": [
+                "alto_flute_69_ff",
+                "alto_flute_69_ff_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im ff mehr Altflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altflöte im pp?",
+            "id": "p027",
+            "klang": "alto_flute_81_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p028",
+            "klaenge": [
+                "alto_flute_81_mf",
+                "alto_flute_81_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Altflöte (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Altflöte im ff?",
+            "id": "p029",
+            "klang": "alto_flute_81_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p030",
+            "klang": "alto_flute_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p031",
+            "klang": "alto_flute_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Sprung nach oben sauber, ohne Zwischenton?",
+            "id": "p032",
+            "klang": "alto_flute_sprung",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p033",
+            "klang": "alto_flute_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p034",
+            "klang": "alto_flute_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p035",
+            "klang": "alto_flute_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Flatterzunge (gerolltes R)?",
+            "id": "p036",
+            "klang": "alto_flute_flatterzunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p037",
+            "klang": "alto_flute_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im mf?",
+            "id": "p038",
+            "klang": "shakuhachi_62_mf",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im ff?",
+            "id": "p039",
+            "klang": "shakuhachi_62_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im pp?",
+            "id": "p040",
+            "klang": "shakuhachi_69_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p041",
+            "klaenge": [
+                "shakuhachi_69_mf",
+                "shakuhachi_69_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Shakuhachi (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im ff?",
+            "id": "p042",
+            "klang": "shakuhachi_69_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im pp?",
+            "id": "p043",
+            "klang": "shakuhachi_81_pp",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im mf?",
+            "id": "p044",
+            "klang": "shakuhachi_81_mf",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Shakuhachi im ff?",
+            "id": "p045",
+            "klang": "shakuhachi_81_ff",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Vibrato nach einer Spielerin oder einem Spieler?",
+            "id": "p046",
+            "klang": "shakuhachi_vibrato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen die drei Töne auf einem Atem gebunden?",
+            "id": "p047",
+            "klang": "shakuhachi_legato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der gebundene Sprung nach oben sauber, ohne Zwischenton?",
+            "id": "p048",
+            "klang": "shakuhachi_sprung",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Staccato (die Zunge beendet den Ton)?",
+            "id": "p049",
+            "klang": "shakuhachi_staccato",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das Gleiten zum zweiten Ton glaubhaft?",
+            "id": "p050",
+            "klang": "shakuhachi_slide",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Triller?",
+            "id": "p051",
+            "klang": "shakuhachi_triller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach Flatterzunge (gerolltes R)?",
+            "id": "p052",
+            "klang": "shakuhachi_flatterzunge",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt das An- und Abschwellen mit dem Atem natürlich?",
+            "id": "p053",
+            "klang": "shakuhachi_atem",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es, als ob der Kopf erst gesenkt ist und sich dann hebt (meri: tiefer, leiser, dunkler)?",
+            "id": "p054",
+            "klang": "shakuhachi_meri",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es, als ob der Kopf sich am Ende hebt (kari: etwas höher)?",
+            "id": "p055",
+            "klang": "shakuhachi_kari",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "paar",
+            "id": "p056",
+            "klaenge": [
+                "pipe_organ_36_mf",
+                "pipe_organ_36_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Pfeifenorgel (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p057",
+            "klaenge": [
+                "pipe_organ_48_mf",
+                "pipe_organ_48_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Pfeifenorgel (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p058",
+            "klaenge": [
+                "pipe_organ_60_mf",
+                "pipe_organ_60_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Pfeifenorgel (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "paar",
+            "id": "p059",
+            "klaenge": [
+                "pipe_organ_84_mf",
+                "pipe_organ_84_mf_aufnahme"
+            ],
+            "vorzug": "Welcher Klang ist im mf mehr Pfeifenorgel (Klangfarbe, vom Raum abgesehen)?"
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt der Akkord nach einem Register einer Pfeifenorgel?",
+            "id": "p060",
+            "klang": "pipe_organ_akkord",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es, als ob sich der Schwellkasten öffnet?",
+            "id": "p061",
+            "klang": "pipe_organ_schweller",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingt es nach einem Tremulanten, der in der Mitte einsetzt?",
+            "id": "p062",
+            "klang": "pipe_organ_tremulant",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        },
+        {
+            "art": "einzel",
+            "frage": "Klingen Querflöte, Altflöte, Shakuhachi und Orgel nach ihren Instrumenten?",
+            "id": "p063",
+            "klang": "flutes_demo",
+            "pole": [
+                "nein",
+                "ja"
+            ]
+        }
+    ],
+    "schema": 1,
+    "titel": "LumiViz Stufe 38: Flöten, Shakuhachi und Orgel, Lagen, Stärken und Spielweisen",
+    "ziel": "Klingen Lagen, Stärken und Spielweisen nach dem Instrument, auch gegen Aufnahmen; Flatterzunge, Schweller und Tremulant stehen auf angenommenen Werten, ebenso der leisere Klang bei meri"
+}

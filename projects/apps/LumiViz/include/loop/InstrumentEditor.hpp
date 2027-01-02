@@ -247,8 +247,12 @@ public:
     // The context menu offers *Tongue and sound* (*Staccato*, *Slap*, *Flutter tongue*, *Subtone*) and *Trill* (*None*, *Half
     // step above*, *Whole step above*, *Edit trill...*) between the binding and *Fall*, *Doit*, *Growl*. The note carries •, Slp,
     // Fl, Sub, tr ½ / tr 1; a trill whose upper key the instrument does not play gets the red "!", the tooltip says why.
-    void setReed(bool on);
-    [[nodiscard]] bool isReed() const { return m_reed; }
+    // 38-8 (sketch approved, Patrik S331, FL34 a, FL38 a): only what the instrument reads — a flute has no *Slap*, *Subtone* and *Growl*; bits of them
+    // stay at the note without a sign. An organ has nothing of it, the menu says why.
+    /// Which bits of `kBlown` and `kReedArticulations` and whether trills; `unshaped`: why none (`InstrumentInfo`).
+    void setBlownWays(int ways, bool trills, const QString& unshaped = {});
+    [[nodiscard]] int blownWays() const { return m_blownWays; }
+    [[nodiscard]] bool playsTrills() const { return m_trills; }
     /// The trill of all marked notes, `semitones` above them; 0 = none. Rate and start of a trill already there stay.
     bool setTrill(int semitones);
     /// Rate and start of the trills among the marked notes.
@@ -259,8 +263,8 @@ public:
     [[nodiscard]] static QString trillAbbreviation(int semitones);
     /// Does the instrument play the upper key of its trill? True without a trill.
     [[nodiscard]] bool trillSounds(const Note& note) const;
-    /// The hint line under the notes of a blown instrument.
-    [[nodiscard]] static QString hintOfBlown(bool reed);
+    /// The hint line under the notes of a blown instrument; `lane`: what the ends of its line mean (flutes).
+    [[nodiscard]] static QString hintOfBlown(int ways, const QString& lane = {});
     /// `slurText` and what stands in the way of the trill.
     [[nodiscard]] QString playingText(int slot) const;
     /// The name of an articulation in the menu: Palm mute, Let ring, Tapping, Harmonic.
@@ -475,9 +479,8 @@ public:
     // --- 34m-8 (sketch approved, Patrik S271): switches of the core and blown articulation ---------
     // The *Lanes* row offers every switch of the core, even without points (except the pedals of the harp, which
     // have their own row), drawn as steps in the range of the parameter table; a lane with names of the steps
-    // (`mute`) shows them as text, an integer one without names the number, any other hundredths. With
-    // `blown` the context menu offers *Fall*, *Doit*, *Growl* at the note.
-    void setCoreSwitches(std::vector<CoreSwitch> switchControl, bool blown);
+    // (`mute`) shows them as text, an integer one without names the number, any other hundredths.
+    void setCoreSwitches(std::vector<CoreSwitch> switchControl);
     // --- 34m-10e (AT3-1 a, sketch approved, Patrik S280): lines of the core ---------------------------------
     // The *Lanes* row offers every line of the core (for brass `breath` and `lip`), even without points, after the
     // control lanes and before the switches; drawn as a line like Expression, in the range of the core, before the
@@ -485,7 +488,6 @@ public:
     // in the pattern (as for a switch of the core).
     void setCoreLines(std::vector<CoreLineSpec> lines);
     [[nodiscard]] const CoreLineSpec* coreLineOf(const QString& name) const;
-    [[nodiscard]] bool playsBlown() const { return m_blown; }
     // --- S304 (31g, RG1 a, RG2 a; sketch approved, Patrik S304): registers and manuals of the harpsichord ----------
     // The registers are in the *Lanes* row after the other lanes in a fixed order (8' back, 8' front, 4',
     // Coupler, Buff stop), with a separator before them. A note on the upper manual carries a "U" and a light border; one
@@ -866,8 +868,9 @@ private:
     std::optional<std::array<int, 7>> m_pedalTable;
     // --- 34m-8: the switches of the core, the blown articulation
     std::vector<CoreSwitch> m_coreSwitches;
-    bool m_blown = false;
-    bool m_reed = false;  ///< 37-8e
+    int m_blownWays = 0;  ///< 37-8e, 38-8
+    bool m_trills = false;
+    QString m_unshaped;
     QString m_manualText;  ///< S304: most recently reported (`manualChanged`)
     // --- 34m-10h-4: slurred blown notes
     bool m_slurs = false;

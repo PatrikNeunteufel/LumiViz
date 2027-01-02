@@ -219,8 +219,8 @@ struct OwnAlto
 TEST_CASE("Loop reed pipe 37-8e: info, file and name of the tone")
 {
     const InstrumentInfo a = infoOf(theAlto());
-    CHECK(a.reed);
-    CHECK(a.blown);
+    CHECK(a.blownWays == (kBlown | kReedArticulations));
+    CHECK(a.trills);
     CHECK(a.slurs);
     CHECK_FALSE(a.spread.has_value());  // no measured intonation spread for reeds
 
@@ -316,7 +316,8 @@ TEST_CASE("Loop reed pipe 37-8e: the planning breaks a chain before a slap and a
     Instrument trumpet;
     REQUIRE(fetchInstrument(QStringLiteral("trumpet"), trumpet));
     const InstrumentInfo brass = infoOf(trumpet);
-    CHECK_FALSE(brass.reed);
+    CHECK(brass.blownWays == kBlown);
+    CHECK_FALSE(brass.trills);
     CHECK(slursWithReason(loop, m, brass).previous == std::vector<int>{-1, 0, 1, 2, 3, 4});
     for (const ToneSpec& t : tonesOf(loop, 0, brass))
     {
@@ -432,7 +433,7 @@ TEST_CASE("Loop reed pipe 37-8e: every way of playing through the instrument edi
     });
     REQUIRE(editor.showState(loop, name));
     NoteGrid* grid = editor.grid();
-    REQUIRE(grid->isReed());
+    REQUIRE(grid->playsTrills());
     REQUIRE(grid->isSlurring());
     grid->resize(1300, 700);
     grid->showPitch(68);
@@ -597,7 +598,7 @@ TEST_CASE("Loop reed pipe 37-8e: every way of playing through the instrument edi
     trumpet.pattern.front().instrument = QStringLiteral("trumpet");
     InstrumentEditor other;
     REQUIRE(other.showState(trumpet, name));
-    CHECK_FALSE(other.grid()->isReed());
+    CHECK_FALSE(other.grid()->playsTrills());
     CHECK_FALSE(other.findChild<QLabel*>(QStringLiteral("instrumentBindHint"))->text().contains(QStringLiteral("Slp")));
     other.grid()->markAll();
     CHECK_FALSE(other.grid()->toggleArticulation(kSlap));

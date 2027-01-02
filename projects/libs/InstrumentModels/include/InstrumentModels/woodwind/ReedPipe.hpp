@@ -40,6 +40,7 @@
 #include "InstrumentCore/Curve.hpp"
 #include "InstrumentCore/ToneJob.hpp"
 #include "InstrumentModels/common/Dynamics.hpp"
+#include "InstrumentModels/woodwind/PlayerValues.hpp"
 #include "InstrumentModels/woodwind/Reed.hpp"
 
 #include <array>
@@ -48,15 +49,6 @@
 
 namespace lumi::core_models::woodwind
 {
-
-/// A value at pp, mf and ff.
-struct PerStrength
-{
-    double pp = 0.0, mf = 0.0, ff = 0.0;
-    /// Linear in between.
-    [[nodiscard]] double at(double strength) const { return strength < 0.5 ? pp + 2.0 * strength * (mf - pp) : mf + (2.0 * strength - 1.0) * (ff - mf); }
-    [[nodiscard]] bool any() const { return pp > 0.0 || mf > 0.0 || ff > 0.0; }
-};
 
 /// What the tuner aims for and where it searches (37-7f); the note itself does not read it.
 struct ReedPipeGoal
@@ -179,36 +171,10 @@ struct Embouchure
 /// One note. Values over time: a lane in frames at `rate` from the start of the note, without points the fixed value.
 struct ReedPipeStroke
 {
-    struct Contour
-    {
-        double value = 0.0;
-        Lane lane;
-        [[nodiscard]] double at(Frames frame) const { return laneValue(lane, frame, value); }
-    };
-    /// How a note sounds (37-8c).
-    struct Colour
-    {
-        bool flutter = false, growl = false, subtone = false;
-    };
-    /// A further note, bound to the one before it (37-8a).
-    struct Link
-    {
-        double startS = 0.0;  ///< from the start of the first note
-        int note = 60;
-        double hz = 261.6255653005986;
-        bool tongued = false;  ///< *Soft tongue*
-        bool gliding = false;  ///< a fingering on the way of a glide (37-8b)
-        int lipNote = -1;      ///< the lip stays as for this key; -1 = that of the note
-        Contour strength{1.0, {}}, level{1.0, {}};
-        Colour colour = {};
-    };
-    /// The pitch glides from one frequency to another, whatever the fingers do; a gesture at the end starts slowly and stays where it arrives (37-8b).
-    struct Glide
-    {
-        double fromS = 0.0, toS = 0.0;
-        double fromHz = 440.0, toHz = 440.0;
-        bool end = false;
-    };
+    using Contour = woodwind::Contour;
+    using Colour = NoteColour;
+    using Link = ChainLink;
+    using Glide = PitchGlide;
     int rate = 48000;
     int note = 60;
     double hz = 261.6255653005986;

@@ -119,7 +119,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(rows.last() == QStringLiteral("[My files]"));
     // (S123: plus those from shapes, from samples and drums; whoever adds instruments adjusts the numbers,
     // as in test_LoopInstrument)
-    CHECK(window.below(QStringLiteral("Keys")).size() == 22);  // S302 (31h-1): two glass grand pianos; S244 (34k-9):
+    CHECK(window.below(QStringLiteral("Keys")).size() == 23);  // S331 (38-9): pipe_organ; S302 (31h-1): two glass grand pianos; S244 (34k-9):
                                                                // harpsichord; S192 (34j-8): accordion, harmonium; S181
                                                                // (34i): four from family 1; S178 (34g): three from the
                                                                // core bar; S157 (31d-8): grand_piano; S133 (stage 23g):
@@ -128,7 +128,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(window.below(QStringLiteral("Lead")).size() == 7);
     CHECK(window.below(QStringLiteral("Pads and strings")).size() == 15);  // S323 (36-10c): three string sections; S323 (36-10b): violin, viola, cello
     CHECK(window.below(QStringLiteral("Plucked")).size() == 27);  // S262 (GS-4): classical_guitar_6d; S244 (34k-9): concert_harp, classical_guitar, lute, oud
-    CHECK(window.below(QStringLiteral("Wind")).size() == 18);  // S326 (37-9): six reed instruments; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
+    CHECK(window.below(QStringLiteral("Wind")).size() == 21);  // S331 (38-9): flute, alto_flute, shakuhachi; S326 (37-9): six reed instruments; S274 (34m-9): alphorn; S273 (34m-9): trombone, trumpet; S192 (34j-8): melodica, harmonica
     CHECK(window.below(QStringLiteral("Percussion")).size() == 20);  // S179 (34h): four from the core membrane; S178
                                                                      // (34g): six from bar
     CHECK(window.below(QStringLiteral("Drums")).size() == 23);  // S179 (34h): three from membrane; stage 11f, S123,
@@ -141,8 +141,9 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     CHECK(window.below(QStringLiteral("Wind")) ==
           QStringList{QStringLiteral("alphorn"), QStringLiteral("alto_flute"), QStringLiteral("alto_saxophone"), QStringLiteral("bassoon"),
                       QStringLiteral("brass"), QStringLiteral("clarinet"), QStringLiteral("shape_flower_flute"), QStringLiteral("flute"),
-                      QStringLiteral("harmonica"), QStringLiteral("melodica"), QStringLiteral("oboe"), QStringLiteral("sampled_alto_sax"),
-                      QStringLiteral("shakuhachi"), QStringLiteral("soprano_saxophone"), QStringLiteral("synth_sax"),
+                      QStringLiteral("harmonica"), QStringLiteral("melodica"), QStringLiteral("oboe"), QStringLiteral("sampled_alto_flute"),
+                      QStringLiteral("sampled_alto_sax"), QStringLiteral("sampled_shakuhachi"), QStringLiteral("shakuhachi"),
+                      QStringLiteral("soprano_saxophone"), QStringLiteral("synth_flute"), QStringLiteral("synth_sax"),
                       QStringLiteral("tenor_saxophone"), QStringLiteral("trombone"), QStringLiteral("trumpet")});
 
     auto* title = window.findChild<QLabel*>(QStringLiteral("instrumentPaletteTitle"));
@@ -258,7 +259,7 @@ TEST_CASE("Loop Instruments window: the tree by kind — select; audition; use; 
     }
 
     // --- Recently used holds at most eight
-    for (const char* name : {"bass", "guitar", "lead", "organ", "synth_violin", "bell", "flute", "synth_sax", "brass"})
+    for (const char* name : {"bass", "guitar", "lead", "organ", "synth_violin", "bell", "synth_flute", "synth_sax", "brass"})
     {
         REQUIRE(window.select(QString::fromLatin1(name)));
         REQUIRE(window.useSelected());

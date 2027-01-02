@@ -52,7 +52,7 @@ LEVELS = {
                                     # the reference)
     "acid_bass": (1.0, 2.423),
     "alien_choir": (0.6, 0.4009),
-    "alto_flute": (0.85, 0.4644),
+    "sampled_alto_flute": (0.85, 0.4644),
     "sampled_alto_sax": (0.85, 0.5215),
     "angel_harp": (0.75, 0.5827),
     "bass": (1.0, 1.4082),
@@ -93,7 +93,7 @@ LEVELS = {
     "female_choir": (0.8, 0.5392),
     "fifth_pad": (0.55, 0.5772),
     "finger_bass": (1.0, 1.1852),
-    "flute": (0.8, 0.5298),
+    "synth_flute": (0.8, 0.5298),
     "ghost": (0.7, 0.4897),
     "glockenspiel": (0.6842, 0.6842),  # S178 (34g): new, the loops written for the reference (old = new)
     "grand_piano": (4.8098, 4.8098),  # S310 (31i-6, curves of the search from MIDI 51 on): -13.561 LUFS at 4.7215 ->
@@ -160,7 +160,7 @@ LEVELS = {
     "rolling_bass": (0.7, 0.9255),
     "round_bass": (0.85, 0.7313),
     "synth_sax": (0.65, 0.2874),
-    "shakuhachi": (0.85, 0.8518),
+    "sampled_shakuhachi": (0.85, 0.8518),
     "shape_atom_bell": (0.55, 0.4807),
     "shape_bolt_pluck": (0.9, 3.8578),
     "shape_cat": (0.75, 0.7265),
@@ -219,6 +219,11 @@ LEVELS = {
     "tenor_saxophone": (0.6263, 0.6263),  # -9.336 LUFS at 1.0 -> 0.6263
     "oboe": (0.454, 0.454),  # -6.541 LUFS at 1.0 -> 0.454
     "bassoon": (0.9539, 0.9539),  # -12.990 LUFS at 1.0 -> 0.9539
+    # S331 (38-9): the core `jetPipe`, new (old = new)
+    "flute": (0.4754, 0.4754),  # -6.942 LUFS at 1.0 -> 0.4754
+    "alto_flute": (0.4079, 0.4079),  # -5.611 LUFS at 1.0 -> 0.4079
+    "shakuhachi": (0.4726, 0.4726),  # -6.890 LUFS at 1.0 -> 0.4726
+    "pipe_organ": (0.3669, 0.3669),  # -4.691 LUFS at 1.0 -> 0.3669
     "violin": (1.2937, 1.2937),  # S323 (36-10b): new, -15.637 LUFS at 1.0 -> 1.2937 (old = new)
     "violin_section": (0.8186, 0.8186),  # S323 (36-10c): new, -11.661 LUFS at 1.0 -> 0.8186 (old = new)
     "vocal_chop": (0.9, 1.1367),

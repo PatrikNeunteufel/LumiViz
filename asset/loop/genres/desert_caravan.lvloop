@@ -84,7 +84,7 @@
             "name": "Flute",
             "kind": "instrument",
             "bars": 4,
-            "instrument": "shakuhachi",
+            "instrument": "sampled_shakuhachi",
             "volume": 0.5488,
             "pan": 0.1,
             "mute": false,

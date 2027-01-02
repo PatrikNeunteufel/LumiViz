@@ -85,6 +85,7 @@ QString lineMeaning(const QString& line, const CoreLineSpec* spec)
     if (line == QLatin1String("breath"))
         return NoteGrid::tr(" — the breath: strength = velocity × Expression × breath; above 1 a push of 40 · lg (Expression × "
                                "breath) dB on the velocity, at most ff");
+    if (spec != nullptr && !spec->meaning.isEmpty()) return NoteGrid::tr(" — %1").arg(trTable(spec->meaning));  // 38-8
     // 37-8e (RO24 a): on a reed instrument the lip is no pitch in cents but how firmly it closes the reed
     if (line == QLatin1String("lip") && spec != nullptr && spec->unit.isEmpty())
         return NoteGrid::tr(" — the lip on the reed: loose −1 · as tuned 0 · firm +1");
@@ -179,11 +180,10 @@ std::vector<NoteGrid::StripLane> NoteGrid::offeredLanes() const
     return lanes;
 }
 
-void NoteGrid::setCoreSwitches(std::vector<CoreSwitch> switchControl, bool blown)
+void NoteGrid::setCoreSwitches(std::vector<CoreSwitch> switchControl)
 {
-    if (m_coreSwitches == switchControl && m_blown == blown) return;
+    if (m_coreSwitches == switchControl) return;
     m_coreSwitches = std::move(switchControl);
-    m_blown = blown;
     setScroll(m_rollX, m_rollY);
     update();
 }
@@ -216,6 +216,7 @@ QString NoteGrid::laneValueText(const StripLane& lane, double value) const
         const CoreLineSpec* l = coreLineOf(lane.line);
         if (l != nullptr && l->unit == QLatin1String("cent"))
             return tr("%1%2 cents").arg(value > 0.0 ? QStringLiteral("+") : QString()).arg(std::lround(value));
+        if (l != nullptr && !l->unit.isEmpty()) return QStringLiteral("%1%2 %3").arg(value > 0.0 ? QStringLiteral("+") : QString(), QString::number(value, 'f', 2), trTable(l->unit));
         return QString::number(value, 'f', 2);
     }
     const CoreSwitch* k = lane.switchControl.isEmpty() ? nullptr : coreSwitchOf(lane.switchControl);
@@ -299,7 +300,7 @@ QString NoteGrid::laneAbbreviation(const StripLane& lane)
     if (lane.pedals) return tr("Pedals");
     if (!lane.line.isEmpty()) return lane.line.left(6);
     if (const int r = registerSlot(lane); r >= 0) return tr(kRegister[r].name);  // S304
-    if (lane.switchControl == QLatin1String("contact")) return lane.switchControl;  // 36-8f: written narrower if need be
+    if (lane.switchControl == QLatin1String("contact") || lane.switchControl == QLatin1String("tremulant")) return lane.switchControl;  // 36-8f, 38-8: written narrower if need be
     if (!lane.switchControl.isEmpty()) return lane.switchControl.left(6);
     switch (lane.controller)
     {

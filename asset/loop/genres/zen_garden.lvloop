@@ -101,7 +101,7 @@
             "name": "Shakuhachi",
             "kind": "instrument",
             "bars": 4,
-            "instrument": "shakuhachi",
+            "instrument": "sampled_shakuhachi",
             "volume": 0.4989,
             "pan": 0.1,
             "mute": false,

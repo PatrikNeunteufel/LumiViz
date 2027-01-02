@@ -9,7 +9,7 @@
  * @details
  * `ListWriter` collects sounds (of the model or recorded), their measured loudness and the points (a question at one sound, or a pair),
  * matches the levels (`ListeningListLevel.hpp`) and places the folder (`ListeningListStore.hpp`). Beside it what such a list
- * needs: the loudness for a velocity level, a fade, a recording brought to the onset and rate of the model.
+ * needs: the loudness for a velocity level, a fade, notes computed as in the program, a recording brought to the onset and rate of the model.
  ****************************************************************************************
  */
 #pragma once
@@ -21,8 +21,11 @@
 #include "InstrumentCore/Strike.hpp"
 #include "ListeningListLevel.hpp"
 #include "ListeningListStore.hpp"
+#include "LoopWithoutEngine.hpp"
 #include "audio/WavFile.hpp"
+#include "loop/ComputeCore.hpp"
 #include "loop/Instrument.hpp"
+#include "loop/Loop.hpp"
 
 #include <QByteArray>
 #include <QDir>
@@ -89,6 +92,35 @@ inline std::vector<float> recorded(const QDir& folder, const QString& file, doub
         out[2 * i + 1] = data[2 * q + 1];
     }
     fadeOut(out, fade);
+    return out;
+}
+
+/// `seconds` of the notes as in the program, without vibrato; the first step lies `kBefore` after the start. `lanes` in steps from there.
+inline std::vector<float> play(const QString& instrument, std::vector<lumi::loop::Note> notes, const lumi::loop::TimeLanes& lanes, double seconds)
+{
+    using namespace lumi::loop;
+    Loop loop;
+    loop.bpm = 120.0;
+    Pattern m;
+    m.name = QStringLiteral("Note");
+    m.kind = PatternKind::Instrument;
+    m.instrument = instrument;
+    m.bars = 4;
+    m.notes = std::move(notes);
+    m.timeLanes = lanes;
+    loop.pattern = {m};
+    loop.channels = {{m.name, true, {{m.name, 1, 1}}}};
+    loop.sanitize();
+    const Procedure procedure = plane(loop, kRate, instrumentInfo());
+    REQUIRE_FALSE(procedure.voices.empty());
+    const Sounds sounds = looptest::soundsWithoutEngine(procedure);
+    for (const auto& s : sounds) REQUIRE(s != nullptr);
+    const auto from = static_cast<std::size_t>(std::llround((2.0 - kBefore) * kRate));  // one bar = 2 s
+    const auto number = static_cast<std::size_t>(std::llround(seconds * kRate));
+    std::vector<float> all(2 * (from + number), 0.0f);
+    compute(procedure, sounds, 0, static_cast<int>(from + number), all.data());
+    std::vector<float> out(all.begin() + static_cast<std::ptrdiff_t>(2 * from), all.end());
+    fadeOut(out, 0.05);
     return out;
 }
 

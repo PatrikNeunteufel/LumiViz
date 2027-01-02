@@ -10,9 +10,9 @@
 <!-- SYSTEM:ANFANG -->
 ## Systemplatte: `C:\Users\patri\source\repos\Visuals_Project\cmake\hoerproben`
 
-*Stand 2027-01-01.*
+*Stand 2027-01-02.*
 
-**Gesamt:** 882 Dateien, 1.8 GB.
+**Gesamt:** 963 Dateien, 1.8 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -34,6 +34,7 @@
 | `LumiViz/ganze_stuecke_preludes` | 2 | 81.6 MB | offen |
 | `LumiViz/ganze_stuecke_preludes_ck2` | 2 | 66.2 MB | offen |
 | `LumiViz/geraeusche_gr2` | 3 | 22.0 MB | offen |
+| `LumiViz/luftstrahl_38` | 79 | 45.3 MB | offen |
 | `LumiViz/mitschwingen_31e` | 9 | 119.9 MB | offen |
 | `LumiViz/nocturne_v2` | 1 | 36.7 MB | offen |
 | `LumiViz/pesrev_trommel` | 5 | 42.5 MB | offen |
@@ -46,9 +47,9 @@
 <!-- WECHSEL:ANFANG -->
 ## Wechselplatte: `E:\archive\LumiViz\hoerproben`
 
-*Stand 2027-01-01.*
+*Stand 2027-01-02.*
 
-**Gesamt:** 3214 Dateien, 4.0 GB.
+**Gesamt:** 3376 Dateien, 4.0 GB.
 
 | Liste | Klänge | Größe | Zustand |
 |---|---|---|---|
@@ -115,6 +116,8 @@
 | `LumiViz/hoerproben_saiten_loops` | 9 | 66.4 MB | offen |
 | `LumiViz/klasse1_34i` | 72 | 55.4 MB | offen |
 | `LumiViz/lautheit_s139` | 2 | 79.5 MB | offen |
+| `LumiViz/luftstrahl_38` | 79 | 45.3 MB | offen |
+| `LumiViz/luftstrahl_38_vor_38-9a` | 79 | 45.3 MB | offen |
 | `LumiViz/membran_34h` | 38 | 18.7 MB | offen |
 | `LumiViz/mitschwingen_31e` | 9 | 119.9 MB | offen |
 | `LumiViz/rohrblatt_37` | 144 | 77.6 MB | offen |

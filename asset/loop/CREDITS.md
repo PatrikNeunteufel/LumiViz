@@ -118,6 +118,14 @@ steht unter CC BY-SA 4.0, und der Loop als ihre Bearbeitung unter derselben Lize
   Welche das sind, steht in `mozart_kv498_1.py` bis `_3.py`, wie Dynamik, Verzierungen und Tempo umgesetzt sind, in der Beschreibung
   des Loops (`README.md`, beides im Quellbaum).
 
+## modelled_instruments/full/mozart_kv285_1_demo.lvloop bis mozart_kv285_3_demo.lvloop
+
+- **Werk:** Wolfgang Amadeus Mozart, Quartett D-Dur KV 285 (1777) für Flöte, Violine, Viola und Violoncello, alle drei Sätze. Gemeinfrei.
+- **Vorlage:** Breitkopf & Härtel 1882, Gesamtausgabe Serie 14 Nr. 28, Platte W.A.M. 285. Gemeinfrei. Scan: Digitale Bibliothek der
+  Universität Łódź; der Scan selbst liegt nicht bei.
+- **Übertragung:** von Hand aus dem Druck gelesen, mit einer zweiten Lesung durch Audiveris Takt für Takt verglichen, LumiViz (2027). Wie
+  Dynamik, Verzierungen und Tempo umgesetzt sind, steht in der Beschreibung des Loops (`README.md`, im Quellbaum).
+
 ## modelled_instruments/full/capricho_arabe_demo.lvloop
 
 - **Werk:** Francisco Tárrega, *Capricho árabe*, Serenata para guitarra. Gemeinfrei.

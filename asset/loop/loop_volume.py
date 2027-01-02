@@ -53,6 +53,11 @@ VOLUMES = {
     "modelled_instruments/soprano_saxophone": 1.0,  # S326 (37-9): peak -15.229 dBFS at 0.3
     "modelled_instruments/tenor_saxophone": 1.0,  # S326 (37-9): peak -16.372 dBFS at 0.3
     "modelled_instruments/woodwinds_demo": 1.0,  # S326 (37-9): peak -12.768 dBFS at 0.3
+    "modelled_instruments/alto_flute": 1.0,  # S331 (38-9): peak -22.243 dBFS at 0.3
+    "modelled_instruments/flute": 1.0,  # S331 (38-9): peak -20.689 dBFS at 0.3
+    "modelled_instruments/flutes_demo": 1.0,  # S331 (38-9): peak -19.766 dBFS at 0.3
+    "modelled_instruments/pipe_organ": 1.0,  # S331 (38-9): peak -19.144 dBFS at 0.3
+    "modelled_instruments/shakuhachi": 1.0,  # S331 (38-9): peak -21.107 dBFS at 0.3
     "modelled_instruments/bowed_strings_demo": 0.8203,  # S323 (36-10e): peak -9.788 dBFS at 0.3
     "modelled_instruments/bongo": 0.6082,
     "modelled_instruments/cello": 0.6696,  # S323 (36-10e): peak -8.024 dBFS at 0.3

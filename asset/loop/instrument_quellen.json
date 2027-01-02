@@ -1169,6 +1169,70 @@
       "creditRequired": false,
       "shippable": true,
       "note": "eingetragen 37-7e (S326), wie QL1 a: nur von LumiViz gemessene Kennzahlen (Schwankung und Atemgeraeusch des Tenorsaxophons), keine Aufnahme und keine Bearbeitung ausgeliefert"
+    },
+    {
+      "key": "dickens2007",
+      "credit": "Dickens, Flute acoustics: measurement, modelling and design, thesis, University of New South Wales (2007), program file ModernFlute.xml",
+      "license": "none stated - measured dimensions used, no text and no program",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331), FL2 a: Bohrung, Loecher, Klappen und Mundloch der Querfloete (Pearl PF-661)"
+    },
+    {
+      "key": "wolfe2001",
+      "credit": "Wolfe, Smith, Tann, Fletcher, Acoustic impedance spectra of classical and modern flutes, Journal of Sound and Vibration 243 (2001)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): Lippen und Gesicht als Rohr (Abschnitt 3.4)"
+    },
+    {
+      "key": "wolfe2003",
+      "credit": "Wolfe, Smith, Cutoff frequencies and cross fingerings in baroque, classical, and modern flutes, JASA 114 (2003), Tab. I and II",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): offene Loecher je Griff der Querfloete"
+    },
+    {
+      "key": "fletcher1975",
+      "credit": "Fletcher, Acoustical correlates of flute performance technique, JASA 57 (1975)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): Blasdruck von vier Spielern, Weg des Strahls, offene Breite des Mundlochs"
+    },
+    {
+      "key": "yoshikawa2015",
+      "credit": "Yoshikawa, Kajiwara, Cross fingerings and associated intonation anomaly in the shakuhachi, Acoustical Science and Technology 36 (2015)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): Bohrung und Loecher der Shakuhachi"
+    },
+    {
+      "key": "castellengo1999",
+      "credit": "Castellengo, Acoustical analysis of initial transients in flute like instruments, Acta Acustica united with Acustica 85 (1999)",
+      "license": "not checked - numbers used, no text",
+      "creditRequired": true,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): Mensur und Mund gemessener Prinzipalpfeifen"
+    },
+    {
+      "key": "toepfer1855",
+      "credit": "Toepfer, Lehrbuch der Orgelbaukunst (1855)",
+      "license": "public domain",
+      "creditRequired": false,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331): Normalmensur der Labialpfeifen"
+    },
+    {
+      "key": "vcsl-floeten",
+      "credit": "Versilian Community Sample Library (VCSL), flutes and organs",
+      "license": "CC0 1.0",
+      "creditRequired": false,
+      "shippable": true,
+      "note": "eingetragen 38-7c (S331), wie QL1 a: nur von LumiViz gemessene Kennzahlen (Schwankung und Geraeusch), keine Aufnahme und keine Bearbeitung ausgeliefert"
     }
   ],
   "bodies": {

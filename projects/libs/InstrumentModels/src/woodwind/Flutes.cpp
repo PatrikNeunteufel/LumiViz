@@ -180,7 +180,7 @@ Bore fingeredBore(const Flute& flute, const Fingering& fingering)
     Bore b = flute.bore;
     for (ToneHole& h : b.holes) h.open = false;
     for (const int i : fingering.open) b.holes[static_cast<std::size_t>(i)].open = true;
-    if (fingering.half >= 0) b.holes[static_cast<std::size_t>(fingering.half)].radiusM = flute.halfRadiusM;
+    if (fingering.half >= 0) b.holes[static_cast<std::size_t>(fingering.half)].radiusM = fingering.halfRadiusM;
     return b;
 }
 
@@ -239,7 +239,10 @@ Flute shakuhachi()
         f.bore.holes.push_back(h);
         f.holeNames.emplace_back(r.name);
     }
-    f.halfRadiusM = 2.5 * kMm;
+    // what the half holes leave free [mm], per key: in tune with 46 mm of air at the mouth and the jet of 38-5; 85 would leave its register beyond
+    // 2.5 mm and is pulled down by the mouth (`proben/2027-01-01_S330_pfeife_shakuhachi.cpp half`)
+    constexpr struct { int key; double radius; } kHalf[] = {{63, 1.83}, {64, 3.28}, {66, 2.67}, {68, 2.23}, {70, 1.64}, {71, 2.79}, {73, 2.14},
+                                                            {75, 1.68}, {76, 2.94}, {78, 2.17}, {80, 1.86}, {82, 1.71}, {83, 3.31}, {85, 2.5}};
     // per step from D: how many holes are open from the foot on, and whether the last of them only half
     constexpr struct { int open; bool half; } kSteps[] = {{0, false}, {1, true}, {1, true},  {1, false}, {2, true},  {2, false},
                                                           {3, true},  {3, false}, {4, true}, {4, true},  {4, false}, {5, true}};
@@ -249,7 +252,12 @@ Flute shakuhachi()
         const int count = key == 86 ? 5 : step.open;
         Fingering g{key, key < 74 ? 1 : key < 86 ? 2 : 3, {}, -1};
         for (int i = 5 - count; i < 5; ++i) g.open.push_back(i);
-        if (key != 86 && step.half) g.half = 5 - count;
+        if (key != 86 && step.half)
+        {
+            g.half = 5 - count;
+            for (const auto& h : kHalf)
+                if (h.key == key) g.halfRadiusM = h.radius * kMm;
+        }
         f.fingerings.push_back(std::move(g));
     }
     return f;
@@ -258,8 +266,8 @@ Flute shakuhachi()
 Flute organPipe(int key, const PipeScale& scale)
 {
     Flute f;
-    f.name = "organ_pipe";
-    f.celsius = 20.0;
+    f.name = "pipe_organ";
+    f.celsius = scale.celsius;
     f.bore.origin = "computed from the scale";
     f.bore.end = Termination::Unflanged;
     const double diameter = scale.diameterAtC2M * std::exp2(-(key - 36 + scale.narrowerByKeys) / scale.halvedAfterKeys);

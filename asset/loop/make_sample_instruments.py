@@ -116,8 +116,8 @@ INSTRUMENTS = {
         probe("Tine", "thumb_piano", 57, 37, attack=1, decay=2600, sustain=0, release=700),
         placement("Tick", "sine", transpose=24, attack=1, decay=40, sustain=0, release=30, level=0.15)),
     # --- Winds
-    "shakuhachi": instrument(
-        "Shakuhachi", 0.85,
+    "sampled_shakuhachi": instrument(
+        "Sampled Shakuhachi", 0.85,
         # for the first 150 ms it briefly blows into the octave: Sample start after that
         probe("Bamboo", "shakuhachi", 69, 32, (300, 1000), start=200, attack=70, decay=300, sustain=0.9, release=220),
         placement("Breath", "noise", [filt("bandpass", 1.2, resonance=0.3), ENVELOPE], transpose=12, attack=40, decay=160,
@@ -125,8 +125,8 @@ INSTRUMENTS = {
     "sampled_alto_sax": instrument(
         "Sampled Alto Sax", 0.85,
         probe("Sax", "sax_alto", 72, 5, (700, 2000), attack=30, decay=300, sustain=0.9, release=180)),
-    "alto_flute": instrument(
-        "Alto Flute", 0.85,
+    "sampled_alto_flute": instrument(
+        "Sampled Alto Flute", 0.85,
         probe("Flute", "flute_alto", 60, 10, (900, 2600), attack=60, decay=300, sustain=0.9, release=220)),
     # --- Two recordings that go together
     "angel_harp": instrument(

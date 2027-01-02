@@ -676,7 +676,7 @@ std::vector<int> slursInPattern(const Loop& loop, const Pattern& pattern, const 
 
 core_models::Trill trillOfNote(const Note& note, const InstrumentInfo& info)
 {
-    if (!info.reed || note.trill.semitones <= 0) return {};
+    if (!info.trills || note.trill.semitones <= 0) return {};
     if (!info.soundingKeys.empty() && !std::binary_search(info.soundingKeys.begin(), info.soundingKeys.end(), note.height + note.trill.semitones)) return {};
     return note.trill;
 }
@@ -723,9 +723,9 @@ Slurs slursWithReason(const Loop& loop, const Pattern& pattern, const Instrument
         if ((v.articulations & (kFall | kDoit)) != 0) continue;
         // 37-8e: the core reads a slap on the first note of a chain and staccato on the last
         reason = SlurObstacle::Slap;
-        if (info.reed && (n.articulations & kSlap) != 0) continue;
+        if ((n.articulations & info.blownWays & kSlap) != 0) continue;
         reason = SlurObstacle::Staccato;
-        if (info.reed && (v.articulations & kStaccato) != 0) continue;
+        if ((v.articulations & info.blownWays & kStaccato) != 0) continue;
         reason = SlurObstacle::Pause;
         if (start - (noteStart(v) + noteDuration(v)) >= 1.0 - 1e-9) continue;  // a rest
         const bool breathes = std::any_of(pattern.timeLanes.breath.begin(), pattern.timeLanes.breath.end(),
@@ -906,9 +906,9 @@ std::vector<LungsState> computeLungs(const Loop& loop, const Pattern& pattern, c
             const int velocityLevel = velocityLevelOfNote(note, true);
             double end = duration;
             // 37-8e: a subtone has its own flow; in a staccato note the air flows only until the tongue shuts the reed
-            const core_models::ReedAirLaws* reed = info.reed ? info.flow->reed.get() : nullptr;
-            const core_models::FlowLaw& flow = reed != nullptr && reed->subtone && (note.articulations & kSubtone) != 0 ? reed->subtone : law;
-            const double blowing = reed != nullptr && reed->staccatoS && (note.articulations & kStaccato) != 0
+            const core_models::ReedAirLaws* reed = info.flow->reed.get();
+            const core_models::FlowLaw& flow = reed != nullptr && reed->subtone && (note.articulations & info.blownWays & kSubtone) != 0 ? reed->subtone : law;
+            const double blowing = reed != nullptr && reed->staccatoS && (note.articulations & info.blownWays & kStaccato) != 0
                                        ? std::min<double>(duration, 1000.0 * reed->staccatoS(duration / 1000.0)) : duration;
             for (double t = 0.0; t < blowing; t += kIntervalMs)
             {
@@ -1224,13 +1224,11 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
             const Note& n = pattern.notes[g.note];
             ToneChange w{g.ms, n.height, (n.articulations & kSlide) != 0, (n.articulations & kSlurred) == kSoft};
             w.velocityLevel = velocityLevelOfNote(n, info.velocityLevelInName);
-            w.growl = (n.articulations & kGrowl) != 0;
-            if (info.reed)  // 37-8e
-            {
-                w.flutter = (n.articulations & kFlutterTongue) != 0;
-                w.subtone = (n.articulations & kSubtone) != 0;
-                w.trill = trillOfNote(n, info);
-            }
+            const int ways = n.articulations & info.blownWays;
+            w.growl = (ways & kGrowl) != 0;
+            w.flutter = (ways & kFlutterTongue) != 0;  // 37-8e
+            w.subtone = (ways & kSubtone) != 0;
+            w.trill = trillOfNote(n, info);
             tone.contour.push_back(w);
         }
     }
@@ -1253,16 +1251,13 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         }
         tone.coreTracks = sanitizeCoreLanes(std::move(tone.coreTracks));
     }
-    // 34m-8 (BW1 a, BW2 a): fall, doit and growl of the note, only on a core that reads them
-    if (info.blown && note < pattern.notes.size()) tone.articulations |= pattern.notes[note].articulations & kBlown;
-    if (info.blown && !members.empty())  // 34m-10h-3: fall and doit of the last note end the chain
-        tone.articulations |= pattern.notes[members.back().note].articulations & (kFall | kDoit);
-    // 37-8e (RO24 a, RO25 a): tongue, sound and trill of a reed instrument; *Staccato* belongs to the last note of a chain
-    if (info.reed && note < pattern.notes.size())
+    // 34m-8 (BW1 a, BW2 a), 37-8e (RO24 a, RO25 a): what the core reads of a blown note; *Fall*, *Doit* and *Staccato* belong to the last one of a chain
+    if (note < pattern.notes.size())
     {
         const Note& n = pattern.notes[note];
-        tone.articulations |= n.articulations & (kReedArticulations & ~kStaccato);
-        tone.articulations |= (members.empty() ? n : pattern.notes[members.back().note]).articulations & kStaccato;
+        constexpr int kAtTheEnd = kFall | kDoit | kStaccato;
+        tone.articulations |= n.articulations & info.blownWays & ~(members.empty() ? 0 : +kStaccato);
+        if (!members.empty()) tone.articulations |= pattern.notes[members.back().note].articulations & info.blownWays & kAtTheEnd;
         tone.trill = trillOfNote(n, info);
     }
     // S304 (RG2 a): the upper manual, only on an instrument with two
@@ -1295,6 +1290,19 @@ ToneSpec toneWithChain(const Loop& loop, const Pattern& pattern, int repeats, in
         }
         std::sort(tone.switchContour.begin(), tone.switchContour.end(),
                   [](const SwitchContour& a, const SwitchContour& b) { return a.name < b.name; });
+    }
+    // 38-8 (FL38 a): what all tones share needs to know where this one starts — a tremulant that stands still does not
+    if (!info.sharedLane.isEmpty() && note < pattern.notes.size() && loop.bpm > 0.0 && loop.stepsPerBeat > 0)
+    {
+        const auto runs = [&](const SwitchContour& v) {
+            return v.name == info.sharedLane && std::any_of(v.points.begin(), v.points.end(), [](const SwitchPoint& p) { return p.value != 0.0; });
+        };
+        if (std::any_of(tone.switchContour.begin(), tone.switchContour.end(), runs) ||
+            std::any_of(tone.coreTracks.begin(), tone.coreTracks.end(), [&](const CoreLaneValue& w) { return w.name == info.sharedLane && w.value != 0.0; }))
+        {
+            const double position = std::max(0, round) * static_cast<double>(pattern.bars) * loop.stepsPerBar() + noteStart(pattern.notes[note]);
+            tone.startMs = std::max(0, static_cast<int>(std::lround(loop.timeInClip(startBar).ms(-static_cast<double>(startBar) * loop.stepsPerBar(), position))));
+        }
     }
     // S306 (HP7-3 a): if the pedal is partly pressed while the note sounds, the tone carries the contour of the
     // damper. It is then held only until the key is released — except next to layers without a damper, which the pedal

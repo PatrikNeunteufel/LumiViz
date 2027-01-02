@@ -153,7 +153,7 @@ enum Articulation : int
     kPizzicato = 16384,
     kDownBow = 32768,
     kUpBow = 65536,
-    // --- stage 37-8e (RO24 a): only on a reed instrument (`InstrumentInfo::reed`), freely combinable
+    // --- stage 37-8e (RO24 a): only where the core reads them (`InstrumentInfo::blownWays`), freely combinable
     kStaccato = 131072,       ///< *Staccato*: short, the tongue ends the note
     kSlap = 262144,           ///< *Slap*: the tongue pulls the reed off and lets it snap back; starts anew
     kFlutterTongue = 524288,  ///< *Flutter tongue*

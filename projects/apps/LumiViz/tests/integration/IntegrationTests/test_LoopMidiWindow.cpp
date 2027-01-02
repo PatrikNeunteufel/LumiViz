@@ -390,14 +390,14 @@ TEST_CASE("Loop MIDI 35d: Load... makes a new loop from a .mid")
 
         // --- the instrument: from the list, through Browse... (Use), not with the mouse wheel
         auto& sound = part<QComboBox>(f, "midiTrackSound0");
-        select(sound, QStringLiteral("flute"));
-        CHECK(f.options().voices[0].instrument == QStringLiteral("flute"));
+        select(sound, QStringLiteral("synth_flute"));
+        CHECK(f.options().voices[0].instrument == QStringLiteral("synth_flute"));
         QWheelEvent rad(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
         QCoreApplication::sendEvent(&sound, &rad);
-        CHECK(sound.currentData().toString() == QStringLiteral("flute"));
+        CHECK(sound.currentData().toString() == QStringLiteral("synth_flute"));
         f.selectInstrument(0, false);
         REQUIRE(f.palette() != nullptr);
-        CHECK(f.palette()->selected() == QStringLiteral("flute"));
+        CHECK(f.palette()->selected() == QStringLiteral("synth_flute"));
         REQUIRE(f.palette()->select(QStringLiteral("synth_violin")));
         REQUIRE(f.palette()->audition());  // a tone, even without a loaded loop
         CHECK(panel.isPreviewing());

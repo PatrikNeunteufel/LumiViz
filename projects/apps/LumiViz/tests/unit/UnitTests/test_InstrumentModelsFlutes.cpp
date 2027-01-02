@@ -54,7 +54,7 @@ TEST_CASE("InstrumentModels 38-2 mouth: the impedance against the independent ca
         int key;
         double hz, re, im;
     };
-    // printed by proben/2027-01-01_S327_mund_bezug.py
+    // printed by proben/2027-01-01_S327_mund_bezug.py, with the half holes of the shakuhachi at 2.5 mm (FL26 a opens them per key)
     const Row rows[] = {
         {"flute", 60, 300.0, 6.956252e+04, 8.952663e+05},      {"flute", 60, 700.0, 5.190352e+06, -1.051789e+07},
         {"flute", 60, 1500.0, 7.431063e+06, 8.837095e+06},     {"flute", 60, 2900.0, 2.909232e+06, 9.214272e+05},
@@ -78,7 +78,9 @@ TEST_CASE("InstrumentModels 38-2 mouth: the impedance against the independent ca
         const jet::Flute& f = *std::find_if(std::begin(flutes), std::end(flutes), [&](const jet::Flute& x) { return x.name == name; });
         const jet::Fingering* g = jet::fingeringFor(f, r.key);
         REQUIRE(g != nullptr);
-        const Complex ref(r.re, r.im), z = jet::mouthResponse(f.mouth, jet::fingeredBore(f, *g), r.hz, air).impedance;
+        jet::Fingering old = *g;
+        if (old.half >= 0) old.halfRadiusM = 2.5e-3;
+        const Complex ref(r.re, r.im), z = jet::mouthResponse(f.mouth, jet::fingeredBore(f, old), r.hz, air).impedance;
         CAPTURE(name);
         CAPTURE(r.key);
         CAPTURE(r.hz);

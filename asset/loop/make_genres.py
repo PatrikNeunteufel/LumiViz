@@ -436,7 +436,7 @@ def bossa():
     clave = b.notes("Clave", "clave", b.bars(akk, lambda t, a: strike((0, 6, 12), 1, 84, 0.8) if t % 2 == 0 else strike((4, 10), 1, 84, 0.8)), 0.6, -0.3)
     bass = b.notes("Bass", "upright_bass", b.bars(akk, lambda t, a: [(0, 6, a[0] - 24, 0.9), (6, 2, a[2] - 24, 0.7), (8, 6, a[2] - 24, 0.8), (14, 2, a[0] - 24, 0.7)]), 1.0)
     guitar = b.notes("Guitar", "nylon_guitar", b.bars(akk, lambda t, a: strike((0, 4, 10) if t % 2 == 0 else (2, 6, 12), 3, a[1:], 0.7) + [(0, 4, a[0] - 12, 0.7), (8, 4, a[0] - 12, 0.6)]), 0.8, 0.3)
-    flute = b.notes("Flute", "flute", [(0, 6, 76, 0.8), (6, 2, 79, 0.7), (8, 8, 72, 0.8), (16, 6, 74, 0.8), (22, 2, 72, 0.7), (24, 8, 69, 0.8),
+    flute = b.notes("Flute", "synth_flute", [(0, 6, 76, 0.8), (6, 2, 79, 0.7), (8, 8, 72, 0.8), (16, 6, 74, 0.8), (22, 2, 72, 0.7), (24, 8, 69, 0.8),
                                         (32, 6, 71, 0.8), (38, 2, 74, 0.7), (40, 8, 78, 0.8), (48, 4, 76, 0.8), (52, 4, 74, 0.7), (56, 8, 71, 0.8)], 0.7, -0.1)
     b.channel("Drums", (beat, 0, 4))
     b.channel("Clave", (clave, 0, 4))
@@ -486,7 +486,7 @@ def waltz():
     bass = b.notes("Bass", "upright_bass", b.bars(akk, lambda t, a: [(0, 4, a[0] - 24, 0.9), (8, 4, a[2] - 24, 0.6)] if t % 2 else [(0, 8, a[0] - 24, 0.9)]), 1.0)
     guitar = b.notes("Guitar", "nylon_guitar", b.bars(akk, lambda t, a: strike((4, 8), 3, a, 0.7)), 0.7, 0.3)
     vibes = b.notes("Vibes", "synth_vibraphone", [(0, 8, 76, 0.8), (8, 4, 79, 0.7), (12, 12, 81, 0.8), (24, 4, 77, 0.8), (28, 4, 76, 0.7), (32, 4, 74, 0.7), (36, 12, 71, 0.8)], 0.7, -0.2)
-    flute = b.notes("Flute", "flute", [(0, 12, 84, 0.7), (12, 8, 81, 0.7), (20, 4, 79, 0.6), (24, 12, 77, 0.7), (36, 8, 79, 0.7), (44, 4, 83, 0.6)], 0.6, 0.1)
+    flute = b.notes("Flute", "synth_flute", [(0, 12, 84, 0.7), (12, 8, 81, 0.7), (20, 4, 79, 0.6), (24, 12, 77, 0.7), (36, 8, 79, 0.7), (44, 4, 83, 0.6)], 0.6, 0.1)
     b.channel("Drums", (beat, 0, 4))
     b.channel("Bass", (bass, 0, 4))
     b.channel("Guitar", (guitar, 0, 4))
